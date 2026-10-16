@@ -1,72 +1,92 @@
 ﻿[
     {
-        "PluginHash":  "AD5D3A3BC97308A085AD5BAB71911F54D25E2C37C7553E12FDA39DE449AEB0D8",
-        "CleanupVerified":  true,
-        "FailedAssertions":  2,
-        "FixtureHash":  "F890627BFB0BD1438536C7C4EF2D79A75CDFB5B195228C30F19D143C22EFD0FD",
-        "Completed":  true,
-        "Mode":  "Content",
-        "Commit":  "e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7",
-        "Observations":  235
-    },
-    {
-        "PluginHash":  "AD5D3A3BC97308A085AD5BAB71911F54D25E2C37C7553E12FDA39DE449AEB0D8",
+        "PluginHash":  "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
         "CleanupVerified":  true,
         "FailedAssertions":  0,
-        "FixtureHash":  "F890627BFB0BD1438536C7C4EF2D79A75CDFB5B195228C30F19D143C22EFD0FD",
+        "FixtureHash":  "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
+        "Completed":  true,
+        "Mode":  "Content",
+        "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
+        "Observations":  237
+    },
+    {
+        "PluginHash":  "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
+        "CleanupVerified":  true,
+        "FailedAssertions":  0,
+        "FixtureHash":  "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
         "Completed":  true,
         "Mode":  "Embedded",
-        "Commit":  "e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7",
+        "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
         "Observations":  205
     },
     {
-        "PluginHash":  "AD5D3A3BC97308A085AD5BAB71911F54D25E2C37C7553E12FDA39DE449AEB0D8",
+        "PluginHash":  "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
         "CleanupVerified":  true,
         "FailedAssertions":  0,
-        "FixtureHash":  "F890627BFB0BD1438536C7C4EF2D79A75CDFB5B195228C30F19D143C22EFD0FD",
+        "FixtureHash":  "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
         "Completed":  true,
         "Mode":  "Public",
-        "Commit":  "e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7",
+        "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
         "Observations":  122
     },
     {
-        "PluginHash":  "AD5D3A3BC97308A085AD5BAB71911F54D25E2C37C7553E12FDA39DE449AEB0D8",
+        "PluginHash":  "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
         "CleanupVerified":  true,
         "FailedAssertions":  0,
-        "FixtureHash":  "F890627BFB0BD1438536C7C4EF2D79A75CDFB5B195228C30F19D143C22EFD0FD",
+        "FixtureHash":  "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
         "Completed":  true,
         "Mode":  "ImageRace",
-        "Commit":  "e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7",
+        "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
         "Observations":  170
     },
     {
-        "PluginHash":  "AD5D3A3BC97308A085AD5BAB71911F54D25E2C37C7553E12FDA39DE449AEB0D8",
+        "PluginHash":  "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
         "CleanupVerified":  true,
         "FailedAssertions":  0,
-        "FixtureHash":  "F890627BFB0BD1438536C7C4EF2D79A75CDFB5B195228C30F19D143C22EFD0FD",
+        "FixtureHash":  "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
         "Completed":  true,
         "Mode":  "SubtitleRace",
-        "Commit":  "e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7",
+        "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
         "Observations":  170
     },
     {
-        "PluginHash":  "AD5D3A3BC97308A085AD5BAB71911F54D25E2C37C7553E12FDA39DE449AEB0D8",
+        "PluginHash":  "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
         "CleanupVerified":  true,
         "FailedAssertions":  0,
-        "FixtureHash":  "F890627BFB0BD1438536C7C4EF2D79A75CDFB5B195228C30F19D143C22EFD0FD",
+        "FixtureHash":  "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
         "Completed":  true,
         "Mode":  "ImageLease",
-        "Commit":  "e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7",
+        "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
         "Observations":  172
     },
     {
-        "PluginHash":  "AD5D3A3BC97308A085AD5BAB71911F54D25E2C37C7553E12FDA39DE449AEB0D8",
+        "PluginHash":  "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
         "CleanupVerified":  true,
         "FailedAssertions":  0,
-        "FixtureHash":  "F890627BFB0BD1438536C7C4EF2D79A75CDFB5B195228C30F19D143C22EFD0FD",
+        "FixtureHash":  "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
         "Completed":  true,
         "Mode":  "SubtitleLease",
-        "Commit":  "e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7",
+        "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
         "Observations":  172
+    },
+    {
+        "PluginHash":  "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
+        "CleanupVerified":  true,
+        "FailedAssertions":  0,
+        "FixtureHash":  "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
+        "Completed":  true,
+        "Mode":  "Followup",
+        "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
+        "Observations":  229
+    },
+    {
+        "PluginHash":  "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
+        "CleanupVerified":  true,
+        "FailedAssertions":  0,
+        "FixtureHash":  "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
+        "Completed":  true,
+        "Mode":  "EmbeddedFollowup",
+        "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
+        "Observations":  205
     }
 ]

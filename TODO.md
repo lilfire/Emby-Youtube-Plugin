@@ -174,39 +174,32 @@ Startkilder og historiske prototypebegrensninger finnes i B-rapporten.
 
 ## C. Bilder, undertekster og cacheproveniens — P0
 
-Undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/C/REPORT.md),
-[native kjedeinventar](verification/FollowUp/C/NATIVE-INVENTORY.json),
-[proveniensforslag](verification/FollowUp/C/PROVENANCE.md) og syv portable
-produksjonsmatriser i samme mappe. Alle løp fullførte, med to påviste
-cacheinnholdshull. Produksjonskode og Lilflix er uendret. Beståtte avgrensede
-prøver og deres begrensninger er flyttet til rapporten; C er fortsatt åpent.
+Undersøkelse 2026-10-14: [rapport](verification/FollowUp/C/REPORT.md).
+**Alle seks punkter er lukket 2026-10-15:** [oppfølgingsrapport](verification/FollowUp/C/FOLLOWUP-REPORT.md).
 
-- [ ] Lukk påvist utlevering av B-bilde og B-undertekst når A sin ellers
-  godkjente cachefil inneholder B-bytes. Attester betrodd produksjon og faktisk
-  åpnet innhold; hash beregnet ved første cachetreff er ikke proveniens.
-- [ ] Implementer uavhengig undertekstproveniens, inkludert forventet
-  outputoppskrift/sti, kilde-/trackfingerprint og aktiv eier/generasjon.
-  Native SubtitleConversionJob.OutputPath alene er ikke nok. Embedded
-  mov_text-ekstraksjon virker i nye prøver; embedded cacheforgiftning,
-  JSON-/bitmap-undertekster og øvrige konverteringer gjenstår.
-- [ ] Fullfør GetCachedImage sin konkrete implementasjon og øvrige
-  provider-/lokaliserings-/enhancement-kjeder. Prøv mellomfilbytte,
-  sammensatte bilder og øvrige input-/outputformater med faktisk eierinnhold.
-  IL-inventaret og prøvd PNG/JPEG/GIF er ikke generell providerstøtte.
-- [ ] Prøv original-/native-metadatabytte mellom produsent, leser og senere
-  I/O, samt Linux rename/inode-bytte. Windows blokkerte de to prøvde
-  cacheoverskrivingene etter skriverkontrollen; dette er ikke flerplattformbevis.
-- [ ] Utvid faktisk tilbakekalling til lange/avbrutte asset-overføringer,
-  senere I/O og låsetimeout. Fullført tokenrevokering/kontosletting avviser
-  nye GET/HEAD/betingede/range-oppslag; allerede autorisert overføring gjenstår.
-- [ ] Definer og implementer eiersikker fysisk cacheopprydding. To native
-  A-cachefiler beholdes etter profilsletting og omstart i nye readback-prøver,
-  selv om HTTP-oppslag avvises. Testverktøyets opprydding er ikke produktpurging.
+Innholdsattest for private avledede bilder og undertekster
+([kontrakt](verification/FollowUp/C/PROVENANCE.md)):
 
-Ferdig når støttede asset-forløp har dokumentert kjede fra tillatt kilde til
-utleverte bytes, og øvrige forløp er eksplisitt avgrenset.
-Startkilder: PRODUCTION-IMAGE-CACHE-RECIPE, PRODUCTION-ASSET-SOURCE-BINDING,
-PRODUCTION-ASSET-HTTP-VARIANTS og PRODUCTION-METADATA-IMAGE-WRITERS.
+- Cachestien kontrolleres med en uavhengig oppskrift, og en fil uten gyldig
+  attest produseres på nytt.
+- Bytene som sendes, verifiseres fra ett åpnet håndtak.
+- Tilgangen sjekkes per lesebit, inkludert tokenets gyldighet.
+- Låsen har tidsgrense.
+- Eierens attesterte cachefiler slettes ved opprydding.
+
+Prøvene viser 1 682 Windows-observasjoner og 39 Linux-observasjoner, alle uten
+avvik. Regresjonen er lik baseline ([REGRESSION.json](verification/FollowUp/C/REGRESSION.json)).
+
+Bare C er committet på grenen `c-content-attestation` (HEAD + C, prøvd på nytt der). Endringene i delte
+filer er gjennomgått og godkjent i koordinatorrollen ([REVIEW.md](verification/FollowUp/C/REVIEW.md)).
+Fileiernes egne regresjonsprøver består: ItemLists (fire varianter),
+ServiceGate (tre varianter) og VideoStreams.
+
+Avgrensninger, beskrevet i rapporten:
+
+- Innholdsproveniens for originalen hører til E/F.
+- Revocable body gjelder bare assets, ikke video (D).
+- Cachefiler fra eldre versjoner må tømmes én gang ved oppgradering.
 
 ## D. Video, transport og tilbakekalling — P0
 

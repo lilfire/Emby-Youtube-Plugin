@@ -1,13 +1,13 @@
 $ErrorActionPreference='Stop'
 $summary=[Collections.Generic.List[object]]::new()
-foreach($mode in @('Content','Embedded','Public','ImageRace','SubtitleRace','ImageLease','SubtitleLease')){
+foreach($mode in @('Content','Embedded','Public','ImageRace','SubtitleRace','ImageLease','SubtitleLease','Followup','EmbeddedFollowup')){
     $result=Get-Content (Join-Path $PSScriptRoot ('bin/'+$mode+'-results.json')) -Raw|ConvertFrom-Json
     $cleanup=Get-Content (Join-Path $PSScriptRoot ('bin/'+$mode+'-cleanup.json')) -Raw|ConvertFrom-Json
     if(-not $result.Completed){throw "Incomplete C matrix: $mode"}
     foreach($key in @('ServerStopped','JournalGone','ProfilesGone')){if(-not $cleanup.$key){throw "Incomplete cleanup: $mode $key"}}
     foreach($key in @('UsersGone','LibrariesGone','FixtureGone','GuardGone','MediaGone')){if(-not $cleanup.NativeCleanup.$key){throw "Incomplete native cleanup: $mode $key"}}
     $failed=@($result.Observations | Where-Object {$_.PSObject.Properties.Name -contains 'IsolationPass' -and $_.IsolationPass -eq $false})
-    if(($mode -eq 'Content' -and $failed.Count -ne 2) -or ($mode -ne 'Content' -and $failed.Count -ne 0)){throw "Unexpected C assertions: $mode"}
+    if($failed.Count -ne 0){throw "Unexpected C assertions: $mode"}
     # The reused fixture's cleanup snapshot is taken before process exit. The
     # wrapper's later ServerStopped readback is authoritative for completion.
     $portable=@{Mode=$mode;Completed=$result.Completed;Observations=$result.Observations;Cleanup=$cleanup}

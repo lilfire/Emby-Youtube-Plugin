@@ -93,7 +93,12 @@ internal sealed class PersonalYouTubeLifecycle
             }
             DeleteMedia(media);
             DeleteStaging(owner, entry.CollectionId, entry.GenerationId);
+            // Physical derived image/subtitle cache files attested for this generation.
+            new PersonalYouTubeAssetAttestations(_directory).Purge(owner, attested => attested.Generation == entry.GenerationId);
         }
+        // A deleted profile owns no derived files at all, whatever their generation.
+        if(profile.State == "Deleted")
+            new PersonalYouTubeAssetAttestations(_directory).Purge(owner, _ => true);
         return Task.CompletedTask;
     }
     private void ValidateDirectory(string path, string kind)

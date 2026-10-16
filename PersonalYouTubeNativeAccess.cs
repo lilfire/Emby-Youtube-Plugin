@@ -57,6 +57,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         return item == null ? _journal.DecideAbsentReference(reference) : DecideItem(item, authenticatedUser);
     }
     internal bool ReferenceExists(string reference) => Resolve(reference) != null;
+    internal long ResolveInternalId(string reference) => Resolve(reference)?.InternalId ?? 0;
     private BaseItem? Resolve(string reference)
     {
         BaseItem? item = null;
@@ -100,7 +101,19 @@ internal sealed partial class PersonalYouTubeNativeAccess
         if (DecideReference(reference, user) != Access.Allowed) return false;
         var item = _library.GetItemById(itemId);
         return item != null && DecideItem(item, user) == Access.Allowed
-            && SameSourcePath(item.GetImageInfo(type, index)?.Path, path);
+            && SameSourcePath(item.GetImageInfo(type, index)?.Path, path) && OwnImageLocation(item, path);
+    }
+    // A private image original must live in the item's own internal metadata
+    // folder or next to its own media; a metadata edit cannot point it at a
+    // file that belongs to another item or owner.
+    private static bool OwnImageLocation(BaseItem item, string path)
+    {
+        if (Uri.TryCreate(path, UriKind.Absolute, out var uri) && !uri.IsFile) return false;
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        bool Under(string? folder) => !string.IsNullOrEmpty(folder)
+            && Path.GetFullPath(path).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar, comparison);
+        return Under(item.GetInternalMetadataPath()) || item is not Folder && Under(Path.GetDirectoryName(item.Path))
+            || item is Folder && Under(item.Path);
     }
     internal bool AssetSubtitleInputAllowed(string reference, User user, string sourceId, int index, string inputPath, string streamPath)
     {
@@ -116,7 +129,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
     {
         var item = Resolve(reference);
         if (item == null || DecideItem(item, user) != Access.Allowed) return false;
-        if (image) return SameSourcePath(item.GetImageInfo(type, index)?.Path, path);
+        if (image) return SameSourcePath(item.GetImageInfo(type, index)?.Path, path) && OwnImageLocation(item, path);
         if (DecideStaticVideoSource(reference, user, true, sourceId, "") != Access.Allowed) return false;
         var candidates = (List<Tuple<BaseItem, MediaSourceType>>)SourceItems!.Invoke(item, new object[] { user, false })!;
         return candidates.Where(candidate => string.IsNullOrEmpty(sourceId) || candidate.Item1.GetDefaultMediaSourceId() == sourceId)

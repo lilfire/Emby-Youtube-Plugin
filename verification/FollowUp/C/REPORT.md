@@ -1,5 +1,8 @@
 # C – bilder, undertekster og cacheproveniens
 
+> Oppfølging 2026-10-15: hullene nedenfor er lukket og prøvd på nytt, se
+> [FOLLOWUP-REPORT.md](FOLLOWUP-REPORT.md). Teksten under beskriver tilstanden 14.10.
+
 Undersøkt 2026-10-14 på isolert **Windows Emby Server 4.10.1.0**, plugin
 **2.0.10-alpha.1**, commit `e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7`.
 Produksjons-DLL SHA-256:

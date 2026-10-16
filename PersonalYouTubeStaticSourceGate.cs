@@ -17,8 +17,11 @@ internal static class PersonalYouTubeStaticSourceGate
     {
         internal readonly IRequest Request;
         internal readonly Func<string, bool> AllowedPath;
+        // Optional verified reader (private assets): serves checked bytes instead of the native file reader.
+        internal readonly Func<string, long, long, CancellationToken, Task<StreamHandler>>? VerifiedReader;
         internal volatile bool Constructing = true, Failed;
-        internal Scope(IRequest request, Func<string, bool> allowed) { Request = request; AllowedPath = allowed; }
+        internal Scope(IRequest request, Func<string, bool> allowed, Func<string, long, long, CancellationToken, Task<StreamHandler>>? reader = null)
+        { Request = request; AllowedPath = allowed; VerifiedReader = reader; }
     }
     private sealed class Proof
     {
@@ -93,10 +96,10 @@ internal static class PersonalYouTubeStaticSourceGate
             return Snapshot();
         }
     }
-    internal static Scope Begin(IRequest request, Func<string, bool> allowed)
+    internal static Scope Begin(IRequest request, Func<string, bool> allowed, Func<string, long, long, CancellationToken, Task<StreamHandler>>? reader = null)
     {
         if (!Snapshot().Installed) throw Missing();
-        var scope = new Scope(request, allowed);
+        var scope = new Scope(request, allowed, reader);
         if (!ReferenceEquals(Requests.GetValue(request, _ => scope), scope)) throw Missing();
         return scope;
     }
@@ -181,7 +184,9 @@ internal static class PersonalYouTubeStaticSourceGate
         {
             if ((!proof.Scope.Constructing && !proof.Registered) || !Stable(proof)) throw Missing();
             Interlocked.Increment(ref IoCalls);
-            opened = await proof.Reader!(offset, count, token).ConfigureAwait(false);
+            opened = proof.Scope.VerifiedReader != null
+                ? await proof.Scope.VerifiedReader(proof.Path, offset, count, token).ConfigureAwait(false)
+                : await proof.Reader!(offset, count, token).ConfigureAwait(false);
             if (!Stable(proof)) throw Missing();
             return opened;
         }

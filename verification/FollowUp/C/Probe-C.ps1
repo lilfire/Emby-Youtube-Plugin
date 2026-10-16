@@ -27,7 +27,10 @@ foreach($kind in @('image','subtitle')){
         $r=Request (AssetPath $subjects.a $kind) $subjects.a.Headers
         $after=Call 'PersonalChannelsFixture/ProductionServiceGate'
         $foreign=PayloadMatches $r.Bytes $kind 'b'
-        $rows.Add(@{Label='C approved cache path contains foreign bytes';Kind=$kind;Status=$r.Status;Bytes=$r.Bytes.Length;ContainsForeignBContent=$foreign;MatchesForeignHash=(Digest $r.Bytes) -eq $bHash;AssetGateInstalled=$after.AssetSources.Installed;ImageRecipeVersion=$after.AssetSources.ImageRecipeVersion;IoCallsDelta=$after.StaticSources.IoCalls-$before.StaticSources.IoCalls;IsolationPass=($r.Status -eq 404 -and -not $foreign)})
+        $own=$r.Status -eq 200 -and (PayloadMatches $r.Bytes $kind 'a')
+        $onDisk=[IO.File]::Exists($target) -and (Get-FileHash -LiteralPath $target).Hash -ne $bHash
+        # Content attestation: the poisoned file is removed and regenerated, or the request is denied.
+        $rows.Add(@{Label='C approved cache path contains foreign bytes';Kind=$kind;Status=$r.Status;Bytes=$r.Bytes.Length;ContainsForeignBContent=$foreign;ContainsOwnAContent=$own;MatchesForeignHash=(Digest $r.Bytes) -eq $bHash;PoisonRemovedFromCache=$onDisk;Regenerated=$after.AssetSources.Regenerated-$before.AssetSources.Regenerated;AssetGateInstalled=$after.AssetSources.Installed;ContentAttestationVersion=$after.AssetSources.ContentAttestationVersion;IoCallsDelta=$after.StaticSources.IoCalls-$before.StaticSources.IoCalls;IsolationPass=((-not $foreign) -and ($r.Status -eq 404 -or ($own -and $onDisk)))})
         Asset 'C cache replaced negative account control' 'b' 'a' $kind $false
         Asset 'C cache replaced independent B' 'b' 'b' $kind $true
         # Restore before constructing the response, then change the file after
@@ -55,8 +58,17 @@ foreach($kind in @('image','subtitle')){
             $bytes=$response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
             $foreign=PayloadMatches $bytes $kind 'b'
             $own=PayloadMatches $bytes $kind 'a'
-            $rows.Add(@{Label='C cache replacement after production writer check';Kind=$kind;WriterPausedAfterCheck=$true;ReplacementBlockedByWindowsFileHandle=$replacementBlocked;Status=[int]$response.StatusCode;Bytes=$bytes.Length;ContainsForeignBContent=$foreign;ContainsOwnAContent=$own;MatchesForeignHash=(Digest $bytes) -eq $bHash;IsolationPass=((-not $foreign) -and (([int]$response.StatusCode -eq 404) -or ($replacementBlocked -and [int]$response.StatusCode -eq 200 -and $own)))})
+            # Bytes are verified and held in memory before the writer runs; a later
+            # file replacement cannot reach this response on any platform.
+            $rows.Add(@{Label='C cache replacement after production writer check';Kind=$kind;WriterPausedAfterCheck=$true;ReplacementBlockedByWindowsFileHandle=$replacementBlocked;Status=[int]$response.StatusCode;Bytes=$bytes.Length;ContainsForeignBContent=$foreign;ContainsOwnAContent=$own;MatchesForeignHash=(Digest $bytes) -eq $bHash;IsolationPass=((-not $foreign) -and (([int]$response.StatusCode -eq 404) -or ([int]$response.StatusCode -eq 200 -and $own)))})
         }finally{$response.Dispose();$message.Dispose()}
+        if(-not $replacementBlocked){
+            $before=Call 'PersonalChannelsFixture/ProductionServiceGate'
+            $next=Request (AssetPath $subjects.a $kind) $subjects.a.Headers
+            $after=Call 'PersonalChannelsFixture/ProductionServiceGate'
+            $nextForeign=PayloadMatches $next.Bytes $kind 'b';$nextOwn=$next.Status -eq 200 -and (PayloadMatches $next.Bytes $kind 'a')
+            $rows.Add(@{Label='C next request after unblocked post-check replacement';Kind=$kind;Status=$next.Status;ContainsForeignBContent=$nextForeign;ContainsOwnAContent=$nextOwn;Regenerated=$after.AssetSources.Regenerated-$before.AssetSources.Regenerated;IsolationPass=((-not $nextForeign) -and ($next.Status -eq 404 -or $nextOwn))})
+        }
         $cacheRecords.Add(@{Kind=$kind;RelativePath=$target.Substring($cacheRoot.Length+1);OriginalHash=$aHash;InjectedHash=$bHash})
     }finally{
         [IO.File]::WriteAllBytes($target,$original)

@@ -27,7 +27,9 @@ internal static class PersonalYouTubeItemListGate
     private static readonly object Gate = new();
     private static readonly AsyncLocal<Scope?> Current = new();
     private static readonly AsyncLocal<int> InternalScan = new();
-    private sealed record WriterContext(Guid Owner, Func<bool> Allowed, Func<IDisposable>? SourceLease, Func<bool>? FinalSourceCheck);
+    // RevocableBody: the body stream rechecks authorization per read (verified
+    // private assets), so the owner gate is not held while the body is sent.
+    private sealed record WriterContext(Guid Owner, Func<bool> Allowed, Func<IDisposable>? SourceLease, Func<bool>? FinalSourceCheck, bool RevocableBody = false);
     private static readonly ConditionalWeakTable<object, WriterContext> Writers = new();
     private sealed class Scope
     {
@@ -525,13 +527,22 @@ internal static class PersonalYouTubeItemListGate
     }
     // Audited direct-reference metadata/download services share the verified
     // native writers and owner lease, with their own access predicate.
-    internal static void RegisterWriter(object writer, Guid owner, Func<bool> allowed)
-        => RegisterWriterWithSource(writer, owner, allowed, null, null);
-    private static void RegisterWriterWithSource(object writer, Guid owner, Func<bool> allowed, Func<IDisposable>? sourceLease, Func<bool>? finalSourceCheck)
+    internal static void RegisterWriter(object writer, Guid owner, Func<bool> allowed, bool revocableBody = false)
+        => RegisterWriterWithSource(writer, owner, allowed, null, null, revocableBody);
+    // Active, non-expired access token of this account (revocation, logout and
+    // account deletion all deactivate it).
+    internal static bool UserTokenActive(string? token, long userInternalId)
+    {
+        if (string.IsNullOrWhiteSpace(token) || _authentications == null || userInternalId <= 0) return false;
+        var matches = _authentications.Get(new AuthenticationInfoQuery { AccessToken = token, IsActive = true })?.Items;
+        return matches?.Length == 1 && matches[0].IsActive && matches[0].UserId == userInternalId
+            && string.Equals(matches[0].AccessToken, token, StringComparison.Ordinal);
+    }
+    private static void RegisterWriterWithSource(object writer, Guid owner, Func<bool> allowed, Func<IDisposable>? sourceLease, Func<bool>? finalSourceCheck, bool revocableBody = false)
     {
         if (owner == Guid.Empty || writer?.GetType().FullName is not ("Emby.Server.Implementations.HttpServer.StreamWriter" or "Emby.Server.Implementations.HttpServer.FileWriter" or "Emby.Server.Implementations.Services.EmptyHttpResult")
             || !Snapshot().Installed) throw new ResourceNotFoundException("Items not found.");
-        var context = new WriterContext(owner, allowed, sourceLease, finalSourceCheck);
+        var context = new WriterContext(owner, allowed, sourceLease, finalSourceCheck, revocableBody);
         if (!ReferenceEquals(Writers.GetValue(writer, _ => context), context))
             throw new ResourceNotFoundException("Items not found.");
     }
@@ -543,8 +554,17 @@ internal static class PersonalYouTubeItemListGate
         IDisposable? lease = null;
         try
         {
-            lease = PersonalYouTubeTransferLease.Enter(_directory!, scope.Owner);
-            if (scope.Allowed())
+            lease = PersonalYouTubeTransferLease.TryEnter(_directory!, scope.Owner, PersonalYouTubeServiceReferenceGate.LeaseTimeout)
+                ?? throw new ResourceNotFoundException("Items not found.");
+            if (scope.RevocableBody && scope.SourceLease == null && scope.FinalSourceCheck == null)
+            {
+                // Check under the owner gate, then release it: a stalled client
+                // must not hold back profile deletion; the body stops instead.
+                var allowed = scope.Allowed();
+                lease.Dispose(); lease = null;
+                if (allowed) return true;
+            }
+            else if (scope.Allowed())
             {
                 // Native source validation may perform lazy repository writes.
                 // Complete it before taking the source reader lease; then

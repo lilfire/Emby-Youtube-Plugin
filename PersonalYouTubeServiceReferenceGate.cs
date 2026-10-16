@@ -36,6 +36,8 @@ internal static class PersonalYouTubeServiceReferenceGate
     private static MethodInfo? _native;
     private static Type? _harmony;
     private static long _checked, _denied;
+    // Longest wait for the owner gate on a private request before denying it.
+    internal static TimeSpan LeaseTimeout = TimeSpan.FromSeconds(30);
     private static string _lastResponseContract = "";
     internal sealed record State(bool Installed, string Error, int AuditedDtoCount, long Checked, long Denied, string LastResponseContract = "", PersonalYouTubeStaticSourceGate.State? StaticSources = null, PersonalYouTubeAssetSourceGate.State? AssetSources = null);
     private static State _state = new(false, "NotInitialized", 0, 0, 0);
@@ -208,7 +210,7 @@ internal static class PersonalYouTubeServiceReferenceGate
             if (!string.IsNullOrEmpty(supplied) && (!Guid.TryParse(supplied, out var subject) || user == null || subject != user.Id))
                 throw new ResourceNotFoundException("Item not found.");
             if (user == null) throw new ResourceNotFoundException("Item not found.");
-            lease = PersonalYouTubeTransferLease.Enter(_directory!, user.Id);
+            lease = PersonalYouTubeTransferLease.TryEnter(_directory!, user.Id, LeaseTimeout) ?? throw new ResourceNotFoundException("Item not found.");
             var video = __1.GetType().FullName == "Emby.Server.MediaEncoding.Api.Progressive.GetVideoStream";
             var asset = namedImage || __1.GetType().FullName is "Emby.Api.Images.GetItemImage" or "Emby.Api.Subtitles.GetSubtitle";
             var isStatic = video && ((bool)__1.GetType().GetProperty("Static")!.GetValue(__1)!
@@ -216,6 +218,7 @@ internal static class PersonalYouTubeServiceReferenceGate
             var sourceId = (video || asset) && !namedImage ? (string?)__1.GetType().GetProperty("MediaSourceId")!.GetValue(__1) ?? "" : "";
             var liveStreamId = video ? (string?)__1.GetType().GetProperty("LiveStreamId")!.GetValue(__1) ?? "" : "";
             var access = _access!;
+            var token = _authorization!.GetAuthorizationInfo(__2).Token;
             bool Allowed() => (video || (asset && !string.IsNullOrEmpty(sourceId))
                 ? access.DecideStaticVideoSource(reference, user, asset || isStatic, sourceId, liveStreamId)
                 : access.DecideReference(reference, user)) == Access.Allowed;
@@ -226,12 +229,14 @@ internal static class PersonalYouTubeServiceReferenceGate
                 var image = namedImage || __1.GetType().FullName == "Emby.Api.Images.GetItemImage";
                 var type = image ? (MediaBrowser.Model.Entities.ImageType)__1.GetType().GetProperty("Type")!.GetValue(__1)! : default;
                 var index = (int)__1.GetType().GetProperty("Index")!.GetValue(__1)!;
-                assetScope = PersonalYouTubeAssetSourceGate.Begin(image, type, index,
+                assetScope = PersonalYouTubeAssetSourceGate.Begin(image, type, index, user.Id, access.ResolveInternalId(reference), _directory!,
                     (id, path) => Allowed() && access.AssetImageInputAllowed(reference, user, type, index, id, path),
                     (input, stream) => Allowed() && access.AssetSubtitleInputAllowed(reference, user, sourceId, index, input, stream),
                     path => Allowed() && access.AssetDirectPathAllowed(reference, user, sourceId, image, type, index, path));
                 var captured = assetScope;
-                sourceScope = PersonalYouTubeStaticSourceGate.Begin(__2, path => Allowed() && captured.AllowedPath(path));
+                sourceScope = PersonalYouTubeStaticSourceGate.Begin(__2, path => Allowed() && captured.AllowedPath(path),
+                    (path, offset, length, cancel) => PersonalYouTubeAssetSourceGate.OpenVerified(captured, path, offset, length,
+                        () => Allowed() && PersonalYouTubeItemListGate.UserTokenActive(token, user.InternalId), cancel));
             }
             var protectWriter = __1.GetType().FullName is "Emby.Api.UserLibrary.GetItem" or "Emby.Api.UserLibrary.GetGenre" or "Emby.Api.UserLibrary.GetStudio"
                 or "Emby.Api.Library.GetDownload"
@@ -272,7 +277,8 @@ internal static class PersonalYouTubeServiceReferenceGate
                 if (result == null) throw new ResourceNotFoundException("Item not found.");
                 if (!context.Allowed()) throw new ResourceNotFoundException("Item not found.");
                 var sourceAllowed = context.SourceScope == null ? null : PersonalYouTubeStaticSourceGate.ProtectResult(context.SourceScope, result);
-                PersonalYouTubeItemListGate.RegisterWriter(result, context.User.Id, () => context.Allowed() && (sourceAllowed?.Invoke() ?? true));
+                PersonalYouTubeItemListGate.RegisterWriter(result, context.User.Id, () => context.Allowed() && (sourceAllowed?.Invoke() ?? true),
+                    context.AssetScope != null);
             }
             return result;
         }

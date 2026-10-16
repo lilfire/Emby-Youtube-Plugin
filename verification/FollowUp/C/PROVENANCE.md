@@ -1,7 +1,10 @@
 # C – foreslått innholdsproveniens
 
-Dette er en konkret produksjonskontrakt til videre implementering, **ikke en
-installert rettelse**. Prøvene i REPORT.md påviser hvorfor sti-/oppskriftskontroll
+**Status 2026-10-15: implementert** for avledede bilder og undertekster, se
+[FOLLOWUP-REPORT.md](FOLLOWUP-REPORT.md). Originalens innholdsproveniens fra
+publisering gjenstår hos E/F. Opprinnelig kontraktforslag følger.
+
+Dette var en konkret produksjonskontrakt til videre implementering. Prøvene i REPORT.md påviser hvorfor sti-/oppskriftskontroll
 alene ikke er nok. Produksjonens SubtitleConversionJob.OutputPath har heller
 ikke bildets uavhengige oppskriftskontroll.
 

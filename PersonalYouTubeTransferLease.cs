@@ -32,6 +32,17 @@ internal static class PersonalYouTubeTransferLease
         finally { Interlocked.Decrement(ref entry.Waiting); }
         return new Lease(entry.Semaphore);
     }
+    // Bounded wait for request paths: a held owner gate (long native producer or
+    // profile mutation) denies the request instead of blocking it indefinitely.
+    internal static IDisposable? TryEnter(string directory, Guid owner, TimeSpan timeout)
+    {
+        if (owner == Guid.Empty) throw new ArgumentException("An authenticated owner is required.");
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
+        var entry = Roots.GetOrAdd(root, _ => new()).GetOrAdd(owner, _ => new());
+        Interlocked.Increment(ref entry.Waiting);
+        try { return entry.Semaphore.Wait(timeout) ? new Lease(entry.Semaphore) : null; }
+        finally { Interlocked.Decrement(ref entry.Waiting); }
+    }
     internal static async Task Complete(Task task, IDisposable lease)
     {
         try { await task.ConfigureAwait(false); }

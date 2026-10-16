@@ -1,0 +1,264 @@
+{
+  "Completed": true,
+  "Image": "sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2",
+  "Platform": "Linux x64",
+  "Observations": [
+    {
+      "Label": "Fresh Linux administrator",
+      "Pass": true
+    },
+    {
+      "Label": "Linux production list gate installed (source barrier recorded, not required by C)",
+      "Pass": true,
+      "State": {
+        "Installed": true,
+        "Error": "",
+        "Requests": 0,
+        "Queries": 0,
+        "Writes": 0,
+        "WritesDenied": 0,
+        "AuditedDtoCount": 10,
+        "ViewSources": 0,
+        "CountParentsDenied": 0,
+        "SourceBarrierInstalled": false,
+        "SourceInventoryBuilds": 0,
+        "SourceInventoryHits": 0
+      }
+    },
+    {
+      "Label": "Installed plugin hash readback",
+      "Pass": true,
+      "SHA256": "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824"
+    },
+    {
+      "Label": "Synthetic a production binding registered",
+      "Pass": true,
+      "NativeCount": 3
+    },
+    {
+      "Label": "Synthetic a broad native rights readback",
+      "Pass": true
+    },
+    {
+      "Label": "Synthetic b production binding registered",
+      "Pass": true,
+      "NativeCount": 3
+    },
+    {
+      "Label": "Synthetic b broad native rights readback",
+      "Pass": true
+    },
+    {
+      "Label": "Experimental guard disabled",
+      "Pass": true
+    },
+    {
+      "Label": "C Linux Image owner a and foreign denial",
+      "Pass": true,
+      "Status": 200,
+      "Foreign": 404
+    },
+    {
+      "Label": "C Linux Subtitle owner a and foreign denial",
+      "Pass": true,
+      "Status": 200,
+      "Foreign": 404
+    },
+    {
+      "Label": "C Linux Image owner b and foreign denial",
+      "Pass": true,
+      "Status": 200,
+      "Foreign": 404
+    },
+    {
+      "Label": "C Linux Subtitle owner b and foreign denial",
+      "Pass": true,
+      "Status": 200,
+      "Foreign": 404
+    },
+    {
+      "Label": "C Linux Image cache overwritten in place with B bytes",
+      "Pass": true,
+      "Status": 200,
+      "OwnContent": true,
+      "ForeignContent": false
+    },
+    {
+      "Label": "C Linux Image cache replaced by rename (new inode) with B bytes",
+      "Pass": true,
+      "Status": 200,
+      "OwnContent": true,
+      "ForeignContent": false,
+      "RenameSwap": true
+    },
+    {
+      "Label": "C Linux Image rename swap after writer check never delivers B",
+      "Pass": true,
+      "Status": 200,
+      "OwnContent": true
+    },
+    {
+      "Label": "C Linux Image next request after post-check rename swap",
+      "Pass": true,
+      "Status": 200,
+      "OwnContent": true,
+      "ForeignContent": false
+    },
+    {
+      "Label": "C Linux Subtitle cache overwritten in place with B bytes",
+      "Pass": true,
+      "Status": 200,
+      "OwnContent": true,
+      "ForeignContent": false
+    },
+    {
+      "Label": "C Linux Subtitle cache replaced by rename (new inode) with B bytes",
+      "Pass": true,
+      "Status": 200,
+      "OwnContent": true,
+      "ForeignContent": false,
+      "RenameSwap": true
+    },
+    {
+      "Label": "C Linux Subtitle rename swap after writer check never delivers B",
+      "Pass": true,
+      "Status": 200,
+      "OwnContent": true
+    },
+    {
+      "Label": "C Linux Subtitle next request after post-check rename swap",
+      "Pass": true,
+      "Status": 200,
+      "OwnContent": true,
+      "ForeignContent": false
+    },
+    {
+      "Label": "C Linux original renamed during transfer: body is exactly the opened A original",
+      "Pass": true,
+      "Received": 9624989,
+      "Length": 9624989
+    },
+    {
+      "Label": "C Linux original after restore owner control",
+      "Pass": true,
+      "Status": 200
+    },
+    {
+      "Label": "C Linux original foreign denial",
+      "Pass": true,
+      "Status": 404
+    }
+  ],
+  "Scope": "Actual Linux Emby 4.10.1.0 in Docker, production asset gates with content attestation. Synthetic images/subtitles; cache files overwritten in place or replaced by rename (new inode), before production, after the production writer check and during a transfer.",
+  "SharedListMatrix": "Not run in C; covered by the owning chapters",
+  "PluginSHA256": "A54B1F3068260CADAF9C13C2DB23AED8A5415A09443110BC7E863C7918E7E824",
+  "FixtureSHA256": "14615B88DBA8128841D386A8DE7E2AA292EDA5FE173DB8EED7F095DC1B0D8EC3",
+  "GitHead": "25515a35db945842b648aa06af6e9dd992088f2d",
+  "StartedUTC": "2026-10-16T03:45:25.518549+00:00",
+  "Isolation": {
+    "ProductionMounts": false,
+    "InternalNetwork": true,
+    "LoopbackPort": 18132
+  },
+  "NativeSHA256": {
+    "Emby.Server.Implementations": "00C8DE4D8DE23C6518ADF92C03D11CC43352310EE90EBF712A414908D9F2FB1D",
+    "MediaBrowser.Controller": "30ADF1939F6EB07DE419FCC7C26A810131E1E55850A4C8CD6ABD54C04B959B07"
+  },
+  "RuntimeConfig": {
+    "runtimeOptions": {
+      "tfm": "net8.0",
+      "includedFrameworks": [
+        {
+          "name": "Microsoft.NETCore.App",
+          "version": "8.0.28"
+        },
+        {
+          "name": "Microsoft.AspNetCore.App",
+          "version": "8.0.28"
+        }
+      ],
+      "configProperties": {
+        "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+        "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
+      }
+    }
+  },
+  "SourceSHA256": {
+    "PersonalYouTubeAssetAttestations.cs": "34265D37A031CD51E7A3421B049A122D7E9E9C26B41266FA6EF14161CE4D8F7F",
+    "PersonalYouTubeAssetSourceGate.cs": "26E0F967BD8FBD5587F5A97EF4414BC912E4263E0FB7CBA4970D855C962E4BF1",
+    "PersonalYouTubeCatalog.cs": "00BF2F745704BB81DF84C0519F21E258957D172C6BFAD9C0D060F4ED10364D68",
+    "PersonalYouTubeInitialRefresh.cs": "03297A241770DBE8CC13C7090FE0BC554C2104CF1F740B2A01B5C37B3FDDD9F6",
+    "PersonalYouTubeItemListGate.cs": "3C11B3844DB83489668D8C2E447EABEF889DED21E1209E46F2972A37D70E61F9",
+    "PersonalYouTubeJobRuntime.cs": "B2BA75EBED19B571E448F39567D3AE76759C02C1F3482F31CB594DF8717F0149",
+    "PersonalYouTubeJobs.cs": "1093D161784D98CFE64712B4953809449C6C1885B0D5456031EEBB07CE151686",
+    "PersonalYouTubeLifecycle.cs": "98C1B825A195576235691482587F4273FAA5A2ED0633295913244A2416FBC265",
+    "PersonalYouTubeNativeAccess.cs": "ED2D605BEBE76ADDF5AB95FFDD374DCB014B26094BE7DC19630206E0355A08BF",
+    "PersonalYouTubeNativeBindings.cs": "EC710C121923C696600E4E3A0D41CFFB783DECC4DDCE563BB46FB4263775CA60",
+    "PersonalYouTubeNativeCreation.cs": "1DA760338E0DB6D1E43739428719685B9D98CF6751795FE1B273A0C30AC66DC6",
+    "PersonalYouTubeNativeCreationHook.cs": "FBB03D6662009AD594363D8C2A6AC5B0CB03319CCBE465AF1D3C932F40B2E42B",
+    "PersonalYouTubeNativePublisher.cs": "0910B344F7A1A453A45EBE24F81B2827B3E5B85C62D633CFA86B31B9E58B5081",
+    "PersonalYouTubeNativeSourceBarrier.cs": "F98C260302CEA98A30E8167FFA806B001998CAB3CA904C135FA81DA559ADFEEA",
+    "PersonalYouTubeNativeSourceInventory.cs": "C435401A869558274AE3C4D363EA53732AF880F921CF3DDD447D66FF7084F0AD",
+    "PersonalYouTubePrivateScopes.cs": "2A279F900252F1B817C3A0023523586E863F5A0B721DE2422AFEB066DD3977D7",
+    "PersonalYouTubePublicationJournal.cs": "F151A4072CDD3C1E9AE32981DFE09ED32FC73B44C4257D1D339BE32FDBC7E221",
+    "PersonalYouTubeQueryCoverage.cs": "52C9A9391A84D759E84CFC6A013918DEDCD3D13C6DD8BF29EE3A2F3C787D7858",
+    "PersonalYouTubeService.cs": "7321121905D773017029167840B5AF10676BC06733F6962E75E2475ED5543D4E",
+    "PersonalYouTubeServiceReferenceGate.cs": "5F163D59182373143E8465761111585B4E148395CF747F4858D6F35BC8D4E7F1",
+    "PersonalYouTubeSourceAuthorityStamp.cs": "58293E5C0E9031DDDA210C277F7C12559CFD2609F4D40CADE2FA9BA3DAD75051",
+    "PersonalYouTubeStaticSourceGate.cs": "26D78E92845FB8040BD02F4D0151AC0AEFC7C101E6CA024E440CBC608ECFA1E4",
+    "PersonalYouTubeStorageBudget.cs": "225DAF8B95F29EC45C41799DE57627D76A3952D6519FA86F6E0BE82E9D947047",
+    "PersonalYouTubeStore.cs": "86B9CCA5BA22507C587474316F2C485EA51FD8CE8643594680FEFF93391CEDBB",
+    "PersonalYouTubeTransferLease.cs": "987B34012943C23992B2F4ECED17A7BF97C8A72474DBA950D0EAFC48DA5432F2",
+    "PersonalYouTubeVideoBuffer.cs": "039A389CA81751DB79C6DA2AE0CDAF72674057DBE44EDF4FA52B8DF8C2673464"
+  },
+  "TestSourceSHA256": {
+    "verification\\FollowUp\\PrivateInventory\\LinuxBarrier\\Test-NativeServer.py": "B88CEC2401A328F5A268938F1B00CB861A1363E4A7B48E027709C0CD9F41259A",
+    "verification\\FollowUp\\PrivateInventory\\LinuxBarrier\\HttpRelay.js": "BD19F134F111C8C9592785F88C4040715B6D6B602BCEBC17D8B563F757265175",
+    "verification\\PersonalChannels\\EarlyDependencyLoader.cs": "4E04339FECC9CFB16CE374B948945776B446CB81CD1A3992361DB3804045920C",
+    "verification\\PersonalChannels\\FixtureLiveStreams.cs": "7CFD4124CFAB2F9398F3EFA6CC26B7C56ED720B825823F21126FC729E22A4BC1",
+    "verification\\PersonalChannels\\NativeAssetProcessingInspection.cs": "087EC9525802929404DD729A9B8F771ED8BEA6A7A88763ED2F4B1C588CF0DF00",
+    "verification\\PersonalChannels\\NativeBoundaryInspection.cs": "0A175CB93DFC3FCE8D64B7D999F489B5B3E8EB2237A9A4C8CC01EB2AE1525EC0",
+    "verification\\PersonalChannels\\NativeCreationGate.cs": "A09FC10BD869344756D97EDE74B6F2C780E462AEE621F32EE609B0E24A5F48DE",
+    "verification\\PersonalChannels\\NativeCreationInspection.cs": "6E416CE137D92387C68AF040E60AE821DF404939A95237E5EA4E388F5C09CF6F",
+    "verification\\PersonalChannels\\NativeImageProducerProbe.cs": "37DFC4EFF39DF1C331CB34DA2E6ACEAF14EC83A4D0364965BD40C17590BEB054",
+    "verification\\PersonalChannels\\NativeListInventoryGate.cs": "5E6E5EA56E6C620D07325263B9B382608B4590E7882FB104571655C892597E5B",
+    "verification\\PersonalChannels\\NativeListResultGate.cs": "D36420F7FB3F005A0F8FF6B36B5502ADC8D3C92CBEB0095CF69EFA32C554CFAA",
+    "verification\\PersonalChannels\\NativeListWriteGate.cs": "ABF313A09B4CB2D1697AEF7834508028D5312066A8F185900853863C7EF5BF45",
+    "verification\\PersonalChannels\\NativeReferenceLedger.cs": "CC92282BABAEF634D80A85F413CEF3453246FA23354B7FD56947B10A89A585F7",
+    "verification\\PersonalChannels\\NativeReferenceWriteGate.cs": "EDEE550B67F081E6EB93687F47C43CF22D795525F78E9C0729FF45BD9E965C33",
+    "verification\\PersonalChannels\\NativeSearchMutationGate.cs": "F97386C3E344C36CFBCE792C0434D279077DC28499C249FE0B6F01028D358EE2",
+    "verification\\PersonalChannels\\NativeSourceInventoryAudit.cs": "E0F4DB76516FE375396B84786B80F69923F951D7406FFB4CECCAA49093379A99",
+    "verification\\PersonalChannels\\NativeStaticFactoryTrace.cs": "D8CEA3DF627DFAA8FC732AC61EE2CD8F213FD6D70E3DE7B3B7EAA6F696726C46",
+    "verification\\PersonalChannels\\NativeSyncWriteGate.cs": "BC793285AE8BF455CCF47C63151EC4E7B9FB2FC9CA323425760BEA5F2CD23599",
+    "verification\\PersonalChannels\\PersonalChannelsFixture.cs": "9599774582D8285253F4E65497718EC58FBC544FDAB8893279D226EAAF619ED2",
+    "verification\\PersonalChannels\\PersonalProfiles.cs": "D58ED555726A07E71D12A6ADFD6428731A207CE245F5D04B75973E44CB72832F",
+    "verification\\PersonalChannels\\PrivacyGuard.cs": "AC74B5C650ABA70EA4E0D361055A7B63B926D83E7556F197515A008B2FC317C3",
+    "verification\\PersonalChannels\\ProductionBindingBridge.cs": "E448B4D89FDD9652A4E1AA10AB2309A7189A8517131DFCA8EA8A61C534E547BC",
+    "verification\\PersonalChannels\\ProductionBufferedPublication.cs": "44F0223144C6570FCEDD708694450FAF3EEAF1FF26B378A55262177515A32B4E"
+  },
+  "CFollowUpHarnessSHA256": "23DD02D71E1D45E512E1C0FB00A596CB3C8A21FA9146D43CC74D407750FAEC94",
+  "AssetSources": {
+    "Installed": true,
+    "Error": "",
+    "Producers": 14,
+    "Outputs": 14,
+    "Denied": 0,
+    "ImageRecipes": 6,
+    "ImageRecipeVersion": 1,
+    "SubtitleRecipes": 6,
+    "Attested": 10,
+    "Regenerated": 6,
+    "VerifiedReads": 14,
+    "Revoked": 0,
+    "ContentAttestationVersion": 1,
+    "LastFailure": ""
+  },
+  "ServerVersion": "4.10.1.0",
+  "Cleanup": {
+    "ContainerGone": true,
+    "RelayGone": true,
+    "NetworkGone": true,
+    "VolumesGone": true
+  },
+  "FinishedUTC": "2026-10-16T03:46:28.688707+00:00"
+}
