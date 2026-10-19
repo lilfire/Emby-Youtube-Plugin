@@ -1,0 +1,64 @@
+{
+  "Completed": false,
+  "Image": "sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2",
+  "Platform": "Linux x64",
+  "Observations": [
+    {
+      "Label": "Fresh Linux administrator",
+      "Pass": true
+    },
+    {
+      "Label": "Linux production list gate and barrier installed",
+      "Pass": false,
+      "State": {
+        "Installed": true,
+        "Error": "",
+        "Requests": 0,
+        "Queries": 0,
+        "Writes": 0,
+        "WritesDenied": 0,
+        "AuditedDtoCount": 10,
+        "ViewSources": 0,
+        "CountParentsDenied": 0,
+        "SourceBarrierInstalled": false,
+        "SourceInventoryBuilds": 0,
+        "SourceInventoryHits": 0
+      }
+    }
+  ],
+  "Scope": "Actual Emby server, SQLite and HTTP; synthetic profiles and native bindings; no Google or production access",
+  "AfterWriteCheck": false,
+  "RestartRounds": 1,
+  "AuditViewReads": false,
+  "PluginSHA256": "44DA7522BC145497846CB44FE27A90E1C22FAE7B94256F3805795E135E5CA046",
+  "FixtureSHA256": "DD650260F696D0A351EC2AE213AB0F1C6C588503E9797A86DBB1396CA0349B1B",
+  "GitHead": "25515a35db945842b648aa06af6e9dd992088f2d",
+  "StartedUTC": "2026-10-15T15:07:35.095342+00:00",
+  "Isolation": {
+    "ProductionMounts": false,
+    "InternalNetwork": true,
+    "LoopbackPort": 18099
+  },
+  "FailureType": "AssertionError",
+  "FailureListStatus": {
+    "Installed": true,
+    "Error": "",
+    "Requests": 0,
+    "Queries": 0,
+    "Writes": 0,
+    "WritesDenied": 0,
+    "AuditedDtoCount": 10,
+    "ViewSources": 0,
+    "CountParentsDenied": 0,
+    "SourceBarrierInstalled": false,
+    "SourceInventoryBuilds": 0,
+    "SourceInventoryHits": 0
+  },
+  "Cleanup": {
+    "ContainerGone": true,
+    "RelayGone": true,
+    "NetworkGone": true,
+    "VolumesGone": true
+  },
+  "FinishedUTC": "2026-10-15T15:08:32.778307+00:00"
+}

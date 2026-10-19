@@ -1,4 +1,4 @@
-# J – testbar installasjons- og utgivelsesplan
+﻿# J – testbar installasjons- og utgivelsesplan
 
 Dette er en prosedyre for en ny isolert native prøve. Den er ikke gjennomført
 av J, og gir ikke klarsignal for installasjon eller tilbakeføring på Lilflix.
@@ -30,6 +30,20 @@ Byggskriptet pakker eksisterende DLL og bygger ikke selv. Det sjekker assembly
 2.0.10.0, men ikke sammenheng mellom vilkårlig Version-parameter og faktisk
 InformationalVersion, kildecommit eller godkjenningsstatus. En utgivelsesjobb
 må kontrollere disse før status endres til closed-alpha-ready.
+
+Fra 2026-10-15 er utgivelsesbygget commitbundet:
+
+```powershell
+powershell -NoProfile -File verification/FollowUp/J/Build-Release.ps1 -Commit <sha>
+# closed-alpha-ready bare med bevis for samme DLL-hash:
+powershell -NoProfile -File verification/FollowUp/J/Build-Release.ps1 -Commit <sha> -Status closed-alpha-ready -ApprovalEvidence <evidence.json>
+```
+
+Skriptet bygger i et rent worktree av commiten (aldri arbeidskopien), krever
+`InformationalVersion=<Version>+<commit>`, lagrer SDK/Harmony/commit i manifestet
+og verifiserer ZIP-en. Samme commit ga samme DLL-hash fra ulike mapper. Se
+[oppfølgingsrapporten](FOLLOWUP-REPORT.md). Hvilket bevissett som kreves,
+fastsettes med K. Publisering er et separat, eksplisitt steg.
 
 ## Ren installasjon og oppgradering
 
@@ -66,6 +80,13 @@ etter omstart. Behold beskyttet historikk/backup og sperrene frem til kontrollen
 er ferdig; ikke gjenopprett gammel native database med personlige biblioteker
 etter at nyere tilgangskontroll er fjernet.
 
+**Prøvd 2026-10-15 (isolert Linux, [rapport](FOLLOWUP-REPORT.md#j6--installasjon-oppgradering-og-tilbakeføring)):**
+etter at en Emby-konto var slettet, ble rot, medier og staging liggende. En
+rollback til 2.0.9.3 før opprydding ga en annen bruker de private bytene.
+Native bibliotekssletting fjerner ikke mediefilen. Etter inventar, native
+fjerning og manuell offline sletting av `media`/`buffer` ga rollbacken ingen
+private bytes til gjenværende bruker eller administrator.
+
 **Stoppkriterium:** ethvert restobjekt, mismatch, oppryddingsfeil eller manglende
 inventar stopper tilbakeføringen til eldre tilgangskontroll. Behold alfaens
 kontroller. E/F/B/C har dokumentert restdata og restore-/provenienshull, så
@@ -85,3 +106,13 @@ fra utgivelsens commit. J har ikke opprettet tag, push eller GitHub-utgivelse.
 Før automatisering: integrer commit-/versjonsbinding i pakkebyggeren og velg
 det nødvendige godkjenningsnivået med K. Plattformtestene her gir ikke alene
 closed-alpha-ready eller bredere støttestatus.
+
+
+## Avgrenset midlertidig tiltak — 2026-10-15
+
+Når gjenværende private objekter hindrer trygg rollback, kan hele Emby-
+tjenesten holdes stoppet. Det gir full nedetid og stanser ny utlevering fra
+native, Sync, live og cache. Det er prøvd på isolert faktisk Emby med
+fungerende eierbytes før stopp og verifisert restore etterpå. Alfa av og
+DLL-bytte alene er fortsatt utilstrekkelig. Ingen produksjonstjeneste er
+stoppet som del av dette arbeidet. Se [prøve, readback og begrensninger](../NextFive/REPORT.md).

@@ -1,0 +1,58 @@
+﻿{
+    "Completed":  true,
+    "Candidate":  {
+                      "Completed":  true,
+                      "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
+                      "Version":  "2.0.11-alpha.1",
+                      "InformationalVersion":  "2.0.11-alpha.1+25515a35db945842b648aa06af6e9dd992088f2d",
+                      "Status":  "candidate-not-approved",
+                      "PluginSHA256":  "44DA7522BC145497846CB44FE27A90E1C22FAE7B94256F3805795E135E5CA046",
+                      "ArchiveSHA256":  "A8F158C1E290F3361F2E67B6B587BE2DA7F3AD7898F6036FA3C9700FDC75F9CB",
+                      "Archive":  "2.0.11-alpha.1-25515a35db94-20261015T150721880.zip",
+                      "Sdk":  "8.0.416",
+                      "Approved":  false,
+                      "Approval":  [
+
+                                   ],
+                      "Verification":  {
+                                           "Version":  "2.0.11-alpha.1",
+                                           "Status":  "candidate-not-approved",
+                                           "Commit":  "25515a35db945842b648aa06af6e9dd992088f2d",
+                                           "ArchiveSHA256":  "A8F158C1E290F3361F2E67B6B587BE2DA7F3AD7898F6036FA3C9700FDC75F9CB",
+                                           "PluginSHA256":  "44DA7522BC145497846CB44FE27A90E1C22FAE7B94256F3805795E135E5CA046",
+                                           "Approved":  false,
+                                           "TrustedArchiveHashChecked":  true,
+                                           "FilesVerified":  5,
+                                           "Limitation":  "No server startup, native cleanup or publisher signature; approval rows are manifest claims"
+                                       },
+                      "Published":  false
+                  },
+    "Reproducible":  {
+                         "Builds":  3,
+                         "DistinctCheckouts":  true,
+                         "PluginSHA256":  "44DA7522BC145497846CB44FE27A90E1C22FAE7B94256F3805795E135E5CA046",
+                         "Note":  "Same DLL hash from separate temporary worktrees; ZIP hash differs by timestamp"
+                     },
+    "GateObservations":  [
+                             {
+                                 "Label":  "closed-alpha-ready without evidence rejected",
+                                 "Pass":  true
+                             },
+                             {
+                                 "Label":  "closed-alpha-ready with real failed Linux native evidence for the same DLL rejected",
+                                 "Pass":  true,
+                                 "Evidence":  "RELEASE-NATIVE-EVIDENCE.json",
+                                 "Reason":  "SourceBarrierInstalled=false on HEAD 2.0.11-alpha.1"
+                             },
+                             {
+                                 "Label":  "closed-alpha-ready with synthetic passing evidence bound to DLL hash accepted (gate mechanism only, archive deleted)",
+                                 "Pass":  true
+                             },
+                             {
+                                 "Label":  "temporary worktrees removed after each run",
+                                 "Pass":  true
+                             }
+                         ],
+    "Published":  false,
+    "Limitation":  "Approval evidence set (which tests are required) is not yet fixed with K; no tag, push or GitHub release created"
+}
