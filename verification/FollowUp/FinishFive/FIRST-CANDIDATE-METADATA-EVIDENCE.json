@@ -1,0 +1,28 @@
+{
+  "Completed": true,
+  "BaselineReproduction": false,
+  "Scope": "Production metadata resolver with SDK pooled-context adapter; deterministic deadlock boundary regression, not native SQL",
+  "PluginSHA256": "EFFB677ACF73373AE78840F2D9B7D09613F38A220487456B80718E81152257AE",
+  "Observations": [
+    {
+      "Label": "Visible owner metadata survives actual source/parent resolution",
+      "Pass": true
+    },
+    {
+      "Label": "Foreign metadata is denied by production ownership",
+      "Pass": true
+    },
+    {
+      "Label": "No source/parent/link read nests inside a held pooled context",
+      "Pass": true
+    },
+    {
+      "Label": "Repository filter still executes under its own live context",
+      "Pass": true
+    },
+    {
+      "Label": "Synthetic state removed",
+      "Pass": true
+    }
+  ]
+}

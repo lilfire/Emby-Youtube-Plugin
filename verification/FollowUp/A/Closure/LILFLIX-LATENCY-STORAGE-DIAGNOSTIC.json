@@ -1,0 +1,63 @@
+{
+  "ReadOnly": true,
+  "MDStat": [
+    "Personalities : [raid1] [linear] [multipath] [raid0] [raid6] [raid5] [raid4] [raid10] ",
+    "md1 : active raid1 sdf[0] sdb[1]",
+    "      117154240 blocks super 1.2 [2/2] [UU]",
+    "      bitmap: 1/1 pages [4KB], 65536KB chunk",
+    "",
+    "md0 : active raid1 sde[0] sdc[1]",
+    "      234298944 blocks super 1.2 [2/2] [UU]",
+    "      bitmap: 2/2 pages [8KB], 65536KB chunk",
+    "",
+    "unused devices: <none>"
+  ],
+  "Uptime": "3291483.45 94066101.60",
+  "MD0": {
+    "array_state": "active",
+    "degraded": "0",
+    "sync_action": "idle"
+  },
+  "MD0Devices": {
+    "dev-sde": "in_sync",
+    "dev-sdc": "in_sync"
+  },
+  "KernelStorageLines": [
+    "ata6.00: exception Emask 0x0 SAct 0x8000 SErr 0xd0000 action 0x6 frozen",
+    "ata6: SError: { PHYRdyChg CommWake 10B8B }",
+    "ata6.00: failed command: WRITE FPDMA QUEUED",
+    "ata6.00: cmd 61/c0:78:38:e6:57/04:00:11:00:00/40 tag 15 ncq dma 622592 out",
+    "         res 40/00:01:00:00:00/00:00:00:00:00/00 Emask 0x4 (timeout)",
+    "ata6.00: status: { DRDY }",
+    "ata6: hard resetting link",
+    "ata6: SATA link up 6.0 Gbps (SStatus 133 SControl 300)",
+    "ata6.00: configured for UDMA/133",
+    "ata6: EH complete",
+    "ata6.00: exception Emask 0x0 SAct 0x3f00000 SErr 0xd0000 action 0x6 frozen",
+    "ata6: SError: { PHYRdyChg CommWake 10B8B }",
+    "ata6.00: failed command: WRITE FPDMA QUEUED",
+    "ata6.00: cmd 61/20:a0:58:9a:31/04:00:17:00:00/40 tag 20 ncq dma 540672 out",
+    "         res 40/00:01:00:4f:c2/00:00:00:00:00/00 Emask 0x4 (timeout)",
+    "ata6.00: status: { DRDY }",
+    "ata6.00: failed command: WRITE FPDMA QUEUED",
+    "ata6.00: cmd 61/18:a8:10:15:33/04:00:17:00:00/40 tag 21 ncq dma 536576 out",
+    "         res 40/00:01:01:4f:c2/00:00:00:00:00/00 Emask 0x4 (timeout)",
+    "ata6.00: status: { DRDY }",
+    "ata6.00: failed command: WRITE FPDMA QUEUED",
+    "ata6.00: cmd 61/40:b0:c0:03:34/04:00:17:00:00/40 tag 22 ncq dma 557056 out",
+    "         res 40/00:00:00:4f:c2/00:00:00:00:00/00 Emask 0x4 (timeout)",
+    "ata6.00: status: { DRDY }",
+    "ata6.00: failed command: WRITE FPDMA QUEUED",
+    "ata6.00: cmd 61/f8:b8:28:3b:36/03:00:17:00:00/40 tag 23 ncq dma 520192 out",
+    "         res 40/00:01:00:00:00/00:00:00:00:00/00 Emask 0x4 (timeout)",
+    "ata6.00: status: { DRDY }",
+    "ata6.00: failed command: WRITE FPDMA QUEUED",
+    "ata6.00: cmd 61/30:c0:00:2d:3d/03:00:17:00:00/40 tag 24 ncq dma 417792 out",
+    "         res 40/00:ff:00:00:00/00:00:00:00:00/00 Emask 0x4 (timeout)",
+    "ata6.00: status: { DRDY }",
+    "ata6.00: failed command: WRITE FPDMA QUEUED",
+    "ata6.00: cmd 61/48:c8:38:b1:3e/04:00:17:00:00/40 tag 25 ncq dma 561152 out",
+    "         res 40/00:01:00:00:00/00:00:00:00:00/00 Emask 0x4 (timeout)",
+    "ata6.00: status: { DRDY }"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "Completed": true,
+  "BaselineReproduction": true,
+  "Scope": "Production metadata resolver with SDK pooled-context adapter; deterministic deadlock boundary regression, not native SQL",
+  "PluginSHA256": "EC2FD1EEE9E07A64863C378235B02F4BD3716477629BF1041012454947217F92",
+  "Observations": [
+    {
+      "Label": "Baseline reproduces nested native read while pooled context is held",
+      "Pass": true
+    },
+    {
+      "Label": "Synthetic state removed",
+      "Pass": true
+    }
+  ]
+}

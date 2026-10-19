@@ -1,0 +1,10 @@
+{
+  "Archive": "C:\\git\\Emby-Youtube-Plugin\\verification\\FollowUp\\A\\Closure\\bin\\review-candidate\\Emby.YouTubePlugin-A-F62C10A8-review.zip",
+  "ArchiveSHA256": "761A3215687E1F18FADF74D72C484883C77F262186278A016D54076BBC0B596B",
+  "ProductionDLLSHA256": "F62C10A87AD0F93149F6DB1638D6B926F29947DDA278F34BF907489FA9DDF46A",
+  "Bytes": 5210324,
+  "Files": 157,
+  "ReadbackMatched": true,
+  "Deployed": false,
+  "ChapterAClosed": false
+}

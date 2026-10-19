@@ -1,0 +1,57 @@
+{
+  "Completed": true,
+  "Scope": "Production PrivateScopes; synthetic ledger/journal records; no native server or Google",
+  "PluginSHA256": "32FE8FF685C012F80FF11AC7C5493E1BF3FC907C882A4307C090AF157F83EA19",
+  "Observations": [
+    {
+      "Label": "All aliases and journal root retained",
+      "Pass": true
+    },
+    {
+      "Label": "Every GUID retained",
+      "Pass": true
+    },
+    {
+      "Label": "Repeated unchanged reconcile preserves exact bytes and marker",
+      "Pass": true
+    },
+    {
+      "Label": "Unchanged reconcile performs no file replacement",
+      "Pass": true
+    },
+    {
+      "Label": "Within-generation owner conflict rejected atomically",
+      "Pass": true
+    },
+    {
+      "Label": "Persisted collection conflict rejected atomically",
+      "Pass": true
+    },
+    {
+      "Label": "Restart and absent live bindings cannot erase historic aliases",
+      "Pass": true
+    },
+    {
+      "Label": "Integrity mismatch still fails closed",
+      "Pass": true
+    },
+    {
+      "Label": "Synthetic state removed",
+      "Pass": true
+    }
+  ],
+  "Timing": [
+    {
+      "Aliases": 4096,
+      "Milliseconds": 34.217
+    },
+    {
+      "Aliases": 4096,
+      "Milliseconds": 24.5716
+    },
+    {
+      "Aliases": 4096,
+      "Milliseconds": 18.6119
+    }
+  ]
+}

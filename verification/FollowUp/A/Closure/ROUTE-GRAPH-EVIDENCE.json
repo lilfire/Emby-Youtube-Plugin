@@ -1,0 +1,27 @@
+{
+  "AuditOnly": true,
+  "Routes": 428,
+  "Nodes": 13758,
+  "PipelineRoots": 172,
+  "NativeAssemblies": {
+    "Emby.Api.dll": "EDAB13CA38BCB0D90D0613A792E866B350658A83F5544DC5DE4CF3A6F1DA9787",
+    "Emby.Server.Implementations.dll": "924B39C008897B4EA9DE8B056BAEBFE59424CA2E831F32A4CF4F290E5E192C58",
+    "MediaBrowser.Controller.dll": "5ECF94897A7BBDBE28790F78D6597FA073C7329120F5216C71D4C70DF6B2B59D",
+    "Emby.Server.MediaEncoding.dll": "EE400E035CE49BBDD28A71EAA734634B1937E37295A8E2EFC1767E117DBFC5B1",
+    "MediaBrowser.Model.dll": "FFCF5478FCFD77D0FA62087549C526AA6354A672950D2C0EFBF8A9D24047AE6A",
+    "MediaBrowser.Common.dll": "4105F270356C769AEA2C8D2EB774FBD1F3C4EFCF32B9CCE8EAD95F011E5FB7BE",
+    "EmbyServer.dll": "FF424101E860911B69AB795377913901C5D63254057D21F90527AA4A4B7025DC"
+  },
+  "Hashes": {
+    "Audit\\RouteGraph.cs": "7A3928ED84AD37A955DEA748EF554FB62C833837AD1941144BB9356D2EAAA9B9",
+    "Audit\\Program.cs": "C1D0B9B9676FDFAED79AE7A972549F19B8C542A61E1A2B30578366FC681F0C04",
+    "bin\\audit\\Release\\Audit.dll": "4BC738DFD0A281B93B0FCE7BEEFCB0BD5BDD190B0BBBE90927945F9A386B2F0F",
+    "NATIVE-TRANSITIVE-ROUTES.json": "7982B260175A6109B611AA502ED5AE0A126D742F4F1C3E3E5568CA11488A1F75"
+  },
+  "Scope": "Conservative transitive native IL graph, including compiler state machines and explicit interface/virtual candidates. PipelineRoots separately capture native dispatcher/factory/writers outside route-handler call trees. External boundaries remain explicit. Runtime source/factory/writer execution requires independent HTTP evidence.",
+  "Build": {
+    "Warnings": 0,
+    "Errors": 0,
+    "ProjectReferences": []
+  }
+}

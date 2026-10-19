@@ -1,0 +1,42 @@
+{
+  "NativeHashes": {
+    "Emby.Api.dll": "25FB76DF491F1E26B4B8BC70FF9DB947A890747854B6E3D4CE3DE9FAADC81685",
+    "Emby.Server.Implementations.dll": "00C8DE4D8DE23C6518ADF92C03D11CC43352310EE90EBF712A414908D9F2FB1D",
+    "MediaBrowser.Controller.dll": "30ADF1939F6EB07DE419FCC7C26A810131E1E55850A4C8CD6ABD54C04B959B07"
+  },
+  "Stage": "Complete",
+  "ContainerId": "82198dab13b239fe2bc78d23324270094640af95db5943557557677480eb2757",
+  "PreviousPluginSHA256": "353EDCC71ED3F5590354B496EC3D3AAFD1ED2EE9E043DFD9C151636869B8B984",
+  "CandidateSHA256": "F62C10A87AD0F93149F6DB1638D6B926F29947DDA278F34BF907489FA9DDF46A",
+  "UpdatedUTC": "2026-10-19T19:58:05.592013+00:00",
+  "BackupDirectory": "/srv/dev-disk-by-uuid-f02cbf33-574c-4779-8aac-21508166ad72/appdata/emby/youtube-A-latency-backups/20261019T194945Z",
+  "ConfigBytes": 7006014746,
+  "BackupVerified": true,
+  "BackupBytes": 6994319360,
+  "PluginHashReadback": true,
+  "Completed": true,
+  "PluginSHA256": "F62C10A87AD0F93149F6DB1638D6B926F29947DDA278F34BF907489FA9DDF46A",
+  "ConfigurationByteIdentical": true,
+  "CreationInstalled": true,
+  "ReferencesInstalled": true,
+  "Lists": {
+    "Installed": true,
+    "Error": "",
+    "Requests": 0,
+    "Queries": 0,
+    "Writes": 0,
+    "WritesDenied": 0,
+    "AuditedDtoCount": 36,
+    "ViewSources": 0,
+    "CountParentsDenied": 0,
+    "SourceBarrierInstalled": true,
+    "SourceInventoryBuilds": 0,
+    "SourceInventoryHits": 0,
+    "SourceBarrierError": "",
+    "PersonGraphBuilds": 0,
+    "PersonGraphHits": 0
+  },
+  "WorkerRunning": true,
+  "MediaToolsAvailable": true,
+  "OperationSourceSHA256": "CE2E926FA211CC881B1844386D510C1A2804B34CAE09DDD0610BB18757CA5F31"
+}

@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -21,15 +21,51 @@ namespace Emby.YouTubePlugin;
 // Lists exclude private items before native counts/paging and refresh denials
 // at result/write entry. Direct-reference services supply their own predicate.
 // Not a universal/live byte-revocation proof.
-internal static class PersonalYouTubeItemListGate
+internal static partial class PersonalYouTubeItemListGate
 {
     private const string Owner = "emby.youtubeplugin.personal-item-list";
+    private static string _lastDiagnostic = "";
+    internal static string LastDiagnostic => Volatile.Read(ref _lastDiagnostic);
+    private static string _lastSourceFailure = "";
+    internal static string LastSourceFailure => Volatile.Read(ref _lastSourceFailure);
     private static readonly object Gate = new();
     private static readonly AsyncLocal<Scope?> Current = new();
     private static readonly AsyncLocal<int> InternalScan = new();
     // RevocableBody: the body stream rechecks authorization per read (verified
     // private assets), so the owner gate is not held while the body is sent.
-    private sealed record WriterContext(Guid Owner, Func<bool> Allowed, Func<IDisposable>? SourceLease, Func<bool>? FinalSourceCheck, bool RevocableBody = false);
+    private sealed record WriterContext(Guid Owner, Func<bool> Allowed, Func<IDisposable>? SourceLease, Func<bool>? FinalSourceCheck, bool RevocableBody = false, PendingRead? PreparedRead = null);
+    // Preserve a coherent source graph while computing a read-only response.
+    // Transfer to the actual writer without a write-admission gap. Abandoned
+    // responses release on cancellation or after the bounded preparation time.
+    private sealed class PendingRead : IDisposable
+    {
+        private IDisposable? _reader;
+        private readonly CancellationToken _token;
+        private readonly System.Threading.Timer _timer;
+        private CancellationTokenRegistration _cancellation;
+        internal PendingRead(IDisposable reader,CancellationToken token)
+        {
+            _reader=reader;_token=token;
+            _timer=new System.Threading.Timer(_=>Dispose(),null,PersonalYouTubeServiceReferenceGate.LeaseTimeout,Timeout.InfiniteTimeSpan);
+            _cancellation=token.Register(Dispose);
+        }
+        internal IDisposable? Take()
+        {
+            _token.ThrowIfCancellationRequested();
+            var reader=Interlocked.Exchange(ref _reader,null);
+            _timer.Dispose();_cancellation.Dispose();return reader;
+        }
+        internal void Ready()
+        {
+            // A computed response gets a bounded handoff to the HTTP writer.
+            // If that writer stalls before authorization, let native mutations
+            // proceed; its later write must reacquire and validate the version.
+            if(Volatile.Read(ref _reader)!=null)
+                try { _timer.Change(TimeSpan.FromSeconds(1),Timeout.InfiniteTimeSpan); } catch(ObjectDisposedException) { }
+        }
+        public void Dispose()
+        { Interlocked.Exchange(ref _reader,null)?.Dispose();_timer.Dispose();_cancellation.Dispose(); }
+    }
     private static readonly ConditionalWeakTable<object, WriterContext> Writers = new();
     private sealed class Scope
     {
@@ -46,6 +82,11 @@ internal static class PersonalYouTubeItemListGate
         internal readonly bool Libraries;
         internal Func<bool>? TagSourceStable;
         internal Func<bool, bool>? SourceStable;
+        internal Func<bool>? FinalTopologyCurrent;
+        internal Func<string,bool>? ReferenceAllowed;
+        internal PendingRead? PreparationRead;
+        internal Func<Folder, bool>? ViewSourceAllowed;
+        internal Func<BaseItem, bool>? SimilarSeedAllowed;
         internal long? SourceVersion;
         // Denied Genre/Studio/Tag index IDs (a subset of Forbidden) and the
         // inventory's Tag index records for the Tags route.
@@ -78,7 +119,7 @@ internal static class PersonalYouTubeItemListGate
     private static string _error = "NotInitialized";
     private static long _requests, _queries, _writes, _writesDenied, _viewSources, _countParentsDenied;
     internal sealed record State(bool Installed, string Error, long Requests, long Queries, long Writes, long WritesDenied, int AuditedDtoCount = 0, long ViewSources = 0, long CountParentsDenied = 0,
-        bool SourceBarrierInstalled = false, long SourceInventoryBuilds = 0, long SourceInventoryHits = 0);
+        bool SourceBarrierInstalled = false, long SourceInventoryBuilds = 0, long SourceInventoryHits = 0, string SourceBarrierError = "", long PersonGraphBuilds = 0, long PersonGraphHits = 0);
     internal static State Snapshot()
     {
         lock (Gate)
@@ -89,8 +130,9 @@ internal static class PersonalYouTubeItemListGate
                 try { if (_verifyCurrent?.Invoke() != true) { installed = false; error = "PatchLost"; } }
                 catch (Exception) { installed = false; error = "PatchVerificationFailed"; }
             }
+            var barrier = PersonalYouTubeNativeSourceBarrier.Snapshot();
             return new(installed, error, Interlocked.Read(ref _requests), Interlocked.Read(ref _queries), Interlocked.Read(ref _writes), Interlocked.Read(ref _writesDenied), installed ? _subjectDtos.Count : 0, Interlocked.Read(ref _viewSources), Interlocked.Read(ref _countParentsDenied),
-                PersonalYouTubeNativeSourceBarrier.Snapshot().Installed, _access?.InventoryBuilds ?? 0, _access?.InventoryHits ?? 0);
+                barrier.Installed, _access?.InventoryBuilds ?? 0, _access?.InventoryHits ?? 0, barrier.Error, _access?.PersonGraphBuilds ?? 0, _access?.PersonGraphHits ?? 0);
         }
     }
     internal static State Install(IHttpServer server, ILibraryManager library, IAuthorizationContext authorization, string directory, IHttpResultFactory results, IAuthenticationRepository authentications)
@@ -121,15 +163,19 @@ internal static class PersonalYouTubeItemListGate
                     .Single(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ICollection<>)).GetMethod("Clear");
                 string Hash(MethodInfo method) => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!));
                 var expected = new HashSet<string> {
+                    "D71774B7167ACDE9957CEBE9B50E8C5698A03BB8E5E2DD857EB5FAF8CB7CF8C9",
+                    "698C33DC52F00396870987F62F4FE854751A45094395D1015FE8D0A43E7A75BE",
+                    "CC938A5A84E90031AB2CEBD2AFE9C6F2278C39FDE23DD3C4A4390C547717C9F2",
                     "4E4FC9A569C68970A8616F1B7CADBB564C18709DBE95748B8B08FEC0F56D3FFB", "FD5A95C974B2E735682142BF65C1C827BA95A79D29B9B38E94B89C6FCE81ECBE",
                     "9743414BD403372893AF90D309A035DDC7DE0E7BD2D30970078A4BBC1D0A3EAE", "105EDD92145B8A4A3883ECC833EB59D50EA418FD03C8728C120A075DDF32251D",
                     "251E983E97E666ABB59FA35C2B18E7F1C6650D1447AB1724B361FA5FEB0BD752", "8E64EC37B04F6D9712A5EB68FF0F2C281C3CC96C141BAA2491303954306F069E",
                     "9F29F152CDC7F80F51CF66B059E0B4CF81168604DC5E7DFAB200193A6B3277A7", "828A667BDD6F3D07D5799552211F3C332D5E1EE2D4E4F91CF6FE295588CD4D5A",
                     "2B8D25A2AC5D86A3C8E3D43745EB7BC717160FFE0D7B2989C1239549284E3C7E", "9DA0A1592BD855346743AF16D75D077C915D6C86BD1B83E0E49D84F8343CBF67",
+                    "52A9D6B1C97182F788FB2B25BAB8488222653D737C9738F4963F9F91828ED050", "7D72C7A67A44D6E5834C5A1033E8E48F470476CD09CE64BFDEBEA504816F574E",
                     "DEC60207871102AFD013D71872EECEA2959D3E42BC3B7A1465A8FF10081943EC", "6699BD63996CAEF1D99D4CCBD046C270A9E4B3AFE458795F7AD317B77DEF1E7D"
                 };
                 var methods = library.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                    .Where(method => method.Name is "GetItemList" or "GetItemIds" or "GetItemsResult" or "GetGenres" or "GetAllGenres" or "GetStudios" or "GetTags")
+                    .Where(method => method.Name is "GetItemList" or "GetItemIds" or "GetItemsResult" or "GetGenres" or "GetAllGenres" or "GetStudios" or "GetTags" or "GetPeopleItems" or "GetNameIdPairs" or "GetArtists" or "GetMusicGenres")
                     .Where(method => method.GetParameters().FirstOrDefault()?.ParameterType == typeof(InternalItemsQuery)).ToArray();
                 if (server.GetType().FullName != "Emby.Server.Implementations.HttpServer.HttpListenerHost"
                     || library.GetType().FullName != "Emby.Server.Implementations.Library.LibraryManager"
@@ -143,11 +189,11 @@ internal static class PersonalYouTubeItemListGate
                     || methods.Length != expected.Count || methods.Select(Hash).ToHashSet().SetEquals(expected) == false)
                     throw new InvalidOperationException();
                 var subjects = new Dictionary<Type, PropertyInfo?>();
-                foreach(var name in new[] { "Emby.Api.UserLibrary.GetItems", "Emby.Api.UserLibrary.GetLatestMedia", "Emby.Api.UserLibrary.GetUserViews", "Emby.Api.GetSuggestedItems", "Emby.Api.Library.GetItemCounts", "Emby.Api.UserLibrary.GetGenres", "Emby.Api.UserLibrary.GetStudios", "Emby.Api.UserLibrary.GetTags", "Emby.Api.Library.GetVirtualFoldersResult" })
+                foreach(var name in new[] { "Emby.Api.UserLibrary.GetItems", "Emby.Api.UserLibrary.GetLatestMedia", "Emby.Api.UserLibrary.GetUserViews", "Emby.Api.GetSuggestedItems", "Emby.Api.Library.GetItemCounts", "Emby.Api.UserLibrary.GetGenres", "Emby.Api.UserLibrary.GetStudios", "Emby.Api.UserLibrary.GetTags", "Emby.Api.Library.GetVirtualFoldersResult", "Emby.Api.Library.GetSimilarItems", "Emby.Api.Movies.GetMovieRecommendations", "Emby.Api.UserLibrary.GetYears", "Emby.Api.UserLibrary.GetOfficialRatings", "Emby.Api.UserLibrary.GetPersons", "Emby.Api.UserLibrary.GetArtists", "Emby.Api.UserLibrary.GetAlbumArtists", "Emby.Api.UserLibrary.GetMusicGenres", "Emby.Api.UserLibrary.GetArtistPrefixes", "Emby.Api.GetPlaylistItems" })
                 {
                     var dto = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType(name)).Single(type => type != null)!;
                     var subject = dto.GetProperty("UserId")!;
-                    var expectedSubject = name is "Emby.Api.UserLibrary.GetItems" or "Emby.Api.GetSuggestedItems" or "Emby.Api.UserLibrary.GetGenres" or "Emby.Api.UserLibrary.GetStudios" or "Emby.Api.UserLibrary.GetTags" ? typeof(Guid) : typeof(string);
+                    var expectedSubject = name is "Emby.Api.GetPlaylistItems" or "Emby.Api.UserLibrary.GetArtists" or "Emby.Api.UserLibrary.GetAlbumArtists" or "Emby.Api.UserLibrary.GetMusicGenres" or "Emby.Api.UserLibrary.GetArtistPrefixes" or "Emby.Api.UserLibrary.GetYears" or "Emby.Api.UserLibrary.GetOfficialRatings" or "Emby.Api.UserLibrary.GetPersons" or "Emby.Api.Library.GetSimilarItems" or "Emby.Api.UserLibrary.GetItems" or "Emby.Api.GetSuggestedItems" or "Emby.Api.UserLibrary.GetGenres" or "Emby.Api.UserLibrary.GetStudios" or "Emby.Api.UserLibrary.GetTags" ? typeof(Guid) : typeof(string);
                     if(subject.PropertyType != expectedSubject || !subject.CanWrite) throw new InvalidOperationException();
                     subjects.Add(dto, subject);
                 }
@@ -160,6 +206,15 @@ internal static class PersonalYouTubeItemListGate
                 var librarySource = library.GetType().GetMethod("GetVirtualFolders", new[] { typeof(User), typeof(bool), typeof(CancellationToken) })!;
                 if(librarySource.ReturnType != typeof(List<VirtualFolderInfo>)
                     || Hash(librarySource) != "E13F2F1B97A829D9C1C54902741CFEE96AAC04C8E08FFC598554614DAF8E1EAB") throw new InvalidOperationException();
+                var similarDto = subjects.Keys.Single(type => type.FullName == "Emby.Api.Library.GetSimilarItems");
+                var similarService = similarDto.Assembly.GetType("Emby.Api.Library.LibraryService", true)!;
+                var similarSource = similarService.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Single(method => method.Name == "GetSimilarItemsResult");
+                if (similarDto.GetProperty("Id")?.PropertyType != typeof(string)
+                    || Hash(similarService.GetMethod("Get", new[] { similarDto })!) != "0400230C308E1B7CAB29D8AEBE805809308502069BA78811E919219CB1D9C384"
+                    || Hash(similarSource) != "77E63EC06CEC64CC9979E4F2B65B843854E1665A8582F5484CA7D2039380FE63")
+                    throw new InvalidOperationException();
+                PersonalYouTubeDiscoveryContract.Verify(similarDto.Assembly);
                 _subjectDtos = subjects;
                 var tagItem = subjects.Keys.Single(type => type.FullName == "Emby.Api.UserLibrary.GetTags").Assembly.GetType("Emby.Api.UserLibrary.TagItem", true)!;
                 if(tagItem.GetProperty("Name")?.PropertyType != typeof(string)) throw new InvalidOperationException();
@@ -167,6 +222,16 @@ internal static class PersonalYouTubeItemListGate
                 _tagFactory = typeof(IHttpResultFactory).GetMethods().Single(method => method.Name == "GetResult"
                     && method.IsGenericMethodDefinition && method.GetParameters().Length == 3).MakeGenericMethod(_tagResultType);
                 var repository = library.GetType().GetProperty("ItemRepository", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.GetValue(library)!;
+                var itemPeople = library.GetType().GetMethod("GetItemPeople", new[] { typeof(InternalPeopleQuery) })!;
+                var peopleRows = repository.GetType().GetMethod("GetItemPeople", new[] { typeof(InternalPeopleQuery), typeof(CancellationToken) })!;
+                var personRow = repository.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Single(method => method.Name == "GetPerson" && method.GetParameters().Length == 2 && method.GetParameters()[1].ParameterType == typeof(InternalPeopleQuery));
+                if (Hash(itemPeople) != "F7D30CAC3AAF8340CC016E6F4C85EC0645907FB6163E36C0B628AB16069459C9"
+                    // Windows/Linux have identical decoded instructions, locals and
+                    // exception regions; only metadata-token operands differ.
+                    || Hash(peopleRows) is not ("BAA85053787FA28538DD5867262871563B03A33103990FC11CA3A23719F6F7DA" or "9E65AC91DD0D3372F5D31ADDA340A435D20287ADB5DCB6AB14F2C29BB4BFEEEC")
+                    || Hash(personRow) != "99862706325DB974035DA969CE11B36BA814985863FCA30F70BA3CEE002945CD")
+                    throw new InvalidOperationException("Unverified person link topology.");
                 var nativeTags = repository.GetType().GetMethod("GetTags", new[] { typeof(InternalItemsQuery), typeof(CancellationToken) })!;
                 if(repository.GetType().FullName != "Emby.Server.Implementations.Data.SqliteItemRepository"
                     || Hash(nativeTags) != "10E642254294B22BEC2B7D4F69954DE5BF39582D9D20806404D411C2D1F18334")
@@ -199,6 +264,7 @@ internal static class PersonalYouTubeItemListGate
                     methodType.GetField("priority")!.SetValue(result, 800); return result;
                 }
                 foreach (var method in methods) patch.Invoke(harmony, new object?[] { method, PatchMethod(nameof(BeforeQuery)), null, null, null });
+                var verifyFolders=InstallFolderDiscovery(harmony,harmonyType,methodType,patch,subjects);
                 patch.Invoke(harmony, new object?[] { views, PatchMethod(nameof(BeforeViewSources)), null, null, null });
                 patch.Invoke(harmony, new object?[] { librarySource, PatchMethod(nameof(BeforeLibrarySources)), PatchMethod(nameof(AfterLibrarySources)), null, null });
                 foreach (var nativeWrite in writes)
@@ -218,7 +284,7 @@ internal static class PersonalYouTubeItemListGate
                         || !Verified(nativeWrite, "Postfixes", nameof(AfterWrite)) || !Verified(nativeWrite, "Finalizers", nameof(WriteFailed)))
                     || !Verified(service, "Prefixes", nameof(BeforeService)) || !Verified(service, "Postfixes", nameof(AfterService))
                     || !Verified(service, "Finalizers", nameof(ServiceFailed))) throw new InvalidOperationException();
-                _verifyCurrent = () => methods.All(method => Verified(method, "Prefixes", nameof(BeforeQuery)))
+                _verifyCurrent = () => verifyFolders() && methods.All(method => Verified(method, "Prefixes", nameof(BeforeQuery)))
                     && Verified(librarySource, "Prefixes", nameof(BeforeLibrarySources)) && Verified(librarySource, "Postfixes", nameof(AfterLibrarySources))
                     && Verified(views, "Prefixes", nameof(BeforeViewSources))
                     && writes.All(nativeWrite => Verified(nativeWrite, "Prefixes", nameof(BeforeWrite))
@@ -237,11 +303,13 @@ internal static class PersonalYouTubeItemListGate
         if (!_subjectDtos.TryGetValue(__1.GetType(), out var subject)) return true;
         var dto = __1.GetType().Name;
         var auth = "none"; var phase = "authorize"; var started = Stopwatch.GetTimestamp(); var scanned = -1; var deniedCount = -1;
+        PendingRead? preparationRead=null;
+        IDisposable? preparationOwner=null;
         try
         {
             var info = _authorization!.GetAuthorizationInfo(__2);
             var user = info.User;
-            string? serviceToken = null;
+            string? serviceToken = info.Token;
             if (user == null)
             {
                 // Null User alone is not proof of a server key: confirm the
@@ -269,8 +337,59 @@ internal static class PersonalYouTubeItemListGate
                 Interlocked.Increment(ref _countParentsDenied);
                 throw new ResourceNotFoundException("Items not found.");
             }
+            if (__1.GetType().FullName is "Emby.Api.Movies.GetMovieRecommendations" or "Emby.Api.UserLibrary.GetYears" or "Emby.Api.UserLibrary.GetOfficialRatings" or "Emby.Api.UserLibrary.GetPersons"
+                && __1.GetType().GetProperty("ParentId")?.GetValue(__1) is string discoveryParent && !string.IsNullOrWhiteSpace(discoveryParent)
+                && _access!.DecideReference(discoveryParent, user) == Access.Denied)
+                throw new ResourceNotFoundException("Items not found.");
+            var playlistRead = __1.GetType().FullName == "Emby.Api.GetPlaylistItems";
+            if(__1.GetType().FullName=="Emby.Api.Library.GetAncestors" &&
+                _access!.DecideReference((string?)__1.GetType().GetProperty("Id")!.GetValue(__1)??"",user)==Access.Denied)
+                throw new ResourceNotFoundException("Items not found.");
+            var playlistReference = playlistRead ? __1.GetType().GetProperty("Id")!.GetValue(__1) as string : null;
+            if (playlistRead && (string.IsNullOrWhiteSpace(playlistReference) || !_access!.ReferenceExists(playlistReference)
+                || _access.DecideReference(playlistReference, user) == Access.Denied))
+                throw new ResourceNotFoundException("Items not found.");
+            var similar = __1.GetType().FullName == "Emby.Api.Library.GetSimilarItems";
+            var seedReference = similar ? __1.GetType().GetProperty("Id")!.GetValue(__1) as string : null;
+            if (similar && (string.IsNullOrWhiteSpace(seedReference) || _access!.DecideReference(seedReference, user) == Access.Denied))
+                throw new ResourceNotFoundException("Items not found.");
+            // The native root Years path enumerates view folders when
+            // recursion is omitted, then dereferences their absent years.
+            // A root year index is an aggregate over visible content. Use
+            // the audited SQL path, including its year/source filters.
+            if (__1.GetType().FullName == "Emby.Api.UserLibrary.GetYears"
+                && string.IsNullOrEmpty(__1.GetType().GetProperty("ParentId")?.GetValue(__1) as string))
+                __1.GetType().GetProperty("Recursive")!.SetValue(__1, true);
+            phase = "legacy-playlists";
+            _access!.ClassifyLegacyPlaylists(user,__2.CancellationToken);
             phase = "scan";
-            var sourceInventory = _access!.ReadSourceInventory();
+            // Acquire in the same owner -> source order as cleanup. Retain
+            // both through response preparation and the bounded writer handoff.
+            // Otherwise two responses of one account can contend at the final
+            // writer, release their source snapshot, and lose it to a publisher.
+            preparationOwner=PersonalYouTubeTransferLease.TryEnter(_directory!,user?.Id??ServiceKeyOwner,PersonalYouTubeServiceReferenceGate.LeaseTimeout)
+                ??throw new ResourceNotFoundException("Items not found.");
+            var sourceInventory = _access!.ReadSourceInventory(__2.CancellationToken);
+            if(sourceInventory!=null)
+            {
+                var deadline=Environment.TickCount64+5000;
+                while(true)
+                {
+                    __2.CancellationToken.ThrowIfCancellationRequested();
+                    try {
+                        var source=PersonalYouTubeNativeSourceBarrier.EnterRead(sourceInventory.Version);
+                        preparationRead=new(PersonalYouTubeNativeSourceBarrier.Combine(preparationOwner!,source),__2.CancellationToken);
+                        preparationOwner=null;break;
+                    }
+                    catch(IOException)
+                    {
+                        if(Environment.TickCount64>=deadline) throw;
+                        if(__2.CancellationToken.WaitHandle.WaitOne(20)) __2.CancellationToken.ThrowIfCancellationRequested();
+                        sourceInventory=_access.ReadSourceInventory(__2.CancellationToken)??throw new InvalidDataException("Native source inventory unavailable.");
+                    }
+                }
+            }
+            else { preparationRead=new(preparationOwner,__2.CancellationToken);preparationOwner=null; }
             BaseItem[] inventory;
             InternalScan.Value++;
             try { inventory = sourceInventory?.Items ?? _library!.GetItemList(new InternalItemsQuery { Recursive = true }); }
@@ -280,8 +399,14 @@ internal static class PersonalYouTubeItemListGate
             phase = "decide";
             // Same per-item rule as PersonalYouTubeNativeAccess.DecideItem, with
             // storage and virtual folders read once for this request.
-            var byId = new Dictionary<long, BaseItem>(inventory.Length);
-            foreach (var item in inventory) byId.TryAdd(item.InternalId, item);
+            IReadOnlyDictionary<long, BaseItem> byId;
+            if (sourceInventory != null) byId = sourceInventory.ById;
+            else
+            {
+                var scannedById = new Dictionary<long, BaseItem>(inventory.Length);
+                foreach (var item in inventory) scannedById.TryAdd(item.InternalId, item);
+                byId = scannedById;
+            }
             var context = sourceInventory == null ? _access!.CreateListContext(user, byId) : _access!.CreateListContext(user, sourceInventory);
             var deniedIds = new HashSet<long>();
             var metadata = new List<BaseItem>();
@@ -295,19 +420,68 @@ internal static class PersonalYouTubeItemListGate
             var ordinaryMs = ElapsedMs(started) - scanMs;
             phase = "metadata";
             var witnesses = new Dictionary<long, long>();
-            var deniedMetadata = context.DeniedMetadata(metadata, CancellationToken.None, witnesses);
+            var deniedMetadata = context.DeniedMetadata(metadata, __2.CancellationToken, witnesses, preferredWitnesses: _access.MetadataHints(user));
+            // Person sources already have their versioned topology. Spending
+            // bounded link-search hints on those witnesses evicts the Genre/
+            // Studio/Tag witnesses and needlessly repeats their full searches.
+            _access.RememberMetadataHints(user, witnesses.Where(pair =>
+                byId.TryGetValue(pair.Key, out var item) && item is not Person));
             deniedIds.UnionWith(deniedMetadata);
             var metadataMs = ElapsedMs(started) - scanMs - ordinaryMs;
             var denied = inventory.Select(item => item.InternalId).Where(deniedIds.Contains).Distinct().ToArray();
             deniedCount = denied.Length;
-            var scope = new Scope(user, serviceToken, dto, denied, __2, __1.GetType().FullName == "Emby.Api.GetSuggestedItems", __1.GetType().FullName == "Emby.Api.UserLibrary.GetTags", libraries);
+            var scope = new Scope(user, serviceToken, dto, denied, __2, (__1.GetType().FullName == "Emby.Api.GetSuggestedItems" || similar), __1.GetType().FullName == "Emby.Api.UserLibrary.GetTags", libraries);
+            scope.PreparationRead=preparationRead;
             scope.ForbiddenMetadata = deniedMetadata;
+            scope.ReferenceAllowed=reference=>ReferenceInInventory(reference,byId,deniedIds);
             scope.MetadataWitnesses = witnesses;
             scope.SourceStable = _ => context.AuthorityCurrent();
+            // GetUserViews can run inside a native read data context. Resolve
+            // ownership before that context is held: opening another pooled
+            // connection there can deadlock behind a writer draining readers.
+            // Match copied identity/source fields, never just an allowed ID.
+            var viewSources = inventory.OfType<Folder>().GroupBy(folder => folder.InternalId)
+                .Where(group => group.Count() == 1 && !deniedIds.Contains(group.Key))
+                .ToDictionary(group => group.Key, group => ViewSource.Capture(group.Single()));
+            scope.ViewSourceAllowed = folder => viewSources.TryGetValue(folder.InternalId, out var source) && source.Matches(folder);
             if (sourceInventory != null)
             {
-                scope.SourceStable = readFolders => sourceInventory.Current(_access!, readFolders) && context.AuthorityCurrent();
+                scope.SourceStable = readFolders => {
+                    if(!sourceInventory.EpochCurrent(_access!,readFolders)) { Volatile.Write(ref _lastSourceFailure,"InventoryChanged"); return false; }
+                    if(!context.AuthorityCurrent()) { Volatile.Write(ref _lastSourceFailure,"AuthorityChanged"); return false; }
+                    return true;
+                };
+                // Every native object sentinel is still checked immediately
+                // before writing, after the source reader lease is acquired.
+                // Avoid repeating that whole graph for each intermediate SQL
+                // hook while decisions use the inventory's immutable copies.
+                scope.FinalTopologyCurrent=()=>sourceInventory.Current(_access!,false);
                 scope.SourceVersion = sourceInventory.Version;
+            }
+            if (similar)
+            {
+                // Artist/album aggregations have separate source/link contracts.
+                // Until those are audited, reject these seeds before native DTO creation.
+                var seed = inventory.SingleOrDefault(item => item.InternalId.ToString(System.Globalization.CultureInfo.InvariantCulture) == seedReference
+                    || Guid.TryParse(seedReference, out var guid) && item.Id == guid);
+                if (seed == null || seed.GetType().FullName is "MediaBrowser.Controller.Entities.Audio.MusicArtist" or "MediaBrowser.Controller.Entities.Audio.MusicAlbum")
+                    throw new ResourceNotFoundException("Items not found.");
+                var seedId = seed.InternalId; var seedGuid = seed.Id; var seedType = seed.GetType();
+                var seedParent = seed.ParentId; var seedPath = seed.Path;
+                scope.SimilarSeedAllowed = actual => actual.InternalId == seedId && actual.Id == seedGuid
+                    && actual.GetType() == seedType && actual.ParentId == seedParent && actual.Path == seedPath;
+                var stable = scope.SourceStable;
+                scope.SourceStable = readFolders => stable(readFolders)
+                    && (!readFolders || _access!.DecideReference(seedReference!, user) != Access.Denied);
+            }
+            if (playlistRead)
+            {
+                var stable = scope.SourceStable;
+                scope.SourceStable = readFolders => {
+                    if(!stable(readFolders)) return false;
+                    if(readFolders && _access!.DecideReference(playlistReference!,user)==Access.Denied) { Volatile.Write(ref _lastSourceFailure,"PlaylistDenied"); return false; }
+                    return true;
+                };
             }
             if (!scope.SourceStable(true)) throw new ResourceNotFoundException("Items not found.");
             if(scope.Tags) scope.TagItems = metadata.Where(item => item.GetType().FullName == "MediaBrowser.Controller.Entities.Tag").ToArray();
@@ -319,10 +493,13 @@ internal static class PersonalYouTubeItemListGate
             var elapsed = ElapsedMs(started);
             if(elapsed > 1000) Diagnose(dto, "slow-prefix", auth, null, elapsed, scanned, deniedCount,
                 FormattableString.Invariant($" scanMs={scanMs:0} ordinaryMs={ordinaryMs:0} metadataMs={metadataMs:0} metadataItems={metadata.Count} metadataQueryMs={context.MetadataQueryMs:0} metadataLinkMs={context.MetadataLinkMs:0} metadataSources={context.MetadataSources} metadataLinkReads={context.MetadataLinkReads}"));
+            preparationRead=null;
             return true;
         }
         catch (Exception error)
         {
+            preparationRead?.Dispose();
+            preparationOwner?.Dispose();
             Diagnose(dto, phase, auth, error, ElapsedMs(started), scanned, deniedCount);
             __result = Task.FromException<object>(new ResourceNotFoundException("Items not found.")); return false;
         }
@@ -340,6 +517,7 @@ internal static class PersonalYouTubeItemListGate
     // exception messages. Gate-generated denials are "denied", others "failed".
     private static void Diagnose(string dto, string phase, string auth, Exception? error, double elapsedMs, int scanned = -1, int denied = -1, string timing = "")
     {
+        Volatile.Write(ref _lastDiagnostic,dto+":"+phase+":"+(error?.GetType().Name??"none"));
         try
         {
             var outcome = error == null ? "info" : error is ResourceNotFoundException ? "denied" : "failed";
@@ -352,6 +530,12 @@ internal static class PersonalYouTubeItemListGate
                 $"[YT] Item-list gate {outcome}: dto={dto} phase={phase} auth={auth} error={error?.GetType().Name ?? "-"} elapsedMs={elapsedMs:0} scanned={scanned} denied={denied}{timing}"));
         }
         catch (Exception) { }
+    }
+    internal static T NativeRead<T>(Func<T> read)
+    {
+        InternalScan.Value++;
+        try { return read(); }
+        finally { InternalScan.Value--; }
     }
     internal static BaseItem[] NativeScan(ILibraryManager library, InternalItemsQuery query)
     {
@@ -396,6 +580,8 @@ internal static class PersonalYouTubeItemListGate
         if (scope == null || scope.Libraries || InternalScan.Value != 0) return;
         if (!scope.Active) throw new ResourceNotFoundException("Expired item-list context.");
         if (scope.SourceStable?.Invoke(false) == false) throw new ResourceNotFoundException("Native sources changed.");
+        if (scope.SimilarSeedAllowed != null && (__0.SimilarTo == null || !scope.SimilarSeedAllowed(__0.SimilarTo)))
+            throw new ResourceNotFoundException("Items not found.");
         if (scope.User != null) __0.User = scope.User;
         // Only plain item queries; Genre/Studio/Tag aggregations return the
         // index records themselves whatever their source type filter is.
@@ -427,7 +613,8 @@ internal static class PersonalYouTubeItemListGate
     {
         var scope = Current.Value;
         if(scope == null || InternalScan.Value != 0) return;
-        if(!scope.Active || __2 == null) throw new ResourceNotFoundException("Items not found.");
+        if(!scope.Active || __2 == null || scope.SourceStable?.Invoke(false) != true || scope.ViewSourceAllowed == null)
+            throw new ResourceNotFoundException("Items not found.");
         if(scope.User != null) __1 = scope.User;
         // Filter the actual source array before view grouping/counts/DTOs.
         // Query exclusions alone do not cover this cached root-folder input.
@@ -435,9 +622,16 @@ internal static class PersonalYouTubeItemListGate
         // Record exactly the exclusions applied to this source. A newer
         // denial read after filtering must not bless an already-kept folder.
         __2 = __2.Where(folder => !exclusions.Contains(folder.InternalId)
-            && _access.DecideItem(folder, scope.User) != Access.Denied).ToArray();
+            && scope.ViewSourceAllowed(folder)).ToArray();
+        if (scope.SourceStable(false) != true) throw new ResourceNotFoundException("Items not found.");
         scope.Coverage.Record(exclusions);
         Interlocked.Increment(ref _viewSources);
+    }
+    private sealed record ViewSource(Type Type, Guid Id, long ParentId, string? Path, string? Name)
+    {
+        internal static ViewSource Capture(Folder folder) => new(folder.GetType(), folder.Id, folder.ParentId, folder.Path, folder.Name);
+        internal bool Matches(Folder folder) => folder.GetType() == Type && folder.Id == Id && folder.ParentId == ParentId
+            && folder.Path == Path && folder.Name == Name;
     }
     private static void BeforeLibrarySources(ref User __0)
     {
@@ -481,11 +675,14 @@ internal static class PersonalYouTubeItemListGate
         Diagnose(saved.Created.Dto, "service", AuthKind(saved.Created), __exception, 0);
         if(ReferenceEquals(Current.Value, saved.Created)) Current.Value = saved.Previous;
         saved.Created.Active = false;
+        saved.Created.PreparationRead?.Dispose();
         return new ResourceNotFoundException("Items not found.");
     }
     private static string AuthKind(Scope scope) => scope.User != null ? "user" : "serverkey";
     // A server-key result is re-verified so a revoked key cannot finish.
-    private static bool StillAuthorized(Scope scope) => scope.User != null || IsVerifiedServerKey(scope.ServiceToken);
+    private static bool StillAuthorized(Scope scope) => scope.User != null
+        ? !scope.User.Policy.IsDisabled && UserTokenActive(scope.ServiceToken,scope.User.InternalId)
+        : IsVerifiedServerKey(scope.ServiceToken);
     private static async Task<object> Finish(Task<object> result, Scope scope)
     {
         var phase = "native-result";
@@ -504,9 +701,15 @@ internal static class PersonalYouTubeItemListGate
             // Suggestions returns its typed DTO rather than a native writer.
             // Serialize through the native factory before registering the
             // same final writer check used by the other audited list routes.
-            if(scope.Suggestions && completed is QueryResult<BaseItemDto> suggestions)
+            if(completed is NameValuePair[] pairs)
+                completed = _results!.GetResult(scope.Request, pairs, new Dictionary<string, string>());
+            if(completed is QueryResult<BaseItemDto> suggestions)
                 completed = _results!.GetResult(scope.Request, suggestions, new Dictionary<string, string>());
-            if(scope.Tags && completed is not null && completed.GetType() == _tagResultType)
+            if(scope.Dto is "GetHomeSections" or "GetSelectableMediaFolders" && completed is Array)
+                completed=OptimizeFolderArray(scope.Request,completed);
+            if(AdditionalQueryDtos.Contains(scope.Dto)&&completed.GetType().FullName!="Emby.Server.Implementations.HttpServer.StreamWriter")
+                completed=OptimizeFolderArray(scope.Request,completed);
+            if(completed is not null && completed.GetType() == _tagResultType)
                 completed = _tagFactory!.Invoke(_results, new object[] { scope.Request, completed, new Dictionary<string, string>() })
                     ?? throw new ResourceNotFoundException("Items not found.");
             if(scope.Libraries && completed is QueryResult<VirtualFolderInfo> libraries)
@@ -519,11 +722,13 @@ internal static class PersonalYouTubeItemListGate
                 && scope.Coverage.Covers(_access!.DeniedRegisteredIds(scope.User))
                 && (!scope.Tags || scope.TagSourceStable?.Invoke() == true),
                 scope.SourceVersion.HasValue ? () => PersonalYouTubeNativeSourceBarrier.EnterRead(scope.SourceVersion.Value) : null,
-                scope.SourceStable == null ? null : () => scope.SourceStable(false));
+                scope.SourceStable == null ? null : () => scope.SourceStable(false) && scope.FinalTopologyCurrent?.Invoke()!=false,
+                preparedRead:scope.PreparationRead);
+            scope.PreparationRead?.Ready();scope.PreparationRead=null;
             return completed;
         }
         catch (Exception error) { Diagnose(scope.Dto, phase, AuthKind(scope), error, 0); throw; }
-        finally { scope.Active = false; }
+        finally { scope.Active = false;scope.PreparationRead?.Dispose(); }
     }
     // Audited direct-reference metadata/download services share the verified
     // native writers and owner lease, with their own access predicate.
@@ -538,11 +743,11 @@ internal static class PersonalYouTubeItemListGate
         return matches?.Length == 1 && matches[0].IsActive && matches[0].UserId == userInternalId
             && string.Equals(matches[0].AccessToken, token, StringComparison.Ordinal);
     }
-    private static void RegisterWriterWithSource(object writer, Guid owner, Func<bool> allowed, Func<IDisposable>? sourceLease, Func<bool>? finalSourceCheck, bool revocableBody = false)
+    private static void RegisterWriterWithSource(object writer, Guid owner, Func<bool> allowed, Func<IDisposable>? sourceLease, Func<bool>? finalSourceCheck, bool revocableBody = false, PendingRead? preparedRead = null)
     {
         if (owner == Guid.Empty || writer?.GetType().FullName is not ("Emby.Server.Implementations.HttpServer.StreamWriter" or "Emby.Server.Implementations.HttpServer.FileWriter" or "Emby.Server.Implementations.Services.EmptyHttpResult")
             || !Snapshot().Installed) throw new ResourceNotFoundException("Items not found.");
-        var context = new WriterContext(owner, allowed, sourceLease, finalSourceCheck, revocableBody);
+        var context = new WriterContext(owner, allowed, sourceLease, finalSourceCheck, revocableBody,preparedRead);
         if (!ReferenceEquals(Writers.GetValue(writer, _ => context), context))
             throw new ResourceNotFoundException("Items not found.");
     }
@@ -554,7 +759,9 @@ internal static class PersonalYouTubeItemListGate
         IDisposable? lease = null;
         try
         {
-            lease = PersonalYouTubeTransferLease.TryEnter(_directory!, scope.Owner, PersonalYouTubeServiceReferenceGate.LeaseTimeout)
+            lease=scope.PreparedRead?.Take();
+            var prepared=lease!=null;
+            lease ??= PersonalYouTubeTransferLease.TryEnter(_directory!, scope.Owner, PersonalYouTubeServiceReferenceGate.LeaseTimeout)
                 ?? throw new ResourceNotFoundException("Items not found.");
             if (scope.RevocableBody && scope.SourceLease == null && scope.FinalSourceCheck == null)
             {
@@ -570,13 +777,14 @@ internal static class PersonalYouTubeItemListGate
                 // Complete it before taking the source reader lease; then
                 // atomically verify its version and repeat only the memory/
                 // authority checks, with no native I/O under that lease.
-                if (scope.SourceLease != null) lease = PersonalYouTubeNativeSourceBarrier.Combine(lease, scope.SourceLease());
+                var reader=prepared?null:scope.SourceLease?.Invoke();
+                if(reader!=null) lease=PersonalYouTubeNativeSourceBarrier.Combine(lease,reader);
                 if (scope.FinalSourceCheck?.Invoke() != false) { __state = lease; return true; }
             }
             Diagnose(__instance.GetType().Name, "write", scope.Owner == ServiceKeyOwner ? "serverkey" : "user", new ResourceNotFoundException("Items not found."), 0);
         }
         catch (Exception error) { Diagnose(__instance.GetType().Name, "write", scope.Owner == ServiceKeyOwner ? "serverkey" : "user", error, 0); }
-        lease?.Dispose();
+        scope.PreparedRead?.Dispose();lease?.Dispose();
         Interlocked.Increment(ref _writesDenied);
         DiscardPrivateResult(__instance, __0);
         __result = Task.FromException(new ResourceNotFoundException("Items not found."));

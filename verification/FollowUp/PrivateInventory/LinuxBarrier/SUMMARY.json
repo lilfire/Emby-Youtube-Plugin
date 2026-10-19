@@ -1,0 +1,46 @@
+﻿{
+    "SeparateReadback":  {
+                             "ProfilesGone":  true,
+                             "ServerStopped":  true,
+                             "ProbeContainersGone":  true,
+                             "FixtureGone":  true
+                         },
+    "SourceCommit":  "25515a35db945842b648aa06af6e9dd992088f2d",
+    "LinuxNativeHttpVerified":  false,
+    "WorkingTreeCandidate":  true,
+    "Source":  [
+                   {
+                       "SHA256":  "4C198C1F257571B871810868DD08B428A650426C07D76AE5653802512F5391F4",
+                       "File":  "PersonalYouTubeNativeSourceBarrier.cs"
+                   },
+                   {
+                       "SHA256":  "16E844DD855196298001BFCE5D0EAB6C68D6DE0C1881374A2FAEC23E408A27A9",
+                       "File":  "PersonalYouTubeItemListGate.cs"
+                   },
+                   {
+                       "SHA256":  "F2F05B613C877875B898ADF1A542752BD732608B05EDBF9EF7F45CC2684339A6",
+                       "File":  "verification/FollowUp/PrivateInventory/NativeContract/Program.cs"
+                   },
+                   {
+                       "SHA256":  "2D009FB89C0F68903208BCC9F5558372B91D64A4D835BA671BE929325316FC7B",
+                       "File":  "verification/FollowUp/PrivateInventory/LinuxBarrier/Program.cs"
+                   }
+               ],
+    "LilflixChanged":  false,
+    "PluginSHA256":  "AA29FAFA04DA6662D988476F308BCE38A05FD73A9DFD07DD03774C0793F9B333",
+    "WindowsNativeObservations":  119,
+    "NativeCleanup":  {
+                          "MediaGone":  true,
+                          "FixtureGone":  true,
+                          "UsersGone":  true,
+                          "LibrariesGone":  true,
+                          "GuardGone":  true,
+                          "ServerStopped":  false
+                      },
+    "LinuxRuntimeObservations":  60,
+    "Completed":  true,
+    "Scope":  "Exact Linux binary contracts and production Harmony boundary probe; actual Windows native HTTP regression. Linux native DB/HTTP and automatic scope-pair recovery remain open.",
+    "DateUtc":  "2026-10-15T05:41:02.9718749Z",
+    "ComponentObservations":  46,
+    "WindowsNativePluginSHA256":  "AA29FAFA04DA6662D988476F308BCE38A05FD73A9DFD07DD03774C0793F9B333"
+}

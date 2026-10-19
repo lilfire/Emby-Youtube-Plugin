@@ -1,0 +1,18 @@
+{
+  "ReadOnly": true,
+  "Server": "Lilflix",
+  "ServerRunning": true,
+  "PluginSHA256": "353EDCC71ED3F5590354B496EC3D3AAFD1ED2EE9E043DFD9C151636869B8B984",
+  "NativeSHA256": {
+    "Emby.Api.dll": "25FB76DF491F1E26B4B8BC70FF9DB947A890747854B6E3D4CE3DE9FAADC81685",
+    "Emby.Server.Implementations.dll": "00C8DE4D8DE23C6518ADF92C03D11CC43352310EE90EBF712A414908D9F2FB1D",
+    "MediaBrowser.Controller.dll": "30ADF1939F6EB07DE419FCC7C26A810131E1E55850A4C8CD6ABD54C04B959B07"
+  },
+  "CreationInstalled": true,
+  "ReferencesInstalled": true,
+  "ListsInstalled": true,
+  "SourceBarrierInstalled": true,
+  "WorkerRunning": true,
+  "ReadUTC": "2026-10-19T15:21:37.608957+00:00",
+  "OperationSourceSHA256": "C9062D010D3320159F51AA3DF5CD4ABB16605EB5DAB560A4622A29A8E5C0C59D"
+}

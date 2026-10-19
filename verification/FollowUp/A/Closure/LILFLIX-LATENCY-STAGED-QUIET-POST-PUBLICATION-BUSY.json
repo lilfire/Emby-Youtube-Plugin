@@ -1,0 +1,11 @@
+{
+  "ReadOnly": true,
+  "UTC": "2026-10-19T20:09:32.034937+00:00",
+  "ATA6ErrorLinesLastFiveMinutes": 0,
+  "IOSomeAvg10Percent": 8.1,
+  "MD0State": "active",
+  "MD0Degraded": 0,
+  "QuietPrecondition": false,
+  "HardwareRepairProven": false,
+  "OperationSourceSHA256": "8C6694CC0A6DB13197603722E86B5A6CBC5DD6698E05734D5D81E4D4D5D37D7C"
+}

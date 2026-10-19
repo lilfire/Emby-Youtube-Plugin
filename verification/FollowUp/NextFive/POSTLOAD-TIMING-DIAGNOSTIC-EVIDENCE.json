@@ -1,0 +1,5365 @@
+{
+  "Completed": false,
+  "Image": "sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2",
+  "Platform": "Linux x64",
+  "Observations": [
+    {
+      "Label": "Fresh Linux administrator",
+      "Pass": true
+    },
+    {
+      "Label": "Linux production list gate and barrier installed",
+      "Pass": true,
+      "State": {
+        "Installed": true,
+        "Error": "",
+        "Requests": 0,
+        "Queries": 0,
+        "Writes": 0,
+        "WritesDenied": 0,
+        "AuditedDtoCount": 11,
+        "ViewSources": 0,
+        "CountParentsDenied": 0,
+        "SourceBarrierInstalled": true,
+        "SourceInventoryBuilds": 0,
+        "SourceInventoryHits": 0,
+        "SourceBarrierError": ""
+      }
+    },
+    {
+      "Label": "Installed plugin hash readback",
+      "Pass": true,
+      "SHA256": "E91B57848F3BFEF155333A346E969A94C77CD3ABE8586FC0F5CD7C75E64F0F92"
+    },
+    {
+      "Label": "Synthetic a production binding registered",
+      "Pass": true,
+      "NativeCount": 3
+    },
+    {
+      "Label": "Synthetic a broad native rights readback",
+      "Pass": true
+    },
+    {
+      "Label": "Synthetic b production binding registered",
+      "Pass": true,
+      "NativeCount": 3
+    },
+    {
+      "Label": "Synthetic b broad native rights readback",
+      "Pass": true
+    },
+    {
+      "Label": "Experimental guard disabled",
+      "Pass": true
+    },
+    {
+      "Label": "Active: a Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: anonymous Items",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Active: anonymous Views",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Active: a public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Active: b public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Active a Items seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Items seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Items seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Items seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Movies seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Movies seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Movies seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Movies seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Shows seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Shows seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Shows seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Shows seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Trailers seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Trailers seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Trailers seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Trailers seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Albums seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Albums seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Albums seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Albums seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Artists seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Artists seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Artists seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Artists seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Games seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Games seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active a Games seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Games seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Items seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Items seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Items seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Items seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Movies seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Movies seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Movies seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Movies seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Shows seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Shows seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Shows seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Shows seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Trailers seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Trailers seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Trailers seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Trailers seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Albums seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Albums seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Albums seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Albums seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Artists seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Artists seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Artists seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Artists seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Games seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Games seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Active b Games seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active b Games seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Active a Similar page 0/0",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Active a Similar page 0/1",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Active a Similar page 1/1",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Active a Similar page 1000/2",
+      "Pass": true,
+      "Total": 0
+    },
+    {
+      "Label": "Active b Similar page 0/0",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Active b Similar page 0/1",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Active b Similar page 1/1",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Active b Similar page 1000/2",
+      "Pass": true,
+      "Total": 0
+    },
+    {
+      "Label": "a public Similar seed with positive authorized content",
+      "Pass": true,
+      "Count": 7
+    },
+    {
+      "Label": "b public Similar seed with positive authorized content",
+      "Pass": true,
+      "Count": 7
+    },
+    {
+      "Label": "Anonymous Similar rejects private seed",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Actual query rejects a seed substituted after service authorization",
+      "Pass": true,
+      "Status": 404
+    },
+    {
+      "Label": "a actual native media owner positive before stop",
+      "Pass": true,
+      "Bytes": 2963
+    },
+    {
+      "Label": "a actual native media foreign negative before stop",
+      "Pass": true,
+      "Status": 404
+    },
+    {
+      "Label": "b actual native media owner positive before stop",
+      "Pass": true,
+      "Bytes": 2963
+    },
+    {
+      "Label": "b actual native media foreign negative before stop",
+      "Pass": true,
+      "Status": 404
+    },
+    {
+      "Label": "Temporary complete service stop prevents media delivery",
+      "Pass": true,
+      "Status": 502
+    },
+    {
+      "Label": "Stopped coordinated backup contains native DB, identity and classification authority",
+      "Pass": true
+    },
+    {
+      "Label": "Restore target is the owned synthetic server with no host mounts",
+      "Pass": true
+    },
+    {
+      "Label": "Restore into fresh volume reads back exact native/authority bytes",
+      "Pass": true,
+      "VerifiedFiles": 5
+    },
+    {
+      "Label": "Sensitive local backup removed",
+      "Pass": true
+    },
+    {
+      "Label": "Restarted a Items seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Items seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Items seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Items seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Movies seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Movies seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Movies seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Movies seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Shows seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Shows seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Shows seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Shows seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Trailers seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Trailers seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Trailers seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Trailers seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Albums seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Albums seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Albums seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Albums seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Artists seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Artists seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Artists seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Artists seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Games seed a claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Games seed a claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted a Games seed b claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Games seed b claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Items seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Items seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Items seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Items seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Movies seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Movies seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Movies seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Movies seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Shows seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Shows seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Shows seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Shows seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Trailers seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Trailers seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Trailers seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Trailers seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Albums seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Albums seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Albums seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Albums seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Artists seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Artists seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Artists seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Artists seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Games seed b claim b",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Games seed b claim a",
+      "Pass": true,
+      "Status": 200,
+      "Count": 2,
+      "ServiceDelta": 1,
+      "QueryDelta": 1,
+      "WriteDelta": 1
+    },
+    {
+      "Label": "Restarted b Games seed a claim b",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted b Games seed a claim a",
+      "Pass": true,
+      "Status": 404,
+      "Count": 0,
+      "ServiceDelta": 1,
+      "QueryDelta": 0,
+      "WriteDelta": 0
+    },
+    {
+      "Label": "Restarted a Similar page 0/0",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Restarted a Similar page 0/1",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Restarted a Similar page 1/1",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Restarted a Similar page 1000/2",
+      "Pass": true,
+      "Total": 0
+    },
+    {
+      "Label": "Restarted b Similar page 0/0",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Restarted b Similar page 0/1",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Restarted b Similar page 1/1",
+      "Pass": true,
+      "Total": 1
+    },
+    {
+      "Label": "Restarted b Similar page 1000/2",
+      "Pass": true,
+      "Total": 0
+    },
+    {
+      "Label": "a restored native media owner exact bytes",
+      "Pass": true,
+      "Bytes": 2963
+    },
+    {
+      "Label": "a restored native media foreign negative",
+      "Pass": true,
+      "Status": 404
+    },
+    {
+      "Label": "b restored native media owner exact bytes",
+      "Pass": true,
+      "Bytes": 2963
+    },
+    {
+      "Label": "b restored native media foreign negative",
+      "Pass": true,
+      "Status": 404
+    },
+    {
+      "Label": "a larger private synthetic native collection registered",
+      "Pass": true
+    },
+    {
+      "Label": "b larger private synthetic native collection registered",
+      "Pass": true
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 435.05,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 432.67,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 484.21,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1295.64,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1295.25,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1296.82,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1297.49,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1306.85,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 1340.3,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 214.78,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 918.03,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 943.97,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 945.55,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 947.05,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 950.4,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 265.47,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 413.08,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 453.34,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 478.43,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 500.01,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 525.09,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 13.59,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 19.22,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 30.53,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 37.01,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 471.88,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 510.63,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 863.02,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1152.03,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1230.18,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1272.22,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1309.75,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1360.89,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 812.09,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 976.75,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1110.98,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1204.37,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1240.1,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1281.43,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 978.66,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1174.05,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1217.43,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1295.5,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1336.76,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1374.74,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 852.68,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1058.32,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1107.44,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1150.6,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1207.63,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1296.18,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1061.69,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1181.86,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1262.5,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1303.3,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1347.12,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1384.72,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 848.09,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1033.4,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1213.19,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1254.55,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1296.47,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1334.59,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 877.73,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1041.85,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1107.29,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1142.9,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1250.22,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1287.85,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 834.71,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1006.14,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1098.89,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1191.58,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1289.19,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1308.2,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 862.11,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 951.02,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1169.97,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1213.75,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1287.68,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1325.07,
+      "Count": 12,
+      "Total": 516
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 33.06,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 37.31,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 40.64,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 43.95,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Sustained native publication a round 1",
+      "Pass": true
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 73.46,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Sustained native publication b round 1",
+      "Pass": true
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 149.72,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1004.55,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1183.14,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1244.47,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1283.04,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1369.23,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1409.28,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 949.8,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1246.03,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1288.75,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1372.13,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1417.41,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1455.97,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 982.77,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1192.89,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1273.02,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1312.79,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1351.43,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1390.59,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1067.55,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1224.18,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1305.33,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1346.73,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1387.28,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1424.93,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 834.09,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1113.05,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1154.26,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1226.5,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1314.12,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1348.52,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 821.82,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 979.56,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1222.02,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1263.14,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1303.18,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1341.26,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 813.51,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1093.89,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1172.74,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1218.57,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1260.77,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1298.74,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 894.81,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1097.18,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1142.89,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1220.75,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1253.83,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1332.43,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 845.17,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1197.12,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1237.02,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1278.69,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1322.03,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1359.21,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 764.43,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 935.73,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1068.08,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1151.08,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1234.45,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1268.85,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 826.93,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 909.55,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1190.48,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1227.98,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1306.67,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1344.86,
+      "Count": 12,
+      "Total": 517
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 18.0,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 21.98,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 45.59,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Sustained native publication a round 2",
+      "Pass": true
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 72.82,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 77.7,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Sustained native publication b round 2",
+      "Pass": true
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Milliseconds": 169.09,
+      "Count": 0,
+      "Total": null
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 898.71,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1073.2,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1164.14,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1204.33,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1325.06,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1360.64,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 860.39,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1057.19,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1195.25,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1275.68,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1314.57,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1350.71,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1097.23,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1186.02,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1271.68,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1323.2,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1360.94,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1398.38,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 829.12,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1027.56,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1168.2,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1253.95,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1294.08,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1331.99,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 888.69,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 965.72,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1203.37,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1241.12,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1324.62,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1368.9,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 908.43,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1031.95,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1157.54,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1238.29,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1317.86,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1355.36,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 942.64,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1141.78,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1220.71,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1262.0,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1301.73,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1336.58,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1004.57,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1161.28,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1243.82,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1285.34,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1343.32,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1382.76,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 854.55,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1033.13,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1140.65,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1215.62,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1292.57,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1328.53,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 885.42,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1011.35,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1176.5,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1245.69,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1325.31,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1363.78,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load a Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 810.27,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load b Views isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1098.07,
+      "Count": 2,
+      "Total": 2
+    },
+    {
+      "Label": "Load a Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1183.96,
+      "Count": 12,
+      "Total": 518
+    },
+    {
+      "Label": "Load b Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1224.48,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load a Latest isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1270.6,
+      "Count": 12,
+      "Total": null
+    },
+    {
+      "Label": "Load b Items isolation",
+      "Pass": true,
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Milliseconds": 1309.51,
+      "Count": 12,
+      "Total": 518
+    }
+  ],
+  "Scope": "Actual Emby server, SQLite and HTTP; synthetic profiles and native bindings; no Google or production access",
+  "FixtureSetupAdaptation": "Common isolated setup uses movies roots and Movie queries instead of homevideos/Video; production code and native HTTP are real.",
+  "PluginSHA256": "E91B57848F3BFEF155333A346E969A94C77CD3ABE8586FC0F5CD7C75E64F0F92",
+  "FixtureSHA256": "A796A5F569611E42EC414719F5529C14AFAD68DC64882ADA05A2F2A536472673",
+  "GitHead": "25515a35db945842b648aa06af6e9dd992088f2d",
+  "StartedUTC": "2026-10-15T08:34:56.484793+00:00",
+  "Isolation": {
+    "ProductionMounts": false,
+    "InternalNetwork": true,
+    "LoopbackPort": 18119
+  },
+  "NativeSHA256": {
+    "Emby.Server.Implementations": "00C8DE4D8DE23C6518ADF92C03D11CC43352310EE90EBF712A414908D9F2FB1D",
+    "MediaBrowser.Controller": "30ADF1939F6EB07DE419FCC7C26A810131E1E55850A4C8CD6ABD54C04B959B07"
+  },
+  "RuntimeConfig": {
+    "runtimeOptions": {
+      "tfm": "net8.0",
+      "includedFrameworks": [
+        {
+          "name": "Microsoft.NETCore.App",
+          "version": "8.0.28"
+        },
+        {
+          "name": "Microsoft.AspNetCore.App",
+          "version": "8.0.28"
+        }
+      ],
+      "configProperties": {
+        "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+        "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
+      }
+    }
+  },
+  "SourceSHA256": {
+    "PersonalYouTubeAssetSourceGate.cs": "BCE6B9A75A5C2B45536A63677FB2AF8F42A6E049FB6490C3FCE816B6E9473344",
+    "PersonalYouTubeCatalog.cs": "CB0D6E95C467EE4661D7ACEBDE1C0C4B47C4D3FDB5827849ADA81EE2E530FAFE",
+    "PersonalYouTubeInitialRefresh.cs": "F3BCBF111CAC17B4C29DB3135A84AF0EAFC3CB1B53F6A8A1AA5DD8E3AA1A9CD2",
+    "PersonalYouTubeItemListGate.cs": "C60679D8EB4FA36FFC99821CDADC372BB2F89A6D169AAE4E9A62B4BDCEC6639D",
+    "PersonalYouTubeJobRuntime.cs": "3BEDA7226ADB804C18CC68BE4D53993384784FD98D991599139383114CD733AC",
+    "PersonalYouTubeJobs.cs": "F81B6D5568E6D4777E3CD7F63757CA30708761BEBA98A5A5003BF7E01E437BCC",
+    "PersonalYouTubeLifecycle.cs": "84561455A468F9524B795063B28241B39D8683B62374A72DB7867FBB7FCBE3CE",
+    "PersonalYouTubeNativeAccess.cs": "49715E255CD0751542D776DA6F612B89614991A6DB098C1B427FED16961B811E",
+    "PersonalYouTubeNativeBindings.cs": "C0F367BF1708631E69BAE71A2D38F2D5697406662DDBF2D77DD1481010D6A062",
+    "PersonalYouTubeNativeCreation.cs": "04F9C4A951FE87C73969F0CE6C9C98B646B959089B7252988C497BF2F3626879",
+    "PersonalYouTubeNativeCreationHook.cs": "4E377A1F464E9E82A28F21C4800C0B2F0ADA4E6F821D6B4B4CFDE731B3FBAB6D",
+    "PersonalYouTubeNativePublisher.cs": "F88FF07A76E6CBE5B2FA4CCAA0BD08DF4113161663182B4D739637405615E716",
+    "PersonalYouTubeNativeSourceBarrier.cs": "FA8920703FF8D3117BD11C67DD80B6A7081AF99271A0C53CC3E7D4D380D3F4A1",
+    "PersonalYouTubeNativeSourceInventory.cs": "AB6C80628EF76F58C7F9230EBCF685EC9EB0CBE253C5EAA60AF0DF3609EAAC72",
+    "PersonalYouTubePrivateScopes.cs": "7F06216C59CACB4F27CC171F5760FA9420E13AC23720899F455A28556C4CB63F",
+    "PersonalYouTubePublicationJournal.cs": "5E8350FA4138243A608703B3EC01EABBAC197968BCF137216BC2F0C24E17E389",
+    "PersonalYouTubeQueryCoverage.cs": "77914885D3CF14ABE86B5B6399CD4350446D108F71FE2590544666CB7057B84D",
+    "PersonalYouTubeService.cs": "4CD0C0135203DEDE5DC80B560CA8A8474A6BB6E9FE3B3330D0290F58272394B2",
+    "PersonalYouTubeServiceReferenceGate.cs": "EDA09BC196B29B917F9F0D834F2378C21BB6B5E49CA3C68A2C8A81410BDE03AF",
+    "PersonalYouTubeSourceAuthorityStamp.cs": "4D0C6E50AD045B594B82D19A66A5ED6D0DBE86C5F01F7DF6B2279C9DD25941D7",
+    "PersonalYouTubeStaticSourceGate.cs": "A12A3CFC275D2151D285BFDCCD8557287582A9B3EE7BA7EEA87D5C5E308E7F49",
+    "PersonalYouTubeStorageBudget.cs": "65D006FEF192894C3DBFD6AF284AF1FC226C79B7E740AE5D5B9560E2EF604E4E",
+    "PersonalYouTubeStore.cs": "2CD083F2C2EDFD1BB52B59044C50895CEFA697237784A672DE83C0D3A904103E",
+    "PersonalYouTubeTransferLease.cs": "0712EFA6B39DF6A18D46A372EE1F918F7B3B02B1AC1133D81C4AAB1911D7EC33",
+    "PersonalYouTubeVideoBuffer.cs": "24A6272D1B9E5AD8B3B008571E04ECF97EB4C5A1D8DB84FBA2E26FF29FBC7D0F"
+  },
+  "TestSourceSHA256": {
+    "verification\\FollowUp\\PrivateInventory\\LinuxBarrier\\Test-NativeServer.py": "B88CEC2401A328F5A268938F1B00CB861A1363E4A7B48E027709C0CD9F41259A",
+    "verification\\FollowUp\\PrivateInventory\\LinuxBarrier\\HttpRelay.js": "BD19F134F111C8C9592785F88C4040715B6D6B602BCEBC17D8B563F757265175",
+    "verification\\PersonalChannels\\EarlyDependencyLoader.cs": "6D199C31FD04609B1125E3A0740C36A007F0B89B02476A33D66BA3221EC686F0",
+    "verification\\PersonalChannels\\FixtureLiveStreams.cs": "898E5D4A7DF76D4B53549E260EBE9869B193D555D542B900F4458A4BE0AFD525",
+    "verification\\PersonalChannels\\NativeAssetProcessingInspection.cs": "7E5AF6DD6543A548B085429FCDC7348BC435B2148B35E41AA0B416641F947082",
+    "verification\\PersonalChannels\\NativeBoundaryInspection.cs": "29D4649A886F2225ABE482D136B764EA55C153F11DC0EDE32FC10B2114305B52",
+    "verification\\PersonalChannels\\NativeCreationGate.cs": "CEE0A9CC98F76F37F5DF61DC9DD3FA2B5DB9FAD85F3EEE12A3865DCD58EB6160",
+    "verification\\PersonalChannels\\NativeCreationInspection.cs": "F38F03B3A0A9C6DA473AB654F1872162084A5512FF1142BC84C8D83FD572E770",
+    "verification\\PersonalChannels\\NativeImageProducerProbe.cs": "D1B1E1E7C06ABD346F59F227550491C2481AE5A91B1057C985621DA713D73523",
+    "verification\\PersonalChannels\\NativeListInventoryGate.cs": "F6E9A251DADE3FB1D2D89B0EC44173299B6940C69DC5E130F69E80A418903737",
+    "verification\\PersonalChannels\\NativeListResultGate.cs": "B441893685175A466EAE064CF4B9289E1933524DFDEABB61381B434FC8094C1F",
+    "verification\\PersonalChannels\\NativeListWriteGate.cs": "D96C206845A0C51F36F51368079208904F509FEAA9FEFBA232CB597245DC2D7B",
+    "verification\\PersonalChannels\\NativeReferenceLedger.cs": "D6DA6C3EF1FB6F448BCCAFB98B25B1CF2323B12F6BBA228145C4FEC63AB0526C",
+    "verification\\PersonalChannels\\NativeReferenceWriteGate.cs": "62A14E26DDBB6B04A408EFC060AB122160929F76B74698599F988E620E42C45F",
+    "verification\\PersonalChannels\\NativeScopeCrashProbe.cs": "B4F2CAE84FB6E1C2973BE39430347071CF6575E0B413CDF65B0F4AAE8F2B9D45",
+    "verification\\PersonalChannels\\NativeSearchMutationGate.cs": "E1026D45EDA7332A7217E03475F4C49181A8641E491C167881DABA2E3EEA1FCF",
+    "verification\\PersonalChannels\\NativeSourceInventoryAudit.cs": "D54EEB2D5135FF633937F65826F0A4E7DCE51CBF1E0E2D432F1A40C64F9C59B7",
+    "verification\\PersonalChannels\\NativeStaticFactoryTrace.cs": "5CF840BD15938774A18A550BE1657000AB1EE90351C058AB7E1C2BE2DDD431B0",
+    "verification\\PersonalChannels\\NativeSyncWriteGate.cs": "DA14CD80A151F8BDEA503A7D93788D1B1DCB8DCC96FD1E7DCCE9CA6B7DBF1E82",
+    "verification\\PersonalChannels\\NativeViewSourceReadAudit.cs": "E6643257F24167037BA9DB55AAA816F66C7C4A88670AF468C5A7957F4ECBDA98",
+    "verification\\PersonalChannels\\NextFiveSeed.cs": "0BEDD110DDEA95A9510049CB0B7A8F27004F7BE94B5F37FBDF6D5AE5800C2841",
+    "verification\\PersonalChannels\\NextFiveSeedSwap.cs": "EDA5B93904250AD452FFAC14D670D32DBBA9AE26CAB82273DFD73A2353CC78C9",
+    "verification\\PersonalChannels\\PersonalChannelsFixture.cs": "10D5C23D852C1A2E5C457CC562321F475324474CE1DEC759CBC60F11328C42E9",
+    "verification\\PersonalChannels\\PersonalProfiles.cs": "235D20FF9DEC40D446C5AA1236842E1625030FC183DEF80BAA53F980853EDF10",
+    "verification\\PersonalChannels\\PrivacyGuard.cs": "AC74B5C650ABA70EA4E0D361055A7B63B926D83E7556F197515A008B2FC317C3",
+    "verification\\PersonalChannels\\ProductionBindingBridge.cs": "D73E98E037202B9445CBE8D4819438D97EB63CF57AC8401096F76212E6E92C7F",
+    "verification\\PersonalChannels\\ProductionBufferedPublication.cs": "ADC8BD77BC56CE0970588855E6448F7A41DAF05F475A8EFC8C07217CBF0F23BB"
+  },
+  "SustainedSeconds": 40.82,
+  "AddedMoviesPerOwner": 2,
+  "AvailabilityFailures": 29,
+  "Latency": [
+    {
+      "Phase": "Cold-after-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 435.05
+    },
+    {
+      "Phase": "Warm",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 432.67
+    },
+    {
+      "Phase": "Warm",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 484.21
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 0,
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 1340.3
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 0,
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1295.64
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 0,
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1296.82
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 0,
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1306.85
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 0,
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1295.25
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 0,
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1297.49
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 1,
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 943.97
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 1,
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 214.78
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 1,
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 945.55
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 1,
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 918.03
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 1,
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 947.05
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 1,
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 950.4
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 2,
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 525.09
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 2,
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 478.43
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 2,
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 413.08
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 2,
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 453.34
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 2,
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 500.01
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 2,
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 265.47
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 3,
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 19.22
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 3,
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 471.88
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 3,
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 37.01
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 3,
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 30.53
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 3,
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 13.59
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 3,
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 510.63
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 4,
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1152.03
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 4,
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 863.02
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 4,
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1272.22
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 4,
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1309.75
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 4,
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1360.89
+    },
+    {
+      "Phase": "Parallel",
+      "Round": 4,
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1230.18
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1281.43
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 812.09
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1204.37
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1110.98
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 976.75
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1240.1
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1174.05
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1374.74
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1295.5
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1217.43
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 978.66
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1336.76
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1150.6
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 852.68
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1058.32
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1296.18
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1107.44
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1207.63
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1262.5
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1347.12
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1061.69
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1303.3
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1384.72
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1181.86
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1296.47
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1033.4
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1213.19
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1334.59
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 848.09
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1254.55
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1142.9
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1250.22
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1041.85
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1287.85
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 877.73
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1107.29
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1289.19
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1006.14
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1191.58
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1308.2
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 834.71
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1098.89
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1287.68
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 951.02
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1169.97
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1325.07
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 862.11
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1213.75
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 43.95
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 33.06
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 37.31
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 149.72
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 40.64
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 73.46
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1409.28
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1004.55
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1244.47
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1283.04
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1369.23
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1183.14
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1246.03
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 949.8
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1417.41
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1455.97
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1288.75
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1372.13
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1312.79
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1390.59
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1192.89
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1273.02
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 982.77
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1351.43
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1346.73
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1424.93
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1224.18
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1305.33
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1067.55
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1387.28
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1348.52
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 834.09
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1154.26
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1226.5
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1314.12
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1113.05
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1263.14
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 821.82
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1341.26
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1222.02
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 979.56
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1303.18
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1260.77
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 813.51
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1172.74
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1093.89
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1298.74
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1218.57
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1332.43
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1142.89
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1253.83
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1220.75
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 894.81
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1097.18
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1237.02
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 845.17
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1322.03
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1197.12
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1359.21
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1278.69
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1268.85
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 935.73
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1068.08
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1234.45
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 764.43
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1151.08
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1344.86
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 826.93
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1190.48
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1306.67
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 909.55
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1227.98
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 18.0
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 77.7
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 45.59
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 21.98
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 72.82
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 404,
+      "AvailabilityPass": false,
+      "Ms": 169.09
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1325.06
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1073.2
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1204.33
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1360.64
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 898.71
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1164.14
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1195.25
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 860.39
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1314.57
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1350.71
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1057.19
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1275.68
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1186.02
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1398.38
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1323.2
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1271.68
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1360.94
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1097.23
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1294.08
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1027.56
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1168.2
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1331.99
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 829.12
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1253.95
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1324.62
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 888.69
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1241.12
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1368.9
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 965.72
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1203.37
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1157.54
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 908.43
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1317.86
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1238.29
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1031.95
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1355.36
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1220.71
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 942.64
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1301.73
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1262.0
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1336.58
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1141.78
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1243.82
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1343.32
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1004.57
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1285.34
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1382.76
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1161.28
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1328.53
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 854.55
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1140.65
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1215.62
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1033.13
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1292.57
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1176.5
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 885.42
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1325.31
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1363.78
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1011.35
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1245.69
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1183.96
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 810.27
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "a",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1270.6
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Items",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1309.51
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Views",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1098.07
+    },
+    {
+      "Phase": "Sustained-native-publication",
+      "Actor": "b",
+      "Route": "Latest",
+      "Status": 200,
+      "AvailabilityPass": true,
+      "Ms": 1224.48
+    }
+  ],
+  "PrivateMoviesPerOwner": 512,
+  "FailureType": "AssertionError",
+  "FailureListStatus": {
+    "Installed": true,
+    "Error": "",
+    "Requests": 290,
+    "Queries": 171,
+    "Writes": 236,
+    "WritesDenied": 1,
+    "AuditedDtoCount": 11,
+    "ViewSources": 234,
+    "CountParentsDenied": 0,
+    "SourceBarrierInstalled": true,
+    "SourceInventoryBuilds": 9,
+    "SourceInventoryHits": 239,
+    "SourceBarrierError": ""
+  },
+  "Cleanup": {
+    "ContainerGone": true,
+    "RelayGone": true,
+    "NetworkGone": true,
+    "VolumesGone": true
+  },
+  "FinishedUTC": "2026-10-15T08:36:27.648819+00:00"
+}

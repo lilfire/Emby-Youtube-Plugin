@@ -1,0 +1,173 @@
+{
+  "LogAvailable": true,
+  "Timings": [
+    {
+      "dto": "GetItemCounts",
+      "phase": "slow-prefix",
+      "auth": "serverkey",
+      "error": "-",
+      "elapsedMs": "3637",
+      "scanned": "104185",
+      "denied": "63965",
+      "scanMs": "3587",
+      "ordinaryMs": "5",
+      "metadataMs": "15"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "service",
+      "auth": "serverkey",
+      "error": "ResourceNotFoundException",
+      "elapsedMs": "0",
+      "scanned": "-1",
+      "denied": "-1"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "slow-prefix",
+      "auth": "serverkey",
+      "error": "-",
+      "elapsedMs": "1331",
+      "scanned": "104185",
+      "denied": "63965",
+      "scanMs": "1289",
+      "ordinaryMs": "0",
+      "metadataMs": "14"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "slow-prefix",
+      "auth": "serverkey",
+      "error": "-",
+      "elapsedMs": "2402",
+      "scanned": "104185",
+      "denied": "63965",
+      "scanMs": "2360",
+      "ordinaryMs": "1",
+      "metadataMs": "14"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "slow-prefix",
+      "auth": "serverkey",
+      "error": "-",
+      "elapsedMs": "1206",
+      "scanned": "104185",
+      "denied": "63965",
+      "scanMs": "1159",
+      "ordinaryMs": "0",
+      "metadataMs": "15"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "scan",
+      "auth": "serverkey",
+      "error": "InvalidDataException",
+      "elapsedMs": "5024",
+      "scanned": "-1",
+      "denied": "-1"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "scan",
+      "auth": "serverkey",
+      "error": "InvalidDataException",
+      "elapsedMs": "5024",
+      "scanned": "-1",
+      "denied": "-1"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "scan",
+      "auth": "serverkey",
+      "error": "InvalidDataException",
+      "elapsedMs": "5007",
+      "scanned": "-1",
+      "denied": "-1"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "slow-prefix",
+      "auth": "serverkey",
+      "error": "-",
+      "elapsedMs": "1295",
+      "scanned": "104185",
+      "denied": "63965",
+      "scanMs": "1243",
+      "ordinaryMs": "1",
+      "metadataMs": "17"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "slow-prefix",
+      "auth": "serverkey",
+      "error": "-",
+      "elapsedMs": "1136",
+      "scanned": "104187",
+      "denied": "63965",
+      "scanMs": "1085",
+      "ordinaryMs": "1",
+      "metadataMs": "15"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "slow-prefix",
+      "auth": "serverkey",
+      "error": "-",
+      "elapsedMs": "2248",
+      "scanned": "104187",
+      "denied": "63965",
+      "scanMs": "2205",
+      "ordinaryMs": "0",
+      "metadataMs": "16"
+    },
+    {
+      "dto": "GetItems",
+      "phase": "slow-prefix",
+      "auth": "user",
+      "error": "-",
+      "elapsedMs": "1818",
+      "scanned": "104187",
+      "denied": "8",
+      "scanMs": "1128",
+      "ordinaryMs": "1",
+      "metadataMs": "654"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "slow-prefix",
+      "auth": "serverkey",
+      "error": "-",
+      "elapsedMs": "1249",
+      "scanned": "104195",
+      "denied": "63973",
+      "scanMs": "1197",
+      "ordinaryMs": "3",
+      "metadataMs": "16"
+    },
+    {
+      "dto": "GetItems",
+      "phase": "slow-prefix",
+      "auth": "user",
+      "error": "-",
+      "elapsedMs": "2000",
+      "scanned": "104195",
+      "denied": "5",
+      "scanMs": "1129",
+      "ordinaryMs": "4",
+      "metadataMs": "844"
+    },
+    {
+      "dto": "GetItemCounts",
+      "phase": "slow-prefix",
+      "auth": "serverkey",
+      "error": "-",
+      "elapsedMs": "1167",
+      "scanned": "104195",
+      "denied": "63973",
+      "scanMs": "1105",
+      "ordinaryMs": "1",
+      "metadataMs": "24"
+    }
+  ]
+}

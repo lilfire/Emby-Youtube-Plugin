@@ -96,7 +96,7 @@ try{
         if(-not $bound.Registered){throw 'Missing production binding'}
     }
     $state=Call 'PersonalChannelsFixture/ProductionServiceGate' $admin Post @{DisableExperimentalGuard=$true}
-    if($state.ExperimentalEnabled -or -not $state.Production.Installed -or $state.Production.AuditedDtoCount -ne 18){throw 'Production-only service test not ready'}
+    if($state.ExperimentalEnabled -or -not $state.Production.Installed -or $state.Production.AuditedDtoCount -ne 22){throw 'Production-only service test not ready'}
     $rows.Add(@{Label='Actual production prefix installed; experimental guard disabled';ProductionInstalled=$true;ExperimentalEnabled=$false;AuditedDtoCount=$state.Production.AuditedDtoCount})
     $baseline=Observe 'A own active metadata' "Users/$($subjects.a.UserId)/Items/$($subjects.a.VideoId)" $subjects.a.Headers 200
     $beforeData=($baseline.Text|ConvertFrom-Json).UserData|ConvertTo-Json -Compress

@@ -1,0 +1,156 @@
+[
+  {
+    "Framework": "net6.0",
+    "Method": "MonoMod.Core.Interop.CoreCLR/InvokeCompileMethodPtr MonoMod.Core.Interop.CoreCLR/V60::get_InvokeCompileMethodPtr()",
+    "Instructions": [
+      "IL_0000: ldftn MonoMod.Core.Interop.CoreCLR/CorJitResult MonoMod.Core.Interop.CoreCLR/V60::InvokeCompileMethod(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*)",
+      "IL_0006: newobj System.Void MonoMod.Core.Interop.CoreCLR/InvokeCompileMethodPtr::.ctor(method MonoMod.Core.Interop.CoreCLR/CorJitResult *(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*))",
+      "IL_000b: ret"
+    ]
+  },
+  {
+    "Framework": "net6.0",
+    "Method": "MonoMod.Core.Interop.CoreCLR/CorJitResult MonoMod.Core.Interop.CoreCLR/V60::InvokeCompileMethod(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*)",
+    "Instructions": [
+      "IL_0000: ldarg.0",
+      "IL_0001: ldsfld System.IntPtr System.IntPtr::Zero",
+      "IL_0006: call System.Boolean System.IntPtr::op_Equality(System.IntPtr,System.IntPtr)",
+      "IL_000b: brfalse.s IL_0018",
+      "IL_000d: ldarg.s nativeEntry",
+      "IL_000f: ldc.i4.0",
+      "IL_0010: conv.u",
+      "IL_0011: stind.i",
+      "IL_0012: ldarg.s nativeSizeOfCode",
+      "IL_0014: ldc.i4.0",
+      "IL_0015: stind.i4",
+      "IL_0016: ldc.i4.0",
+      "IL_0017: ret",
+      "IL_0018: ldarg.0",
+      "IL_0019: call System.Void* System.IntPtr::op_Explicit(System.IntPtr)",
+      "IL_001e: stloc.0",
+      "IL_001f: ldloc.0",
+      "IL_0020: stloc.1",
+      "IL_0021: ldarg.1",
+      "IL_0022: ldarg.2",
+      "IL_0023: ldarg.3",
+      "IL_0024: ldarg.s flags",
+      "IL_0026: ldarg.s nativeEntry",
+      "IL_0028: ldarg.s nativeSizeOfCode",
+      "IL_002a: ldloc.1",
+      "IL_002b: calli MonoMod.Core.Interop.CoreCLR/CorJitResult(System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*)",
+      "IL_0030: ret"
+    ]
+  },
+  {
+    "Framework": "net6.0",
+    "Method": "MonoMod.Core.Interop.CoreCLR/InvokeCompileMethodHookPostPtr MonoMod.Core.Interop.CoreCLR/V60::get_InvokeCompileMethodHookPostPtr()",
+    "Instructions": [
+      "IL_0000: ldftn MonoMod.Core.Interop.CoreCLR/CorJitResult MonoMod.Core.Interop.CoreCLR/V60::InvokeCompileMethodHookPost(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*,MonoMod.Core.Interop.CoreCLR/CorJitResult,MonoMod.Core.Interop.CoreCLR/V60/AllocMemArgs*)",
+      "IL_0006: newobj System.Void MonoMod.Core.Interop.CoreCLR/InvokeCompileMethodHookPostPtr::.ctor(method MonoMod.Core.Interop.CoreCLR/CorJitResult *(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*,MonoMod.Core.Interop.CoreCLR/CorJitResult,MonoMod.Core.Interop.CoreCLR/V60/AllocMemArgs*))",
+      "IL_000b: ret"
+    ]
+  },
+  {
+    "Framework": "net6.0",
+    "Method": "MonoMod.Core.Interop.CoreCLR/CorJitResult MonoMod.Core.Interop.CoreCLR/V60::InvokeCompileMethodHookPost(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*,MonoMod.Core.Interop.CoreCLR/CorJitResult,MonoMod.Core.Interop.CoreCLR/V60/AllocMemArgs*)",
+    "Instructions": [
+      "IL_0000: ldarg.0",
+      "IL_0001: ldsfld System.IntPtr System.IntPtr::Zero",
+      "IL_0006: call System.Boolean System.IntPtr::op_Equality(System.IntPtr,System.IntPtr)",
+      "IL_000b: brfalse.s IL_0010",
+      "IL_000d: ldarg.s res",
+      "IL_000f: ret",
+      "IL_0010: ldarg.0",
+      "IL_0011: call System.Void* System.IntPtr::op_Explicit(System.IntPtr)",
+      "IL_0016: stloc.0",
+      "IL_0017: ldloc.0",
+      "IL_0018: stloc.1",
+      "IL_0019: ldarg.1",
+      "IL_001a: ldarg.2",
+      "IL_001b: ldarg.3",
+      "IL_001c: ldarg.s flags",
+      "IL_001e: ldarg.s nativeEntry",
+      "IL_0020: ldarg.s nativeSizeOfCode",
+      "IL_0022: ldarg.s res",
+      "IL_0024: ldarg.s pArgs",
+      "IL_0026: ldloc.1",
+      "IL_0027: calli MonoMod.Core.Interop.CoreCLR/CorJitResult(System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*,MonoMod.Core.Interop.CoreCLR/CorJitResult,MonoMod.Core.Interop.CoreCLR/V60/AllocMemArgs*)",
+      "IL_002c: ret"
+    ]
+  },
+  {
+    "Framework": "net8.0",
+    "Method": "MonoMod.Core.Interop.CoreCLR/InvokeCompileMethodPtr MonoMod.Core.Interop.CoreCLR/V60::get_InvokeCompileMethodPtr()",
+    "Instructions": [
+      "IL_0000: ldftn MonoMod.Core.Interop.CoreCLR/CorJitResult MonoMod.Core.Interop.CoreCLR/V60::InvokeCompileMethod(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*)",
+      "IL_0006: newobj System.Void MonoMod.Core.Interop.CoreCLR/InvokeCompileMethodPtr::.ctor(method MonoMod.Core.Interop.CoreCLR/CorJitResult *(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*))",
+      "IL_000b: ret"
+    ]
+  },
+  {
+    "Framework": "net8.0",
+    "Method": "MonoMod.Core.Interop.CoreCLR/CorJitResult MonoMod.Core.Interop.CoreCLR/V60::InvokeCompileMethod(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*)",
+    "Instructions": [
+      "IL_0000: ldarg.0",
+      "IL_0001: ldsfld System.IntPtr System.IntPtr::Zero",
+      "IL_0006: bne.un.s IL_0013",
+      "IL_0008: ldarg.s nativeEntry",
+      "IL_000a: ldc.i4.0",
+      "IL_000b: conv.u",
+      "IL_000c: stind.i",
+      "IL_000d: ldarg.s nativeSizeOfCode",
+      "IL_000f: ldc.i4.0",
+      "IL_0010: stind.i4",
+      "IL_0011: ldc.i4.0",
+      "IL_0012: ret",
+      "IL_0013: ldarg.0",
+      "IL_0014: stloc.0",
+      "IL_0015: ldloc.0",
+      "IL_0016: stloc.1",
+      "IL_0017: ldarg.1",
+      "IL_0018: ldarg.2",
+      "IL_0019: ldarg.3",
+      "IL_001a: ldarg.s flags",
+      "IL_001c: ldarg.s nativeEntry",
+      "IL_001e: ldarg.s nativeSizeOfCode",
+      "IL_0020: ldloc.1",
+      "IL_0021: calli MonoMod.Core.Interop.CoreCLR/CorJitResult(System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*)",
+      "IL_0026: ret"
+    ]
+  },
+  {
+    "Framework": "net8.0",
+    "Method": "MonoMod.Core.Interop.CoreCLR/InvokeCompileMethodHookPostPtr MonoMod.Core.Interop.CoreCLR/V60::get_InvokeCompileMethodHookPostPtr()",
+    "Instructions": [
+      "IL_0000: ldftn MonoMod.Core.Interop.CoreCLR/CorJitResult MonoMod.Core.Interop.CoreCLR/V60::InvokeCompileMethodHookPost(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*,MonoMod.Core.Interop.CoreCLR/CorJitResult,MonoMod.Core.Interop.CoreCLR/V60/AllocMemArgs*)",
+      "IL_0006: newobj System.Void MonoMod.Core.Interop.CoreCLR/InvokeCompileMethodHookPostPtr::.ctor(method MonoMod.Core.Interop.CoreCLR/CorJitResult *(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*,MonoMod.Core.Interop.CoreCLR/CorJitResult,MonoMod.Core.Interop.CoreCLR/V60/AllocMemArgs*))",
+      "IL_000b: ret"
+    ]
+  },
+  {
+    "Framework": "net8.0",
+    "Method": "MonoMod.Core.Interop.CoreCLR/CorJitResult MonoMod.Core.Interop.CoreCLR/V60::InvokeCompileMethodHookPost(System.IntPtr,System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*,MonoMod.Core.Interop.CoreCLR/CorJitResult,MonoMod.Core.Interop.CoreCLR/V60/AllocMemArgs*)",
+    "Instructions": [
+      "IL_0000: ldarg.0",
+      "IL_0001: ldsfld System.IntPtr System.IntPtr::Zero",
+      "IL_0006: bne.un.s IL_000b",
+      "IL_0008: ldarg.s res",
+      "IL_000a: ret",
+      "IL_000b: ldarg.0",
+      "IL_000c: stloc.0",
+      "IL_000d: ldloc.0",
+      "IL_000e: stloc.1",
+      "IL_000f: ldarg.1",
+      "IL_0010: ldarg.2",
+      "IL_0011: ldarg.3",
+      "IL_0012: ldarg.s flags",
+      "IL_0014: ldarg.s nativeEntry",
+      "IL_0016: ldarg.s nativeSizeOfCode",
+      "IL_0018: ldarg.s res",
+      "IL_001a: ldarg.s pArgs",
+      "IL_001c: ldloc.1",
+      "IL_001d: calli MonoMod.Core.Interop.CoreCLR/CorJitResult(System.IntPtr,System.IntPtr,MonoMod.Core.Interop.CoreCLR/V21/CORINFO_METHOD_INFO*,System.UInt32,System.Byte**,System.UInt32*,MonoMod.Core.Interop.CoreCLR/CorJitResult,MonoMod.Core.Interop.CoreCLR/V60/AllocMemArgs*)",
+      "IL_0022: ret"
+    ]
+  }
+]

@@ -1,0 +1,133 @@
+{
+  "Completed": false,
+  "Platform": "Windows",
+  "Runtime": "8.0.22",
+  "PluginVersion": "2.0.11.0",
+  "PluginSHA256": "8BB3D115A4CD629D41CDA251FDAE34954CF92F66B6B2B8720D2CB01D634C0103",
+  "TestSHA256": "96EDCAA9AB56DD851B893645FEFA0DE887E752AE0AD41D20D78AE1EF365C0182",
+  "Scope": "Production components; synthetic SDK library adapter; real child process kills; no Emby server, Google or downloader",
+  "Observations": [
+    {
+      "Id": "identity.baseline.owner",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Owner A allowed"
+    },
+    {
+      "Id": "identity.baseline.foreign",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Foreign B denied A"
+    },
+    {
+      "Id": "identity.baseline.other-owner",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Owner B still allowed"
+    },
+    {
+      "Id": "identity.unregistered",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Unknown descendant denied even to owner before durable registration"
+    },
+    {
+      "Id": "identity.registered",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Registered descendant has paired owner/foreign decisions"
+    },
+    {
+      "Id": "identity.reparent",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Reparenting across owners cannot transfer binding"
+    },
+    {
+      "Id": "identity.detached",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Detached bound child denied without active root ancestry"
+    },
+    {
+      "Id": "identity.same-name-new-account",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "New account GUID cannot inherit owner identity"
+    },
+    {
+      "Id": "identity.retired",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Registered old aliases stay denied without new snapshot"
+    },
+    {
+      "Id": "identity.unseen-removed",
+      "Reproduced": true,
+      "RequirementMet": false,
+      "Observation": "Never-registered, already absent descendant has no durable provenance; not proof of HTTP leakage"
+    },
+    {
+      "Id": "identity.reuse",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Numeric ID and GUID reuse rejected independently"
+    },
+    {
+      "Id": "identity.other-after-delete",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "B unaffected by A profile deletion"
+    },
+    {
+      "Id": "mismatch.baseline.owner",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Owner A allowed"
+    },
+    {
+      "Id": "mismatch.baseline.foreign",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Foreign B denied A"
+    },
+    {
+      "Id": "mismatch.baseline.other-owner",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Owner B still allowed"
+    },
+    {
+      "Id": "mismatch.missing-entry-own",
+      "Reproduced": true,
+      "RequirementMet": false,
+      "Observation": "Valid journal missing A entry permits bound A child without private physical source"
+    },
+    {
+      "Id": "mismatch.missing-entry-list",
+      "Reproduced": true,
+      "RequirementMet": false,
+      "Observation": "Missing A journal entry not added to owner's pre-query denial IDs"
+    },
+    {
+      "Id": "mismatch.missing-entry-path",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Private media source compensates for missing journal entry only when supplied"
+    },
+    {
+      "Id": "mismatch.missing-entry-foreign",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "Foreign owner still denied by binding; missing entry is not demonstrated cross-owner byte leakage"
+    },
+    {
+      "Id": "mismatch.missing-entry-B",
+      "Reproduced": true,
+      "RequirementMet": true,
+      "Observation": "B unaffected by omitted A entry"
+    }
+  ],
+  "Skipped": [],
+  "TestDataGone": true
+}

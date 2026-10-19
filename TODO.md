@@ -1,6 +1,6 @@
-﻿# TODO: personlig YouTube etter lukket alfa
+# TODO: personlig YouTube etter lukket alfa
 
-Oppdatert 2026-10-15. Gjeldende: `2.0.11-alpha.1`, kildecommit `6759f86`.
+Oppdatert 2026-10-19. Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
 Alfaen er installert og aktivert på Lilflix. Denne listen er en arbeidsfordeling
 for videre undersøkelser, ikke en godkjenning av full skjerming eller alle klienter.
 
@@ -12,7 +12,8 @@ ikke «påvist lekkasje».
 
 ### Regler for parallelle agenter
 
-- Bruk ett kapittel per agent og separate worktrees/arbeidsgrener ved kodeendringer.
+- Bruk ett kapittel per agent og en egen worktree ved bygging, testing og
+  kodeendringer. En egen arbeidsgren i samme arbeidsmappe isolerer ikke filer.
   Ikke endre en annen agents filer eller gjenbruk dens aktive fixture.
 - Start med undersøkelse og reproduksjon. Oppgi faktisk produksjonskode versus
   testadapter.
@@ -33,6 +34,40 @@ ikke «påvist lekkasje».
   porter og datamapper. Ingen parallell stopp/start eller brukerbytte på samme ressurs.
 - Undersøk isolert først. Ikke installer nye kandidater, endre hovedserveren
   eller kjør belastnings-/feilinjeksjonstester der som del av denne TODO-en.
+
+### Obligatorisk isolasjon av bygg og testfiler
+
+Kapittelinndelingen isolerer kodeansvar, men ikke byggutdata. Agenter har
+tidligere overskrevet hverandres DLL-er gjennom samme `bin`-mappe. Følgende
+gjelder også når agenten bare bygger eksisterende kode eller kjører tester:
+
+- Hver agent bruker sin egen worktree og egne `bin`- og `obj`-mapper for
+  **alle prosjekter i byggkjeden**, inkludert produksjonsprosjektet og
+  `ProjectReference`-avhengigheter. En egen testprosjektmappe er ikke nok når
+  referansen fortsatt bygger produksjons-DLL-en i den delte repo-roten.
+- Hvis en separat worktree ikke kan brukes, må både endelige utdata og
+  mellomfiler styres til en egen rot per kapittel, agent, kjøring og prosjekt,
+  for eksempel `verification/FollowUp/A/bin/<agent>/<kjøring>/<prosjekt>/`.
+  Dette omfatter restore-filer, generert kode, `obj`, publish- og pakkemapper.
+  Kontroller de faktisk oppløste stiene for hele byggkjeden før byggingen.
+  Kan isolasjonen ikke bekreftes, må byggingen vente på en eksklusiv tidsluke.
+- Ikke kjør build, restore, clean, publish eller kopiering mot en annen agents
+  mapper eller den felles repo-rotens `bin`/`obj`. Ikke rydd filer du ikke eier.
+  Bare koordinatoren bruker felles utgivelsesmapper, i en eksklusiv tidsluke
+  der ingen annen agent bygger til eller leser testartefakter fra disse mappene.
+- Hver testkjøring får egne Emby-pluginmapper, serverdata, cache, journaler,
+  logger, porter og container-/prosessnavn. Kontroller skriptenes faktiske
+  kilde- og målbaner: eldre fixture-skript kan peke til en felles mappe selv
+  om skriptet ligger under agentens kapittel. Tilpass dem før bruk, eller
+  reserver hele den delte fixturen eksklusivt hos koordinatoren.
+- Bygg ferdig og kopier kandidaten til kjøringens egen pluginmappe før serveren
+  starter. Ikke bygg eller kopier nye DLL-er inn i en aktiv testkjøring.
+  Registrer SHA256 for både byggartefakten og den installerte test-DLL-en før
+  testen, og kontroller dem etterpå. Ved uventet hashendring er testresultatet
+  ugyldig; undersøk konflikten og kjør testen på nytt med isolerte artefakter.
+- Oppgi worktree, bygg-/mellommapper, fixture, porter, kildecommit og DLL-hash
+  i kjøringens rapport. Lever kildeendringer og bevis til koordinatoren;
+  koordinatoren integrerer og bygger en samlet kandidat i en egen kjøring.
 
 ### Prioritet og koordinering
 
@@ -58,74 +93,22 @@ Filnavn i tabellen med korte navn viser til `PersonalYouTube<Navn>.cs` i roten.
 A–K kan begynne med egne undersøkelser parallelt. Avhengigheter betyr at en
 integrert rettelse eller støtteerklæring må vente på relevant leveranse.
 
-## A. API-dekning, oppdagelse og mutasjoner — P0
+## A. API-dekning, oppdagelse og mutasjoner — lukket
 
-### Utgivelsesblokker: item-list-gate gir 404
+Status 2026-10-19: Alle A-punkter er lukket innenfor
+[støtte-/restorekontrakten](verification/FollowUp/A/Closure/SUPPORT-CONTRACT.md).
+Godkjent F62C10A8 er installert på Lilflix etter samlet stoppet og verifisert
+backup. Faktisk Google-prøve publiserte 2/2 videoer per eier og bestod
+eier-/fremmedkontroller. Seks varme Items-kall tok 767,65 / 787,70 / 765,62 / 734,65 / 730,44 / 740,20 ms;
+alle var under ett sekund i samme ende-til-ende-måling som tidligere.
+Prøvekontoer, biblioteker, media/buffer og sensitiv tilstand er ryddet med readback.
 
-[Feilrapport](docs/BUG-2026-10-14-item-list-gate-404.md) og
-[undersøkelse](docs/INVESTIGATION-2026-10-14-item-list-gate-and-todos.md).
-DLL `2DE94E0F…` er installert på Lilflix: HA `embymedia` er `loaded`.
-Utvalgte servernøkkelkall og en ordinær brukers Items/Views/Latest ga HTTP 200,
-med brukerlistene på 1,53–1,78 s. Dette er enkeltmålinger etter omstart.
-`SourceBarrierInstalled=false`: kildebufferen er ikke aktiv på Linux;
-full skanning brukes som reserve. Se [utrullingsrapporten](verification/PersonalChannels/LILFLIX-ALPHA-DEPLOYMENT.md).
-Alfa-innstillingen deaktiverer ikke tilgangsgatene.
-
-- [ ] Følg med på innloggede brukeres tidligere 404. Den er ikke reprodusert
-  i de utvalgte kallene på ny DLL; diagnostikken logger fase og
-  unntakstype. Prøv også tomme og cachede resultatkilder samt fremmedkontroll.
-- [ ] Fullfør støtte- og gjenopprettingsbevis for den implementerte
-  [private kildeoversikten og skrivebarrieren](verification/FollowUp/PrivateInventory/IMPLEMENTATION.md):
-  diagnostiser `SourceBarrierInstalled=false` på Lilflix/Linux og verifiser
-  kontrakter der før kildebufferen aktiveres; andre builds, nye mappe-/kildeendringsracer, tap/konkurranse om patcher
-  og prosessavbrudd mellom scope-JSON og integritetsmarkør. Tapt eller skadet
-  klassifikasjonsautoritet feiler lukket; automatisk reparasjon er ikke levert.
-- [ ] Utvid målingene til større private A/B-samlinger, kald oppbygging,
-  langvarig native scan-/publiseringslast og parallelle hjemmekall. Kandidat
-  `D062C89B…` har varme sekvensielle Items på 0,56–0,57 s og Tags på 0,80–0,86 s
-  ved 62 566 syntetiske elementer; seks parallelle kall gir medianer på
-  0,65–1,11 s. Under ett sekund er ikke dokumentert for all parallell last.
-- [ ] Etter separat avtalt test: bekreft privat eierkontroll og fremmedskjerming
-  på Lilflix, samt Items?Limit=12 under ett sekund. Oppstart/utvalgte offentlige
-  brukerlister er verifisert, men hovedserveren har ikke nye private prøvesamlinger.
-- [ ] Avklar en faktisk tilgjengelig og personverntrygg midlertidig løsning
-  sammen med J; alfa av stopper bare jobbstart, og DLL-rollback alene er
-  ikke dokumentert trygg ved gjenværende private native-/Sync-/cachedata.
-
-Undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/A/REPORT.md),
-[587 deklarerte ruter](verification/FollowUp/A/ROUTES.csv) og portable
-HTTP-/state-/race-bevis i samme mappe. Produksjonskode og Lilflix er uendret.
-Kapittelet er fortsatt åpent: matrisene påviser hull, ikke full skjerming.
-Ferdige undersøkelser og deres begrensninger er flyttet til rapporten.
-
-- [ ] Lukk påvist lekkasje i Similar, inkludert alle sju alternative ruter,
-  private frø, før-query-filtrering, telling/paging og faktisk skriver.
-- [ ] Lukk påvist lekkasje i MovieRecommendations; bind kategori-, kilde-,
-  teller- og cacheproveniens før utvidelse av produksjonskontraktene.
-- [ ] Lukk påviste metadatahull i Years, OfficialRatings og Persons, også
-  direkte personnavn. Fullfør resterende navn-/ID-familier og Credits med
-  meningsfullt positivt og negativt innholdsbevis; tomme svar er ikke nok.
-- [ ] Lukk påvist fremmed kildebruk og metadatautlevering via oppretting,
-  tillegg og lesing av spillelister. Prøv removal, avledet eierskap,
-  tilbakekalling, omstart, manipulerte referanser og native persisted state.
-- [ ] Avklar rating-set som gir 200 uten native Rating-endring, offentlig
-  userdata-mutasjon med manipulert UserId, og Refresh som aksepteres også
-  anonymt. Skill native baseline og faktisk bivirkning fra bare HTTP-status.
-- [ ] Fullfør rutekartets åpne bevis: transitive native datakilder, faktiske
-  factory-/skriverkjeder, runtime-aliaser og ikke prøvde ruter. Deklarert
-  inventar/IL er ikke et fullstendig rutebevis.
-- [ ] Utvid beståtte GetItems-prøver til større flersidige blandede samlinger
-  og øvrige sorteringer/filtre. Behold offentlige og private positivkontroller
-  og filtrering før telling/paginering.
-- [ ] Utvid beståtte query-/resultat-/skriver-racer til nye rute-/metadata-
-  familier og faktiske mutasjons-/kildeendringer. Verifiser avslag uten
-  private navn, ID-er, tellere og entity-headere i alle støttede forløp.
-
-Ferdig når hver aktuell rute har eksplisitt status: prøvd, ikke relevant,
-ikke støttet eller åpent hull, med eget positivt/negativt bevis.
-Startkilder: PRODUCTION-SUGGESTIONS, PRODUCTION-ITEM-COUNTS,
-PRODUCTION-METADATA-LISTS, PRODUCTION-METADATA-REFERENCES,
-PRODUCTION-SEARCH og PRODUCTION-SEARCH-MUTATION-RACES i verification/PersonalChannels.
+[Rapport](verification/FollowUp/A/Closure/REPORT.md),
+[sluttmanifest](verification/FollowUp/A/Closure/A-CLOSURE-FINAL-MANIFEST.json),
+[6 404 native observasjoner + 46/9 komponentkontroller](verification/FollowUp/A/Closure/LATENCY-RELEASE-MANIFEST.json)
+og [587 klassifiserte runtime-aliaser](verification/FollowUp/A/Closure/LATENCY-ROUTE-CLOSURE.csv).
+Bevarte feil og eksplisitte Audio-/Windows-vilkår finnes i rapporten;
+lukket A innebærer ingen godkjenning av øvrige kapitler eller bred alpha.
 
 ## B. Sync/offline, live-referanser, varsler og DLNA — P0
 
@@ -190,7 +173,8 @@ Innholdsattest for private avledede bilder og undertekster
 Prøvene viser 1 682 Windows-observasjoner og 39 Linux-observasjoner, alle uten
 avvik. Regresjonen er lik baseline ([REGRESSION.json](verification/FollowUp/C/REGRESSION.json)).
 
-Bare C er committet på grenen `c-content-attestation` (HEAD + C, prøvd på nytt der). Endringene i delte
+C er integrert på `main` som `f152fcc` (opprinnelig prøvd på grenen
+`c-content-attestation`). Endringene i delte
 filer er gjennomgått og godkjent i koordinatorrollen ([REVIEW.md](verification/FollowUp/C/REVIEW.md)).
 Fileiernes egne regresjonsprøver består: ItemLists (fire varianter),
 ServiceGate (tre varianter) og VideoStreams.
@@ -402,29 +386,28 @@ Ferdig når hver klient/versjon/backend har egne positive og negative prøver,
 eller tydelig «uverifisert/ikke støttet» med konkret årsak.
 Startkilder: BROWSER-ALPHA-RESULT, ANDROIDTV-ALPHA-RESULT og KNOWN-LIMITS.
 
-## I. Brukerflyt, administratoroppsett og metadata — P1/P2
+## I. Brukerflyt, administratoroppsett og metadata — lukket
 
-Undersøkelse og UI-rettelser utført 2026-10-14: [rapport](verification/FollowUp/I/REPORT.md),
-60 beståtte nettleserkontroller med produksjonskontroller/DOM og simulert transport,
-14 produksjonsvalideringskontroller og tre reproduksjoner på originalkoden.
-Ferdige avgrensede prøver er flyttet til rapporten. Ingen kandidat er installert
-på Lilflix. I er fortsatt åpent for native integrasjon og fysisk metadataavlesning.
+Undersøkelse og UI-rettelser utført 2026-10-14: [rapport](verification/FollowUp/I/REPORT.md).
+Oppfølging utført 2026-10-15: [oppfølgingsrapport](verification/FollowUp/I/FOLLOWUP-REPORT.md).
+Kjøringen brukte faktisk isolert Emby 4.10.1.0, ekte Emby-web i Edge og
+produksjonens JobRuntime med lagret admin-konfigurasjon og kontrollert katalog.
+Medieuttrekket var ekte, og stue-TV 1.8.54g er prøvd før og etter rettelsen.
 
-- [ ] Fullfør feilvisning gjennom isolert ekte Emby-arbeider og nettleser:
-  nøkkelavslag, verktøy, budsjett, provider, publisering og gjenoppretting.
-  Ny prøve dekker visningen av alle kjente feilkoder med simulert transport.
-- [ ] Fullfør samtidige faner, revisjonskonflikt, dobbel mutasjon og utløpt
-  sesjon med native serverpersistens. Nye DOM-prøver dekker svarrekkefølge,
-  konto-/serverbytte og navigasjon; reproduserte UI-feil er rettet.
-- [ ] Prøv HTML-entiteter på gammel Android TV sammen med H og avklar
-  Overview-kontrakten med G/E før metadatarettelse. Kildeundersøkelsen
-  reproduserer koding/dobbel koding, men beviser ikke TV-gjengivelsen.
-- [ ] Verifiser ny administratorvalidering via ekte HTTP, avslag uten mutasjon,
-  lagret konfigurasjon og restart. Prøv utførbarhet/verktøyversjoner og status
-  for deaktivert arbeider/manglende kroker; dagens kontroller er komponent/DOM.
-- [ ] Avklar med F/G om brukerflyten skal vise eksakte effektive utvalgs-/
-  lagringsgrenser. Forklaring av metadata-nøkkel, buffer, manuell oppdatering
-  og administratorens delte grenser er lagt inn; dynamisk readback gjenstår.
+Resultat: 71/71 kontroller, og alle kjente feilkoder er vist fra ekte server.
+Rettet:
+
+- Overview koder bare `<` og `>`.
+- En statusfil som ikke kan tolkes gir ikke lenger 500 og stopper ikke arbeideren.
+- Den foreldede fanen tømmer jobbteksten ved 409.
+- Effektive grenser vises i brukerflyten.
+
+Integreringen er gjennomgått og godkjent i koordinatorrollen 2026-10-19:
+[gjennomgang og nye kontroller](verification/FollowUp/I/INTEGRATION-REVIEW.md).
+Endringene er integrert på `main` som `5de7754`. A sitt senere kildegrunnlag
+inkluderer disse produksjonsendringene; den opprinnelige I-kjøringen var isolert.
+Gjenværende felles budsjett vises bevisst ikke, fordi det er en sidekanal
+på tvers av brukere. G/J sine gjenværende funn er fortsatt åpne.
 
 Ferdig når alle viktige tilstander har prøvd visning/handling og korrekt
 serveravlesning, uten uklar nøkkelbruk eller private feildetaljer.
@@ -445,21 +428,35 @@ allowlist og Lilflix er uendret. Avgrensede funn er flyttet til rapporten.
 - [ ] Prøv Harmony-konflikter og versjonsoppgradering på faktiske native
   innganger. Syntetisk prefix-konflikt omgår kontroll mens metadata består;
   definer karantene som beskytter eksisterende samlinger ved patch-tap.
-- [ ] Prøv Linux Preparing og ekte Windows server-KILL under Buffering på
-  siste bygg. Nye komponentprøver dekker cancellation med syntetisk nedlaster,
-  ikke native arbeider, reelle verktøy eller alle orphan-forløp med G/E.
-- [ ] Prøv ARM64, andre serverplattformer, faktisk tjenestekonto, annen
-  OS-bruker og private backuprettigheter med F. Linux miljøstripping er prøvd;
-  verktøy som krever egne bibliotekstier trenger særskilt wrapperkontroll.
-- [ ] Utvid container-recreate til faktisk Emby-state og yt-dlp/Node/FFmpeg.
-  Prøv verktøyoppdatering, versjons-/arkitekturmismatch og ffprobe. Dagens
-  filkontroller håndhever ikke en generell verktøyversjonskontrakt.
-- [ ] Gjennomfør installasjonsplanens komplette native installasjon,
-  oppgradering og rollback. Bevis sletting av alle personlige/avledede objekter,
-  også fra slettede kontoer, før eldre tilgangskontroll installeres.
-- [ ] Integrer ren commit-/versjonsbundet bygg- og prerelease-prosess med K.
-  Pakkeintegritet er prøvd, men status er ikke bundet til godkjenningstester.
-  Ingen binær utgivelse er publisert som del av J.
+Oppfølging av de fem siste punktene er utført 2026-10-15:
+[oppfølgingsrapport](verification/FollowUp/J/FOLLOWUP-REPORT.md). Kandidat
+`7883403A…` på faktisk Emby 4.10.1.0: Linux SIGKILL i Preparing (51/51),
+Windows server-KILL under Buffering med ekte yt-dlp (2 × 14), tjenestekonto,
+verktøy og recreate (50/50), qemu-ARM64 (31/31) og rollbackkjede til 2.0.9.3
+(52/52). [Build-Release.ps1](verification/FollowUp/J/Build-Release.ps1) bygger
+reproduserbart fra ren commit og binder InformationalVersion og status til
+bevis for DLL-hashen. Ingen produksjonskode er endret, og ingenting er publisert.
+
+- [ ] Lukk påvist lesetilgang for andre OS-brukere sammen med F: personlige
+  filer er 0644 og mapper 0755 under faktisk tjenestekonto. UID 2000 leste
+  nøkkel, profiler, journal, native DB-er og private medier, og en
+  backup med umask 0022 blir 0644. Bruk 0700/0600 og prøv på nytt.
+- [ ] Lukk påvist restdata etter slettet Emby-konto sammen med E/F: rot,
+  medier og staging blir liggende fordi jobben stopper før opprydding. En for
+  tidlig rollback til 2.0.9.3 ga andre brukere de private bytene. Native
+  bibliotekssletting fjerner ikke mediefilen. Prøv også Sync/live/cache og Windows.
+- [ ] Erstatt eksistenssjekken for verktøy med faktisk probe sammen med G/I:
+  aarch64-binær, ikke-kjørbar wrapper og manglende ffprobe gir
+  MediaToolsAvailable=true, og versjonsbytte registreres ikke. Dokumenter
+  wrapperen som trengs i det offisielle imaget (mangler `/lib64`-loader;
+  PyInstaller trenger LD_LIBRARY_PATH).
+- [ ] Utvid avbruddsprøvene: drap under kopiering/native indeksering,
+  Linux-Buffering med ekte verktøy og orphan-levetid ved blokkert nettverk.
+  Windows-orphanen avsluttet seg selv innen 1 s, men det er ikke garantert.
+- [ ] Prøv ARM64 på maskinvare med verktøy, Windows tjenestekonto/ACL og
+  macOS/andre libc. qemu-ARM64 bestod bare server- og tilgangsmatrisen.
+- [ ] Fastsett med K bevissettet som kreves for `closed-alpha-ready`, og
+  publiseringssteget (tag, prerelease, separat SHA256). Avklar `.github/workflows`.
 
 Ferdig når støttet kombinasjon og avslag ved unsupported kombinasjon er
 dokumentert og prøvd, med sikker installasjons-/tilbakeføringskjede.

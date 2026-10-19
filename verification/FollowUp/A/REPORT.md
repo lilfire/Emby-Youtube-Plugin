@@ -1,5 +1,9 @@
 # A – API, oppdagelse og mutasjoner
 
+> Historisk første undersøkelse. Kapittel A er nå lukket innenfor dokumentert
+> støtteomfang etter installasjon av F62C10A8 og bestått faktisk Lilflix-prøve.
+> Se [gjeldende rapport og sluttbevis](Closure/REPORT.md).
+
 Undersøkt 2026-10-14 på **isolert Windows Emby Server 4.10.1.0**, plugin
 **2.0.10-alpha.1**. Produksjons-DLL SHA-256:
 `AD5D3A3BC97308A085AD5BAB71911F54D25E2C37C7553E12FDA39DE449AEB0D8`.

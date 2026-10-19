@@ -1,0 +1,9 @@
+{
+  "Scenario": "Second clean Windows fixture setup with process-local PGO=0 and 512 MiB heap",
+  "SetupReady": false,
+  "NativeProcessExitedWithoutCapturedStderr": true,
+  "NativeExitCodeCaptured": false,
+  "CauseProven": false,
+  "HostFreeVirtualMemoryKiBObservedAfterExit": 1199372,
+  "Notes": "No matching WER event was found in the queried window. A separate 256 MiB heap, tiered compilation=0, PGO=0 native contract later passed; this does not establish the cause of the earlier exit or qualify default-runtime stability."
+}

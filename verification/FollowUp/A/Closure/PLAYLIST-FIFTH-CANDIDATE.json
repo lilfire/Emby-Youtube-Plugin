@@ -1,0 +1,392 @@
+{
+  "Completed": true,
+  "Image": "sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2",
+  "Platform": "Linux x64",
+  "Observations": [
+    {
+      "Label": "Fresh Linux administrator",
+      "Pass": true
+    },
+    {
+      "Label": "Linux production list gate and barrier installed",
+      "Pass": true,
+      "State": {
+        "Installed": true,
+        "Error": "",
+        "Requests": 0,
+        "Queries": 0,
+        "Writes": 0,
+        "WritesDenied": 0,
+        "AuditedDtoCount": 20,
+        "ViewSources": 0,
+        "CountParentsDenied": 0,
+        "SourceBarrierInstalled": true,
+        "SourceInventoryBuilds": 0,
+        "SourceInventoryHits": 0,
+        "SourceBarrierError": "",
+        "PersonGraphBuilds": 0,
+        "PersonGraphHits": 0
+      }
+    },
+    {
+      "Label": "Installed plugin hash readback",
+      "Pass": true,
+      "SHA256": "5952BE175D147485AD3CF9943362322BF5D8E05CF35F7CB88442CC1F88A4F96F"
+    },
+    {
+      "Label": "Synthetic a production binding registered",
+      "Pass": true,
+      "NativeCount": 3
+    },
+    {
+      "Label": "Synthetic a broad native rights readback",
+      "Pass": true
+    },
+    {
+      "Label": "Synthetic b production binding registered",
+      "Pass": true,
+      "NativeCount": 3
+    },
+    {
+      "Label": "Synthetic b broad native rights readback",
+      "Pass": true
+    },
+    {
+      "Label": "Experimental guard disabled",
+      "Pass": true
+    },
+    {
+      "Label": "Active: a Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: anonymous Items",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Active: anonymous Views",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Active: a public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Active: b public native video positive",
+      "Pass": true,
+      "Count": 1
+    }
+  ],
+  "Scope": "Actual Emby server, SQLite and HTTP; synthetic profiles and native bindings; no Google or production access",
+  "PluginSHA256": "5952BE175D147485AD3CF9943362322BF5D8E05CF35F7CB88442CC1F88A4F96F",
+  "FixtureSHA256": "215EEAE7ABE2D51E28A4D3BB4A042AC233E5D2DFC7B13A67EEFF47DF2F926981",
+  "GitHead": "25515a35db945842b648aa06af6e9dd992088f2d",
+  "StartedUTC": "2026-10-16T04:01:05.207118+00:00",
+  "Isolation": {
+    "ProductionMounts": false,
+    "InternalNetwork": true,
+    "LoopbackPort": 18127
+  },
+  "NativeSHA256": {
+    "Emby.Server.Implementations": "00C8DE4D8DE23C6518ADF92C03D11CC43352310EE90EBF712A414908D9F2FB1D",
+    "MediaBrowser.Controller": "30ADF1939F6EB07DE419FCC7C26A810131E1E55850A4C8CD6ABD54C04B959B07"
+  },
+  "RuntimeConfig": {
+    "runtimeOptions": {
+      "tfm": "net8.0",
+      "includedFrameworks": [
+        {
+          "name": "Microsoft.NETCore.App",
+          "version": "8.0.28"
+        },
+        {
+          "name": "Microsoft.AspNetCore.App",
+          "version": "8.0.28"
+        }
+      ],
+      "configProperties": {
+        "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+        "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
+      }
+    }
+  },
+  "SourceSHA256": {
+    "PersonalYouTubeAssetAttestations.cs": "34265D37A031CD51E7A3421B049A122D7E9E9C26B41266FA6EF14161CE4D8F7F",
+    "PersonalYouTubeAssetSourceGate.cs": "26E0F967BD8FBD5587F5A97EF4414BC912E4263E0FB7CBA4970D855C962E4BF1",
+    "PersonalYouTubeCatalog.cs": "CB0D6E95C467EE4661D7ACEBDE1C0C4B47C4D3FDB5827849ADA81EE2E530FAFE",
+    "PersonalYouTubeDiscoveryContract.cs": "28E6D1CD950B6A1E7D618F17FEB893BF1754CA95B542FC939EFF65F754BB50C2",
+    "PersonalYouTubeInitialRefresh.cs": "F3BCBF111CAC17B4C29DB3135A84AF0EAFC3CB1B53F6A8A1AA5DD8E3AA1A9CD2",
+    "PersonalYouTubeItemListGate.cs": "1B1C06E6063CC93B68EEB488CD000679FA0032B5263B4270E2640B44C5E27953",
+    "PersonalYouTubeJobRuntime.cs": "3BEDA7226ADB804C18CC68BE4D53993384784FD98D991599139383114CD733AC",
+    "PersonalYouTubeJobs.cs": "2E56C0F6A40AA816F1B72E9714ABC79906E7DECD44F802A4D083EAC290823555",
+    "PersonalYouTubeLifecycle.cs": "98C1B825A195576235691482587F4273FAA5A2ED0633295913244A2416FBC265",
+    "PersonalYouTubeNativeAccess.cs": "299E1564CBF4530E5A179B3C5C48C6799E4BA445C9BC83947A4412B90C5D6BA5",
+    "PersonalYouTubeNativeBindings.cs": "415384205CB7DC71D5DF46EBBF9EC209B05F947A857EC29AEC222141497661E4",
+    "PersonalYouTubeNativeCreation.cs": "04F9C4A951FE87C73969F0CE6C9C98B646B959089B7252988C497BF2F3626879",
+    "PersonalYouTubeNativeCreationHook.cs": "4E377A1F464E9E82A28F21C4800C0B2F0ADA4E6F821D6B4B4CFDE731B3FBAB6D",
+    "PersonalYouTubeNativePublisher.cs": "B385EBED4A87DA3253C5F2D3242C167BD3A19F990BE431B7E2F9D8D938BECF22",
+    "PersonalYouTubeNativeSourceBarrier.cs": "FA8920703FF8D3117BD11C67DD80B6A7081AF99271A0C53CC3E7D4D380D3F4A1",
+    "PersonalYouTubeNativeSourceInventory.cs": "E97A77AF121E1EF2B650F74E0A5D41F1C552F39B42DD0973878D69FBC62D9295",
+    "PersonalYouTubePlaylistGate.cs": "57414F62F64A1283FF70CB96AC37B3983BADECE1B2B549C78DA888468FCFAFF2",
+    "PersonalYouTubePrivateScopes.cs": "FF85527CC77CA7B0329A4C020522A2A35D8B22F9AD1DA57EFB0FD0F6A9B48E48",
+    "PersonalYouTubePublicationJournal.cs": "3AE42BDEAFD8C6CDBFB422DCBD2A1AD11BD1247A92782B1604F64BC31634ECB0",
+    "PersonalYouTubeQueryCoverage.cs": "77914885D3CF14ABE86B5B6399CD4350446D108F71FE2590544666CB7057B84D",
+    "PersonalYouTubeService.cs": "C44EE4B35A3E2B4824F83F93943FC668D90B6E24188932A03E0862552D609954",
+    "PersonalYouTubeServiceReferenceGate.cs": "49330C98D3836B09B20EA3410EC138766AE2F1BBA0D7F6B7F3FA7C92A6D0CE8E",
+    "PersonalYouTubeSourceAuthorityStamp.cs": "4D0C6E50AD045B594B82D19A66A5ED6D0DBE86C5F01F7DF6B2279C9DD25941D7",
+    "PersonalYouTubeStaticSourceGate.cs": "26D78E92845FB8040BD02F4D0151AC0AEFC7C101E6CA024E440CBC608ECFA1E4",
+    "PersonalYouTubeStorageBudget.cs": "65D006FEF192894C3DBFD6AF284AF1FC226C79B7E740AE5D5B9560E2EF604E4E",
+    "PersonalYouTubeStore.cs": "2CD083F2C2EDFD1BB52B59044C50895CEFA697237784A672DE83C0D3A904103E",
+    "PersonalYouTubeTransferLease.cs": "987B34012943C23992B2F4ECED17A7BF97C8A72474DBA950D0EAFC48DA5432F2",
+    "PersonalYouTubeVideoBuffer.cs": "24A6272D1B9E5AD8B3B008571E04ECF97EB4C5A1D8DB84FBA2E26FF29FBC7D0F"
+  },
+  "TestSourceSHA256": {
+    "verification\\FollowUp\\PrivateInventory\\LinuxBarrier\\Test-NativeServer.py": "B88CEC2401A328F5A268938F1B00CB861A1363E4A7B48E027709C0CD9F41259A",
+    "verification\\FollowUp\\PrivateInventory\\LinuxBarrier\\HttpRelay.js": "BD19F134F111C8C9592785F88C4040715B6D6B602BCEBC17D8B563F757265175",
+    "verification\\PersonalChannels\\DiscoveryCache.cs": "9E47A07A119BB95D618C7494869E5278E931B147BB94678160385063D99957DA",
+    "verification\\PersonalChannels\\DiscoveryMove.cs": "57DF8B7E5E9C18C55F161B383731199E624E2713A475D521C0F5FAE1D8AF1668",
+    "verification\\PersonalChannels\\DiscoveryMusic.cs": "1174134B7D88772AE5A9433B57855FC45F7AE8F92C4FC57926B5F1405C1E8E46",
+    "verification\\PersonalChannels\\DiscoveryPatch.cs": "B8D8B1EC8DC61DA2CD9F674708874C2EA0F0F33B0D4787F725627C016878F9EE",
+    "verification\\PersonalChannels\\DiscoveryPersonScale.cs": "CE26CBEAB244274FC78047E7CFFA087A95CD9050817B7A423F1F17F4E10059F6",
+    "verification\\PersonalChannels\\DiscoverySeed.cs": "2ACE14C287E01D100E25785EB1A87A8506E99D73AACA0B61AE204A63C4DEF596",
+    "verification\\PersonalChannels\\EarlyDependencyLoader.cs": "6D199C31FD04609B1125E3A0740C36A007F0B89B02476A33D66BA3221EC686F0",
+    "verification\\PersonalChannels\\FixtureLiveStreams.cs": "898E5D4A7DF76D4B53549E260EBE9869B193D555D542B900F4458A4BE0AFD525",
+    "verification\\PersonalChannels\\NativeAssetProcessingInspection.cs": "7E5AF6DD6543A548B085429FCDC7348BC435B2148B35E41AA0B416641F947082",
+    "verification\\PersonalChannels\\NativeBoundaryInspection.cs": "29D4649A886F2225ABE482D136B764EA55C153F11DC0EDE32FC10B2114305B52",
+    "verification\\PersonalChannels\\NativeCreationGate.cs": "CEE0A9CC98F76F37F5DF61DC9DD3FA2B5DB9FAD85F3EEE12A3865DCD58EB6160",
+    "verification\\PersonalChannels\\NativeCreationInspection.cs": "F38F03B3A0A9C6DA473AB654F1872162084A5512FF1142BC84C8D83FD572E770",
+    "verification\\PersonalChannels\\NativeImageProducerProbe.cs": "D1B1E1E7C06ABD346F59F227550491C2481AE5A91B1057C985621DA713D73523",
+    "verification\\PersonalChannels\\NativeListInventoryGate.cs": "F6E9A251DADE3FB1D2D89B0EC44173299B6940C69DC5E130F69E80A418903737",
+    "verification\\PersonalChannels\\NativeListResultGate.cs": "B441893685175A466EAE064CF4B9289E1933524DFDEABB61381B434FC8094C1F",
+    "verification\\PersonalChannels\\NativeListWriteGate.cs": "C99D786E26F7107EFE78ED75A950CD35EB061BA03007950BEFA3CC8CCB6710B2",
+    "verification\\PersonalChannels\\NativeReferenceLedger.cs": "D6DA6C3EF1FB6F448BCCAFB98B25B1CF2323B12F6BBA228145C4FEC63AB0526C",
+    "verification\\PersonalChannels\\NativeReferenceWriteGate.cs": "62A14E26DDBB6B04A408EFC060AB122160929F76B74698599F988E620E42C45F",
+    "verification\\PersonalChannels\\NativeScopeCrashProbe.cs": "B4F2CAE84FB6E1C2973BE39430347071CF6575E0B413CDF65B0F4AAE8F2B9D45",
+    "verification\\PersonalChannels\\NativeSearchMutationGate.cs": "E1026D45EDA7332A7217E03475F4C49181A8641E491C167881DABA2E3EEA1FCF",
+    "verification\\PersonalChannels\\NativeSourceInventoryAudit.cs": "D54EEB2D5135FF633937F65826F0A4E7DCE51CBF1E0E2D432F1A40C64F9C59B7",
+    "verification\\PersonalChannels\\NativeStaticFactoryTrace.cs": "5CF840BD15938774A18A550BE1657000AB1EE90351C058AB7E1C2BE2DDD431B0",
+    "verification\\PersonalChannels\\NativeSyncWriteGate.cs": "DA14CD80A151F8BDEA503A7D93788D1B1DCB8DCC96FD1E7DCCE9CA6B7DBF1E82",
+    "verification\\PersonalChannels\\NativeViewSourceReadAudit.cs": "E6643257F24167037BA9DB55AAA816F66C7C4A88670AF468C5A7957F4ECBDA98",
+    "verification\\PersonalChannels\\NextFiveSeed.cs": "69924FB5D5112D03A111476289AB338C408BA02AA97E374FCC976B32F06AAB43",
+    "verification\\PersonalChannels\\NextFiveSeedSwap.cs": "EDA5B93904250AD452FFAC14D670D32DBBA9AE26CAB82273DFD73A2353CC78C9",
+    "verification\\PersonalChannels\\PersonalChannelsFixture.cs": "10D5C23D852C1A2E5C457CC562321F475324474CE1DEC759CBC60F11328C42E9",
+    "verification\\PersonalChannels\\PersonalProfiles.cs": "235D20FF9DEC40D446C5AA1236842E1625030FC183DEF80BAA53F980853EDF10",
+    "verification\\PersonalChannels\\PrivacyGuard.cs": "AC74B5C650ABA70EA4E0D361055A7B63B926D83E7556F197515A008B2FC317C3",
+    "verification\\PersonalChannels\\ProductionBindingBridge.cs": "D73E98E037202B9445CBE8D4819438D97EB63CF57AC8401096F76212E6E92C7F",
+    "verification\\PersonalChannels\\ProductionBufferedPublication.cs": "ADC8BD77BC56CE0970588855E6448F7A41DAF05F475A8EFC8C07217CBF0F23BB",
+    "verification\\PersonalChannels\\RecoveryPublish.cs": "5601F4E840A7871D90835F8C794DBEE36BFD3F89EEE9CBA98BEA407F05C2DF68"
+  },
+  "PlaylistObservations": [
+    {
+      "Actor": "a",
+      "Source": "own",
+      "CreateStatus": 404,
+      "Created": false,
+      "Gate": {
+        "LastFailure": "native-result:SQLiteException:",
+        "NativeFailure": ""
+      }
+    },
+    {
+      "Actor": "a",
+      "Source": "foreign",
+      "CreateStatus": 404,
+      "Created": false,
+      "Gate": {
+        "LastFailure": "sources:ResourceNotFoundException",
+        "NativeFailure": ""
+      }
+    },
+    {
+      "Actor": "a",
+      "Source": "mixed",
+      "CreateStatus": 404,
+      "Created": false,
+      "Gate": {
+        "LastFailure": "sources:ResourceNotFoundException",
+        "NativeFailure": ""
+      }
+    },
+    {
+      "Actor": "b",
+      "Source": "own",
+      "CreateStatus": 200,
+      "Created": true,
+      "Gate": {
+        "LastFailure": "sources:ResourceNotFoundException",
+        "NativeFailure": ""
+      },
+      "Persisted": {
+        "Id": "37",
+        "Items": [
+          "30"
+        ],
+        "Total": 1,
+        "Bound": true,
+        "Derived": true,
+        "Swapped": 0
+      },
+      "DirectStatus": 200,
+      "Reads": [
+        {
+          "Status": 200,
+          "Returned": 1,
+          "ForeignPresent": false
+        }
+      ],
+      "ForeignPresent": false,
+      "OwnPresent": true,
+      "ForeignAddStatus": 404,
+      "ForeignAfterAdd": false
+    },
+    {
+      "Actor": "b",
+      "Source": "foreign",
+      "CreateStatus": 404,
+      "Created": false,
+      "Gate": {
+        "LastFailure": "sources:ResourceNotFoundException",
+        "NativeFailure": ""
+      }
+    },
+    {
+      "Actor": "b",
+      "Source": "mixed",
+      "CreateStatus": 404,
+      "Created": false,
+      "Gate": {
+        "LastFailure": "sources:ResourceNotFoundException",
+        "NativeFailure": ""
+      }
+    }
+  ],
+  "ReproducedForeignPlaylistContent": false,
+  "Worktree": "C:\\git\\.codex-worktrees\\emby-A-closure-20261016",
+  "ServerVersion": "4.10.1.0",
+  "Cleanup": {
+    "ContainerGone": true,
+    "RelayGone": true,
+    "NetworkGone": true,
+    "VolumesGone": true
+  },
+  "FinishedUTC": "2026-10-16T04:01:20.153748+00:00"
+}

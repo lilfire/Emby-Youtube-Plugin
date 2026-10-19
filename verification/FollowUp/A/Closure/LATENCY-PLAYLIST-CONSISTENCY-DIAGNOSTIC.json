@@ -1,0 +1,47 @@
+{
+  "OriginalRunPassed": false,
+  "OriginalFailure": {
+    "Label": "b removal empties rows and preserves private derivation",
+    "Pass": false
+  },
+  "OriginalEvidenceSHA256": "6A79D181E264B67155DE79C2A80F339F76CECF82CF95B02013E35AC9CB6FCF6B",
+  "StoppedSQLiteSHA256": "2B7EABB368523EDF90AAD5F1F4AFCC8AFF9526EF4316C27B73391AFE15489781",
+  "FailedPlaylistRowsAfterStop": 0,
+  "OriginalAssertionFieldValuesRecorded": false,
+  "OriginalCombinedPredicateFields": [
+    "Total",
+    "Items",
+    "Bound",
+    "Derived"
+  ],
+  "OriginalBindingFilesCaptured": false,
+  "CauseProven": false,
+  "ReplayPassed": true,
+  "ReplayControls": 129,
+  "ReplayEvidenceSHA256": "EDC34F1BB75AB07A3F60EEC8109D3A1D8C4D3FFB004621C0E73C2E9EFD1F1CFE",
+  "ReplayEmptyReadbacks": [
+    {
+      "Id": "41",
+      "ParentId": "40",
+      "Items": [],
+      "Total": 0,
+      "Bound": true,
+      "Derived": true,
+      "Swapped": 1
+    },
+    {
+      "Id": "43",
+      "ParentId": "42",
+      "Items": [],
+      "Total": 0,
+      "Bound": true,
+      "Derived": true,
+      "Swapped": 1
+    }
+  ],
+  "SameDLL": true,
+  "ProductionChangeBetweenRuns": false,
+  "OriginalCleanupVerified": true,
+  "ReplayCleanupVerified": true,
+  "Interpretation": "First immediate native readback failed one combined condition; later stopped SQLite was empty. Expanded-state replay passed. No cause or universal native immediate-consistency guarantee is established."
+}

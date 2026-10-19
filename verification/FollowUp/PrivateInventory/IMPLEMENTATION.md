@@ -174,3 +174,52 @@ Bygget har 0 advarsler og 0 feil. Kildematrisens 119 native observasjoner og
 er stoppet og fixturen ryddet. Se [versjonert bevis](RELEASE-2.0.11-alpha.1.json).
 De eldre fullmatrisene og ytelsestallene ovenfor beholder sin opprinnelige
 DLL-hash. Lilflix-status dokumenteres i [utrullingsrapporten](../../PersonalChannels/LILFLIX-ALPHA-DEPLOYMENT.md).
+
+## Linux-kontraktkandidat 2026-10-15
+
+Årsaken til Lilflix sin inaktive kildebarriere er reprodusert: sju rå
+repository-IL-hasher avviker fra Windows, mens alle 25 dekodede kontrakter
+er like. Lokal kandidat `AA29FAFA…` har separat eksakt Linux-kontrakt og
+begrenset feildiagnostikk. 60 Linux runtime-kontroller, 119 Windows native
+observasjoner og 46 komponentkontroller bestod. Linux-proben hopper over
+native I/O og er ikke et Linux HTTP-/databasebevis. Ingen ny DLL er installert
+på Lilflix. Se [kandidatrapporten](LinuxBarrier/REPORT.md) for hasher,
+testinnganger, opprydding og gjenstående godkjenning.
+
+## Faktisk Linux-serverprøve 2026-10-15
+
+Samme kandidat `AA29FAFA…` er nå prøvd i faktisk Emby 4.10.1.0 på Linux x64,
+med SQLite og native HTTP-skriver. To komplette matriser bestod med 103 og
+105 observasjoner, inkludert eier/fremmed, offentlig kontroll, cachegjenbruk,
+native skriving, ny ubundet privat kilde, sletting, skrivergrenser og omstart.
+En ekstra gjentakelse fikk tidsavbrudd på første Items-kall etter omstart;
+årsaken er uavklart og stabil Linux-støtte er fortsatt åpen. Denne faktiske
+serverprøven kommer i tillegg til I/O-adapteren ovenfor. Se
+[native rapport](LinuxBarrier/NATIVE-SERVER-REPORT.md). Lilflix er uendret.
+
+## Rettet nøstet view-lesing 2026-10-15
+
+Omstartslåsingen er gjenskapt med direkte HTTP-kontroll og EventPipe-stakker:
+`BeforeViewSources` åpnet en ny native databaseforbindelse inne i en aktiv
+lesekontekst mens en skriver ventet. Ny kandidat `69A4DC67…` filtrerer den
+faktiske kildearrayen mot kopierte mappefingeravtrykk fra før tjenestekjøring,
+med fortsatt tilgangs-/versjonskontroll og fersk resultat-/skriverkontroll.
+To faktiske Linux-serier bestod 292 og 258 kontroller med ti omstarter hver;
+119 Windows native metadata-/kildeobservasjoner og 62 komponentkontroller
+bestod. Et separat baseline-/kandidatpar dokumenterer eksisterende Windows
+Views-tellingavvik, som ikke regnes som bestått tellingverifikasjon. Se
+[rettelsesrapport](LinuxBarrier/VIEW-READ-REPORT.md). Kandidaten er ikke
+installert på Lilflix; øvrige støtte-/gjenopprettingspunkter står i TODO.
+
+## Prosessavbrudd ved scope-lagring 2026-10-15
+
+Samme kandidat `69A4DC67…` er nå prøvd ved avbrudd mellom scope-JSON og
+integritetsmarkør. Windows-komponentprøven bestod 32/32 samleobservasjoner;
+en faktisk Linux Emby 4.10.1.0 bestod 321/321 observasjoner med fire containerdrap
+og åtte etterfølgende oppstarter. Første migrering, aliasoppdatering,
+migreringsfullføring og ferdigskrevet par har separate bevis. Inkonsistent
+lagring gir lukket avslag også for offentlig innhold; ferdigskrevet par beholder
+eier-/fremmedkontrollene. Ingen automatisk reparasjon skjer. Testfixturen er
+ryddet; Lilflix er uendret. Se [Linux/native-rapporten](CrashRecovery/LINUX-NATIVE-REPORT.md)
+og [Windows-rapporten](CrashRecovery/REPORT.md). Dette er ikke strømbrudd,
+Windows native-serverdrap eller koordinert backup/gjenoppretting.

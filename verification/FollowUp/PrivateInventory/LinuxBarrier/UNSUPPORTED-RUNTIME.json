@@ -1,0 +1,31 @@
+{
+  "Completed": true,
+  "Baseline": false,
+  "UnsupportedFingerprint": true,
+  "Platform": "Linux 6.18.33.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun 18 21:54:43 UTC 2026",
+  "Runtime": ".NET 8.0.28",
+  "PluginSHA256": "AA29FAFA04DA6662D988476F308BCE38A05FD73A9DFD07DD03774C0793F9B333",
+  "NativeSHA256": "00C8DE4D8DE23C6518ADF92C03D11CC43352310EE90EBF712A414908D9F2FB1D",
+  "ControllerSHA256": "30ADF1939F6EB07DE419FCC7C26A810131E1E55850A4C8CD6ABD54C04B959B07",
+  "Observations": [
+    {
+      "Label": "Adapter supplies the actual native repository property",
+      "Pass": true
+    },
+    {
+      "Label": "Unknown repository fingerprint rejects before patch installation",
+      "Pass": true
+    },
+    {
+      "Label": "Rejected repository contract has bounded failure reason",
+      "Pass": true
+    },
+    {
+      "Label": "Rejected repository contract retains no patched instance",
+      "Pass": true
+    }
+  ],
+  "ServerStarted": false,
+  "NativeInstances": "Uninitialized adapter; lower-priority prefix skips native I/O; actual native methods and production callbacks patched",
+  "TestData": "No profiles, native DB, media or server configuration created"
+}

@@ -1,0 +1,146 @@
+{
+  "Server": "Lilflix",
+  "PluginSHA256": "effb677acf73373ae78840f2d9b7d09613f38a220487456b80718e81152257ae",
+  "Checks": [
+    {
+      "Actor": "a",
+      "Route": "Items?Limit=12",
+      "Repeat": 0,
+      "Status": 200,
+      "Milliseconds": 1290.37,
+      "Pass": true,
+      "UnderOneSecond": false
+    },
+    {
+      "Actor": "a",
+      "Route": "Items?Limit=12",
+      "Repeat": 1,
+      "Status": 200,
+      "Milliseconds": 1301.96,
+      "Pass": true,
+      "UnderOneSecond": false
+    },
+    {
+      "Actor": "a",
+      "Route": "Items?Limit=12",
+      "Repeat": 2,
+      "Status": 200,
+      "Milliseconds": 1323.09,
+      "Pass": true,
+      "UnderOneSecond": false
+    },
+    {
+      "Actor": "a",
+      "Route": "Private direct item",
+      "Viewer": "Owner",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Actor": "a",
+      "Route": "Private direct item",
+      "Viewer": "Owner",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Actor": "a",
+      "Route": "Private collection list",
+      "Viewer": "Owner",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Actor": "a",
+      "Route": "Private direct item",
+      "Viewer": "Foreign",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Actor": "a",
+      "Route": "Private direct item",
+      "Viewer": "Foreign",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Actor": "a",
+      "Route": "Private collection list",
+      "Viewer": "Foreign",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Actor": "b",
+      "Route": "Items?Limit=12",
+      "Repeat": 0,
+      "Status": 200,
+      "Milliseconds": 1306.27,
+      "Pass": true,
+      "UnderOneSecond": false
+    },
+    {
+      "Actor": "b",
+      "Route": "Items?Limit=12",
+      "Repeat": 1,
+      "Status": 200,
+      "Milliseconds": 1295.05,
+      "Pass": true,
+      "UnderOneSecond": false
+    },
+    {
+      "Actor": "b",
+      "Route": "Items?Limit=12",
+      "Repeat": 2,
+      "Status": 200,
+      "Milliseconds": 1511.52,
+      "Pass": true,
+      "UnderOneSecond": false
+    },
+    {
+      "Actor": "b",
+      "Route": "Private direct item",
+      "Viewer": "Owner",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Actor": "b",
+      "Route": "Private direct item",
+      "Viewer": "Owner",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Actor": "b",
+      "Route": "Private collection list",
+      "Viewer": "Owner",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Actor": "b",
+      "Route": "Private direct item",
+      "Viewer": "Foreign",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Actor": "b",
+      "Route": "Private direct item",
+      "Viewer": "Foreign",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Actor": "b",
+      "Route": "Private collection list",
+      "Viewer": "Foreign",
+      "Status": 200,
+      "Pass": true
+    }
+  ],
+  "AllPrivateControlsPassed": true,
+  "AllItemsUnderOneSecond": false
+}

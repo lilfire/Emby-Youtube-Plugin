@@ -1,0 +1,36 @@
+{
+  "InvestigationCompleted": true,
+  "MutationTODOComplete": false,
+  "ChapterAComplete": false,
+  "UpdatedUTC": "2026-10-16T09:41:37.607596+00:00",
+  "Evidence": {
+    "MUTATION-CONTRACT-EVIDENCE.json": {
+      "SHA256": "CE886FEF736022666B8414635A16FDA945C006B053CAA5C135C0FE56B261AA82",
+      "PluginSHA256": "32FE8FF685C012F80FF11AC7C5493E1BF3FC907C882A4307C090AF157F83EA19",
+      "SetupAndReadbackControls": 31,
+      "EffectObservations": 15,
+      "IsolationVerified": false
+    },
+    "MUTATION-CONTRACT-BASELINE-EVIDENCE.json": {
+      "SHA256": "BF85C02EC03617A425BB3D3ACEE5E315AC5AB61FDCD6FE27643B2D2C1CBA1F7A",
+      "PluginSHA256": "8BB3D115A4CD629D41CDA251FDAE34954CF92F66B6B2B8720D2CB01D634C0103",
+      "SetupAndReadbackControls": 31,
+      "EffectObservations": 15,
+      "IsolationVerified": false
+    }
+  },
+  "PrivateForeignRefreshStillQueued": true,
+  "AnonymousValidRefreshRejected": true,
+  "PublicFavoriteUsesAuthenticatedSubject": true,
+  "NativeRatingSetNoOp": true,
+  "RefreshCompletionVerified": false,
+  "SameBaselineAndCandidateEffects": true,
+  "Files": {
+    "Test-MutationEffects.py": "E7C99C8AC4A26C9FBCA75D26E0993AD97E312568ACBCA07CBFF7E02361C45FB0",
+    "MutationAudit.cs": "7E5EEEBB285FD1997F465452207EA83CD7E7369DD26B4BB3CB098BB3F5133DFB",
+    "MUTATION-REPORT.md": "DE5188327DBDC4067735CEF31EA5DCE0139CE4346AC56E5D1ED8BF89CECA032B",
+    "TODO.md": "53096C826706410F4A0066A759EBEF8333A8DEAD50CA9174CDB61B14DD439CB2",
+    "Collect-MutationEvidence.py": "28E2135BD240C733A6189FA0A39B170BDE0B1B6498A46D4B238C8D6F33EF51FC"
+  },
+  "ProductionDeploymentPerformed": false
+}

@@ -1,0 +1,18 @@
+{
+  "ReadOnly": true,
+  "Budgets": {
+    "PersonalYouTubeMaxVideos": "2",
+    "PersonalYouTubeMaxVideoBytes": "268435456",
+    "PersonalYouTubeMaxCollectionBytes": "536870912",
+    "PersonalYouTubeMaxStorageBytes": "2147483648"
+  },
+  "PersonalYouTubeDownloaderPath": {
+    "Basename": "yt-dlp"
+  },
+  "PersonalYouTubeFfmpegPath": {
+    "Basename": "ffmpeg"
+  },
+  "PersonalYouTubeNodePath": {
+    "Basename": "node"
+  }
+}

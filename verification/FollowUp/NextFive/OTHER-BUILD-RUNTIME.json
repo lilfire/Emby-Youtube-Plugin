@@ -1,0 +1,18 @@
+{
+  "Completed": true,
+  "Installed": false,
+  "NativeVersion": "4.10.0.40",
+  "PluginSHA256": "E91B57848F3BFEF155333A346E969A94C77CD3ABE8586FC0F5CD7C75E64F0F92",
+  "NativeSHA256": "EB93FCD87F3B9221398AA4F0458446A7BCD636B1E3626C4A496508DD08A48EB1",
+  "Scope": "Real native types and production callbacks, uninitialized adapter; no native I/O/server support claim",
+  "Observations": [
+    {
+      "Label": "Adapter supplies the actual native repository property",
+      "Pass": true
+    },
+    {
+      "Label": "Known native contract installs; other build explicitly rejects",
+      "Pass": true
+    }
+  ]
+}

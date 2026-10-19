@@ -1,0 +1,14 @@
+{
+  "PreparedOnly": true,
+  "NetworkCalls": 0,
+  "CandidateSHA256": "F62C10A87AD0F93149F6DB1638D6B926F29947DDA278F34BF907489FA9DDF46A",
+  "Files": {
+    "Lilflix-LatencyStaged.py": "B729C0121667E099B911E660E39545AF3A38199AC86B3603E892C4D420DEE343",
+    "Run-LatencyStaged.py": "9229AF3C977E1083FDE2CE71E133338A3E4531B4043A1C87F91913453375DEFB",
+    "Lilflix-LatencyQuiet.py": "8C6694CC0A6DB13197603722E86B5A6CBC5DD6698E05734D5D81E4D4D5D37D7C"
+  },
+  "MaximumWarmItemsCalls": 6,
+  "SingleVerifyGuard": true,
+  "BFirstJobOnlyAfterAReadyAnd60Seconds": true,
+  "AutomaticJobRetries": false
+}

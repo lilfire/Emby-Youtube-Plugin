@@ -1,0 +1,145 @@
+{
+  "Completed": true,
+  "ProductionDLLSHA256": "69A4DC67C60F500C6C5C8356D3B2C0149D4E5B1FBEC196DF04667EE11BD3AE5B",
+  "SourceSHA256": {
+    "PersonalYouTubePrivateScopes.cs": "7F06216C59CACB4F27CC171F5760FA9420E13AC23720899F455A28556C4CB63F",
+    "PersonalYouTubePublicationJournal.cs": "5E8350FA4138243A608703B3EC01EABBAC197968BCF137216BC2F0C24E17E389",
+    "PersonalYouTubeNativeBindings.cs": "C0F367BF1708631E69BAE71A2D38F2D5697406662DDBF2D77DD1481010D6A062",
+    "PersonalYouTubeNativeAccess.cs": "49715E255CD0751542D776DA6F612B89614991A6DB098C1B427FED16961B811E",
+    "verification/FollowUp/PrivateInventory/CrashRecovery/Program.cs": "5E1E0051DAE2E71070E9DAE83DA62A875BD513A79539F74062DD1146077F8FD4"
+  },
+  "EmbyVersion": "SDK adapter 4.9.1.90; no native Emby server",
+  "Platform": "Microsoft Windows 10.0.19045",
+  "Scope": "Production PrivateScopes.Persist, journal, bindings and access resolver. Test-only Harmony transpiler pauses immediately after File.Move; parent kills child. Fresh processes verify SDK library adapter. No HTTP, native DB, Google, power-loss simulation or production access.",
+  "Observations": [
+    {
+      "Name": "first-migration: fresh-process owner/foreign/public positive and negative controls",
+      "Pass": true
+    },
+    {
+      "Name": "first-migration: writer paused at the audited replacement boundary",
+      "Pass": true
+    },
+    {
+      "Name": "first-migration: writer forcibly terminated before returning to caller",
+      "Pass": true
+    },
+    {
+      "Name": "first-migration: durable pair has expected integrity state",
+      "Pass": true
+    },
+    {
+      "Name": "first-migration: restart 1 production resolver has expected access outcome",
+      "Pass": true
+    },
+    {
+      "Name": "first-migration: restart 1 does not silently repair persisted authority",
+      "Pass": true
+    },
+    {
+      "Name": "first-migration: restart 2 production resolver has expected access outcome",
+      "Pass": true
+    },
+    {
+      "Name": "first-migration: restart 2 does not silently repair persisted authority",
+      "Pass": true
+    },
+    {
+      "Name": "alias-update: fresh-process owner/foreign/public positive and negative controls",
+      "Pass": true
+    },
+    {
+      "Name": "alias-update: writer paused at the audited replacement boundary",
+      "Pass": true
+    },
+    {
+      "Name": "alias-update: writer forcibly terminated before returning to caller",
+      "Pass": true
+    },
+    {
+      "Name": "alias-update: durable pair has expected integrity state",
+      "Pass": true
+    },
+    {
+      "Name": "alias-update: restart 1 production resolver has expected access outcome",
+      "Pass": true
+    },
+    {
+      "Name": "alias-update: restart 1 does not silently repair persisted authority",
+      "Pass": true
+    },
+    {
+      "Name": "alias-update: restart 2 production resolver has expected access outcome",
+      "Pass": true
+    },
+    {
+      "Name": "alias-update: restart 2 does not silently repair persisted authority",
+      "Pass": true
+    },
+    {
+      "Name": "complete-migration: fresh-process owner/foreign/public positive and negative controls",
+      "Pass": true
+    },
+    {
+      "Name": "complete-migration: writer paused at the audited replacement boundary",
+      "Pass": true
+    },
+    {
+      "Name": "complete-migration: writer forcibly terminated before returning to caller",
+      "Pass": true
+    },
+    {
+      "Name": "complete-migration: durable pair has expected integrity state",
+      "Pass": true
+    },
+    {
+      "Name": "complete-migration: restart 1 production resolver has expected access outcome",
+      "Pass": true
+    },
+    {
+      "Name": "complete-migration: restart 1 does not silently repair persisted authority",
+      "Pass": true
+    },
+    {
+      "Name": "complete-migration: restart 2 production resolver has expected access outcome",
+      "Pass": true
+    },
+    {
+      "Name": "complete-migration: restart 2 does not silently repair persisted authority",
+      "Pass": true
+    },
+    {
+      "Name": "committed-update: fresh-process owner/foreign/public positive and negative controls",
+      "Pass": true
+    },
+    {
+      "Name": "committed-update: writer paused at the audited replacement boundary",
+      "Pass": true
+    },
+    {
+      "Name": "committed-update: writer forcibly terminated before returning to caller",
+      "Pass": true
+    },
+    {
+      "Name": "committed-update: durable pair has expected integrity state",
+      "Pass": true
+    },
+    {
+      "Name": "committed-update: restart 1 production resolver has expected access outcome",
+      "Pass": true
+    },
+    {
+      "Name": "committed-update: restart 1 does not silently repair persisted authority",
+      "Pass": true
+    },
+    {
+      "Name": "committed-update: restart 2 production resolver has expected access outcome",
+      "Pass": true
+    },
+    {
+      "Name": "committed-update: restart 2 does not silently repair persisted authority",
+      "Pass": true
+    }
+  ],
+  "TestDataGone": true
+}

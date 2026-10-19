@@ -110,11 +110,17 @@ internal sealed class PersonalYouTubePrivateScopes
         {
             var doc = Load();
             var scopes = doc.Scopes.ToDictionary(scope => scope.Generation);
-            foreach (var binding in bindings)
+            // Merge each generation once. Re-merging and sorting the growing
+            // alias array for every binding made ordinary authorization reads
+            // quadratic in the size of a private collection, under this lock.
+            foreach (var group in bindings.GroupBy(binding => binding.GenerationId))
             {
-                scopes.TryGetValue(binding.GenerationId, out var old);
-                scopes[binding.GenerationId] = Merge(old, binding.OwnerUserId, binding.CollectionId, binding.GenerationId,
-                    Array.Empty<Guid>(), new[] { new NativeItem(binding.InternalId, binding.ItemId) });
+                var first = group.First();
+                if (group.Any(binding => binding.OwnerUserId != first.OwnerUserId || binding.CollectionId != first.CollectionId))
+                    throw new InvalidDataException("Private scope identity conflict.");
+                scopes.TryGetValue(group.Key, out var old);
+                scopes[group.Key] = Merge(old, first.OwnerUserId, first.CollectionId, group.Key,
+                    Array.Empty<Guid>(), group.Select(binding => new NativeItem(binding.InternalId, binding.ItemId)).ToArray());
             }
             foreach (var entry in entries)
             {
@@ -138,10 +144,19 @@ internal sealed class PersonalYouTubePrivateScopes
     }
     internal sealed class Snapshot
     {
+        private readonly Dictionary<long,List<Scope>> _byNumber = new();
+        private readonly Dictionary<Guid,List<Scope>> _byGuid = new();
         private readonly HashSet<long> _numbers;
         private readonly HashSet<Guid> _guids;
         internal Snapshot(Scope[] scopes)
         {
+            void Number(long id, Scope scope) { if(!_byNumber.TryGetValue(id,out var values)) _byNumber[id]=values=new(); values.Add(scope); }
+            void GuidKey(Guid id, Scope scope) { if(!_byGuid.TryGetValue(id,out var values)) _byGuid[id]=values=new(); values.Add(scope); }
+            foreach(var scope in scopes)
+            {
+                foreach(var root in scope.Roots) GuidKey(root,scope);
+                foreach(var alias in scope.Aliases) { Number(alias.InternalId,scope); GuidKey(alias.ItemId,scope); }
+            }
             _numbers = scopes.SelectMany(scope => scope.Aliases).Select(alias => alias.InternalId).ToHashSet();
             _guids = scopes.SelectMany(scope => scope.Roots.Concat(scope.Aliases.Select(alias => alias.ItemId))).ToHashSet();
         }
@@ -149,5 +164,15 @@ internal sealed class PersonalYouTubePrivateScopes
         internal Guid[] Guids => _guids.ToArray();
         internal bool Contains(NativeItem item) => _numbers.Contains(item.InternalId) || _guids.Contains(item.ItemId);
         internal bool Contains(long? number, Guid? guid) => number.HasValue && _numbers.Contains(number.Value) || guid.HasValue && _guids.Contains(guid.Value);
+        internal Scope[] Origins(IEnumerable<NativeItem> items)
+        {
+            var found=new Dictionary<Guid,Scope>();
+            foreach(var item in items)
+            {
+                if(_byNumber.TryGetValue(item.InternalId,out var numbers)) foreach(var scope in numbers) found[scope.Generation]=scope;
+                if(_byGuid.TryGetValue(item.ItemId,out var guids)) foreach(var scope in guids) found[scope.Generation]=scope;
+            }
+            return found.Values.ToArray();
+        }
     }
 }

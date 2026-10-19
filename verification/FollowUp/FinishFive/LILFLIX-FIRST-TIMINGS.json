@@ -1,0 +1,12 @@
+{
+  "SanitizedGateTimings": [
+    "2026-10-15 19:05:23.826 [T038] [YT] Item-list gate info: dto=GetItemCounts phase=slow-prefix auth=serverkey error=- elapsedMs=1106 scanned=104270 denied=2829 scanMs=764 ordinaryMs=335 metadataMs=1 metadataItems=2829 metadataQueryMs=0 metadataLinkMs=0 metadataSources=0 metadataLinkReads=0",
+    "2026-10-15 19:06:25.002 [T025] [YT] Item-list gate info: dto=GetItemCounts phase=slow-prefix auth=serverkey error=- elapsedMs=1293 scanned=104270 denied=2829 scanMs=840 ordinaryMs=446 metadataMs=1 metadataItems=2829 metadataQueryMs=0 metadataLinkMs=0 metadataSources=0 metadataLinkReads=0",
+    "2026-10-15 19:07:25.759 [T040] [YT] Item-list gate info: dto=GetItemCounts phase=slow-prefix auth=serverkey error=- elapsedMs=1050 scanned=104270 denied=2829 scanMs=725 ordinaryMs=319 metadataMs=1 metadataItems=2829 metadataQueryMs=0 metadataLinkMs=0 metadataSources=0 metadataLinkReads=0",
+    "2026-10-15 19:08:27.699 [T040] [YT] Item-list gate info: dto=GetItemCounts phase=slow-prefix auth=serverkey error=- elapsedMs=1901 scanned=104270 denied=2829 scanMs=1236 ordinaryMs=659 metadataMs=1 metadataItems=2829 metadataQueryMs=0 metadataLinkMs=0 metadataSources=0 metadataLinkReads=0",
+    "2026-10-15 19:09:28.817 [T024] [YT] Item-list gate info: dto=GetItemCounts phase=slow-prefix auth=serverkey error=- elapsedMs=1374 scanned=104270 denied=2829 scanMs=1018 ordinaryMs=350 metadataMs=1 metadataItems=2829 metadataQueryMs=0 metadataLinkMs=0 metadataSources=0 metadataLinkReads=0",
+    "2026-10-15 19:10:29.894 [T010] [YT] Item-list gate info: dto=GetItemCounts phase=slow-prefix auth=serverkey error=- elapsedMs=1241 scanned=104270 denied=2829 scanMs=797 ordinaryMs=438 metadataMs=1 metadataItems=2829 metadataQueryMs=0 metadataLinkMs=0 metadataSources=0 metadataLinkReads=0",
+    "2026-10-15 19:18:59.547 [T024] [YT] Item-list gate info: dto=GetItemCounts phase=slow-prefix auth=serverkey error=- elapsedMs=1954 scanned=104270 denied=63965 scanMs=1815 ordinaryMs=39 metadataMs=45 metadataItems=63965 metadataQueryMs=0 metadataLinkMs=0 metadataSources=0 metadataLinkReads=0",
+    "2026-10-15 19:19:39.894 [T012] [YT] Item-list gate info: dto=GetItems phase=slow-prefix auth=user error=- elapsedMs=2552 scanned=104278 denied=5 scanMs=1493 ordinaryMs=24 metadataMs=993 metadataItems=63965 metadataQueryMs=340 metadataLinkMs=104 metadataSources=14537 metadataLinkReads=8502"
+  ]
+}

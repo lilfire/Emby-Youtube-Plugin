@@ -1,0 +1,11 @@
+{
+  "ReadOnly": true,
+  "RefreshFailures": [
+    {
+      "Stage": "Buffering",
+      "ErrorType": "InvalidDataException",
+      "Frames": "<DownloadAsync>d__7.MoveNext <- ExceptionDispatchInfo.Throw <- <DownloadAsync>d__7.MoveNext <- ExceptionDispatchInfo.Throw"
+    }
+  ],
+  "UTC": "2026-10-19T19:59:31.581912+00:00"
+}

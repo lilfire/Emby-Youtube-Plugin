@@ -12,7 +12,7 @@ namespace Emby.YouTubePlugin;
 
 // First audited service families only. Lists, streams, Sync and other DTOs
 // require their own contracts; this is not the universal access boundary.
-internal static class PersonalYouTubeServiceReferenceGate
+internal static partial class PersonalYouTubeServiceReferenceGate
 {
     private const string Owner = "emby.youtubeplugin.personal-service-reference";
     private static readonly object Gate = new();
@@ -22,9 +22,10 @@ internal static class PersonalYouTubeServiceReferenceGate
         "Emby.Server.MediaEncoding.Api.MarkPlayedItem", "Emby.Server.MediaEncoding.Api.MarkUnplayedItem",
         "Emby.Api.UserLibrary.MarkFavoriteItem", "Emby.Api.UserLibrary.UnmarkFavoriteItem",
         "Emby.Api.UserLibrary.UpdateUserItemRating", "Emby.Api.UserLibrary.DeleteUserItemRating",
+        "Emby.Api.RemoveFromPlaylist", "Emby.Api.MoveItem",
         "Emby.Server.MediaEncoding.Api.Progressive.GetVideoStream",
         "Emby.Api.Images.GetItemImage", "Emby.Api.Subtitles.GetSubtitle",
-        "Emby.Api.UserLibrary.GetGenre", "Emby.Api.UserLibrary.GetStudio", "Emby.Api.Images.GetItemByNameImage",
+        "Emby.Api.UserLibrary.GetGenre", "Emby.Api.UserLibrary.GetStudio", "Emby.Api.UserLibrary.GetPerson", "Emby.Api.UserLibrary.GetArtist", "Emby.Api.UserLibrary.GetMusicGenre", "Emby.Api.UserLibrary.GetPersonCredits", "Emby.Api.Images.GetItemByNameImage",
         "Emby.Api.UserLibrary.ReportItemsSearched", "Emby.Server.MediaEncoding.Api.UpdateUserData"
     };
     private static Dictionary<Type, PropertyInfo> _targets = new();
@@ -48,7 +49,7 @@ internal static class PersonalYouTubeServiceReferenceGate
             var state = _state;
             if (state.Installed)
             {
-                try { if (!HasPrefix() || !PersonalYouTubeStaticSourceGate.Snapshot().Installed || !PersonalYouTubeAssetSourceGate.Snapshot().Installed) state = state with { Installed = false, Error = "PatchLost" }; }
+                try { if (!HasPrefix() || !PersonalYouTubeStaticSourceGate.Snapshot().Installed || !PersonalYouTubeAssetSourceGate.Snapshot().Installed || !PersonalYouTubePlaylistGate.Installed() || !PersonalYouTubeRefreshGate.Installed()) state = state with { Installed = false, Error = "PatchLost" }; }
                 catch (Exception) { state = state with { Installed = false, Error = "PatchVerificationFailed" }; }
             }
             return state with { Checked = Interlocked.Read(ref _checked), Denied = Interlocked.Read(ref _denied), LastResponseContract = Volatile.Read(ref _lastResponseContract), StaticSources = PersonalYouTubeStaticSourceGate.Snapshot(), AssetSources = PersonalYouTubeAssetSourceGate.Snapshot() };
@@ -78,8 +79,9 @@ internal static class PersonalYouTubeServiceReferenceGate
                 foreach (var name in DtoNames)
                 {
                     var dto = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType(name)).Single(type => type != null)!;
+                    if (name == "Emby.Api.UserLibrary.GetPerson") PersonalYouTubeDiscoveryContract.Verify(dto.Assembly);
                     var report = name == "Emby.Api.UserLibrary.ReportItemsSearched";
-                    var field = report ? "Ids" : name == "Emby.Server.MediaEncoding.Api.UpdateUserData" ? "ItemId" : name is "Emby.Api.UserLibrary.GetGenre" or "Emby.Api.UserLibrary.GetStudio" or "Emby.Api.Images.GetItemByNameImage" ? "Name" : "Id";
+                    var field = report ? "Ids" : name == "Emby.Server.MediaEncoding.Api.UpdateUserData" ? "ItemId" : name is "Emby.Api.UserLibrary.GetGenre" or "Emby.Api.UserLibrary.GetStudio" or "Emby.Api.UserLibrary.GetPerson" or "Emby.Api.UserLibrary.GetArtist" or "Emby.Api.UserLibrary.GetMusicGenre" or "Emby.Api.Images.GetItemByNameImage" ? "Name" : "Id";
                     var id = dto.GetProperty(field, BindingFlags.Instance | BindingFlags.Public);
                     if (id?.PropertyType != (report ? typeof(string[]) : typeof(string)) || id.GetMethod == null || id.GetIndexParameters().Length != 0)
                         return _state = new(false, "UnsupportedItemDto", 0, 0, 0);
@@ -116,6 +118,9 @@ internal static class PersonalYouTubeServiceReferenceGate
                         return _state = new(false, "UnsupportedAssetSourceDto", 0, 0, 0);
                 }
                 _access = new(directory, library); _authorization = authorization; _targets = targets; _directory = directory; _results = results;
+                InstallRemainingReferences(targets.Keys.First().Assembly);
+                PersonalYouTubePlaylistGate.Install(library, authorization, directory, results);
+                PersonalYouTubeRefreshGate.Install(library, authorization, directory);
                 var assembly = EmbeddedDependencyLoader.LoadHarmonyAssembly()!;
                 _harmony = assembly.GetType("HarmonyLib.Harmony", true)!;
                 var methodType = assembly.GetType("HarmonyLib.HarmonyMethod", true)!;
@@ -134,7 +139,7 @@ internal static class PersonalYouTubeServiceReferenceGate
                 if (!HasPrefix()) throw new InvalidOperationException();
                 _state = new(true, "", targets.Count, 0, 0);
             }
-            catch (Exception) { _state = new(false, "PatchVerificationFailed", 0, 0, 0); }
+            catch (Exception) { _state = new(false, string.IsNullOrEmpty(RemainingReferenceContract)?"PatchVerificationFailed":"UnsupportedReferenceContract:"+RemainingReferenceContract, 0, 0, 0); }
             return Snapshot();
         }
     }
@@ -153,6 +158,11 @@ internal static class PersonalYouTubeServiceReferenceGate
     private static bool BeforeExecute(object __1, IRequest __2, ref Task<object> __result, out object? __state)
     {
         __state = null;
+        if(IsRemainingReference(__1.GetType()))return BeforeRemainingReference(__1,__2,ref __result,out __state);
+        if (__1.GetType().FullName == "Emby.Api.RefreshItem")
+            return PersonalYouTubeRefreshGate.BeforeExecute(__1,__2,ref __result,out __state);
+        if (PersonalYouTubePlaylistGate.IsTarget(__1.GetType()))
+            return PersonalYouTubePlaylistGate.BeforeExecute(__1, __2, ref __result, out __state);
         if (!_targets.TryGetValue(__1.GetType(), out var target)) return true;
         Interlocked.Increment(ref _checked);
         IDisposable? lease = null;
@@ -194,11 +204,21 @@ internal static class PersonalYouTubeServiceReferenceGate
                 var category = segments[offset];
                 if(category.Equals("Genres", StringComparison.OrdinalIgnoreCase)) metadataDto = "Emby.Api.UserLibrary.GetGenre";
                 else if(category.Equals("Studios", StringComparison.OrdinalIgnoreCase)) metadataDto = "Emby.Api.UserLibrary.GetStudio";
-                else return true; // Other index types need their own source contracts.
+                else if(category.Equals("Artists", StringComparison.OrdinalIgnoreCase)) metadataDto = "Emby.Api.UserLibrary.GetArtist";
+                else if(category.Equals("MusicGenres", StringComparison.OrdinalIgnoreCase)) metadataDto = "Emby.Api.UserLibrary.GetMusicGenre";
+                else return true;
             }
             if(target.Name == "Name") reference = _access!.ResolveMetadataName(metadataDto, reference);
             var decision = _access!.DecideReference(reference, user);
             if (decision == Access.Unknown) return true;
+            if(decision==Access.Denied && __1.GetType().FullName=="Emby.Api.RemoveFromPlaylist"
+                && _access.CanRemoveQuarantinedLegacyPlaylist(reference,user))
+            {
+                lease=PersonalYouTubeTransferLease.TryEnter(_directory!,user!.Id,LeaseTimeout)??throw new ResourceNotFoundException("Item not found.");
+                if(!_access.CanRemoveQuarantinedLegacyPlaylist(reference,user)) throw new ResourceNotFoundException("Item not found.");
+                __state=new RequestContext(user,reference,lease,false,__2,()=>_access.CanRemoveQuarantinedLegacyPlaylist(reference,user),null,null);
+                return true;
+            }
             if (decision == Access.Denied) throw new ResourceNotFoundException("Item not found.");
             if(target.Name == "Name" && !namedImage && user != null && __1.GetType().GetProperty("UserId")!.GetValue(__1) is Guid namedSubject
                 && namedSubject == Guid.Empty)
@@ -219,7 +239,7 @@ internal static class PersonalYouTubeServiceReferenceGate
             var liveStreamId = video ? (string?)__1.GetType().GetProperty("LiveStreamId")!.GetValue(__1) ?? "" : "";
             var access = _access!;
             var token = _authorization!.GetAuthorizationInfo(__2).Token;
-            bool Allowed() => (video || (asset && !string.IsNullOrEmpty(sourceId))
+            bool Allowed() => PersonalYouTubeItemListGate.UserTokenActive(token,user.InternalId) && (video || (asset && !string.IsNullOrEmpty(sourceId))
                 ? access.DecideStaticVideoSource(reference, user, asset || isStatic, sourceId, liveStreamId)
                 : access.DecideReference(reference, user)) == Access.Allowed;
             if (!Allowed()) throw new ResourceNotFoundException("Item not found.");
@@ -239,9 +259,13 @@ internal static class PersonalYouTubeServiceReferenceGate
                         () => Allowed() && PersonalYouTubeItemListGate.UserTokenActive(token, user.InternalId), cancel));
             }
             var protectWriter = __1.GetType().FullName is "Emby.Api.UserLibrary.GetItem" or "Emby.Api.UserLibrary.GetGenre" or "Emby.Api.UserLibrary.GetStudio"
+                or "Emby.Api.UserLibrary.GetPerson" or "Emby.Api.UserLibrary.GetArtist" or "Emby.Api.UserLibrary.GetMusicGenre" or "Emby.Api.UserLibrary.GetPersonCredits"
                 or "Emby.Api.Library.GetDownload"
                 or "Emby.Server.MediaEncoding.Api.GetPlaybackInfo" or "Emby.Server.MediaEncoding.Api.GetPostedPlaybackInfo"
                 or "Emby.Server.MediaEncoding.Api.Progressive.GetVideoStream"
+                or "Emby.Server.MediaEncoding.Api.MarkPlayedItem" or "Emby.Server.MediaEncoding.Api.MarkUnplayedItem"
+                or "Emby.Api.UserLibrary.MarkFavoriteItem" or "Emby.Api.UserLibrary.UnmarkFavoriteItem"
+                or "Emby.Api.UserLibrary.UpdateUserItemRating" or "Emby.Api.UserLibrary.DeleteUserItemRating"
                 or "Emby.Api.Images.GetItemImage" or "Emby.Api.Subtitles.GetSubtitle" or "Emby.Api.Images.GetItemByNameImage";
             __state = new RequestContext(user, reference, lease, protectWriter, __2, Allowed, sourceScope, assetScope);
             return true;
@@ -258,6 +282,16 @@ internal static class PersonalYouTubeServiceReferenceGate
     }
     private static void AfterExecute(ref Task<object> __result, object? __state)
     {
+        if (__state is PersonalYouTubeRefreshGate.Context refresh)
+        {
+            __result=PersonalYouTubeRefreshGate.AfterExecute(__result,refresh);
+            return;
+        }
+        if (__state is PersonalYouTubePlaylistGate.RequestContext playlist)
+        {
+            __result = PersonalYouTubePlaylistGate.AfterExecute(__result, playlist);
+            return;
+        }
         if (__state is RequestContext context)
         {
             PersonalYouTubeAssetSourceGate.Restore(context.AssetScope);
@@ -273,7 +307,10 @@ internal static class PersonalYouTubeServiceReferenceGate
             if (context.ProtectWriter)
             {
                 Volatile.Write(ref _lastResponseContract, result?.GetType().FullName ?? "null");
+                if (result is MediaBrowser.Model.Dto.BaseItemDto || result?.GetType().FullName == "Emby.Api.UserLibrary.CreditsList[]")
+                    result = _results!.GetResult(context.Request, result, new Dictionary<string, string>());
                 if (result is PlaybackInfoResponse playback) result = _results!.GetResult(context.Request, playback, new Dictionary<string, string>());
+                if (result is MediaBrowser.Model.Dto.UserItemDataDto userdata) result = _results!.GetResult(context.Request,userdata,new Dictionary<string,string>());
                 if (result == null) throw new ResourceNotFoundException("Item not found.");
                 if (!context.Allowed()) throw new ResourceNotFoundException("Item not found.");
                 var sourceAllowed = context.SourceScope == null ? null : PersonalYouTubeStaticSourceGate.ProtectResult(context.SourceScope, result);
@@ -292,6 +329,8 @@ internal static class PersonalYouTubeServiceReferenceGate
     }
     private static Exception? ExecuteFailed(Exception? __exception, object? __state)
     {
+        if (__exception != null && __state is PersonalYouTubeRefreshGate.Context refresh) refresh.Dispose();
+        if (__exception != null && __state is PersonalYouTubePlaylistGate.RequestContext playlist) playlist.Dispose();
         if (__exception != null && __state is RequestContext context) { PersonalYouTubeStaticSourceGate.End(context.SourceScope); PersonalYouTubeAssetSourceGate.End(context.AssetScope); context.Lease.Dispose(); }
         return __exception;
     }

@@ -1,0 +1,10 @@
+{
+  "Server": "Lilflix",
+  "TestAccountsRemoved": 2,
+  "TestLibrariesRemoved": true,
+  "PrivateMediaAndBufferFilesRemoved": true,
+  "RetiredPrivateReferencesDenied": true,
+  "SensitiveRunStateRemoved": true,
+  "AuthorityTombstonesRetained": true,
+  "OperationSourceSHA256": "2A202CB164722B692C7752ADD66B5B3DF58F33128998B243C1A23BF18874082D"
+}

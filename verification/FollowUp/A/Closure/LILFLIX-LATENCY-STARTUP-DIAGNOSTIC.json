@@ -1,0 +1,11 @@
+{
+  "ReadOnly": true,
+  "Stage": "Starting",
+  "UTC": "2026-10-19T19:56:07.435162+00:00",
+  "WorkerProcesses": [
+    "    PID    PPID STAT COMMAND         WCHAN",
+    "1516396       1 Ss   python3         do_sys_poll",
+    "1523082 1516396 Sl   docker          futex_wait_queue"
+  ],
+  "DockerInspectErrorType": "TimeoutExpired"
+}

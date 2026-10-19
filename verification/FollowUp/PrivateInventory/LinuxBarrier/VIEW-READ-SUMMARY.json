@@ -1,0 +1,121 @@
+{
+  "Completed": true,
+  "DateUTC": "2026-10-15T06:53:31.502454+00:00",
+  "PluginSHA256": "69A4DC67C60F500C6C5C8356D3B2C0149D4E5B1FBEC196DF04667EE11BD3AE5B",
+  "FixtureSHA256": "37394F836B78589A4BCFC6DB13B56AD91804315FB1DB0A43EE0FF52154DA71CE",
+  "Linux": {
+    "VIEW-READ-FIX-EVIDENCE.json": {
+      "Observations": 292,
+      "SHA256": "5790F96BEF2A29FF91B8DD848EE6A342E25083ACF66E05293EF3E70AB5CEDE82"
+    },
+    "VIEW-READ-WRITE-LEASE-FIX-EVIDENCE.json": {
+      "Observations": 258,
+      "SHA256": "3B90E2F61423858877AF5F78D66411B50E36B01AA9014A4ED1796E0F611B8783"
+    }
+  },
+  "BaselineMechanismReproduced": true,
+  "OriginalTimeoutTransportAndStacksVerified": true,
+  "WindowsNativeMetadataObservations": 119,
+  "ComponentObservations": 46,
+  "GateComponent": {
+    "ProductionDLLSHA256": "69A4DC67C60F500C6C5C8356D3B2C0149D4E5B1FBEC196DF04667EE11BD3AE5B",
+    "Observations": [
+      {
+        "Name": "Null-user authorization without a verified key suppresses the native service",
+        "Reproduced": true
+      },
+      {
+        "Name": "Denial happens before a request scope is created",
+        "Reproduced": true
+      },
+      {
+        "Name": "Null-user result is the reported generic not-found exception",
+        "Reproduced": true
+      },
+      {
+        "Name": "Authorization adapter returned a non-null info object with null User",
+        "Reproduced": true
+      },
+      {
+        "Name": "Empty token with null User is still rejected",
+        "Reproduced": true
+      },
+      {
+        "Name": "Unknown token with null User is still rejected",
+        "Reproduced": true
+      },
+      {
+        "Name": "Account token resolving to null User is not treated as a server key",
+        "Reproduced": true
+      },
+      {
+        "Name": "Inactive server key is rejected",
+        "Reproduced": true
+      },
+      {
+        "Name": "Verified active server key reaches the native service",
+        "Reproduced": true
+      },
+      {
+        "Name": "Server-key scope carries no account",
+        "Reproduced": true
+      },
+      {
+        "Name": "Server-key scope is re-verifiable by its token",
+        "Reproduced": true
+      },
+      {
+        "Name": "Server-key result remains authorized while the key is active",
+        "Reproduced": true
+      },
+      {
+        "Name": "Revoked server key fails the result/writer recheck",
+        "Reproduced": true
+      },
+      {
+        "Name": "No source record rejects even an empty denial set",
+        "Reproduced": true
+      },
+      {
+        "Name": "Recorded empty source accepts an empty denial set",
+        "Reproduced": true
+      },
+      {
+        "Name": "New unexcluded denial rejects that same source",
+        "Reproduced": true
+      }
+    ],
+    "Limit": "Production component check with adapters and an empty library; no native HTTP, real API-key store, personal inventory, Linux runtime or latency measurement. Not a product acceptance result."
+  },
+  "WindowsViewBaselineComparisons": {
+    "DYNAMIC": {
+      "ViewRows": 12,
+      "SameViewResults": true,
+      "CountFailuresBothDLLs": 12,
+      "AcceptedAsCountVerification": false
+    },
+    "LEASE": {
+      "ViewRows": 14,
+      "SameViewResults": true,
+      "CountFailuresBothDLLs": 12,
+      "AcceptedAsCountVerification": false
+    }
+  },
+  "WindowsCleanup": {
+    "MediaGone": true,
+    "FixtureGone": true,
+    "UsersGone": true,
+    "LibrariesGone": true,
+    "GuardGone": true,
+    "ServerStopped": false
+  },
+  "SeparateCleanupReadback": {
+    "ProfilesGone": true,
+    "ServerStopped": true,
+    "FixtureGone": true,
+    "LinuxContainersGone": true,
+    "LinuxNetworkGone": true
+  },
+  "LilflixChanged": false,
+  "Scope": "Nested native view-source reads removed; exact candidate regression, not universal platform, discovery or crash-recovery acceptance"
+}

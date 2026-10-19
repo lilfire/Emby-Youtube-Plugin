@@ -35,6 +35,21 @@ av eksterne Linux-verktøy. Den endrer ikke serverprosessens eget miljø.
 Verktøy som trenger andre biblioteksstier kan startes gjennom en administrator-
 styrt wrapper som setter sitt eget miljø.
 
+I det offisielle `emby/embyserver`-imaget starter ikke vanlige glibc-binærer
+(yt-dlp_linux, Node, FFmpeg-builds) direkte, fordi `/lib64`-loaderen mangler.
+Legg binærene i for eksempel `/config/personal-tools/bin/` og pek pluginen til
+en wrapper per verktøy:
+
+```sh
+#!/bin/sh
+LD_LIBRARY_PATH=/lib exec /lib/ld-linux-x86-64.so.2 --library-path /lib /config/personal-tools/bin/yt-dlp "$@"
+```
+
+Statusen kontrollerer bare at filene finnes. Kjør `--version` for hvert
+verktøy og `ffprobe` som tjenestekontoen. Personlige filer opprettes i dag
+lesbare for andre OS-brukere, så begrens tilgangen til `/config` og
+sikkerhetskopier (for eksempel `umask 077`).
+
 Pluginens personlige data lagres under Emby DataPath i `youtube-personal`.
 Ta også vare på hele `youtube-personal` ved oppdatering. Rotregisteret
 `private-source-scopes.json` og `private-source-scopes.required` må kopieres

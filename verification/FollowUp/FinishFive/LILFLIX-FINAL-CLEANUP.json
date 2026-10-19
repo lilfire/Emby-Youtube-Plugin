@@ -1,0 +1,9 @@
+{
+  "Server": "Lilflix",
+  "TestAccountsRemoved": 2,
+  "TestLibrariesRemoved": true,
+  "PrivateMediaAndBufferFilesRemoved": true,
+  "RetiredPrivateReferencesDenied": true,
+  "SensitiveRunStateRemoved": true,
+  "AuthorityTombstonesRetained": true
+}

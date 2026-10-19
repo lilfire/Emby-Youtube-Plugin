@@ -1,0 +1,8 @@
+{
+  "BFirstJobStarted": true,
+  "ACompletedBeforeB": true,
+  "MinimumPauseSeconds": 60,
+  "NoJobRetry": true,
+  "MaxVideosPerOwner": 2,
+  "OperationSourceSHA256": "AEFAC039221DCE71CC94D0AE09098BCDF7B8E49E015278FE9E10213FB683390B"
+}

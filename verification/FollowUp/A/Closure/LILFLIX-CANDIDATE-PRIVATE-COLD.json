@@ -1,0 +1,42 @@
+{
+  "Server": "Lilflix",
+  "Phase": "First default Items after real publication",
+  "Status": 200,
+  "Milliseconds": 1428.04,
+  "ReturnedItems": 12,
+  "Before": {
+    "Installed": true,
+    "Error": "",
+    "Requests": 7,
+    "Queries": 42,
+    "Writes": 2,
+    "WritesDenied": 0,
+    "AuditedDtoCount": 36,
+    "ViewSources": 6,
+    "CountParentsDenied": 0,
+    "SourceBarrierInstalled": true,
+    "SourceInventoryBuilds": 2,
+    "SourceInventoryHits": 5,
+    "SourceBarrierError": "",
+    "PersonGraphBuilds": 1,
+    "PersonGraphHits": 4
+  },
+  "After": {
+    "Installed": true,
+    "Error": "",
+    "Requests": 8,
+    "Queries": 43,
+    "Writes": 3,
+    "WritesDenied": 0,
+    "AuditedDtoCount": 36,
+    "ViewSources": 7,
+    "CountParentsDenied": 0,
+    "SourceBarrierInstalled": true,
+    "SourceInventoryBuilds": 2,
+    "SourceInventoryHits": 6,
+    "SourceBarrierError": "",
+    "PersonGraphBuilds": 2,
+    "PersonGraphHits": 4
+  },
+  "OperationSourceSHA256": "3507A9E1C782B9A32AFCA24185B6ABECBD7820C7BC8A7090EB43643FA1E1BFBC"
+}

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -47,6 +47,17 @@ internal sealed partial class PersonalYouTubeNativeAccess
     private readonly PersonalYouTubePublicationJournal _journal;
     internal PersonalYouTubeNativeAccess(string directory, ILibraryManager library)
     { _directory = Path.GetFullPath(directory); _library = library; _journal = new(directory); }
+    // Ordering hints only: every use reruns native visibility, ownership and
+    // the actual metadata link. No permission or result is cached here.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, IReadOnlyDictionary<long, long>> _metadataHints = new();
+    private static readonly IReadOnlyDictionary<long, long> NoMetadataHints = new Dictionary<long, long>();
+    internal IReadOnlyDictionary<long, long> MetadataHints(User? user)
+        => _metadataHints.TryGetValue(user?.Id ?? Guid.Empty, out var hints) ? hints : NoMetadataHints;
+    internal void RememberMetadataHints(User? user, IEnumerable<KeyValuePair<long, long>> witnesses)
+    {
+        if (_metadataHints.Count > 128) _metadataHints.Clear();
+        _metadataHints[user?.Id ?? Guid.Empty] = witnesses.Take(8192).ToDictionary(pair => pair.Key, pair => pair.Value);
+    }
     internal Access DecideRequest(IRequest request, IAuthorizationContext authorization, string reference)
         => DecideReference(reference, authorization.GetAuthorizationInfo(request).User);
     internal long[] DeniedRegisteredIds(User? authenticatedUser)
@@ -143,32 +154,46 @@ internal sealed partial class PersonalYouTubeNativeAccess
         return string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
     }
     internal Access DecideItem(BaseItem item, User? authenticatedUser)
+        => PersonalYouTubeItemListGate.NativeRead(()=>DecideItemCore(item,authenticatedUser));
+    private Access DecideItemCore(BaseItem item, User? authenticatedUser)
     {
+        ClassifyLegacyReference(item,authenticatedUser);
+        if(item is MediaBrowser.Controller.Playlists.Playlist || PlaylistDirectory(item))
+            return CreateListContext(authenticatedUser,new Dictionary<long,BaseItem>()).DecideOrdinary(item);
+        if (item is Person) return DecidePerson(item, authenticatedUser);
         var link = MetadataLink(item);
         if(!link.HasValue) return DecideOrdinaryItem(item, authenticatedUser);
         if(authenticatedUser == null || authenticatedUser.Policy.IsDisabled) return Access.Denied;
-        // Index objects have no private collection parent. Authorization
-        // comes from a currently visible, permitted native content source,
-        // not from the globally cached index object or its known ID.
-        var query = new InternalItemsQuery { User = authenticatedUser, Recursive = true };
-        if(link == ItemLinkType.Genres) query.GenreIds = new[] { item.InternalId };
-        else if(link == ItemLinkType.Studios) query.StudioIds = new[] { item.InternalId };
-        else query.TagIds = new[] { item.InternalId };
-        var sources = PersonalYouTubeItemListGate.NativeScan(_library, query);
-        return sources.Where(source => !MetadataLink(source).HasValue
-                && DecideOrdinaryItem(source, authenticatedUser) != Access.Denied)
-            .Any(source => _library.GetItemLinks(source.InternalId, new List<ItemLinkType> { link.Value }, CancellationToken.None)
-                .Any(value => value.Item3 == item.InternalId)) ? Access.Allowed : Access.Denied;
+        // Index authority comes from currently visible native content links.
+        return CreateListContext(authenticatedUser, new Dictionary<long, BaseItem>())
+            .DeniedMetadata(new[] { item }, CancellationToken.None).Contains(item.InternalId) ? Access.Denied : Access.Allowed;
+    }
+    // Person records are global indexes. Their authority is a visible native
+    // content item linked by the repository's PersonIds predicate, never the
+    // person's own parent/path or a caller-supplied user identity.
+    private Access DecidePerson(BaseItem person, User? user)
+    {
+        if (user == null || user.Policy.IsDisabled) return Access.Denied;
+        var sources = PersonalYouTubeItemListGate.NativeScan(_library, new InternalItemsQuery {
+            User = user, Recursive = true, PersonIds = new[] { person.InternalId }
+        });
+        return sources.Any(source => !ListContext.IsMetadata(source)
+            && DecideOrdinaryItem(source, user) != Access.Denied) ? Access.Allowed : Access.Denied;
     }
     private static ItemLinkType? MetadataLink(BaseItem item) => item.GetType().FullName switch {
         "MediaBrowser.Controller.Entities.Genre" => ItemLinkType.Genres,
         "MediaBrowser.Controller.Entities.Studio" => ItemLinkType.Studios,
         "MediaBrowser.Controller.Entities.Tag" => ItemLinkType.Tags,
+        "MediaBrowser.Controller.Entities.Audio.MusicGenre" => ItemLinkType.Genres,
+        "MediaBrowser.Controller.Entities.Audio.MusicArtist" => ItemLinkType.Artists,
         _ => null
     };
     internal string ResolveMetadataName(string dto, string name)
     {
-        var kind = dto == "Emby.Api.UserLibrary.GetGenre" ? "Genre" : "Studio";
+        var kind = dto switch {
+            "Emby.Api.UserLibrary.GetGenre" => "Genre", "Emby.Api.UserLibrary.GetPerson" => "Person",
+            "Emby.Api.UserLibrary.GetArtist" => "MusicArtist", "Emby.Api.UserLibrary.GetMusicGenre" => "MusicGenre", _ => "Studio"
+        };
         var candidates = PersonalYouTubeItemListGate.NativeScan(_library, new InternalItemsQuery {
             IncludeItemTypes = new[] { kind }, Name = name, AllowGlobalLists = true, Recursive = true
         }).Where(item => item.GetType().Name == kind && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -248,14 +273,22 @@ internal sealed partial class PersonalYouTubeNativeAccess
             _folders = FolderLocations(access._library.GetVirtualFolders());
         }
         private BaseItem? Parent(long id) => _inventory.TryGetValue(id, out var item) ? item : _access._library.GetItemById(id);
-        internal static bool IsMetadata(BaseItem item) => MetadataLink(item).HasValue;
+        internal static bool IsMetadata(BaseItem item) => item is Person || MetadataLink(item).HasValue;
         internal HashSet<long> DeniedSourceIds() => _potential!.Where(id => DecideOrdinary(_inventory[id]) == Access.Denied).ToHashSet();
         internal Access DecideOrdinary(BaseItem item)
         {
             if (_ordinary.TryGetValue(item.InternalId, out var known)) return known;
+            _ordinary[item.InternalId] = Access.Denied; // Cyclic list references fail closed.
             var decision = _sources != null && _inventory.ContainsKey(item.InternalId)
                 ? _potential!.Contains(item.InternalId) ? _sources.Decide(item.InternalId, _user == null || _user.Policy.IsDisabled ? Guid.Empty : _user.Id, _snapshot) : Access.Unknown
                 : _access.DecideOrdinaryItem(item, _user, Parent, _folders, _snapshot);
+            if(decision!=Access.Denied)
+            {
+                var members=item is MediaBrowser.Controller.Playlists.Playlist ? _access.PlaylistSources(item)
+                    : _access.PlaylistDirectory(item) ? _access.ChildPlaylists(item) : Array.Empty<BaseItem>();
+                if(members.Any(member=>IsMetadata(member) ? _access.DecideItem(member,_user)==Access.Denied : DecideOrdinary(member)==Access.Denied))
+                    decision=Access.Denied;
+            }
             _ordinary[item.InternalId] = decision;
             return decision;
         }
@@ -265,55 +298,110 @@ internal sealed partial class PersonalYouTubeNativeAccess
         // links that ID. One source query per link type and chunk replaces
         // one query per index object; links are verified per source.
         internal HashSet<long> DeniedMetadata(IEnumerable<BaseItem> metadata, CancellationToken cancellationToken,
-            IDictionary<long, long>? witnesses = null, IReadOnlyCollection<long>? preferredSources = null)
+            IDictionary<long, long>? witnesses = null, IReadOnlyCollection<long>? preferredSources = null,
+            IReadOnlyDictionary<long, long>? preferredWitnesses = null)
         {
-            var groups = metadata.GroupBy(item => MetadataLink(item)!.Value).ToArray();
-            var denied = groups.SelectMany(group => group.Select(item => item.InternalId)).ToHashSet();
+            var items = metadata.ToArray();
+            var persons = items.OfType<Person>().ToArray();
+            var personDenied = persons.Select(item => item.InternalId).ToHashSet();
+            if (_user != null && !_user.Policy.IsDisabled && persons.Length > 0)
+            {
+                if (_sources == null)
+                    personDenied.RemoveWhere(id => _access.DecidePerson(Parent(id) ?? persons.Single(person => person.InternalId == id), _user) != Access.Denied);
+                else
+                {
+                    // Resolve the native per-user source set once, then check
+                    // fresh ownership against versioned native person links.
+                    // No pooled reader is held across parent/authority reads.
+                    long[] visible;
+                    using (var data = _access._library.GetReadDataContext(cancellationToken))
+                        visible = _access._library.GetInternalItemIds(new InternalItemsQuery {
+                            User = _user, Recursive = true,
+                            ExcludeItemTypes = new[] { "Person", "Genre", "Studio", "Tag", "MusicGenre", "MusicArtist" }
+                        }, data, cancellationToken);
+                    var permitted = visible.Where(id => _inventory.TryGetValue(id, out var source)
+                        && !IsMetadata(source) && DecideOrdinary(source) != Access.Denied).ToHashSet();
+                    var graph = _sources.PersonSources(_access, cancellationToken);
+                    foreach (var person in persons)
+                        if (graph.TryGetValue(person.InternalId, out var sources))
+                        {
+                            var witness = sources.FirstOrDefault(permitted.Contains);
+                            if (witness > 0)
+                            {
+                                personDenied.Remove(person.InternalId);
+                                if (witnesses != null) witnesses[person.InternalId] = witness;
+                            }
+                        }
+                }
+            }
+            var groups = items.Where(item => item is not Person).SelectMany(item =>
+                (MetadataLink(item) == ItemLinkType.Artists ? new[] { ItemLinkType.Artists, ItemLinkType.AlbumArtists } : new[] { MetadataLink(item)!.Value })
+                .Select(link => (Item: item, Link: link))).GroupBy(value => value.Link).ToArray();
+            var denied = groups.SelectMany(group => group.Select(value => value.Item.InternalId)).Concat(personDenied).ToHashSet();
             if (_user == null || _user.Policy.IsDisabled) return denied;
-            // One read context and one link read per source for all three
-            // types. A type is still credited only from sources returned by
-            // that type's own query, exactly as in the per-object rule.
-            var allTypes = new List<ItemLinkType> { ItemLinkType.Genres, ItemLinkType.Studios, ItemLinkType.Tags };
+            // Access resolution can load a source/parent absent from inventory.
+            // Never hold a pooled native reader across that work: a second
+            // reader can deadlock behind a writer draining existing readers.
+            // Each type still needs its own native query and verified link.
+            var allTypes = new List<ItemLinkType> { ItemLinkType.Genres, ItemLinkType.Studios, ItemLinkType.Tags, ItemLinkType.Artists, ItemLinkType.AlbumArtists };
             var links = new Dictionary<long, List<(ItemLinkType, string, long)>?>();
-            using var data = _access._library.GetReadDataContext(cancellationToken);
             foreach (var group in groups)
             {
                 var link = group.Key;
-                var pending = group.Select(item => item.InternalId).ToHashSet();
+                var pending = group.Select(value => value.Item.InternalId).ToHashSet();
                 var checkedSources = new HashSet<long>();
                 foreach (var chunk in pending.ToArray().Chunk(500))
                 {
-                    if (!chunk.Any(pending.Contains)) continue;
+                    var unresolved = chunk.Where(pending.Contains).ToHashSet();
+                    if (unresolved.Count == 0) continue;
+                    // Keep each hint attached to the metadata whose link was
+                    // witnessed. Requery only this chunk's source candidates;
+                    // a stale/missing hint still falls back to the full query.
+                    var preferredIds = preferredWitnesses != null
+                        ? chunk.Where(preferredWitnesses.ContainsKey).Select(id => preferredWitnesses[id]).Distinct().ToArray()
+                        : preferredSources?.ToArray();
                     // Previous witnesses are search hints, never authorization.
                     // Requery their current native visibility and recheck their
                     // ownership, parents, journal and links in this new context.
                     // If a witness disappeared, search all sources as before.
-                    foreach (var preferred in preferredSources is { Count: > 0 } ? new[] { true, false } : new[] { false })
+                    foreach (var preferred in preferredIds is { Length: > 0 } ? new[] { true, false } : new[] { false })
                     {
-                        if (!chunk.Any(pending.Contains)) break;
+                        if (unresolved.Count == 0) break;
                         var query = new InternalItemsQuery { User = _user, Recursive = true };
-                        if (preferred) query.ItemIds = preferredSources!.ToArray();
-                        if (link == ItemLinkType.Genres) query.GenreIds = chunk;
-                        else if (link == ItemLinkType.Studios) query.StudioIds = chunk;
-                        else query.TagIds = chunk;
+                        if (preferred) query.ItemIds = preferredIds!;
+                        // An index can contain orphaned or invisible values.
+                        // The fallback must search only unresolved IDs; adding
+                        // already-witnessed common values would fetch their
+                        // entire library again just to prove an orphan absent.
+                        var requested = unresolved.ToArray();
+                        if (link == ItemLinkType.Genres) query.GenreIds = requested;
+                        else if (link == ItemLinkType.Studios) query.StudioIds = requested;
+                        else if (link == ItemLinkType.Artists) query.ArtistIds = requested;
+                        else if (link == ItemLinkType.AlbumArtists) query.AlbumArtistIds = requested;
+                        else query.TagIds = requested;
                         // Same native normalization and SQL filter as GetItemList
                         // (LibraryManager.SetUserAndParents + QueryItemsInTransaction),
                         // selecting only Id. Sources resolve from this request's
                         // inventory; an ID GetItemList could not materialize is skipped.
                         var queryStarted = System.Diagnostics.Stopwatch.GetTimestamp();
-                        var sources = _access._library.GetInternalItemIds(query, data, cancellationToken);
+                        long[] sources;
+                        using (var data = _access._library.GetReadDataContext(cancellationToken))
+                            sources = _access._library.GetInternalItemIds(query, data, cancellationToken);
                         MetadataQueryMs += (System.Diagnostics.Stopwatch.GetTimestamp() - queryStarted) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                         MetadataSources += sources.Length;
                         var linkStarted = System.Diagnostics.Stopwatch.GetTimestamp();
                         foreach (var sourceId in sources)
                         {
-                            if (pending.Count == 0) break;
+                            // Other chunks have their own native queries. Once
+                            // every ID in this chunk has a fresh witness, later
+                            // rows cannot change its visibility decision.
+                            if (unresolved.Count == 0) break;
                             if (!checkedSources.Add(sourceId)) continue;
                             if (!links.TryGetValue(sourceId, out var sourceLinks))
                             {
                                 var source = Parent(sourceId);
                                 sourceLinks = source == null || source.InternalId != sourceId || IsMetadata(source) || DecideOrdinary(source) == Access.Denied ? null
-                                    : _access._library.GetItemLinks(sourceId, allTypes, data, cancellationToken);
+                                    : _access._library.GetItemLinks(sourceId, allTypes, cancellationToken);
                                 if (sourceLinks != null) MetadataLinkReads++;
                                 links[sourceId] = sourceLinks;
                             }
@@ -321,6 +409,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                             foreach (var value in sourceLinks)
                                 if (value.Item1 == link && pending.Remove(value.Item3))
                                 {
+                                    unresolved.Remove(value.Item3);
                                     denied.Remove(value.Item3);
                                     if (witnesses != null) witnesses[value.Item3] = sourceId;
                                 }

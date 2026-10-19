@@ -10,7 +10,7 @@ namespace Emby.YouTubePlugin;
 internal sealed class PersonalYouTubeNativeBindings
 {
     internal readonly record struct NativeItem(long InternalId, Guid ItemId);
-    internal sealed record Binding(Guid OwnerUserId, Guid CollectionId, Guid GenerationId, long InternalId, Guid ItemId);
+    internal sealed record Binding(Guid OwnerUserId, Guid CollectionId, Guid GenerationId, long InternalId, Guid ItemId, bool Derived = false);
     internal enum Access { Unknown, Denied, Allowed }
     internal sealed record AccessSnapshot(Binding[] Items, long[] DeniedIds);
     private sealed record Document(int Version, Binding[] Items);
@@ -68,6 +68,10 @@ internal sealed class PersonalYouTubeNativeBindings
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
     internal bool Register(PersonalYouTubeStore.Prepared snapshot, IEnumerable<NativeItem> nativeItems)
+        => RegisterItems(snapshot, nativeItems, false);
+    internal bool RegisterDerived(PersonalYouTubeStore.Prepared snapshot, IEnumerable<NativeItem> nativeItems)
+        => RegisterItems(snapshot, nativeItems, true);
+    private bool RegisterItems(PersonalYouTubeStore.Prepared snapshot, IEnumerable<NativeItem> nativeItems, bool derived)
     {
         var requested = nativeItems.ToArray();
         if (requested.Length == 0 || requested.Any(item => item.InternalId <= 0 || item.ItemId == Guid.Empty)
@@ -84,7 +88,7 @@ internal sealed class PersonalYouTubeNativeBindings
                 var next = doc.Items.ToList();
                 foreach (var item in requested)
                 {
-                    var binding = new Binding(snapshot.OwnerUserId, snapshot.CollectionId, snapshot.GenerationId, item.InternalId, item.ItemId);
+                    var binding = new Binding(snapshot.OwnerUserId, snapshot.CollectionId, snapshot.GenerationId, item.InternalId, item.ItemId, derived);
                     var matches = doc.Items.Where(prior => prior.InternalId == item.InternalId || prior.ItemId == item.ItemId).ToArray();
                     if (matches.Any(prior => prior != binding))
                         throw new InvalidOperationException("Private native identity is already bound.");

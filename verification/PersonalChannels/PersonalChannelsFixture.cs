@@ -327,7 +327,7 @@ public sealed class NativeListResultGateProbe : IReturn<object> { public string 
 
 [Route("/PersonalChannelsFixture/NativeListWriteGate", "GET,POST")]
 [Authenticated(Roles = "Admin")]
-public sealed class NativeListWriteGateProbe : IReturn<object> { public string OwnerUserId { get; set; } = ""; public bool Release { get; set; } public bool AfterCheck { get; set; } }
+public sealed class NativeListWriteGateProbe : IReturn<object> { public string OwnerUserId { get; set; } = ""; public bool Release { get; set; } public bool AfterCheck { get; set; } public bool Many {get;set;} }
 
 [Route("/PersonalChannelsFixture/ProductionCreationGuard", "GET,POST")]
 [Authenticated(Roles = "Admin")]
@@ -434,7 +434,7 @@ public sealed partial class FixtureService : IService, IRequiresRequest
         request.OwnerUserId, request.ForeignOwnerUserId, request.ItemId, request.ForeignItemId, request.CachePathFault);
     public object Get(NativeBoundaryInspectionProbe request) => NativeBoundaryInspection.Read(_http, _library, Request.Response, _results);
     public object Get(NativeListWriteGateProbe request) => NativeListWriteGate.Snapshot();
-    public object Post(NativeListWriteGateProbe request) => request.Release ? NativeListWriteGate.Release() : NativeListWriteGate.Arm(_users, request.OwnerUserId, request.AfterCheck);
+    public object Post(NativeListWriteGateProbe request) => request.Release ? NativeListWriteGate.Release() : NativeListWriteGate.Arm(_users, request.OwnerUserId, request.AfterCheck,request.Many);
     public object Get(ProductionServiceGateProbe request) => ProductionBindingBridge.ServiceGateStatus();
     public object Get(ProductionItemListProbe request) => ProductionBindingBridge.ItemListStatus();
     public object Get(TransferLeaseProbe request) => ProductionBindingBridge.TransferStatus(request.OwnerUserId);

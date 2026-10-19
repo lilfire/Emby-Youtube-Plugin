@@ -7,5 +7,5 @@
     <AssemblyName>PersonalYouTubeVerification</AssemblyName>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../../../Emby.YouTubePlugin.csproj" /></ItemGroup>
-  <ItemGroup><Compile Remove="NativeContract/**/*.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="NativeContract/**/*.cs;LinuxBarrier/**/*.cs;CrashRecovery/**/*.cs" /></ItemGroup>
 </Project>

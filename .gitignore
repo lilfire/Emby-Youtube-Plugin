@@ -11,3 +11,6 @@ tests/
 MD/
 __pycache__/
 *.py[cod]
+
+# Keep the compressed A route graph; regenerate the large JSON locally.
+/verification/FollowUp/A/Closure/NATIVE-TRANSITIVE-ROUTES.json

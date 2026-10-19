@@ -1,0 +1,38 @@
+{
+  "Completed": true,
+  "Installed": true,
+  "NativeVersion": "4.10.1.0",
+  "PluginSHA256": "8AE28D19FB6371752A8DCA1869C25C030A9897B643BCDED4C524C9D1071E5A38",
+  "NativeSHA256": "00C8DE4D8DE23C6518ADF92C03D11CC43352310EE90EBF712A414908D9F2FB1D",
+  "Scope": "Real native types and production callbacks, uninitialized adapter; no native I/O/server support claim",
+  "Observations": [
+    {
+      "Label": "Adapter supplies the actual native repository property",
+      "Pass": true
+    },
+    {
+      "Label": "Known native contract installs; other build explicitly rejects",
+      "Pass": true
+    },
+    {
+      "Label": "Competing bool prefix invalidates cache despite retained production patches",
+      "Pass": true
+    },
+    {
+      "Label": "Old source version rejects after patch conflict",
+      "Pass": true
+    },
+    {
+      "Label": "Removing competing patch restores audited chain",
+      "Pass": true
+    },
+    {
+      "Label": "Restored patch chain cannot resurrect a pre-conflict inventory",
+      "Pass": true
+    },
+    {
+      "Label": "Lost production prefix invalidates source cache",
+      "Pass": true
+    }
+  ]
+}

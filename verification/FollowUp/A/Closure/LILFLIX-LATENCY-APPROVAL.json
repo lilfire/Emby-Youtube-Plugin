@@ -1,0 +1,8 @@
+{
+  "Approved": true,
+  "CandidateSHA256": "F62C10A87AD0F93149F6DB1638D6B926F29947DDA278F34BF907489FA9DDF46A",
+  "Answer": "Godkjenn installasjon og pr?ve",
+  "ReceivedUTC": "2026-10-19T19:48:10.549593+00:00",
+  "Plan": "LILFLIX-LATENCY-PLAN.md",
+  "Scope": "Stopped full verified backup, exact candidate installation, two temporary users, at most two real Google videos per owner, six warm Items calls, cleanup and readback."
+}

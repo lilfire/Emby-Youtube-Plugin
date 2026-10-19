@@ -1,0 +1,38 @@
+{
+  "OriginalRunPassed": false,
+  "OriginalFailure": {
+    "Label": "a removal empties rows and preserves private derivation",
+    "Pass": false,
+    "NativeRows": {
+      "Id": "8897",
+      "ParentId": "8896",
+      "Items": [
+        "8889"
+      ],
+      "Total": 1,
+      "Bound": true,
+      "Derived": true,
+      "Swapped": 1
+    }
+  },
+  "OriginalEvidenceSHA256": "7FF7746374322D654F7335BA05F58CA29760F6D60F3242C72976E904D3350E97",
+  "StoppedSQLiteSHA256": "F3AFCA624ED59894A550D7E4BA46D419D112EFE4CA007F9279C39719641F4AE0",
+  "FailedPlaylistRowsAfterStop": [
+    [
+      1,
+      8889,
+      0
+    ]
+  ],
+  "NumericEntryIdsFromExistingLocalLogs": [
+    "1",
+    "1",
+    "1,2",
+    "1,2",
+    "1,2",
+    "1,2"
+  ],
+  "PrivateBindingPreserved": true,
+  "CauseProven": false,
+  "Scope": "Stopped isolated Windows synthetic fixture only; no request retry or production change"
+}

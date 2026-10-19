@@ -207,6 +207,7 @@ internal sealed class PersonalYouTubePublicationJournal
     }
     internal sealed class Snapshot
     {
+        internal PersonalYouTubePrivateScopes.Snapshot Classifications => _authority;
         private readonly PersonalYouTubePublicationJournal _journal;
         private readonly PersonalYouTubeNativeBindings.Ledger? _ledger;
         private readonly PersonalYouTubePrivateScopes.Snapshot _authority;
@@ -255,11 +256,13 @@ internal sealed class PersonalYouTubePublicationJournal
                 }
             }
             var binding = _ledger.FindInternal(item.InternalId);
+            if(binding != null && _authority.Origins(parents.Append(item)).Any(origin => origin.Owner != binding.OwnerUserId
+                || origin.Collection != binding.CollectionId || origin.Generation != binding.GenerationId)) return Access.Denied;
             var entry = binding == null ? null : _entries.SingleOrDefault(value => value.GenerationId == binding.GenerationId);
             if (pathEntry != null && entry != pathEntry) return Access.Denied;
             if (entry != null && (entry.State != "Active" || entry.OwnerUserId != authenticatedOwner
                 || entry.OwnerUserId != binding!.OwnerUserId || entry.CollectionId != binding.CollectionId
-                || !(entry.Root == item || entry.Root.HasValue && parents.Contains(entry.Root.Value)))) return Access.Denied;
+                || !binding.Derived && !(entry.Root == item || entry.Root.HasValue && parents.Contains(entry.Root.Value)))) return Access.Denied;
             return native;
         }
     }

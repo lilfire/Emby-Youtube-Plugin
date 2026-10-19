@@ -1,0 +1,1579 @@
+{
+  "Completed": false,
+  "Image": "sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2",
+  "Platform": "Linux x64",
+  "Observations": [
+    {
+      "Label": "Fresh Linux administrator",
+      "Pass": true
+    },
+    {
+      "Label": "Linux production list gate and barrier installed",
+      "Pass": true,
+      "State": {
+        "Installed": true,
+        "Error": "",
+        "Requests": 0,
+        "Queries": 0,
+        "Writes": 0,
+        "WritesDenied": 0,
+        "AuditedDtoCount": 10,
+        "ViewSources": 0,
+        "CountParentsDenied": 0,
+        "SourceBarrierInstalled": true,
+        "SourceInventoryBuilds": 0,
+        "SourceInventoryHits": 0,
+        "SourceBarrierError": ""
+      }
+    },
+    {
+      "Label": "Installed plugin hash readback",
+      "Pass": true,
+      "SHA256": "AA29FAFA04DA6662D988476F308BCE38A05FD73A9DFD07DD03774C0793F9B333"
+    },
+    {
+      "Label": "Synthetic a production binding registered",
+      "Pass": true,
+      "NativeCount": 3
+    },
+    {
+      "Label": "Synthetic a broad native rights readback",
+      "Pass": true
+    },
+    {
+      "Label": "Synthetic b production binding registered",
+      "Pass": true,
+      "NativeCount": 3
+    },
+    {
+      "Label": "Synthetic b broad native rights readback",
+      "Pass": true
+    },
+    {
+      "Label": "Experimental guard disabled",
+      "Pass": true
+    },
+    {
+      "Label": "Active: a Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: a Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: b Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Active: anonymous Items",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Active: anonymous Views",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Active: a public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Active: b public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Inventory cache built and reused",
+      "Pass": true,
+      "Builds": 4,
+      "Hits": 14
+    },
+    {
+      "Label": "Actual repository SaveItems and finalizer fault=False",
+      "Pass": true,
+      "Audit": {
+        "Before": {
+          "Installed": true,
+          "Version": 260,
+          "Writers": 0,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        },
+        "During": {
+          "Installed": true,
+          "Version": 261,
+          "Writers": 1,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        },
+        "After": {
+          "Installed": true,
+          "Version": 264,
+          "Writers": 0,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        },
+        "ExpectedFault": false,
+        "Threw": false
+      }
+    },
+    {
+      "Label": "Actual repository SaveItems and finalizer fault=True",
+      "Pass": true,
+      "Audit": {
+        "Before": {
+          "Installed": true,
+          "Version": 264,
+          "Writers": 0,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        },
+        "During": {
+          "Installed": true,
+          "Version": 265,
+          "Writers": 1,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        },
+        "After": {
+          "Installed": true,
+          "Version": 266,
+          "Writers": 0,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        },
+        "ExpectedFault": true,
+        "Threw": true
+      }
+    },
+    {
+      "Label": "Actual native writer waits for source reader",
+      "Pass": true,
+      "Audit": {
+        "Before": {
+          "Installed": true,
+          "Version": 266,
+          "Writers": 0,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        },
+        "Waiting": {
+          "Installed": true,
+          "Version": 266,
+          "Writers": 0,
+          "Readers": 1,
+          "Waiting": 1,
+          "Error": ""
+        },
+        "Completed": {
+          "Before": {
+            "Installed": true,
+            "Version": 266,
+            "Writers": 0,
+            "Readers": 1,
+            "Waiting": 0,
+            "Error": ""
+          },
+          "During": {
+            "Installed": true,
+            "Version": 267,
+            "Writers": 1,
+            "Readers": 0,
+            "Waiting": 0,
+            "Error": ""
+          },
+          "After": {
+            "Installed": true,
+            "Version": 270,
+            "Writers": 0,
+            "Readers": 0,
+            "Waiting": 0,
+            "Error": ""
+          },
+          "ExpectedFault": false,
+          "Threw": false
+        },
+        "After": {
+          "Installed": true,
+          "Version": 270,
+          "Writers": 0,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        },
+        "TransactionWriteRejected": true
+      }
+    },
+    {
+      "Label": "Actual library-options write advances source version",
+      "Pass": true,
+      "Audit": {
+        "Before": {
+          "Installed": true,
+          "Version": 270,
+          "Writers": 0,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        },
+        "After": {
+          "Installed": true,
+          "Version": 278,
+          "Writers": 0,
+          "Readers": 0,
+          "Waiting": 0,
+          "Error": ""
+        }
+      }
+    },
+    {
+      "Label": "After-native-write: a Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: a Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: a Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: a Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: a Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: a Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: b Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: b Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: b Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: b Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: b Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: b Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-native-write: anonymous Items",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "After-native-write: anonymous Views",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "After-native-write: a public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "After-native-write: b public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Native writes rebuild inventory",
+      "Pass": true,
+      "Before": 4,
+      "After": 5
+    },
+    {
+      "Label": "Actual native scan persisted new unbound private descendant",
+      "Pass": true
+    },
+    {
+      "Label": "New unbound private source quarantined for a",
+      "Pass": true,
+      "Status": 200
+    },
+    {
+      "Label": "New unbound private source quarantined for b",
+      "Pass": true,
+      "Status": 200
+    },
+    {
+      "Label": "After-source-growth: a Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: a Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: a Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: a Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: a Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: a Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: b Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: b Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: b Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: b Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: b Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: b Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "After-source-growth: anonymous Items",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "After-source-growth: anonymous Views",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "After-source-growth: a public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "After-source-growth: b public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Actual native source deletion readback",
+      "Pass": true
+    },
+    {
+      "Label": "Actual HTTP writer paused",
+      "Pass": true
+    },
+    {
+      "Label": "Deletion waits for authorized writer",
+      "Pass": true,
+      "Waiting": 1
+    },
+    {
+      "Label": "Independent B profile update completes while A deletion waits",
+      "Pass": true
+    },
+    {
+      "Label": "Authorized writer completes with only own private content",
+      "Pass": true,
+      "Status": 200
+    },
+    {
+      "Label": "Queued deletion persists after writer release",
+      "Pass": true
+    },
+    {
+      "Label": "Deleted: a Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: a Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: a Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: a Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: a Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: a Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: b Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: b Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: b Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: b Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: b Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: b Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Deleted: anonymous Items",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Deleted: anonymous Views",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Deleted: a public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Deleted: b public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Barrier installed after real container restart 1",
+      "Pass": true
+    },
+    {
+      "Label": "Restarted-1: a Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: a Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: a Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: a Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: a Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: a Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: b Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: b Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: b Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: b Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: b Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: b Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-1: anonymous Items",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Restarted-1: anonymous Views",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Restarted-1: a public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Restarted-1: b public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Barrier installed after real container restart 2",
+      "Pass": true
+    },
+    {
+      "Label": "Restarted-2: a Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: a Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: a Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: a Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: a Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: a Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 0,
+      "OwnExpected": false,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: b Items claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: b Views claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: b Latest claimed b",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: b Items claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: b Views claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: b Latest claimed a",
+      "Pass": true,
+      "Status": 200,
+      "OwnPresent": 1,
+      "OwnExpected": true,
+      "ForeignReferencePresent": false,
+      "ProductionBoundaryReached": true,
+      "SourceBarrierInstalled": true
+    },
+    {
+      "Label": "Restarted-2: anonymous Items",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Restarted-2: anonymous Views",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Restarted-2: a public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Restarted-2: b public native video positive",
+      "Pass": true,
+      "Count": 1
+    },
+    {
+      "Label": "Barrier installed after real container restart 3",
+      "Pass": true
+    }
+  ],
+  "Scope": "Actual Emby server, SQLite and HTTP; synthetic profiles and native bindings; no Google or production access",
+  "AfterWriteCheck": true,
+  "RestartRounds": 10,
+  "PluginSHA256": "AA29FAFA04DA6662D988476F308BCE38A05FD73A9DFD07DD03774C0793F9B333",
+  "FixtureSHA256": "58F23277EB5967D46051B1A878F95AA73F1F2698F916024AA139ECBCEC327F10",
+  "GitHead": "25515a35db945842b648aa06af6e9dd992088f2d",
+  "StartedUTC": "2026-10-15T06:34:35.881412+00:00",
+  "Isolation": {
+    "ProductionMounts": false,
+    "InternalNetwork": true,
+    "LoopbackPort": 18099
+  },
+  "NativeSHA256": {
+    "Emby.Server.Implementations": "00C8DE4D8DE23C6518ADF92C03D11CC43352310EE90EBF712A414908D9F2FB1D",
+    "MediaBrowser.Controller": "30ADF1939F6EB07DE419FCC7C26A810131E1E55850A4C8CD6ABD54C04B959B07"
+  },
+  "RuntimeConfig": {
+    "runtimeOptions": {
+      "tfm": "net8.0",
+      "includedFrameworks": [
+        {
+          "name": "Microsoft.NETCore.App",
+          "version": "8.0.28"
+        },
+        {
+          "name": "Microsoft.AspNetCore.App",
+          "version": "8.0.28"
+        }
+      ],
+      "configProperties": {
+        "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+        "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false
+      }
+    }
+  },
+  "SourceSHA256": {
+    "PersonalYouTubeAssetSourceGate.cs": "BCE6B9A75A5C2B45536A63677FB2AF8F42A6E049FB6490C3FCE816B6E9473344",
+    "PersonalYouTubeCatalog.cs": "CB0D6E95C467EE4661D7ACEBDE1C0C4B47C4D3FDB5827849ADA81EE2E530FAFE",
+    "PersonalYouTubeInitialRefresh.cs": "F3BCBF111CAC17B4C29DB3135A84AF0EAFC3CB1B53F6A8A1AA5DD8E3AA1A9CD2",
+    "PersonalYouTubeItemListGate.cs": "16E844DD855196298001BFCE5D0EAB6C68D6DE0C1881374A2FAEC23E408A27A9",
+    "PersonalYouTubeJobRuntime.cs": "3BEDA7226ADB804C18CC68BE4D53993384784FD98D991599139383114CD733AC",
+    "PersonalYouTubeJobs.cs": "F81B6D5568E6D4777E3CD7F63757CA30708761BEBA98A5A5003BF7E01E437BCC",
+    "PersonalYouTubeLifecycle.cs": "84561455A468F9524B795063B28241B39D8683B62374A72DB7867FBB7FCBE3CE",
+    "PersonalYouTubeNativeAccess.cs": "49715E255CD0751542D776DA6F612B89614991A6DB098C1B427FED16961B811E",
+    "PersonalYouTubeNativeBindings.cs": "C0F367BF1708631E69BAE71A2D38F2D5697406662DDBF2D77DD1481010D6A062",
+    "PersonalYouTubeNativeCreation.cs": "04F9C4A951FE87C73969F0CE6C9C98B646B959089B7252988C497BF2F3626879",
+    "PersonalYouTubeNativeCreationHook.cs": "4E377A1F464E9E82A28F21C4800C0B2F0ADA4E6F821D6B4B4CFDE731B3FBAB6D",
+    "PersonalYouTubeNativePublisher.cs": "F88FF07A76E6CBE5B2FA4CCAA0BD08DF4113161663182B4D739637405615E716",
+    "PersonalYouTubeNativeSourceBarrier.cs": "4C198C1F257571B871810868DD08B428A650426C07D76AE5653802512F5391F4",
+    "PersonalYouTubeNativeSourceInventory.cs": "AB6C80628EF76F58C7F9230EBCF685EC9EB0CBE253C5EAA60AF0DF3609EAAC72",
+    "PersonalYouTubePrivateScopes.cs": "7F06216C59CACB4F27CC171F5760FA9420E13AC23720899F455A28556C4CB63F",
+    "PersonalYouTubePublicationJournal.cs": "5E8350FA4138243A608703B3EC01EABBAC197968BCF137216BC2F0C24E17E389",
+    "PersonalYouTubeQueryCoverage.cs": "77914885D3CF14ABE86B5B6399CD4350446D108F71FE2590544666CB7057B84D",
+    "PersonalYouTubeService.cs": "4CD0C0135203DEDE5DC80B560CA8A8474A6BB6E9FE3B3330D0290F58272394B2",
+    "PersonalYouTubeServiceReferenceGate.cs": "EDA09BC196B29B917F9F0D834F2378C21BB6B5E49CA3C68A2C8A81410BDE03AF",
+    "PersonalYouTubeSourceAuthorityStamp.cs": "4D0C6E50AD045B594B82D19A66A5ED6D0DBE86C5F01F7DF6B2279C9DD25941D7",
+    "PersonalYouTubeStaticSourceGate.cs": "A12A3CFC275D2151D285BFDCCD8557287582A9B3EE7BA7EEA87D5C5E308E7F49",
+    "PersonalYouTubeStorageBudget.cs": "65D006FEF192894C3DBFD6AF284AF1FC226C79B7E740AE5D5B9560E2EF604E4E",
+    "PersonalYouTubeStore.cs": "2CD083F2C2EDFD1BB52B59044C50895CEFA697237784A672DE83C0D3A904103E",
+    "PersonalYouTubeTransferLease.cs": "0712EFA6B39DF6A18D46A372EE1F918F7B3B02B1AC1133D81C4AAB1911D7EC33",
+    "PersonalYouTubeVideoBuffer.cs": "24A6272D1B9E5AD8B3B008571E04ECF97EB4C5A1D8DB84FBA2E26FF29FBC7D0F"
+  },
+  "TestSourceSHA256": {
+    "verification\\FollowUp\\PrivateInventory\\LinuxBarrier\\Test-NativeServer.py": "EA92E46C806CDDE78CF26A0427BB662B4D77BE1DFFA4E64620EC4F4FE3B3916C",
+    "verification\\FollowUp\\PrivateInventory\\LinuxBarrier\\HttpRelay.js": "BD19F134F111C8C9592785F88C4040715B6D6B602BCEBC17D8B563F757265175",
+    "verification\\PersonalChannels\\EarlyDependencyLoader.cs": "6D199C31FD04609B1125E3A0740C36A007F0B89B02476A33D66BA3221EC686F0",
+    "verification\\PersonalChannels\\FixtureLiveStreams.cs": "898E5D4A7DF76D4B53549E260EBE9869B193D555D542B900F4458A4BE0AFD525",
+    "verification\\PersonalChannels\\NativeAssetProcessingInspection.cs": "7E5AF6DD6543A548B085429FCDC7348BC435B2148B35E41AA0B416641F947082",
+    "verification\\PersonalChannels\\NativeBoundaryInspection.cs": "29D4649A886F2225ABE482D136B764EA55C153F11DC0EDE32FC10B2114305B52",
+    "verification\\PersonalChannels\\NativeCreationGate.cs": "CEE0A9CC98F76F37F5DF61DC9DD3FA2B5DB9FAD85F3EEE12A3865DCD58EB6160",
+    "verification\\PersonalChannels\\NativeCreationInspection.cs": "F38F03B3A0A9C6DA473AB654F1872162084A5512FF1142BC84C8D83FD572E770",
+    "verification\\PersonalChannels\\NativeImageProducerProbe.cs": "D1B1E1E7C06ABD346F59F227550491C2481AE5A91B1057C985621DA713D73523",
+    "verification\\PersonalChannels\\NativeListInventoryGate.cs": "F6E9A251DADE3FB1D2D89B0EC44173299B6940C69DC5E130F69E80A418903737",
+    "verification\\PersonalChannels\\NativeListResultGate.cs": "B441893685175A466EAE064CF4B9289E1933524DFDEABB61381B434FC8094C1F",
+    "verification\\PersonalChannels\\NativeListWriteGate.cs": "D96C206845A0C51F36F51368079208904F509FEAA9FEFBA232CB597245DC2D7B",
+    "verification\\PersonalChannels\\NativeReferenceLedger.cs": "D6DA6C3EF1FB6F448BCCAFB98B25B1CF2323B12F6BBA228145C4FEC63AB0526C",
+    "verification\\PersonalChannels\\NativeReferenceWriteGate.cs": "62A14E26DDBB6B04A408EFC060AB122160929F76B74698599F988E620E42C45F",
+    "verification\\PersonalChannels\\NativeSearchMutationGate.cs": "E1026D45EDA7332A7217E03475F4C49181A8641E491C167881DABA2E3EEA1FCF",
+    "verification\\PersonalChannels\\NativeSourceInventoryAudit.cs": "D54EEB2D5135FF633937F65826F0A4E7DCE51CBF1E0E2D432F1A40C64F9C59B7",
+    "verification\\PersonalChannels\\NativeStaticFactoryTrace.cs": "5CF840BD15938774A18A550BE1657000AB1EE90351C058AB7E1C2BE2DDD431B0",
+    "verification\\PersonalChannels\\NativeSyncWriteGate.cs": "DA14CD80A151F8BDEA503A7D93788D1B1DCB8DCC96FD1E7DCCE9CA6B7DBF1E82",
+    "verification\\PersonalChannels\\PersonalChannelsFixture.cs": "10D5C23D852C1A2E5C457CC562321F475324474CE1DEC759CBC60F11328C42E9",
+    "verification\\PersonalChannels\\PersonalProfiles.cs": "235D20FF9DEC40D446C5AA1236842E1625030FC183DEF80BAA53F980853EDF10",
+    "verification\\PersonalChannels\\PrivacyGuard.cs": "AC74B5C650ABA70EA4E0D361055A7B63B926D83E7556F197515A008B2FC317C3",
+    "verification\\PersonalChannels\\ProductionBindingBridge.cs": "D73E98E037202B9445CBE8D4819438D97EB63CF57AC8401096F76212E6E92C7F",
+    "verification\\PersonalChannels\\ProductionBufferedPublication.cs": "ADC8BD77BC56CE0970588855E6448F7A41DAF05F475A8EFC8C07217CBF0F23BB"
+  },
+  "SlowRequests": [
+    {
+      "Route": "Items",
+      "StartedUTC": "2026-10-15T06:35:09.615327+00:00",
+      "Relay": [
+        {
+          "Sequence": 313,
+          "Route": "/emby/Users/subject/Views",
+          "Started": 1792046102337,
+          "LookupError": "",
+          "Connected": 1792046102337,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102388,
+          "UpstreamEnded": 1792046102388,
+          "Finished": 1792046102388
+        },
+        {
+          "Sequence": 314,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046102391,
+          "LookupError": "",
+          "Connected": 1792046102391,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102398,
+          "UpstreamEnded": 1792046102398,
+          "Finished": 1792046102398
+        },
+        {
+          "Sequence": 315,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046102401,
+          "LookupError": "",
+          "Connected": 1792046102401,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102408,
+          "UpstreamEnded": 1792046102408,
+          "Finished": 1792046102408
+        },
+        {
+          "Sequence": 316,
+          "Route": "/emby/Users/subject/Items/Latest",
+          "Started": 1792046102434,
+          "LookupError": "",
+          "Connected": 1792046102435,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102492,
+          "UpstreamEnded": 1792046102492,
+          "Finished": 1792046102492
+        },
+        {
+          "Sequence": 317,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046102512,
+          "LookupError": "",
+          "Connected": 1792046102512,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102519,
+          "UpstreamEnded": 1792046102519,
+          "Finished": 1792046102519
+        },
+        {
+          "Sequence": 318,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046102542,
+          "LookupError": "",
+          "Connected": 1792046102543,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102550,
+          "UpstreamEnded": 1792046102550,
+          "Finished": 1792046102550
+        },
+        {
+          "Sequence": 319,
+          "Route": "/emby/Items",
+          "Started": 1792046102573,
+          "LookupError": "",
+          "Connected": 1792046102574,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102632,
+          "UpstreamEnded": 1792046102632,
+          "Finished": 1792046102632
+        },
+        {
+          "Sequence": 320,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046102651,
+          "LookupError": "",
+          "Connected": 1792046102652,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102658,
+          "UpstreamEnded": 1792046102658,
+          "Finished": 1792046102659
+        },
+        {
+          "Sequence": 321,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046102682,
+          "LookupError": "",
+          "Connected": 1792046102683,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102689,
+          "UpstreamEnded": 1792046102689,
+          "Finished": 1792046102690
+        },
+        {
+          "Sequence": 322,
+          "Route": "/emby/Users/subject/Views",
+          "Started": 1792046102692,
+          "LookupError": "",
+          "Connected": 1792046102692,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102753,
+          "UpstreamEnded": 1792046102753,
+          "Finished": 1792046102753
+        },
+        {
+          "Sequence": 323,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046102755,
+          "LookupError": "",
+          "Connected": 1792046102756,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102762,
+          "UpstreamEnded": 1792046102763,
+          "Finished": 1792046102763
+        },
+        {
+          "Sequence": 324,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046102775,
+          "LookupError": "",
+          "Connected": 1792046102776,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102782,
+          "UpstreamEnded": 1792046102782,
+          "Finished": 1792046102782
+        },
+        {
+          "Sequence": 325,
+          "Route": "/emby/Users/subject/Items/Latest",
+          "Started": 1792046102806,
+          "LookupError": "",
+          "Connected": 1792046102807,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102864,
+          "UpstreamEnded": 1792046102864,
+          "Finished": 1792046102865
+        },
+        {
+          "Sequence": 326,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046102883,
+          "LookupError": "",
+          "Connected": 1792046102884,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102891,
+          "UpstreamEnded": 1792046102891,
+          "Finished": 1792046102891
+        },
+        {
+          "Sequence": 327,
+          "Route": "/emby/Items",
+          "Started": 1792046102914,
+          "LookupError": "",
+          "Connected": 1792046102915,
+          "UpstreamStatus": 401,
+          "HeadersReceived": 1792046102917,
+          "UpstreamEnded": 1792046102917,
+          "Finished": 1792046102917
+        },
+        {
+          "Sequence": 328,
+          "Route": "/emby/Users/subject/Views",
+          "Started": 1792046102930,
+          "LookupError": "",
+          "Connected": 1792046102931,
+          "UpstreamStatus": 401,
+          "HeadersReceived": 1792046102932,
+          "UpstreamEnded": 1792046102932,
+          "Finished": 1792046102932
+        },
+        {
+          "Sequence": 329,
+          "Route": "/emby/Items",
+          "Started": 1792046102935,
+          "LookupError": "",
+          "Connected": 1792046102936,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046102993,
+          "UpstreamEnded": 1792046102993,
+          "Finished": 1792046102993
+        },
+        {
+          "Sequence": 330,
+          "Route": "/emby/Items",
+          "Started": 1792046103007,
+          "LookupError": "",
+          "Connected": 1792046103008,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046103066,
+          "UpstreamEnded": 1792046103066,
+          "Finished": 1792046103066
+        },
+        {
+          "Sequence": 331,
+          "Route": "/emby/System/Info/Public",
+          "Started": 1792046103548,
+          "LookupError": "",
+          "Error": "ECONNREFUSED",
+          "Finished": 1792046103549
+        },
+        {
+          "Sequence": 332,
+          "Route": "/emby/System/Info/Public",
+          "Started": 1792046103802,
+          "LookupError": "",
+          "Error": "ECONNREFUSED",
+          "Finished": 1792046103802
+        },
+        {
+          "Sequence": 333,
+          "Route": "/emby/System/Info/Public",
+          "Started": 1792046104076,
+          "LookupError": "",
+          "Error": "ECONNREFUSED",
+          "Finished": 1792046104077
+        },
+        {
+          "Sequence": 334,
+          "Route": "/emby/System/Info/Public",
+          "Started": 1792046104339,
+          "LookupError": "",
+          "Connected": 1792046104340,
+          "UpstreamStatus": 500,
+          "HeadersReceived": 1792046104373,
+          "UpstreamEnded": 1792046104373,
+          "Finished": 1792046104373
+        },
+        {
+          "Sequence": 335,
+          "Route": "/emby/System/Info/Public",
+          "Started": 1792046104649,
+          "LookupError": "",
+          "Connected": 1792046104650,
+          "UpstreamStatus": 500,
+          "HeadersReceived": 1792046104652,
+          "UpstreamEnded": 1792046104652,
+          "Finished": 1792046104652
+        },
+        {
+          "Sequence": 336,
+          "Route": "/emby/System/Info/Public",
+          "Started": 1792046104929,
+          "LookupError": "",
+          "Connected": 1792046104930,
+          "UpstreamStatus": 503,
+          "HeadersReceived": 1792046104947,
+          "UpstreamEnded": 1792046104947,
+          "Finished": 1792046104947
+        },
+        {
+          "Sequence": 337,
+          "Route": "/emby/System/Info/Public",
+          "Started": 1792046105223,
+          "LookupError": "",
+          "Connected": 1792046105224,
+          "UpstreamStatus": 503,
+          "HeadersReceived": 1792046105226,
+          "UpstreamEnded": 1792046105226,
+          "Finished": 1792046105226
+        },
+        {
+          "Sequence": 338,
+          "Route": "/emby/System/Info/Public",
+          "Started": 1792046105502,
+          "LookupError": "",
+          "Connected": 1792046105503,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046105518,
+          "UpstreamEnded": 1792046105519,
+          "Finished": 1792046105519
+        },
+        {
+          "Sequence": 339,
+          "Route": "/emby/PersonalChannelsFixture/ProductionServiceGate",
+          "Started": 1792046105520,
+          "LookupError": "",
+          "Connected": 1792046105521,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046105574,
+          "UpstreamEnded": 1792046105574,
+          "Finished": 1792046105574
+        },
+        {
+          "Sequence": 340,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046105576,
+          "LookupError": "",
+          "Connected": 1792046105577,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046105589,
+          "UpstreamEnded": 1792046105589,
+          "Finished": 1792046105589
+        },
+        {
+          "Sequence": 341,
+          "Route": "/emby/PersonalChannelsFixture/ProductionItemList",
+          "Started": 1792046105592,
+          "LookupError": "",
+          "Connected": 1792046105593,
+          "UpstreamStatus": 200,
+          "HeadersReceived": 1792046105599,
+          "UpstreamEnded": 1792046105599,
+          "Finished": 1792046105599
+        },
+        {
+          "Sequence": 342,
+          "Route": "/emby/Items",
+          "Started": 1792046105626,
+          "LookupError": "",
+          "Connected": 1792046105627
+        }
+      ],
+      "DirectPublic": {
+        "Status": 200,
+        "Bytes": 195
+      },
+      "DirectListStatus": {
+        "Status": 200,
+        "Body": {
+          "Installed": true,
+          "Error": "",
+          "Requests": 1,
+          "Queries": 1,
+          "Writes": 0,
+          "WritesDenied": 0,
+          "AuditedDtoCount": 10,
+          "ViewSources": 0,
+          "CountParentsDenied": 0,
+          "SourceBarrierInstalled": true,
+          "SourceInventoryBuilds": 1,
+          "SourceInventoryHits": 0,
+          "SourceBarrierError": ""
+        },
+        "Bytes": 246
+      },
+      "DirectSameRequest": {
+        "ErrorType": "TimeoutError"
+      },
+      "StackExitCode": 0,
+      "RelevantStacks": [
+        "Thread (0x5A):\n  [Native Frames]\n  System.Private.CoreLib!System.Threading.Monitor.Wait(class System.Object,int32)\n  System.Private.CoreLib!System.Threading.SemaphoreSlim.WaitUntilCountOrTimeout(int32,unsigned int32,value class System.Threading.CancellationToken)\n  System.Private.CoreLib!System.Threading.SemaphoreSlim.Wait(int32,value class System.Threading.CancellationToken)\n  System.Collections.Concurrent!System.Collections.Concurrent.BlockingCollection`1[System.__Canon].TryTakeWithNoTimeValidation(!0&,int32,value class System.Threading.CancellationToken,class System.Threading.CancellationTokenSource)\n  System.Collections.Concurrent!System.Collections.Concurrent.BlockingCollection`1[System.__Canon].Take(value class System.Threading.CancellationToken)\n  Emby.Sqlite!Emby.Sqlite.PooledDatabaseConnectionManager.CreateConnection(bool,value class System.Threading.CancellationToken)\n  Emby.Sqlite!Emby.Sqlite.BaseSqliteRepository.CreateConnection(bool,value class System.Threading.CancellationToken)\n  Emby.Server.Implementations!Emby.Server.Implementations.Data.SqliteItemRepository.GetItemList(class MediaBrowser.Controller.Entities.InternalItemsQuery,class MediaBrowser.Model.Data.IDataContext,value class System.Threading.CancellationToken)\n  0Harmony!dynamicClass.Emby.Server.Implementations.Library.LibraryManager.GetItemList_Patch1(pMT: 0x7e17fe165100,pMT: 0x7e17fe074998,pMT: 0x7e17faeec708)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.YouTubeFolderWatchStateSynchronizer.MigrateLegacyFolders(value class System.Threading.CancellationToken)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.YouTubeFolderWatchStateSynchronizer.Discover(value class System.Threading.CancellationToken)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.YouTubeFolderWatchStateSynchronizer+<ProcessAsync>d__39.MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Emby.YouTubePlugin.YouTubeFolderWatchStateSynchronizer+<ProcessAsync>d__39].ExecutionContextCallback(class System.Object)\n  System.Private.CoreLib!System.Threading.ExecutionContext.RunInternal(class System.Threading.ExecutionContext,class System.Threading.ContextCallback,class System.Object)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Emby.YouTubePlugin.YouTubeFolderWatchStateSynchronizer+<ProcessAsync>d__39].MoveNext(class System.Threading.Thread)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Emby.YouTubePlugin.YouTubeFolderWatchStateSynchronizer+<ProcessAsync>d__39].MoveNext()\n  System.Private.CoreLib!System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(class System.Runtime.CompilerServices.IAsyncStateMachineBox,bool)\n  System.Private.CoreLib!System.Threading.Tasks.Task.RunContinuations(class System.Object)\n  System.Private.CoreLib!System.Threading.Tasks.Task.TrySetResult()\n  System.Private.CoreLib!System.Threading.Tasks.Task+DelayPromise.CompleteTimedOut()\n  System.Private.CoreLib!System.Threading.TimerQueueTimer.Fire(bool)\n  System.Private.CoreLib!System.Threading.TimerQueue.FireNextTimers()\n  System.Private.CoreLib!System.Threading.ThreadPoolWorkQueue.Dispatch()\n  System.Private.CoreLib!System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()",
+        "Thread (0x5C):\n  [Native Frames]\n  System.Private.CoreLib!System.Threading.Monitor.Wait(class System.Object,int32)\n  System.Private.CoreLib!System.Threading.SemaphoreSlim.WaitUntilCountOrTimeout(int32,unsigned int32,value class System.Threading.CancellationToken)\n  System.Private.CoreLib!System.Threading.SemaphoreSlim.Wait(int32,value class System.Threading.CancellationToken)\n  System.Collections.Concurrent!System.Collections.Concurrent.BlockingCollection`1[System.__Canon].TryTakeWithNoTimeValidation(!0&,int32,value class System.Threading.CancellationToken,class System.Threading.CancellationTokenSource)\n  System.Collections.Concurrent!System.Collections.Concurrent.BlockingCollection`1[System.__Canon].Take(value class System.Threading.CancellationToken)\n  Emby.Sqlite!Emby.Sqlite.PooledDatabaseConnectionManager.CreateConnection(bool,value class System.Threading.CancellationToken)\n  Emby.Sqlite!Emby.Sqlite.BaseSqliteRepository.CreateConnection(bool,value class System.Threading.CancellationToken)\n  Emby.Sqlite!Emby.Sqlite.BaseSqliteRepository.CreateConnection(bool)\n  Emby.Server.Implementations!Emby.Server.Implementations.Data.SqliteItemRepository.GetItemById(int64)\n  Emby.Server.Implementations!Emby.Server.Implementations.Library.LibraryManager.GetItemById(int64)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.PersonalYouTubeNativeAccess.DecideOrdinaryItem(class MediaBrowser.Controller.Entities.BaseItem,class MediaBrowser.Controller.Entities.User,class System.Func`2<int64,class MediaBrowser.Controller.Entities.BaseItem>,class System.Collections.Generic.Dictionary`2<int64,class System.String[]>,class Snapshot)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.PersonalYouTubeNativeAccess.DecideOrdinaryItem(class MediaBrowser.Controller.Entities.BaseItem,class MediaBrowser.Controller.Entities.User)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.PersonalYouTubeNativeAccess.DecideItem(class MediaBrowser.Controller.Entities.BaseItem,class MediaBrowser.Controller.Entities.User)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.PersonalYouTubeItemListGate+<>c__DisplayClass46_0.<BeforeViewSources>b__0(class MediaBrowser.Controller.Entities.Folder)\n  System.Linq!System.Linq.Enumerable+WhereArrayIterator`1[System.__Canon].ToArray()\n  Emby.YouTubePlugin!Emby.YouTubePlugin.PersonalYouTubeItemListGate.BeforeViewSources(class MediaBrowser.Controller.Entities.User&,class MediaBrowser.Controller.Entities.Folder[]&)\n  0Harmony!dynamicClass.Emby.Server.Implementations.Library.UserViewManager.GetUserViews_Patch1(pMT: 0x7e17fe167940,pMT: 0x7e17fdfdb3f8,pMT: 0x7e17fdf930a8,pMT: 0x7e17fdf3c100[],pMT: 0x7e17fdff47e0,pMT: 0x7e17faeec708)\n  MediaBrowser.Controller!MediaBrowser.Controller.Entities.UserRootFolder.GetItemsInternal(class MediaBrowser.Controller.Entities.InternalItemsQuery,class MediaBrowser.Model.Data.IDataContext,value class System.Threading.CancellationToken)\n  MediaBrowser.Controller!MediaBrowser.Controller.Entities.Folder.GetItemList(class MediaBrowser.Controller.Entities.InternalItemsQuery,class MediaBrowser.Model.Data.IDataContext,value class System.Threading.CancellationToken)\n  Emby.Server.Implementations!Emby.Server.Implementations.Library.LibraryManager.SetUserAndParents(class MediaBrowser.Controller.Entities.InternalItemsQuery,class MediaBrowser.Model.Data.IDataContext,value class System.Threading.CancellationToken)\n  0Harmony!dynamicClass.Emby.Server.Implementations.Library.LibraryManager.GetItemsResult_Patch1(pMT: 0x7e17fe165100,pMT: 0x7e17fe074998,pMT: 0x7e17fdff47e0,pMT: 0x7e17faeec708)\n  MediaBrowser.Controller!MediaBrowser.Controller.Entities.Folder.GetItemsInternal(class MediaBrowser.Controller.Entities.InternalItemsQuery,class MediaBrowser.Model.Data.IDataContext,value class System.Threading.CancellationToken)\n  MediaBrowser.Controller!MediaBrowser.Controller.Entities.UserRootFolder.GetItemsInternal(class MediaBrowser.Controller.Entities.InternalItemsQuery,class MediaBrowser.Model.Data.IDataContext,value class System.Threading.CancellationToken)\n  MediaBrowser.Controller!MediaBrowser.Controller.Entities.Folder.GetItems(class MediaBrowser.Controller.Entities.InternalItemsQuery,class MediaBrowser.Model.Data.IDataContext,value class System.Threading.CancellationToken)\n  Emby.Api!Emby.Api.UserLibrary.ItemsService.GetQueryResult(class Emby.Api.UserLibrary.GetItems,class MediaBrowser.Controller.Dto.DtoOptions,class MediaBrowser.Controller.Entities.User,class MediaBrowser.Model.Data.IDataContext,value class System.Threading.CancellationToken)\n  Emby.Api!Emby.Api.UserLibrary.ItemsService.GetItems(class Emby.Api.UserLibrary.GetItems)\n  Emby.Api!Emby.Api.UserLibrary.ItemsService.Get(class Emby.Api.UserLibrary.GetItems)\n  0Harmony!dynamicClass.Emby.Server.Implementations.Services.ServiceController.Execute_Patch3(pMT: 0x7e17fe108eb8,pMT: 0x7e17fe16e030,class System.Object,pMT: 0x7e17fdfbf980,pMT: 0x7e17fac58710)\n  Emby.Server.Implementations!Emby.Server.Implementations.Services.ServiceHandler+<ProcessRequestAsync>d__3.MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start(!!0&)\n  Emby.Server.Implementations!Emby.Server.Implementations.Services.ServiceHandler.ProcessRequestAsync(class Emby.Server.Implementations.HttpServer.HttpListenerHost,class MediaBrowser.Controller.IServerApplicationHost,class MediaBrowser.Model.Services.IRequest,class MediaBrowser.Model.Services.IResponse,class MediaBrowser.Model.IO.IStreamHelper,class Emby.Server.Implementations.Services.RestPath,class System.String,value class System.Threading.CancellationToken)\n  Emby.Server.Implementations!Emby.Server.Implementations.HttpServer.HttpListenerHost+<RequestHandler>d__38.MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  0Harmony!dynamicClass.Emby.Server.Implementations.HttpServer.HttpListenerHost.RequestHandler_Patch1(pMT: 0x7e17fe16e030,pMT: 0x7e17fdfbf980,pMT: 0x7e17fe109850,class System.String,class System.String,class System.String,pMT: 0x7e17faeec708)\n  EmbyServer!Emby.Server.Implementations.HttpServer.KestrelHost.KestrelListener+<ProcessHttpContext>d__44.MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start(!!0&)\n  EmbyServer!Emby.Server.Implementations.HttpServer.KestrelHost.KestrelListener.ProcessHttpContext(class Microsoft.AspNetCore.Http.HttpContext)\n  EmbyServer!Emby.Server.Implementations.HttpServer.KestrelHost.KestrelStartup.ProcessContext(class Microsoft.AspNetCore.Http.HttpContext,class System.Func`1<class System.Threading.Tasks.Task>)\n  Microsoft.AspNetCore.WebSockets!Microsoft.AspNetCore.WebSockets.WebSocketMiddleware.Invoke(class Microsoft.AspNetCore.Http.HttpContext)\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol+<ProcessRequests>d__238`1[System.__Canon].MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start(!!0&)\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol.ProcessRequests(class Microsoft.AspNetCore.Hosting.Server.IHttpApplication`1<!!0>)\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol+<ProcessRequestsAsync>d__237`1[System.__Canon].MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start(!!0&)\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol.ProcessRequestsAsync(class Microsoft.AspNetCore.Hosting.Server.IHttpApplication`1<!!0>)\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.HttpConnection+<ProcessRequestsAsync>d__12`1[System.__Canon].MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start(!!0&)\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.HttpConnection.ProcessRequestsAsync(class Microsoft.AspNetCore.Hosting.Server.IHttpApplication`1<!!0>)\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.KestrelConnection`1+<ExecuteAsync>d__8[System.__Canon].MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start(!!0&)\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.KestrelConnection`1[System.__Canon].ExecuteAsync()\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Infrastructure.KestrelConnection`1[System.__Canon].System.Threading.IThreadPoolWorkItem.Execute()\n  System.Private.CoreLib!System.Threading.ThreadPoolWorkQueue.Dispatch()\n  System.Private.CoreLib!System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()",
+        "Thread (0x70):\n  [Native Frames]\n  System.Private.CoreLib!System.Threading.Monitor.Wait(class System.Object,int32)\n  System.Private.CoreLib!System.Threading.SemaphoreSlim.WaitUntilCountOrTimeout(int32,unsigned int32,value class System.Threading.CancellationToken)\n  System.Private.CoreLib!System.Threading.SemaphoreSlim.Wait(int32,value class System.Threading.CancellationToken)\n  System.Collections.Concurrent!System.Collections.Concurrent.BlockingCollection`1[System.__Canon].TryTakeWithNoTimeValidation(!0&,int32,value class System.Threading.CancellationToken,class System.Threading.CancellationTokenSource)\n  System.Collections.Concurrent!System.Collections.Concurrent.BlockingCollection`1[System.__Canon].Take(value class System.Threading.CancellationToken)\n  Emby.Sqlite!Emby.Sqlite.PooledDatabaseConnectionManager.CreateConnection(bool,value class System.Threading.CancellationToken)\n  Emby.Sqlite!Emby.Sqlite.BaseSqliteRepository.CreateConnection(bool,value class System.Threading.CancellationToken)\n  Emby.Server.Implementations!Emby.Server.Implementations.Data.SqliteItemRepository.GetReadDataContext(value class System.Threading.CancellationToken)\n  Emby.Server.Implementations!Emby.Server.Implementations.Library.LibraryManager.GetReadDataContext(value class System.Threading.CancellationToken)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.PersonalYouTubeNativeAccess+ListContext.DeniedMetadata(class System.Collections.Generic.IEnumerable`1<class MediaBrowser.Controller.Entities.BaseItem>,value class System.Threading.CancellationToken,class System.Collections.Generic.IDictionary`2<int64,int64>,class System.Collections.Generic.IReadOnlyCollection`1<int64>)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.PersonalYouTubeItemListGate.BeforeService(class System.Object,class MediaBrowser.Model.Services.IRequest,class System.Threading.Tasks.Task`1<class System.Object>&,class System.Object&)\n  0Harmony!dynamicClass.Emby.Server.Implementations.Services.ServiceController.Execute_Patch3(pMT: 0x7e17fe108eb8,pMT: 0x7e17fe16e030,class System.Object,pMT: 0x7e17fdfbf980,pMT: 0x7e17fac58710)\n  Emby.Server.Implementations!Emby.Server.Implementations.Services.ServiceHandler+<ProcessRequestAsync>d__3.MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start(!!0&)\n  Emby.Server.Implementations!Emby.Server.Implementations.Services.ServiceHandler.ProcessRequestAsync(class Emby.Server.Implementations.HttpServer.HttpListenerHost,class MediaBrowser.Controller.IServerApplicationHost,class MediaBrowser.Model.Services.IRequest,class MediaBrowser.Model.Services.IResponse,class MediaBrowser.Model.IO.IStreamHelper,class Emby.Server.Implementations.Services.RestPath,class System.String,value class System.Threading.CancellationToken)\n  Emby.Server.Implementations!Emby.Server.Implementations.HttpServer.HttpListenerHost+<RequestHandler>d__38.MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  0Harmony!dynamicClass.Emby.Server.Implementations.HttpServer.HttpListenerHost.RequestHandler_Patch1(pMT: 0x7e17fe16e030,pMT: 0x7e17fdfbf980,pMT: 0x7e17fe109850,class System.String,class System.String,class System.String,pMT: 0x7e17faeec708)\n  EmbyServer!Emby.Server.Implementations.HttpServer.KestrelHost.KestrelListener+<ProcessHttpContext>d__44.MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start(!!0&)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder.Start(!!0&)\n  EmbyServer!Emby.Server.Implementations.HttpServer.KestrelHost.KestrelListener.ProcessHttpContext(class Microsoft.AspNetCore.Http.HttpContext)\n  EmbyServer!Emby.Server.Implementations.HttpServer.KestrelHost.KestrelStartup.ProcessContext(class Microsoft.AspNetCore.Http.HttpContext,class System.Func`1<class System.Threading.Tasks.Task>)\n  Microsoft.AspNetCore.WebSockets!Microsoft.AspNetCore.WebSockets.WebSocketMiddleware.Invoke(class Microsoft.AspNetCore.Http.HttpContext)\n  Microsoft.AspNetCore.Server.Kestrel.Core!Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol+<ProcessRequests>d__238`1[System.__Canon].MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol+<ProcessRequests>d__238`1[System.__Canon]].ExecutionContextCallback(class System.Object)\n  System.Private.CoreLib!System.Threading.ExecutionContext.RunFromThreadPoolDispatchLoop(class System.Threading.Thread,class System.Threading.ExecutionContext,class System.Threading.ContextCallback,class System.Object)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol+<ProcessRequests>d__238`1[System.__Canon]].MoveNext(class System.Threading.Thread)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http.HttpProtocol+<ProcessRequests>d__238`1[System.__Canon]].ExecuteFromThreadPool(class System.Threading.Thread)\n  System.Private.CoreLib!System.Threading.ThreadPoolWorkQueue.Dispatch()\n  System.Private.CoreLib!System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()",
+        "Thread (0x72):\n  [Native Frames]\n  System.Private.CoreLib!System.Threading.Monitor.Wait(class System.Object,int32)\n  System.Private.CoreLib!System.Threading.SemaphoreSlim.WaitUntilCountOrTimeout(int32,unsigned int32,value class System.Threading.CancellationToken)\n  System.Private.CoreLib!System.Threading.SemaphoreSlim.Wait(int32,value class System.Threading.CancellationToken)\n  System.Collections.Concurrent!System.Collections.Concurrent.BlockingCollection`1[System.__Canon].TryTakeWithNoTimeValidation(!0&,int32,value class System.Threading.CancellationToken,class System.Threading.CancellationTokenSource)\n  System.Collections.Concurrent!System.Collections.Concurrent.BlockingCollection`1[System.__Canon].Take(value class System.Threading.CancellationToken)\n  Emby.Sqlite!Emby.Sqlite.PooledDatabaseConnectionManager.CreateConnection(bool,value class System.Threading.CancellationToken)\n  Emby.Sqlite!Emby.Sqlite.BaseSqliteRepository.CreateConnection(bool,value class System.Threading.CancellationToken)\n  Emby.Server.Implementations!Emby.Server.Implementations.Data.SqliteItemRepository.GetItemList(class MediaBrowser.Controller.Entities.InternalItemsQuery,class MediaBrowser.Model.Data.IDataContext,value class System.Threading.CancellationToken)\n  0Harmony!dynamicClass.Emby.Server.Implementations.Library.LibraryManager.GetItemList_Patch1(pMT: 0x7e17fe165100,pMT: 0x7e17fe074998)\n  Emby.YouTubePlugin!Emby.YouTubePlugin.PluginEntryPoint+<>c__DisplayClass154_0+<<QueueExistingSortNameRepair>b__0>d.MoveNext()\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Emby.YouTubePlugin.PluginEntryPoint+<>c__DisplayClass154_0+<<QueueExistingSortNameRepair>b__0>d].ExecutionContextCallback(class System.Object)\n  System.Private.CoreLib!System.Threading.ExecutionContext.RunInternal(class System.Threading.ExecutionContext,class System.Threading.ContextCallback,class System.Object)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Emby.YouTubePlugin.PluginEntryPoint+<>c__DisplayClass154_0+<<QueueExistingSortNameRepair>b__0>d].MoveNext(class System.Threading.Thread)\n  System.Private.CoreLib!System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1+AsyncStateMachineBox`1[System.Threading.Tasks.VoidTaskResult,Emby.YouTubePlugin.PluginEntryPoint+<>c__DisplayClass154_0+<<QueueExistingSortNameRepair>b__0>d].MoveNext()\n  System.Private.CoreLib!System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(class System.Runtime.CompilerServices.IAsyncStateMachineBox,bool)\n  System.Private.CoreLib!System.Threading.Tasks.Task.RunContinuations(class System.Object)\n  System.Private.CoreLib!System.Threading.Tasks.Task.TrySetResult()\n  System.Private.CoreLib!System.Threading.Tasks.Task+DelayPromise.CompleteTimedOut()\n  System.Private.CoreLib!System.Threading.TimerQueueTimer.Fire(bool)\n  System.Private.CoreLib!System.Threading.TimerQueue.FireNextTimers()\n  System.Private.CoreLib!System.Threading.ThreadPoolWorkQueue.Dispatch()\n  System.Private.CoreLib!System.Threading.PortableThreadPool+WorkerThread.WorkerThreadStart()"
+      ],
+      "FinishedUTC": "2026-10-15T06:35:16.960173+00:00"
+    }
+  ],
+  "RequestFailure": {
+    "Route": "Items",
+    "ErrorType": "TimeoutError"
+  },
+  "FailureType": "TimeoutError",
+  "FailureListStatus": {
+    "Installed": true,
+    "Error": "",
+    "Requests": 2,
+    "Queries": 1,
+    "Writes": 0,
+    "WritesDenied": 0,
+    "AuditedDtoCount": 10,
+    "ViewSources": 0,
+    "CountParentsDenied": 0,
+    "SourceBarrierInstalled": true,
+    "SourceInventoryBuilds": 1,
+    "SourceInventoryHits": 1,
+    "SourceBarrierError": ""
+  },
+  "Cleanup": {
+    "ContainerGone": true,
+    "RelayGone": true,
+    "NetworkGone": true,
+    "VolumesGone": true
+  },
+  "FinishedUTC": "2026-10-15T06:35:41.994356+00:00"
+}

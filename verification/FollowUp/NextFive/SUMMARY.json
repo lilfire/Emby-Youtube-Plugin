@@ -1,0 +1,118 @@
+{
+  "PluginSHA256": "E91B57848F3BFEF155333A346E969A94C77CD3ABE8586FC0F5CD7C75E64F0F92",
+  "GitHead": "25515a35db945842b648aa06af6e9dd992088f2d",
+  "CleanRelease": false,
+  "CandidateApproved": false,
+  "TodoResults": {
+    "1": "Partial: contract conflicts/restore tested; recovery and sustained publication still open",
+    "2": "Measurements extended; 404 and publication timeout are unresolved",
+    "3": "Awaiting separately agreed Lilflix test; production untouched",
+    "4": "Complete within stated scope: full service stop, with downtime",
+    "5": "Fixed/tested for native Movie seeds through seven aliases; music artist/album seeds unsupported"
+  },
+  "Baseline": {
+    "Observations": 265,
+    "AvailabilityFailures": 9
+  },
+  "WindowsNativeObservations": 128,
+  "ComponentChecks": 46,
+  "RuntimeChecks": 9,
+  "RuntimeEvidence": {
+    "KNOWN-RUNTIME.json": {
+      "SHA256": "D9A0C4523FB3ADDFEBD31FA719B8FCC5D878A60F8049D0A7DCA5ED4161603E86",
+      "NativeVersion": "4.10.1.0"
+    },
+    "OTHER-BUILD-RUNTIME.json": {
+      "SHA256": "0D5D44FA0EFD974B0FE7389AD1CE831A2E1BAEB0F74B24F2416A2C15576D26A3",
+      "NativeVersion": "4.10.0.40"
+    }
+  },
+  "Evidence": {
+    "BASELINE-EVIDENCE.json": {
+      "SHA256": "7A882C5F66F0A1FCB9FD6F8FB3C1779CEEE056B4B5F9B7CC475B2B1360AAE426",
+      "Completed": true,
+      "Observations": 265
+    },
+    "COMPONENT-EVIDENCE.json": {
+      "SHA256": "A162A331DC1FB490A057560C6AEBD3D7B173B9128590F68336B7E4D3B55285A9",
+      "Completed": true,
+      "Observations": 46
+    },
+    "LOAD-120-POSTCHECK-DIAGNOSTIC-EVIDENCE.json": {
+      "SHA256": "C00FB92094832B0AEE5123D3248E07CC4D41D498C42C97618E2CC5338D080489",
+      "Completed": false,
+      "Observations": 791
+    },
+    "LOAD-DIAGNOSTIC-EVIDENCE.json": {
+      "SHA256": "3BFABBB81FE69045AC68C899E30298AEA39EC779BB86C66F7A06EA34853B29FA",
+      "Completed": false,
+      "Observations": 257
+    },
+    "LOAD-EVIDENCE.json": {
+      "SHA256": "BAA9AA11B3C9611C120918C5F5FDD44EA68324127CFD864E7795B39C97692A0B",
+      "Completed": false,
+      "Observations": 553
+    },
+    "LOAD-TIMEOUT-EVIDENCE.json": {
+      "SHA256": "BAA9AA11B3C9611C120918C5F5FDD44EA68324127CFD864E7795B39C97692A0B",
+      "Completed": false,
+      "Observations": 553
+    },
+    "NATIVE-EVIDENCE.json": {
+      "SHA256": "7A882C5F66F0A1FCB9FD6F8FB3C1779CEEE056B4B5F9B7CC475B2B1360AAE426",
+      "Completed": true,
+      "Observations": 265
+    },
+    "OTHER-BUILD-HARNESS-DIAGNOSTIC-EVIDENCE.json": {
+      "SHA256": "E7528E62588AB571CD96B10C6BB19D77CEC029B9C2EE23806236A2FBBF0E04DF",
+      "Completed": false,
+      "Observations": 0
+    },
+    "OTHER-BUILD-NATIVE-EVIDENCE.json": {
+      "SHA256": "C427682B64C52C7015CF9E128E996C1A4B2C14FA38C5E202201D10BD017F45E8",
+      "Completed": true,
+      "Observations": 4
+    },
+    "POSTLOAD-TIMING-DIAGNOSTIC-EVIDENCE.json": {
+      "SHA256": "081687ECD3C42E4D29C6664175B4E6363C32F7B915C4378C61FA27876AA94F44",
+      "Completed": false,
+      "Observations": 400
+    },
+    "STACK-DIAGNOSTIC-EVIDENCE.json": {
+      "SHA256": "C00FB92094832B0AEE5123D3248E07CC4D41D498C42C97618E2CC5338D080489",
+      "Completed": false,
+      "Observations": 791
+    },
+    "SUSTAINED-EVIDENCE.json": {
+      "SHA256": "1B6792774A65960AEAF030E5DC7D6F1F192878FEE684FEF0C3D792E11310CBC5",
+      "Completed": true,
+      "Observations": 398
+    },
+    "WINDOWS-EVIDENCE.json": {
+      "SHA256": "60050207464F95D589DE9D9483AEE46E2C87AA92B0673C2AC8ED19EEC98B347B",
+      "Completed": true,
+      "Observations": 128
+    }
+  },
+  "FinalSourceSHA256": {
+    "PersonalYouTubeItemListGate.cs": "C60679D8EB4FA36FFC99821CDADC372BB2F89A6D169AAE4E9A62B4BDCEC6639D",
+    "PersonalYouTubeNativeSourceBarrier.cs": "FA8920703FF8D3117BD11C67DD80B6A7081AF99271A0C53CC3E7D4D380D3F4A1",
+    "verification\\FollowUp\\NextFive\\Collect-Evidence.py": "B0448E9D88D9B1F6F7934D34052DF0E4AD05D0B93E6F365658692F81E81DD2EF",
+    "verification\\FollowUp\\NextFive\\Test-Native.py": "C8012A219A8253458E10E2E8962251C9D7869211162E8EF419937820FFF14A51",
+    "verification\\FollowUp\\NextFive\\Test-OtherBuild.py": "75BDCFD7CF7742043EF00B529E3D8FD0DD63E35FE07585D02D93FCB1D7F8B30F",
+    "verification\\FollowUp\\NextFive\\Run-Runtime.ps1": "3131C135824EBD8AD9EDA696087CEF4FF5CC8D275CEAC65556A2706B6EF196F6",
+    "verification\\FollowUp\\NextFive\\Run-Windows.ps1": "BCACB3A136ECBFD047EC04AEF0CE658920D04C9F7999BCFCD3329DEEC9758330",
+    "verification\\PersonalChannels\\NextFiveSeed.cs": "0BEDD110DDEA95A9510049CB0B7A8F27004F7BE94B5F37FBDF6D5AE5800C2841",
+    "verification\\PersonalChannels\\NextFiveSeedSwap.cs": "EDA5B93904250AD452FFAC14D670D32DBBA9AE26CAB82273DFD73A2353CC78C9",
+    "verification\\FollowUp\\NextFive\\Audit\\Audit.csproj": "8B822BF1501404DB534CCF39E71145605AEB7367468796E1AB688558AE540A28",
+    "verification\\FollowUp\\NextFive\\Audit\\Program.cs": "2C62EF69FFE78E5EA0FD82E1D67AE59DCE3E46ABE53FF75CBB5D016658528A56",
+    "verification\\FollowUp\\NextFive\\Runtime\\Program.cs": "E6054591A1A159ACA3C085E92B3AEBABC660109EA2DA6214803D77046A17F3D0",
+    "verification\\FollowUp\\NextFive\\Runtime\\Runtime.csproj": "84823BCC1A8502D081AF66D187AA68288C23DAF9FC64261505BA5E22B7C433AA"
+  },
+  "HarnessBinding": "Baseline artifacts precede extended load/diagnostic harness revisions in this session; final harness hash does not retroactively attest those revisions. Production DLL and recorded production source hashes match.",
+  "Cleanup": {
+    "TaskContainersGone": true,
+    "SensitiveBackupGone": true,
+    "WindowsServerStopped": true
+  }
+}
