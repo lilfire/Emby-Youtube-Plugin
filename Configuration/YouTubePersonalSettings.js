@@ -4,6 +4,14 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
         return window.ApiClient || (window.Dashboard && Dashboard.getCurrentApiClient && Dashboard.getCurrentApiClient());
     }
     function ownerId(api) { return String(api.getCurrentUserId() || '').replace(/-/g, '').toLowerCase(); }
+    function mebibytes(bytes) { return Math.floor(Number(bytes) / 1048576); }
+    function limitText(limits) {
+        if (!limits) return '';
+        if (limits.ChannelsExceedVideoLimit) return 'Du har flere kanaler enn administratorens grense på ' + limits.MaxVideos + ' videoer. Fjern kanaler før du lagrer.';
+        return 'Neste oppdatering: opptil ' + limits.MaxVideos + ' videoer totalt og ' + limits.VideosPerChannel + ' per kanal, høyst '
+            + mebibytes(limits.MaxVideoBytes) + ' MiB per video og ' + mebibytes(limits.MaxCollectionBytes)
+            + ' MiB for samlingen. Serverens felles lagringsbudsjett kan gi en lavere grense.';
+    }
     function sameOwner(api, profile) {
         return ownerId(api) === String(profile.OwnerUserId || '').replace(/-/g, '').toLowerCase();
     }
@@ -27,6 +35,7 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             this.deletePending = false;
             this.status = view.querySelector('.ytPersonalStatus');
             this.keyStatus = view.querySelector('.ytPersonalKeyStatus');
+            this.limits = view.querySelector('.ytPersonalLimits');
             this.submit = event => { event.preventDefault(); this.save(); };
             this.reload = () => this.load();
             this.remove = () => this.deleteCollection();
@@ -41,7 +50,7 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             clearTimeout(this.jobTimer); this.jobTimer = null;
             this.active = false; this.sequence++; this.profile = null; this.busy = false;
             this.key.value = ''; this.channels.value = ''; this.clearKey.checked = false;
-            this.keyStatus.textContent = ''; this.status.textContent = ''; this.jobStatus.textContent = ''; this.saveButton.disabled = true;
+            this.keyStatus.textContent = ''; this.status.textContent = ''; this.jobStatus.textContent = ''; this.limits.textContent = ''; this.saveButton.disabled = true;
             this.resetDelete(); this.deleteButton.disabled = true;
             super.onPause(options);
         }
@@ -51,6 +60,7 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             this.profileClient = currentClient();
             this.channels.value = (profile.Channels || []).join('\n');
             this.key.value = ''; this.clearKey.checked = false;
+            this.limits.textContent = limitText(profile.Limits);
             this.keyStatus.textContent = profile.HasApiKey ? 'En nøkkel er lagret. La feltet stå tomt for å beholde den.' : 'Ingen nøkkel er lagret.';
             this.deleteButton.disabled = !profile.Revision || profile.State === 'Deleted';
         }
@@ -66,7 +76,7 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             clearTimeout(this.jobTimer); this.jobTimer = null; this.jobSequence++;
             this.profile = null; this.key.value = ''; this.channels.value = ''; this.clearKey.checked = false;
             this.profileClient = null;
-            this.keyStatus.textContent = ''; this.jobStatus.textContent = '';
+            this.keyStatus.textContent = ''; this.jobStatus.textContent = ''; this.limits.textContent = '';
             this.saveButton.disabled = true; this.resetDelete(); this.deleteButton.disabled = true;
         }
         async load() {
@@ -150,6 +160,10 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             if (channels.length > 100 || channels.some(value => !/^UC[A-Za-z0-9_-]{22}$/.test(value))) {
                 this.status.textContent = 'Bruk gyldige kanal-ID-er som begynner med UC, én per linje.'; return;
             }
+            const limits = this.profile.Limits;
+            if (limits && channels.length > limits.MaxVideos) {
+                this.status.textContent = 'Administrator tillater høyst ' + limits.MaxVideos + ' videoer, og hver kanal trenger minst én. Fjern kanaler før du lagrer.'; return;
+            }
             const body = { ExpectedRevision: this.profile.Revision, Channels: channels };
             if (this.clearKey.checked) body.ClearApiKey = true;
             else if (this.key.value) body.ApiKey = this.key.value;
@@ -168,7 +182,7 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             } catch (error) {
                 if (this.matches(api, owner, sequence)) {
                     const status = error && (error.status || error.statusCode);
-                    if (status === 409) { this.profile = null; this.status.textContent = 'Innstillingene er endret i en annen økt. Last inn på nytt.'; }
+                    if (status === 409) { this.profile = null; this.jobStatus.textContent = ''; this.status.textContent = 'Innstillingene er endret i en annen økt. Last inn på nytt.'; }
                     else this.status.textContent = 'Kunne ikke lagre. Skriv inn nøkkelen på nytt hvis den skal endres.';
                 }
             } finally {
@@ -201,7 +215,7 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             } catch (error) {
                 if (this.matches(api, owner, sequence)) {
                     const status = error && (error.status || error.statusCode);
-                    if (status === 409) { this.profile = null; this.status.textContent = 'Innstillingene er endret. Last inn på nytt før sletting.'; }
+                    if (status === 409) { this.profile = null; this.jobStatus.textContent = ''; this.status.textContent = 'Innstillingene er endret. Last inn på nytt før sletting.'; }
                     else this.status.textContent = 'Kunne ikke slette samlingen. Prøv igjen.';
                 }
             } finally {

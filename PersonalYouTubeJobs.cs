@@ -63,7 +63,10 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         lock(_gate)
         {
             var path = StatusPath(owner);
-            var view = File.Exists(path) ? JsonSerializer.Deserialize<PersonalYouTubeJobView>(File.ReadAllText(path)) : null;
+            PersonalYouTubeJobView? view;
+            // Parser messages include paths and offsets; report a fixed error.
+            try { view = File.Exists(path) ? JsonSerializer.Deserialize<PersonalYouTubeJobView>(File.ReadAllText(path)) : null; }
+            catch(JsonException) { throw new InvalidDataException("Invalid personal job status."); }
             if(view != null && (view.OwnerUserId != owner || view.JobId == Guid.Empty || view.ProfileRevision <= 0))
                 throw new InvalidDataException("Invalid personal job status.");
             return view ?? new() { OwnerUserId = owner };
@@ -146,7 +149,11 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         {
             if(!Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var owner)) continue;
             var profile = _profiles.Read(owner);
-            var status = Read(owner);
+            PersonalYouTubeJobView status;
+            // One unreadable status file must not stop recovery for every
+            // owner. A fresh job overwrites it.
+            try { status = Read(owner); }
+            catch(InvalidDataException) { Notify(owner); continue; }
             if(status.State == "Ready" && status.ProfileRevision == profile.Revision && (_readyValid == null || _readyValid(owner, status))) continue;
             Notify(owner);
         }

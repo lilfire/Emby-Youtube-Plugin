@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "Name": "disabled-empty-tools",
     "Passed": true
@@ -58,23 +58,30 @@
   {
     "Name": "metadata-current-publisher-expression",
     "Input": "Rock \u0026 roll",
-    "Overview": "Rock \u0026amp; roll",
+    "Overview": "Rock \u0026 roll",
     "Passed": true,
-    "Limitation": "Expression reproduction, not native Android TV rendering"
+    "Limitation": "Expression reproduction; rendering is proven by the web/TV runs"
+  },
+  {
+    "Name": "metadata-current-publisher-expression",
+    "Input": "It\u0027s \u0022quoted\u0022",
+    "Overview": "It\u0027s \u0022quoted\u0022",
+    "Passed": true,
+    "Limitation": "Expression reproduction; rendering is proven by the web/TV runs"
   },
   {
     "Name": "metadata-current-publisher-expression",
     "Input": "Rock \u0026amp; roll",
-    "Overview": "Rock \u0026amp;amp; roll",
+    "Overview": "Rock \u0026amp; roll",
     "Passed": true,
-    "Limitation": "Expression reproduction, not native Android TV rendering"
+    "Limitation": "Expression reproduction; rendering is proven by the web/TV runs"
   },
   {
     "Name": "metadata-current-publisher-expression",
     "Input": "\u003Cscript\u003Ealert(\u0027synthetic\u0027)\u003C/script\u003E",
-    "Overview": "\u0026lt;script\u0026gt;alert(\u0026#39;synthetic\u0026#39;)\u0026lt;/script\u0026gt;",
+    "Overview": "\u0026lt;script\u0026gt;alert(\u0027synthetic\u0027)\u0026lt;/script\u0026gt;",
     "Passed": true,
-    "Limitation": "Expression reproduction, not native Android TV rendering"
+    "Limitation": "Expression reproduction; rendering is proven by the web/TV runs"
   },
   {
     "Name": "temporary-tool-file-removed",

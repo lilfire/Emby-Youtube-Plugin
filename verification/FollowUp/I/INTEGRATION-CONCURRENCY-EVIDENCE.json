@@ -1,0 +1,81 @@
+{
+  "Phase": "concurrency",
+  "Completed": true,
+  "Error": null,
+  "Failures": 0,
+  "Observations": [
+    {
+      "Label": "Concurrent tabs: second save rejected with 409, first persisted, key retained",
+      "Pass": true,
+      "Before": 10,
+      "After": 11,
+      "Channels": 2,
+      "Text": "Innstillingene er endret i en annen økt. Last inn på nytt."
+    },
+    {
+      "Label": "Stale tab after conflict: save disabled and old job text cleared",
+      "Pass": true,
+      "Job": "",
+      "SaveDisabled": true
+    },
+    {
+      "Label": "Native server rejects stale revision directly (409, no mutation)",
+      "Pass": true,
+      "Status": 409,
+      "Body": "{\"ErrorCode\":\"ProfileConflict\",\"Message\":\"Profile revision changed or profile unavailable.\"}"
+    },
+    {
+      "Label": "Double save in one tab: exactly one native revision",
+      "Pass": true,
+      "Before": 11,
+      "After": 12
+    },
+    {
+      "Label": "Stale tab delete rejected with conflict; profile not deleted",
+      "Pass": true,
+      "Text": "Innstillingene er endret. Last inn på nytt før sletting."
+    },
+    {
+      "Label": "Browser devices for A",
+      "Informational": true,
+      "Count": 3,
+      "Apps": [
+        "Emby Web",
+        "Emby Web",
+        "Emby Web"
+      ]
+    },
+    {
+      "Label": "Revoked session: private fields cleared, no key/channels left in DOM",
+      "Pass": true,
+      "Job": "Økten er utløpt eller tilgangen er fjernet. Logg inn på nytt.",
+      "Channels": "",
+      "Location": "#!/configurationpage?name=YouTubePersonalSettings-alpha1",
+      "Leaks": []
+    },
+    {
+      "Label": "Old browser token after revocation",
+      "Informational": true,
+      "Status": 401
+    },
+    {
+      "Label": "Account switch in one browser: B page has no A channels or job",
+      "Pass": true,
+      "A": "Biblioteket er klart med 1 videoer.",
+      "B": ""
+    },
+    {
+      "Label": "Profile revision, channels and stored key persist across restart",
+      "Pass": true,
+      "Revision": 13,
+      "KeyRevision": 9
+    }
+  ],
+  "Browser": "Edg/155.0.4283.45",
+  "EmbyVersion": "4.10.1.0",
+  "Platform": "Windows 10 x64 portable isolated server, port 18096",
+  "PluginSHA256": "423325291CA06EDF7E387F1BED35258F0057592E3D23D6F34602F19DD7533D0C",
+  "RepoPluginSHA256": "423325291CA06EDF7E387F1BED35258F0057592E3D23D6F34602F19DD7533D0C",
+  "Transport": "Real Emby web client and HTTP; controlled FollowUpIFixture catalog (no Google); real yt-dlp/FFmpeg/Node media extraction",
+  "Time": "2026-10-15T17:41:24.614Z"
+}

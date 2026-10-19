@@ -133,7 +133,10 @@ internal sealed class PersonalYouTubeNativePublisher
                 var id = Path.GetFileNameWithoutExtension(video.Path);
                 if(!Metadata.TryGetValue(id, out var metadata)) throw new InvalidDataException("Personal video metadata missing.");
                 video.Name = string.IsNullOrWhiteSpace(metadata.Title) ? id : metadata.Title;
-                video.Overview = System.Net.WebUtility.HtmlEncode(metadata.Description);
+                // Emby web renders Overview as sanitized HTML, Android TV as
+                // plain text. Encode only angle brackets so no markup can form
+                // on the web while ordinary &, ' and " stay readable on TV.
+                video.Overview = metadata.Description.Replace("<", "&lt;").Replace(">", "&gt;");
                 _library.UpdateItem(video, video.Parent, ItemUpdateType.MetadataEdit);
             }
             root.Name = "YouTube";
