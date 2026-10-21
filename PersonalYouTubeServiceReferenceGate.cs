@@ -49,7 +49,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             var state = _state;
             if (state.Installed)
             {
-                try { if (!HasPrefix() || !PersonalYouTubeStaticSourceGate.Snapshot().Installed || !PersonalYouTubeAssetSourceGate.Snapshot().Installed || !PersonalYouTubePlaylistGate.Installed() || !PersonalYouTubeRefreshGate.Installed()) state = state with { Installed = false, Error = "PatchLost" }; }
+                try { if (!HasPrefix() || !PersonalYouTubeStaticSourceGate.Snapshot().Installed || !PersonalYouTubeAssetSourceGate.Snapshot().Installed || !PersonalYouTubePlaylistGate.Installed() || !PersonalYouTubeRefreshGate.Installed() || !PersonalYouTubeSyncGate.Installed()) state = state with { Installed = false, Error = "PatchLost" }; }
                 catch (Exception) { state = state with { Installed = false, Error = "PatchVerificationFailed" }; }
             }
             return state with { Checked = Interlocked.Read(ref _checked), Denied = Interlocked.Read(ref _denied), LastResponseContract = Volatile.Read(ref _lastResponseContract), StaticSources = PersonalYouTubeStaticSourceGate.Snapshot(), AssetSources = PersonalYouTubeAssetSourceGate.Snapshot() };
@@ -121,6 +121,8 @@ internal static partial class PersonalYouTubeServiceReferenceGate
                 InstallRemainingReferences(targets.Keys.First().Assembly);
                 PersonalYouTubePlaylistGate.Install(library, authorization, directory, results);
                 PersonalYouTubeRefreshGate.Install(library, authorization, directory);
+                PersonalYouTubeSyncGate.Install(library, authorization, directory, results);
+                if (!PersonalYouTubeSyncGate.Installed()) return _state = new(false, "UnsupportedSyncContract", 0, 0, 0);
                 var assembly = EmbeddedDependencyLoader.LoadHarmonyAssembly()!;
                 _harmony = assembly.GetType("HarmonyLib.Harmony", true)!;
                 var methodType = assembly.GetType("HarmonyLib.HarmonyMethod", true)!;
@@ -158,6 +160,10 @@ internal static partial class PersonalYouTubeServiceReferenceGate
     private static bool BeforeExecute(object __1, IRequest __2, ref Task<object> __result, out object? __state)
     {
         __state = null;
+        if (PersonalYouTubeSessionGate.IsTarget(__1.GetType()))
+            return PersonalYouTubeSessionGate.BeforeExecute(__1, __2, ref __result, out __state);
+        if (PersonalYouTubeSyncGate.IsTarget(__1.GetType()))
+            return PersonalYouTubeSyncGate.BeforeExecute(__1,__2,ref __result,out __state);
         if(IsRemainingReference(__1.GetType()))return BeforeRemainingReference(__1,__2,ref __result,out __state);
         if (__1.GetType().FullName == "Emby.Api.RefreshItem")
             return PersonalYouTubeRefreshGate.BeforeExecute(__1,__2,ref __result,out __state);
@@ -282,6 +288,13 @@ internal static partial class PersonalYouTubeServiceReferenceGate
     }
     private static void AfterExecute(ref Task<object> __result, object? __state)
     {
+        if (__state is PersonalYouTubeSessionGate.Context sessions)
+        { __result = PersonalYouTubeSessionGate.AfterExecute(__result, sessions); return; }
+        if (__state is PersonalYouTubeSyncGate.RequestContext sync)
+        {
+            __result = PersonalYouTubeSyncGate.AfterExecute(__result, sync);
+            return;
+        }
         if (__state is PersonalYouTubeRefreshGate.Context refresh)
         {
             __result=PersonalYouTubeRefreshGate.AfterExecute(__result,refresh);
@@ -329,6 +342,8 @@ internal static partial class PersonalYouTubeServiceReferenceGate
     }
     private static Exception? ExecuteFailed(Exception? __exception, object? __state)
     {
+        if (__state is PersonalYouTubeSessionGate.Context sessions) PersonalYouTubeSessionGate.Restore(sessions);
+        if (__exception != null && __state is PersonalYouTubeSyncGate.RequestContext sync) PersonalYouTubeSyncGate.Abort(sync);
         if (__exception != null && __state is PersonalYouTubeRefreshGate.Context refresh) refresh.Dispose();
         if (__exception != null && __state is PersonalYouTubePlaylistGate.RequestContext playlist) playlist.Dispose();
         if (__exception != null && __state is RequestContext context) { PersonalYouTubeStaticSourceGate.End(context.SourceScope); PersonalYouTubeAssetSourceGate.End(context.AssetScope); context.Lease.Dispose(); }

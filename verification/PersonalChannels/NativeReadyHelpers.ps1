@@ -1,9 +1,10 @@
 # Isolated native Original-file investigation, owner or whole-root deletion.
 $ErrorActionPreference='Stop'
 $repository=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$root=Join-Path $repository 'verification/WatchState/bin/emby-isolated'
+. (Join-Path $repository 'verification/EmbyFixture/NativeTestLocation.ps1')
+$root=$IsolatedTestRoot
 $control=Join-Path $repository 'verification/EmbyFixture/Start-IsolatedServer.ps1'
-$base='http://127.0.0.1:18096/emby'
+$base=$IsolatedTestBase
 $auth=Get-Content -LiteralPath (Join-Path $root 'test-auth.json') -Raw | ConvertFrom-Json
 $admin=@{'X-Emby-Token'=$auth.Token}
 $rows=[Collections.Generic.List[object]]::new()
@@ -17,7 +18,7 @@ function Request($path,$headers=$admin,$method='Get',$body=$null) {
     # the stream before we can verify absence of a private media payload.
     $message=[System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::new($method.ToUpperInvariant()),"$base/$path")
     foreach($key in $headers.Keys){$message.Headers.TryAddWithoutValidation($key,[string]$headers[$key])|Out-Null}
-    if($null -ne $body){$message.Content=[System.Net.Http.StringContent]::new(($body|ConvertTo-Json -Depth 10),[Text.Encoding]::UTF8,'application/json')}
+    if($null -ne $body){$message.Content=[System.Net.Http.StringContent]::new((ConvertTo-Json -InputObject $body -Depth 10),[Text.Encoding]::UTF8,'application/json')}
     $response=$null
     try{
         $response=$client.SendAsync($message).GetAwaiter().GetResult()

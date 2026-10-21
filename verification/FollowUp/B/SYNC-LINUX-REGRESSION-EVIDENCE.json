@@ -1,0 +1,526 @@
+{
+  "Completed": true,
+  "ErrorType": null,
+  "Observations": [
+    {
+      "Label": "Actual Linux native Sync hooks are installed",
+      "Pass": true,
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Checked": 0,
+        "Denied": 0,
+        "Prepared": 0,
+        "Attested": 0,
+        "Cancelled": 0,
+        "Purged": 0,
+        "ActiveWorkers": 0,
+        "SweepError": "",
+        "NativeWrites": 0,
+        "BypassedWrites": 0,
+        "LastWriteStatus": "",
+        "FrozenEncoderSources": 0,
+        "RecoveredInterrupted": 0,
+        "ReadyNotificationsChecked": 0,
+        "ReadyNotificationsAllowed": 0,
+        "LastReadyNotificationFailure": ""
+      }
+    },
+    {
+      "Label": "a Linux fixture video is actually indexed",
+      "Pass": true
+    },
+    {
+      "Label": "a actual Linux publisher records trusted source",
+      "Pass": true
+    },
+    {
+      "Label": "a creates Original Linux native job",
+      "Pass": true
+    },
+    {
+      "Label": "a creates Custom Linux native job",
+      "Pass": true
+    },
+    {
+      "Label": "b Linux fixture video is actually indexed",
+      "Pass": true
+    },
+    {
+      "Label": "b actual Linux publisher records trusted source",
+      "Pass": true
+    },
+    {
+      "Label": "b creates Original Linux native job",
+      "Pass": true
+    },
+    {
+      "Label": "b creates Custom Linux native job",
+      "Pass": true
+    },
+    {
+      "Label": "a Original Linux native Ready",
+      "Pass": true
+    },
+    {
+      "Label": "a Linux a Original metadata",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux a Original metadata",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux a Original bytes",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": true
+    },
+    {
+      "Label": "b Linux a Original metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux a Original metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux a Original bytes",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux a Original metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux a Original metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux a Original bytes",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux a Original metadata",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux a Original metadata",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux a Original bytes",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux Original exact native range",
+      "Pass": true,
+      "Status": 206
+    },
+    {
+      "Label": "a Custom Linux native Ready",
+      "Pass": true
+    },
+    {
+      "Label": "a Linux a Custom metadata",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux a Custom metadata",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux a Custom bytes",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": true
+    },
+    {
+      "Label": "b Linux a Custom metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux a Custom metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux a Custom bytes",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux a Custom metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux a Custom metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux a Custom bytes",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux a Custom metadata",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux a Custom metadata",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux a Custom bytes",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux Custom exact native range",
+      "Pass": true,
+      "Status": 206
+    },
+    {
+      "Label": "b Original Linux native Ready",
+      "Pass": true
+    },
+    {
+      "Label": "b Linux b Original metadata",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux b Original metadata",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux b Original bytes",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": true
+    },
+    {
+      "Label": "a Linux b Original metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux b Original metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux b Original bytes",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux b Original metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux b Original metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux b Original bytes",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux b Original metadata",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux b Original metadata",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux b Original bytes",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux Original exact native range",
+      "Pass": true,
+      "Status": 206
+    },
+    {
+      "Label": "b Custom Linux native Ready",
+      "Pass": true
+    },
+    {
+      "Label": "b Linux b Custom metadata",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux b Custom metadata",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux b Custom bytes",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": true
+    },
+    {
+      "Label": "a Linux b Custom metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux b Custom metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "a Linux b Custom bytes",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux b Custom metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux b Custom metadata",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "serverkey Linux b Custom bytes",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux b Custom metadata",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux b Custom metadata",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "anonymous Linux b Custom bytes",
+      "Pass": true,
+      "Status": 401,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "b Linux Custom exact native range",
+      "Pass": true,
+      "Status": 206
+    },
+    {
+      "Label": "a Linux forged source/owner denied",
+      "Pass": true,
+      "Status": 404
+    },
+    {
+      "Label": "b Linux forged source/owner denied",
+      "Pass": true,
+      "Status": 404
+    },
+    {
+      "Label": "Retired Linux A Original file denied",
+      "Pass": true,
+      "Status": 404
+    },
+    {
+      "Label": "Retired Linux A Custom file denied",
+      "Pass": true,
+      "Status": 404
+    },
+    {
+      "Label": "Actual Linux restart restores native Sync hooks",
+      "Pass": true
+    },
+    {
+      "Label": "Restarted Linux a Original reference",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "Restarted Linux a Custom reference",
+      "Pass": true,
+      "Status": 404,
+      "MatchesOutput": false
+    },
+    {
+      "Label": "Restarted Linux b Original reference",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": true
+    },
+    {
+      "Label": "Restarted Linux b Custom reference",
+      "Pass": true,
+      "Status": 200,
+      "MatchesOutput": true
+    },
+    {
+      "Label": "Native Linux account deletion purges converted Sync output",
+      "Pass": true
+    },
+    {
+      "Label": "Deleted Linux account Original token/reference denied",
+      "Pass": true,
+      "Status": 401
+    },
+    {
+      "Label": "Deleted Linux account Custom token/reference denied",
+      "Pass": true,
+      "Status": 401
+    }
+  ],
+  "Cleanup": {
+    "ContainerStopped": true
+  },
+  "Scope": "Actual Linux Emby native publisher, Sync Original/Custom FFmpeg, HTTP, revocation, restart and account deletion",
+  "InstalledPluginSHA256": "7464003C04DEC70A600CBC4B2300C2117B3E5134D8509586091F181C366BA34B",
+  "BClosed": false,
+  "NativeControls": 77,
+  "NativeProvenancePurged": 4,
+  "ConvertedOutputsGone": true,
+  "OriginalSourcesNotDeletedBySync": true,
+  "FrozenMemfdNativeFFmpegLogsSHA256": {
+    "ffmpeg-transcode-1c677899-f889-4030-858d-4cdf73a488a1_1.txt": "A7FF1D9055E258916763A7F816953E6A5878D64D51B8ECE661D44BFECEED12BD",
+    "ffmpeg-transcode-bf7894d2-c593-4bd7-94fa-b72e8a61e31b_1.txt": "71C8C12EB9C1A7819D28389F105FFDC518DD580711FDB7EC3E4CEBC46EB90BA7"
+  },
+  "SourceSHA256": {
+    "PersonalYouTubeAssetAttestations.cs": "34265D37A031CD51E7A3421B049A122D7E9E9C26B41266FA6EF14161CE4D8F7F",
+    "PersonalYouTubeAssetSourceGate.cs": "26E0F967BD8FBD5587F5A97EF4414BC912E4263E0FB7CBA4970D855C962E4BF1",
+    "PersonalYouTubeCatalog.cs": "00BF2F745704BB81DF84C0519F21E258957D172C6BFAD9C0D060F4ED10364D68",
+    "PersonalYouTubeDirectoryIdentity.cs": "1F8F87E6AAB662A3585DBBF73971204712A83920A3C76250940EA6054048F54E",
+    "PersonalYouTubeDiscoveryContract.cs": "28E6D1CD950B6A1E7D618F17FEB893BF1754CA95B542FC939EFF65F754BB50C2",
+    "PersonalYouTubeDiscoveryQueryGate.cs": "62B1BA3053AEAF5C204638218F3243CBA6DE2DCC37B5E62F47D7F1A3D84402EB",
+    "PersonalYouTubeEventForwarders.cs": "BDB5D46A39CD02852BF222EED06B864DD7074CFEE988AF79C10B478DFFC4C5B0",
+    "PersonalYouTubeEventGate.cs": "9F77BB7A12B5D059946ADD9DD90A7FB8533DCD6B4D4CB0DCEB1BA2F4A1FF1B13",
+    "PersonalYouTubeEventRecipients.cs": "191740F3CE376FABE7E8809E94BFAA91AC562DBA3BDE854EDD83190720D03684",
+    "PersonalYouTubeEventTransport.cs": "6656850F624F10A38789418C0D0A271517C8957F2187800704AAEA8F95A24C42",
+    "PersonalYouTubeFolderDiscoveryGate.cs": "631004905B48C7508387EC3BAEFC3643405EF1596582FBFD839FC27A48EE847A",
+    "PersonalYouTubeGlobalOutputGate.cs": "B417F3AAF4043F3BDFFB018E2899ED501202FAF765584501999BA4CE1A6090B8",
+    "PersonalYouTubeInitialRefresh.cs": "03297A241770DBE8CC13C7090FE0BC554C2104CF1F740B2A01B5C37B3FDDD9F6",
+    "PersonalYouTubeItemListGate.cs": "8FE64F91A1AD8CF08FC9F2E1DB3135C8726170FBF739E800126E1C2A5F87A031",
+    "PersonalYouTubeItemListGate.Device.cs": "20D2817F1F2EC54B2273A20816788EEBAC7247F44ADC3F0E33F4C5884E039460",
+    "PersonalYouTubeJobRuntime.cs": "B2BA75EBED19B571E448F39567D3AE76759C02C1F3482F31CB594DF8717F0149",
+    "PersonalYouTubeJobs.cs": "00C517F856D91CCA3E357DEEF2B090493040E9048673C49D1FC0E84D442C22C8",
+    "PersonalYouTubeLegacyPlaylists.cs": "86ADC4F9DE37A0A8CDA1F44D2771D29838931350171D17108CB67391AE44ECF5",
+    "PersonalYouTubeLifecycle.cs": "98C1B825A195576235691482587F4273FAA5A2ED0633295913244A2416FBC265",
+    "PersonalYouTubeNativeAccess.cs": "D2319FDD7F23DC021BBE6E7A859981F26E76E4B9144CFA9BE08166747B9AA619",
+    "PersonalYouTubeNativeBindings.cs": "2AA14B7D7418C582B53818C2732B1AA9B5951B52E93792DAF3A620E378F6E673",
+    "PersonalYouTubeNativeCreation.cs": "1DA760338E0DB6D1E43739428719685B9D98CF6751795FE1B273A0C30AC66DC6",
+    "PersonalYouTubeNativeCreationHook.cs": "FBB03D6662009AD594363D8C2A6AC5B0CB03319CCBE465AF1D3C932F40B2E42B",
+    "PersonalYouTubeNativePublisher.cs": "3FA328065CABABDC548AAAAA4390DAA8705168F105A66B50443450302D8ECF96",
+    "PersonalYouTubeNativeSourceBarrier.cs": "FA8920703FF8D3117BD11C67DD80B6A7081AF99271A0C53CC3E7D4D380D3F4A1",
+    "PersonalYouTubeNativeSourceInventory.cs": "03AC65A539D6C8DAAE2FFEF6E8AE6DA81F0F5D5723FF14F2DC2B9C7CFC2986D6",
+    "PersonalYouTubeOutboundPayload.cs": "71745CF70E7BF06B68D1BDE73354B3BE37AC95A14AE1FFEA7BD8A029C0D82786",
+    "PersonalYouTubePlaylistGate.cs": "135B9C1A0CB0A6346A9151D7F14FDC679ACBDF0AD9C55D6E543C482DADE720C9",
+    "PersonalYouTubePrivateScopes.cs": "3B354BF05D7E4F31E46E068A760C1A5054F022818D060CCB954A9740CECD72E0",
+    "PersonalYouTubePublicationJournal.cs": "668FBAF315032A6F22FBEAA713940C6E84A46D6A126F10D3B9DFB8C19A3DF304",
+    "PersonalYouTubeQueryCoverage.cs": "52C9A9391A84D759E84CFC6A013918DEDCD3D13C6DD8BF29EE3A2F3C787D7858",
+    "PersonalYouTubeRefreshGate.cs": "F422CD57FD2D5ED756BDAE9A5CE22B77D91EBD63B3BA8893F95470A72AAAE3FE",
+    "PersonalYouTubeService.cs": "C44EE4B35A3E2B4824F83F93943FC668D90B6E24188932A03E0862552D609954",
+    "PersonalYouTubeServiceReferenceGate.cs": "E7F5B4A1A7FF83187CB95D3FF3D791EF509FAFD13343058F387A257D57E0640D",
+    "PersonalYouTubeSessionGate.cs": "E090244A9D724A86D4B036C96DAC075F23ED8F8F79D838E3517F35AE9E8FEEB8",
+    "PersonalYouTubeSessionPayloadTypes.cs": "F0026DB22B9291E7EC42E981A51FE7EFD9C7688ADC16D715D92902D970A29442",
+    "PersonalYouTubeSessionSnapshot.cs": "717A3CA0000564D50D2A4B6877DE1A99BCEC20DFF8CF4A818C6486368DE25A62",
+    "PersonalYouTubeSourceAttestations.cs": "A8C8B8C191E7D031FE2372BD50EBFC7DD8BEDE94B418B1EF65E61847B22C8F56",
+    "PersonalYouTubeSourceAuthorityStamp.cs": "58293E5C0E9031DDDA210C277F7C12559CFD2609F4D40CADE2FA9BA3DAD75051",
+    "PersonalYouTubeStaticSourceGate.cs": "26D78E92845FB8040BD02F4D0151AC0AEFC7C101E6CA024E440CBC608ECFA1E4",
+    "PersonalYouTubeStorageBudget.cs": "225DAF8B95F29EC45C41799DE57627D76A3952D6519FA86F6E0BE82E9D947047",
+    "PersonalYouTubeStore.cs": "86B9CCA5BA22507C587474316F2C485EA51FD8CE8643594680FEFF93391CEDBB",
+    "PersonalYouTubeSyncEvents.cs": "C914F7D9325619C4AE10BAC00CB17693DC167BE9ED57F222CEF6F327F370FF19",
+    "PersonalYouTubeSyncGate.cs": "D2E4C00619D8F59661C50E47AC31AB55CBCC4D89496D4CB28BBFA4EC2CC8B490",
+    "PersonalYouTubeSyncHttp.cs": "4D3141DD6B3F3D8EBA91EE36415CC65AE581CBBEDF84E8EE4168047F7CB02E9D",
+    "PersonalYouTubeSyncInput.cs": "42F1A63DEF55F571359BB484D8C3939D65EE9C36859793600BE47267F1D40E1B",
+    "PersonalYouTubeSyncLedger.cs": "22310F44AAD221A1B778112C22FE86EE87C43A26ADB07BB98B4825C0B2360680",
+    "PersonalYouTubeSyncNative.cs": "7C93397102BA7C237F9EEC3B48ADC90A074E4CE22552DA339FE95F918864E2AF",
+    "PersonalYouTubeSyncProviders.cs": "FAFD0FD840555674F130C60D0BDCA8C5D91B2953A9443BE76E7C6996F5906A34",
+    "PersonalYouTubeTransferLease.cs": "987B34012943C23992B2F4ECED17A7BF97C8A72474DBA950D0EAFC48DA5432F2",
+    "PersonalYouTubeUnsupportedReferences.cs": "69D7A55729C1CF7A539F03FCEABA0FD643B11705776E1FCFF0C311C82928009E",
+    "PersonalYouTubeVideoBuffer.cs": "039A389CA81751DB79C6DA2AE0CDAF72674057DBE44EDF4FA52B8DF8C2673464",
+    "Emby.YouTubePlugin.csproj": "AAC88B531F9073F64838D9E1E0919EEC947D26F936D534C3CA4A290F933565A7",
+    "verification/FollowUp/B/Run-LinuxSync.py": "92EED924037A8AE05CE7D111978EB6463B94B15E53B98198B03F7611F6A54DB3",
+    "verification/FollowUp/B/Prepare-Linux.py": "DABC92732C8DC2A05491ECAABF7B00D03A6A641D4EEDDFC4D9BA539E32CB411D",
+    "verification/FollowUp/B/Fixture/FollowUpBFixture.cs": "B57654C510E21CBB2D3D6B3C06E959C3BD1A9573D42E1C4212A5CAD976FB73FB",
+    "verification/FollowUp/B/Record-LinuxEvidence.py": "C49F18BF7D7076672B4961920724C3FDC1AE0466FFC8253AC00EF804A7CDE89A"
+  },
+  "ImageID": "sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2",
+  "Remaining": [
+    "active conversion/transport races, providers and full current-candidate regression",
+    "remaining B6-B9 and production installation"
+  ]
+}

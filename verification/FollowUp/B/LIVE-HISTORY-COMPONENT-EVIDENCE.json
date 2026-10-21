@@ -1,0 +1,187 @@
+{
+  "Scope": "Hash-only durable classification component; no native live access, transport or production-installation claim",
+  "BClosed": false,
+  "ProductionEnabled": false,
+  "Platforms": {
+    "Windows": {
+      "Scope": "Hash-only live history component; no native live transport or access-grant claim",
+      "BClosed": false,
+      "Passed": 19,
+      "Rows": [
+        {
+          "Name": "Fresh history classifies unknown references without granting a lease",
+          "Pass": true
+        },
+        {
+          "Name": "Provider token is remembered before a consumer can be published",
+          "Pass": true
+        },
+        {
+          "Name": "Token history does not classify an unrelated native stream ID",
+          "Pass": true
+        },
+        {
+          "Name": "Repeated classification is idempotent",
+          "Pass": true
+        },
+        {
+          "Name": "Open and Live references have independent history",
+          "Pass": true
+        },
+        {
+          "Name": "History survives a new store instance",
+          "Pass": true
+        },
+        {
+          "Name": "Persistent history contains hashes and no raw provider or stream token",
+          "Pass": true
+        },
+        {
+          "Name": "Reference kinds use distinct hash domains",
+          "Pass": true
+        },
+        {
+          "Name": "A missing obligation marker cannot make private IDs public",
+          "Pass": true
+        },
+        {
+          "Name": "A missing marker cannot be repaired by silently replacing history",
+          "Pass": true
+        },
+        {
+          "Name": "A required missing history denies reads",
+          "Pass": true
+        },
+        {
+          "Name": "A required missing history denies replacement writes",
+          "Pass": true
+        },
+        {
+          "Name": "Changed history fails its persisted integrity check",
+          "Pass": true
+        },
+        {
+          "Name": "Unsupported history versions fail closed",
+          "Pass": true
+        },
+        {
+          "Name": "Duplicate history identities fail closed even with a matching checksum",
+          "Pass": true
+        },
+        {
+          "Name": "Unknown history reference kinds fail closed",
+          "Pass": true
+        },
+        {
+          "Name": "Concurrent store instances preserve all durable classifications",
+          "Pass": true
+        },
+        {
+          "Name": "Unbounded provider tokens are rejected",
+          "Pass": true
+        },
+        {
+          "Name": "Rejected token does not change durable history",
+          "Pass": true
+        }
+      ]
+    },
+    "Linux": {
+      "Scope": "Hash-only live history component; no native live transport or access-grant claim",
+      "BClosed": false,
+      "Passed": 19,
+      "Rows": [
+        {
+          "Name": "Fresh history classifies unknown references without granting a lease",
+          "Pass": true
+        },
+        {
+          "Name": "Provider token is remembered before a consumer can be published",
+          "Pass": true
+        },
+        {
+          "Name": "Token history does not classify an unrelated native stream ID",
+          "Pass": true
+        },
+        {
+          "Name": "Repeated classification is idempotent",
+          "Pass": true
+        },
+        {
+          "Name": "Open and Live references have independent history",
+          "Pass": true
+        },
+        {
+          "Name": "History survives a new store instance",
+          "Pass": true
+        },
+        {
+          "Name": "Persistent history contains hashes and no raw provider or stream token",
+          "Pass": true
+        },
+        {
+          "Name": "Reference kinds use distinct hash domains",
+          "Pass": true
+        },
+        {
+          "Name": "A missing obligation marker cannot make private IDs public",
+          "Pass": true
+        },
+        {
+          "Name": "A missing marker cannot be repaired by silently replacing history",
+          "Pass": true
+        },
+        {
+          "Name": "A required missing history denies reads",
+          "Pass": true
+        },
+        {
+          "Name": "A required missing history denies replacement writes",
+          "Pass": true
+        },
+        {
+          "Name": "Changed history fails its persisted integrity check",
+          "Pass": true
+        },
+        {
+          "Name": "Unsupported history versions fail closed",
+          "Pass": true
+        },
+        {
+          "Name": "Duplicate history identities fail closed even with a matching checksum",
+          "Pass": true
+        },
+        {
+          "Name": "Unknown history reference kinds fail closed",
+          "Pass": true
+        },
+        {
+          "Name": "Concurrent store instances preserve all durable classifications",
+          "Pass": true
+        },
+        {
+          "Name": "Unbounded provider tokens are rejected",
+          "Pass": true
+        },
+        {
+          "Name": "Rejected token does not change durable history",
+          "Pass": true
+        }
+      ]
+    }
+  },
+  "ComponentDLLSHA256": "7BBA5082363B4CDD36C6C4AB540EEB656A24FEF188FB2682767337645584460E",
+  "ResultSHA256": {
+    "Windows": "1C3F43B74892FA1BE9BD81EE7E7AEE8520C9B1DDA015B940DBFEC740FAB08DD6",
+    "Linux": "72A61A449F3EA77083FAE59734D494798B4CB5DC4788432C0695D3A8475EAF1D"
+  },
+  "SourceSHA256": {
+    "verification/FollowUp/B/Prototype/PersonalYouTubeLiveHistory.cs": "E9CA71F25AD4FB8566D92A65BEFE124B73C784BD410159861A580E61B9C3FB3E",
+    "PersonalYouTubeSyncLedger.cs": "22310F44AAD221A1B778112C22FE86EE87C43A26ADB07BB98B4825C0B2360680",
+    "PersonalYouTubeDirectoryIdentity.cs": "1F8F87E6AAB662A3585DBBF73971204712A83920A3C76250940EA6054048F54E",
+    "verification/FollowUp/B/LiveHistory/LiveHistory.csproj": "8DB21A95248433602F8EE7FA011811F748CD1A6A907038D4FAF14552515BD097",
+    "verification/FollowUp/B/LiveHistory/Program.cs": "8EDA802C6DAD4239280B573382E3EFB1BD69BB628B4C04DFECDCCA047309B6D5",
+    "verification/FollowUp/B/Record-LiveHistoryEvidence.py": "A8F9F285103113BDAD8182AC8929CA7BAAA723EE69830351EDA0CA696CD63467"
+  },
+  "LinuxImageID": "sha256:60d11c2be381e7f90b8bd984472dd2432933858aba55087d5936980cf2071d5a"
+}

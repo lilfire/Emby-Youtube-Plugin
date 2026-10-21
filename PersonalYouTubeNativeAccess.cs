@@ -157,6 +157,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         => PersonalYouTubeItemListGate.NativeRead(()=>DecideItemCore(item,authenticatedUser));
     private Access DecideItemCore(BaseItem item, User? authenticatedUser)
     {
+        RememberCacheReference(item);
         ClassifyLegacyReference(item,authenticatedUser);
         if(item is MediaBrowser.Controller.Playlists.Playlist || PlaylistDirectory(item))
             return CreateListContext(authenticatedUser,new Dictionary<long,BaseItem>()).DecideOrdinary(item);
@@ -199,6 +200,24 @@ internal sealed partial class PersonalYouTubeNativeAccess
         }).Where(item => item.GetType().Name == kind && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)).ToArray();
         if(candidates.Length != 1) throw new InvalidDataException("Metadata name not uniquely resolved.");
         return candidates[0].InternalId.ToString(CultureInfo.InvariantCulture);
+    }
+    private void RememberCacheReference(BaseItem item)
+    {
+        var roots = _journal.InternalCacheRoots();
+        static bool Under(string path, string root) => string.Equals(path, root, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+            || path.StartsWith(Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        var paths = string.IsNullOrEmpty(item.Path) ? new List<string>() : new List<string> { Path.GetFullPath(item.Path) };
+        if (item is CollectionFolder)
+            paths.AddRange(PersonalYouTubeItemListGate.NativeRead(() => _library.GetVirtualFolders())
+                .Where(folder => folder.ItemId == item.InternalId.ToString(CultureInfo.InvariantCulture)).SelectMany(folder => folder.Locations).Select(Path.GetFullPath));
+        paths = paths.Where(path => roots.Any(root => Under(path, root) || Under(root, path))).ToList();
+        if (paths.Count == 0) return;
+        var authority = new PersonalYouTubePrivateScopes(_directory);
+        foreach (var store in new[] { (Directory: _directory, Root: roots[0]), (Directory: Path.Combine(_directory, "live-provenance"), Root: roots[1]) })
+        foreach (var entry in new PersonalYouTubeSyncLedger(store.Directory, store.Root).Read())
+            if (paths.Any(path => Under(path, entry.Directory) || Under(entry.Directory, path)
+                || entry.CleanupPath != null && (Under(path, entry.CleanupPath) || Under(entry.CleanupPath, path))))
+                authority.RememberCacheReference(entry.Identity.Owner, entry.Identity.Collection, entry.Identity.Generation, new(item.InternalId, item.Id));
     }
     private Access DecideOrdinaryItem(BaseItem item, User? authenticatedUser)
         => DecideOrdinaryItem(item, authenticatedUser, _library.GetItemById, FolderLocations(_library.GetVirtualFolders()), _journal.ReadSnapshot());

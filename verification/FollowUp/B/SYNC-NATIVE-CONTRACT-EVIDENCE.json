@@ -1,0 +1,11 @@
+{
+  "Completed": true,
+  "Scope": "Native Sync IL/signatures/locals/exception handlers; SQL literal CRLF normalized only. Runtime integration remains required.",
+  "Methods": 720,
+  "Differences": [],
+  "RawILHashDifferences": 40,
+  "Inputs": {
+    "verification\\FollowUp\\B\\bin\\native-sync-windows-complete.json": "A093D51D36DD4B586D704EC20498A8C252674361FDB31E3C910F185F93CDCD66",
+    "verification\\FollowUp\\B\\bin\\native-sync-linux-complete.json": "76F7BA2EA17CF2CD43E29206D50EF5F51B6EBD5AD107745F82FA7FF36515F751"
+  }
+}

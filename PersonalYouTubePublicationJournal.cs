@@ -30,6 +30,17 @@ internal sealed class PersonalYouTubePublicationJournal
         _gate = Gates.GetOrAdd(root, _ => new object());
         _profiles = new(root); _bindings = new(root);
     }
+    internal string[] InternalCacheRoots()
+    {
+        var personal = Path.GetDirectoryName(_path)!;
+        var data = Path.GetDirectoryName(personal)!;
+        var nativeLayout = Path.GetFileName(personal).Equals("youtube-personal", StringComparison.OrdinalIgnoreCase)
+            && Path.GetFileName(data).Equals("data", StringComparison.OrdinalIgnoreCase);
+        var programData = nativeLayout ? Path.GetDirectoryName(data)! : personal;
+        return new[] { Path.Combine(programData, "sync"), Path.Combine(programData, "private-live") };
+    }
+    internal bool IsInternalCachePath(string canonical)
+        => InternalCacheRoots().Any(root => Under(canonical, root) || Under(root, canonical));
     internal string MediaPath(Entry entry) => Path.Combine(_mediaRoot,
         entry.OwnerUserId.ToString("N"), entry.CollectionId.ToString("N"), entry.GenerationId.ToString("N"));
     internal bool IsPrivatePath(string canonical) => Under(canonical, _mediaRoot);
@@ -214,6 +225,7 @@ internal sealed class PersonalYouTubePublicationJournal
         private readonly Entry[] _entries;
         private readonly Entry[] _reserved;
         private readonly (Entry Entry, string Media)[] _media;
+        private readonly string[] _internalCaches;
         internal long[] PrivateNumbers => _authority.Numbers;
         internal Guid[] PrivateGuids => _authority.Guids;
         internal bool ContainsAlias(long? number, Guid? guid) => _authority.Contains(number, guid);
@@ -222,6 +234,7 @@ internal sealed class PersonalYouTubePublicationJournal
             _journal = journal; _ledger = ledger; _entries = entries; _authority = authority;
             _reserved = entries.Where(entry => entry.ReservedRootId.HasValue).ToArray();
             _media = entries.Select(entry => (entry, journal.MediaPath(entry))).ToArray();
+            _internalCaches = journal.InternalCacheRoots();
         }
         internal Access DecideSources(NativeItem item, NativeItem[] parents, Guid authenticatedOwner, IEnumerable<string> actualSources)
         {
@@ -230,6 +243,14 @@ internal sealed class PersonalYouTubePublicationJournal
                 throw new ArgumentException("Actual native identities required.");
             var sources = actualSources.ToArray();
             if (sources.Length > 512) throw new ArgumentException("Too many native source locations.");
+            // Internal transport caches are never library media sources. A
+            // manual library over a cache (or its parent) must not turn a
+            // private derived file into an ordinary unbound native item.
+            foreach (var source in sources.Where(path => !string.IsNullOrEmpty(path)))
+            {
+                var path = Path.GetFullPath(source);
+                if (_internalCaches.Any(root => Under(path, root) || Under(root, path))) return Access.Denied;
+            }
             var classifiedPrivate = _authority.Contains(item) || parents.Any(_authority.Contains);
             if (_ledger == null)
             {

@@ -512,6 +512,7 @@ internal static partial class PersonalYouTubeItemListGate
         return matches?.Length == 1 && matches[0].UserId == 0 && matches[0].IsActive
             && string.Equals(matches[0].AccessToken, token, StringComparison.Ordinal);
     }
+    internal static bool ServerTokenActive(string? token) => IsVerifiedServerKey(token);
     // Sanitized, rate-limited diagnostics: route DTO, phase, auth kind,
     // exception type, timing and counts. Never tokens, IDs, names, paths or
     // exception messages. Gate-generated denials are "denied", others "failed".
@@ -576,6 +577,11 @@ internal static partial class PersonalYouTubeItemListGate
         "Video", "BoxSet", "Trailer", "Photo", "PhotoAlbum", "Playlist" };
     private static void BeforeQuery(InternalItemsQuery __0, MethodBase __originalMethod)
     {
+        if (InternalScan.Value == 0 && DeviceCurrent.Value is { } device)
+        {
+            device.RequireCurrent();
+            __0.ExcludeItemIds = (__0.ExcludeItemIds ?? Array.Empty<long>()).Concat(device.Denied).Distinct().ToArray();
+        }
         var scope = Current.Value;
         if (scope == null || scope.Libraries || InternalScan.Value != 0) return;
         if (!scope.Active) throw new ResourceNotFoundException("Expired item-list context.");
@@ -611,6 +617,11 @@ internal static partial class PersonalYouTubeItemListGate
     }
     private static void BeforeViewSources(ref User __1, ref Folder[] __2)
     {
+        if (InternalScan.Value == 0 && DeviceCurrent.Value is { } device)
+        {
+            device.RequireCurrent();
+            __2 = __2.Where(folder => !device.Denied.Contains(folder.InternalId)).ToArray();
+        }
         var scope = Current.Value;
         if(scope == null || InternalScan.Value != 0) return;
         if(!scope.Active || __2 == null || scope.SourceStable?.Invoke(false) != true || scope.ViewSourceAllowed == null)
@@ -645,6 +656,11 @@ internal static partial class PersonalYouTubeItemListGate
     }
     private static void AfterLibrarySources(ref List<VirtualFolderInfo> __result)
     {
+        if (InternalScan.Value == 0 && DeviceCurrent.Value is { } device)
+        {
+            device.RequireCurrent();
+            __result = __result.Where(folder => !long.TryParse(folder.ItemId, out var number) || !device.Denied.Contains(number)).ToList();
+        }
         var scope = Current.Value;
         if(scope?.Libraries != true || InternalScan.Value != 0) return;
         if(!scope.Active || __result == null) throw new ResourceNotFoundException("Items not found.");
@@ -742,6 +758,22 @@ internal static partial class PersonalYouTubeItemListGate
         var matches = _authentications.Get(new AuthenticationInfoQuery { AccessToken = token, IsActive = true })?.Items;
         return matches?.Length == 1 && matches[0].IsActive && matches[0].UserId == userInternalId
             && string.Equals(matches[0].AccessToken, token, StringComparison.Ordinal);
+    }
+    internal static bool UserDeviceTokenActive(string? token, long userInternalId, long deviceId, string reportedDeviceId)
+    {
+        if (string.IsNullOrWhiteSpace(token) || _authentications == null || userInternalId <= 0 || deviceId <= 0) return false;
+        var matches = _authentications.Get(new AuthenticationInfoQuery { AccessToken = token, IsActive = true })?.Items;
+        return matches?.Length == 1 && matches[0].IsActive && matches[0].UserId == userInternalId
+            && matches[0].DeviceId == deviceId && matches[0].ReportedDeviceId == reportedDeviceId
+            && string.Equals(matches[0].AccessToken, token, StringComparison.Ordinal);
+    }
+    internal static string? ActiveTokenDevice(string? token, long userInternalId)
+    {
+        if (string.IsNullOrWhiteSpace(token) || _authentications == null || userInternalId <= 0) return null;
+        var matches = _authentications.Get(new AuthenticationInfoQuery { AccessToken = token, IsActive = true })?.Items;
+        return matches?.Length == 1 && matches[0].IsActive && matches[0].UserId == userInternalId
+            && matches[0].DeviceId > 0 && matches[0].AccessToken == token && !string.IsNullOrWhiteSpace(matches[0].ReportedDeviceId)
+                ? matches[0].ReportedDeviceId : null;
     }
     private static void RegisterWriterWithSource(object writer, Guid owner, Func<bool> allowed, Func<IDisposable>? sourceLease, Func<bool>? finalSourceCheck, bool revocableBody = false, PendingRead? preparedRead = null)
     {

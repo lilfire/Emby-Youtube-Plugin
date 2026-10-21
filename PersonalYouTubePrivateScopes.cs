@@ -97,6 +97,18 @@ internal sealed class PersonalYouTubePrivateScopes
             SaveIfChanged(doc, doc.Complete, scopes.Values.ToArray());
         }
     }
+    internal void RememberCacheReference(Guid owner, Guid collection, Guid generation, NativeItem alias)
+    {
+        if (owner == Guid.Empty || collection == Guid.Empty || generation == Guid.Empty || alias.InternalId <= 0 || alias.ItemId == Guid.Empty)
+            throw new ArgumentException("Private cache origin required.");
+        lock (_gate)
+        {
+            var doc = Load(); var scopes = doc.Scopes.ToDictionary(scope => scope.Generation);
+            scopes.TryGetValue(generation, out var old);
+            scopes[generation] = Merge(old, owner, collection, generation, Array.Empty<Guid>(), new[] { alias });
+            SaveIfChanged(doc, doc.Complete, scopes.Values.ToArray());
+        }
+    }
     private void SaveIfChanged(Document old, bool complete, Scope[] scopes)
     {
         var next = new Document(1, complete, scopes.OrderBy(scope => scope.Generation).ToArray());

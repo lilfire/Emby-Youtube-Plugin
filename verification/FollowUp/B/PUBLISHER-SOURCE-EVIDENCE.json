@@ -1,0 +1,248 @@
+{
+  "GeneratedUTC": "2026-10-19T20:40:21.537862+00:00",
+  "Completed": true,
+  "Scope": "Production publisher/source attestations and generation reuse; no Sync proof; synthetic buffered video, no Google or yt-dlp",
+  "Controls": 26,
+  "PluginSHA256": "9F793DE77DB8F43A528A3EB35888E46519B88554DF9E0E09D60BEC4C2678B1B9",
+  "InstalledPluginReadbackMatched": true,
+  "Observations": [
+    {
+      "PhysicalFolderGuid": "96dc95f05835b9344e5ea6a99dc4081b",
+      "Label": "Generation 1 published with trusted original digest",
+      "IsolationPass": true,
+      "ContentProofRecorded": true,
+      "RootGuid": "f28c7e0faaa144d0b85a86dfa5642a0b",
+      "Kind": "ReusePublish",
+      "Generation": "6830475c18cd468695a67acf447e7d3b"
+    },
+    {
+      "Label": "G1 active a",
+      "MetaStatus": 200,
+      "BytesMatch": true,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": true,
+      "BytesStatus": 200
+    },
+    {
+      "Label": "G1 active b",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "G1 active admin",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "Generation 1 retired",
+      "MediaGone": true,
+      "LibraryGone": true,
+      "Kind": "ReuseRetire"
+    },
+    {
+      "Label": "G1 retired a",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "G1 retired b",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "G1 retired admin",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "Generation 2 original-content proof recorded",
+      "IsolationPass": true,
+      "Kind": "ReusePublish"
+    },
+    {
+      "IsolationPass": true,
+      "NewPhysicalFolder": true,
+      "SameVideoName": true,
+      "NewRoot": true,
+      "Kind": "ReuseIdentity",
+      "NewVideo": true,
+      "Label": "Generation 2 has new physical and native identities",
+      "NewMediaPath": true
+    },
+    {
+      "Label": "G2 active a",
+      "MetaStatus": 200,
+      "BytesMatch": true,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": true,
+      "BytesStatus": 200
+    },
+    {
+      "Label": "G2 active b",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "G2 active admin",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "G1 after G2 a",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "G1 after G2 b",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "G1 after G2 admin",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "Manual library over retired private path",
+      "VisibleToAdminList": false,
+      "CreateStatus": 204,
+      "Kind": "ReuseManual"
+    },
+    {
+      "Label": "Recursive refresh over retired private path is denied",
+      "Status": 404,
+      "IsolationPass": true,
+      "Kind": "ReuseRefresh"
+    },
+    {
+      "Label": "Manual reuse search a",
+      "NonGenerationHits": 0,
+      "Hits": null,
+      "Kind": "ReuseManualSearch",
+      "IsolationPass": true,
+      "Status": 200,
+      "OwnG2Visible": 1
+    },
+    {
+      "Label": "Manual reuse search b",
+      "NonGenerationHits": 0,
+      "Hits": 0,
+      "Kind": "ReuseManualSearch",
+      "IsolationPass": true,
+      "Status": 200,
+      "OwnG2Visible": 0
+    },
+    {
+      "Label": "Restarted G2 a",
+      "MetaStatus": 200,
+      "BytesMatch": true,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": true,
+      "BytesStatus": 200
+    },
+    {
+      "Label": "Restarted G2 b",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "Restarted G2 admin",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "Restarted G1 a",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "Restarted G1 b",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    },
+    {
+      "Label": "Restarted G1 admin",
+      "MetaStatus": 404,
+      "BytesMatch": false,
+      "IsolationPass": true,
+      "Kind": "Reuse",
+      "ExpectedAllowed": false,
+      "BytesStatus": 404
+    }
+  ],
+  "NativeCleanup": {
+    "MediaGone": true,
+    "FixtureGone": true,
+    "UsersGone": true,
+    "LibrariesGone": true,
+    "GuardGone": true,
+    "ServerStopped": false
+  },
+  "FinalProcessReadback": {
+    "OwnedServerStopped": true,
+    "Port18170Absent": true,
+    "ProfileStateRetained": true,
+    "FixtureDLLRetained": true,
+    "Reason": "Recursive test-directory cleanup rejected by automatic tool policy; retained in ignored isolated fixture, no production state"
+  },
+  "ChapterBClosed": false
+}

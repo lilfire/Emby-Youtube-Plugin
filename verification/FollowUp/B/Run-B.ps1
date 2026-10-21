@@ -4,8 +4,9 @@ $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $scripts=Join-Path $repo 'verification/PersonalChannels'
 $out=Join-Path $PSScriptRoot 'bin'
 New-Item -ItemType Directory -Force $out|Out-Null
-if(Get-Process EmbyServer -ErrorAction SilentlyContinue){throw 'Isolated server must be reserved and stopped'}
-if(Get-NetTCPConnection -LocalPort 18096 -State Listen -ErrorAction SilentlyContinue){throw 'Port occupied'}
+if(Get-Process EmbyServer -ErrorAction SilentlyContinue|Where-Object{$_.Path -eq (Join-Path $repo 'verification/WatchState/bin/emby-isolated/server/system/EmbyServer.exe')}){throw 'Isolated server must be reserved and stopped'}
+$testPort=if($env:PERSONAL_YOUTUBE_TEST_PORT){[int]$env:PERSONAL_YOUTUBE_TEST_PORT}else{18096}
+if(Get-NetTCPConnection -LocalPort $testPort -State Listen -ErrorAction SilentlyContinue){throw 'Port occupied'}
 $previous=$env:PERSONAL_YOUTUBE_A_PROBE
 $env:PERSONAL_YOUTUBE_B_OUTPUT=$out
 if(Test-Path (Join-Path $out 'outputs.json')){
@@ -23,20 +24,20 @@ try{
     if(Test-Path $source){Copy-Item $source (Join-Path $out $(if($PublicSource){'public-results.json'}else{'private-results.json'}))}
     $root=Join-Path $repo 'verification/WatchState/bin/emby-isolated'
     $deadline=[DateTime]::UtcNow.AddSeconds(12)
-    do{if(-not(Get-Process EmbyServer -ErrorAction SilentlyContinue)){break};Start-Sleep -Milliseconds 100}while([DateTime]::UtcNow -lt $deadline)
+    do{if(-not(Get-Process EmbyServer -ErrorAction SilentlyContinue|Where-Object{$_.Path -eq (Join-Path $repo 'verification/WatchState/bin/emby-isolated/server/system/EmbyServer.exe')})){break};Start-Sleep -Milliseconds 100}while([DateTime]::UtcNow -lt $deadline)
     $removed=0
     $outputs=if(Test-Path (Join-Path $out 'outputs.json')){@(Get-Content (Join-Path $out 'outputs.json') -Raw|ConvertFrom-Json)}else{@()}
     foreach($record in $outputs){
         $path=[IO.Path]::GetFullPath($record.Path)
         $allowed=[IO.Path]::GetFullPath((Join-Path $root 'data/sync'))+[IO.Path]::DirectorySeparatorChar
-        if(-not $path.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or (Get-Process EmbyServer -ErrorAction SilentlyContinue)){throw 'Unsafe output cleanup'}
+        if(-not $path.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or (Get-Process EmbyServer -ErrorAction SilentlyContinue|Where-Object{$_.Path -eq (Join-Path $repo 'verification/WatchState/bin/emby-isolated/server/system/EmbyServer.exe')})){throw 'Unsafe output cleanup'}
         if(Test-Path -LiteralPath $path){
             if((Get-FileHash -LiteralPath $path).Hash -ne $record.Hash){throw 'Output changed before cleanup'}
             Remove-Item -LiteralPath $path
             $removed++
         }
     }
-    @{ServerStopped=-not[bool](Get-Process EmbyServer -ErrorAction SilentlyContinue);
+    @{ServerStopped=-not[bool](Get-Process EmbyServer -ErrorAction SilentlyContinue|Where-Object{$_.Path -eq (Join-Path $repo 'verification/WatchState/bin/emby-isolated/server/system/EmbyServer.exe')});
       JournalGone=-not(Test-Path (Join-Path $scripts 'bin/native-client-state.json'));
       FixtureGone=-not(Test-Path (Join-Path $root 'data/plugins/PersonalChannelsFixture.dll'));
       ProfilesGone=-not(Test-Path (Join-Path $root 'data/data/youtube-personal'));

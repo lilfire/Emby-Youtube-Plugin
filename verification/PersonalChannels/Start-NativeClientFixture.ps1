@@ -2,8 +2,9 @@ param([switch]$Stop,[switch]$MediaAssets,[switch]$Movies,[switch]$Metadata,[swit
 if($MetadataImages -and -not $Metadata){throw 'Metadata images require native metadata sources'}
 $ErrorActionPreference='Stop'
 $repository=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$root=Join-Path $repository 'verification/WatchState/bin/emby-isolated'
-$base='http://127.0.0.1:18096/emby'
+. (Join-Path $repository 'verification/EmbyFixture/NativeTestLocation.ps1')
+$root=$IsolatedTestRoot
+$base=$IsolatedTestBase
 $control=Join-Path $repository 'verification/EmbyFixture/Start-IsolatedServer.ps1'
 $auth=Get-Content -LiteralPath (Join-Path $root 'test-auth.json') -Raw | ConvertFrom-Json
 $admin=@{'X-Emby-Token'=$auth.Token}
@@ -12,7 +13,8 @@ $fixture=Join-Path $root 'data/plugins/PersonalChannelsFixture.dll'
 $guardFile=Join-Path $root 'data/data/personal-channels-fixture.json.guard.json'
 $tokenLedger=Join-Path $root 'data/data/personal-channels-fixture.json.open-token-owners.json'
 $nativeLedger=Join-Path $root 'data/data/personal-channels-fixture.json.native-reference-owners.json'
-$state=@{Users=@();Libraries=@();Files=@();SetupReady=$false;Version='4.10.1.0';ServerName='Isolated Watch State Test'}
+$fixtureMediaRoot=if($env:PERSONAL_YOUTUBE_TEST_ROOT){Join-Path $root 'media/native-client'}else{Join-Path $PSScriptRoot 'bin/native-client'}
+$state=@{Users=@();Libraries=@();Files=@();SetupReady=$false;Version='4.10.1.0';ServerName='Isolated Watch State Test';FixtureRoot=$root;MediaRoot=$fixtureMediaRoot}
 function Call($path,$headers=$admin,$method='Get',$body=$null) {
     $args=@{Uri="$base/$path";Headers=$headers;Method=$method;TimeoutSec=15}
     if ($null -ne $body) {$args.ContentType='application/json';$args.Body=$body | ConvertTo-Json -Depth 14}
@@ -28,7 +30,8 @@ if ($Stop) {
     if (-not (Test-Path -LiteralPath $stateFile)) {throw 'No client fixture cleanup journal'}
     $state=Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
     if ($state.ServerName -ne 'Isolated Watch State Test') {throw 'Invalid cleanup journal'}
-    $live=Get-Process EmbyServer -ErrorAction SilentlyContinue
+    if($state.FixtureRoot -and [IO.Path]::GetFullPath($state.FixtureRoot) -ne [IO.Path]::GetFullPath($root)){throw 'Cleanup journal belongs to a different fixture'}
+    $live=Get-Process EmbyServer -ErrorAction SilentlyContinue|Where-Object{$_.Path -eq (Join-Path $root 'server/system/EmbyServer.exe')}
     if ($live) {WaitServer;& $control -Stop}
     foreach ($path in @($fixture,$guardFile,$tokenLedger,($tokenLedger+'.tmp'),$nativeLedger,($nativeLedger+'.tmp'),(Join-Path $root 'data/data/personal-channels-fixture.json.production-bindings-mode'))) {
         $target=[IO.Path]::GetFullPath($path)
@@ -45,7 +48,8 @@ if ($Stop) {
                 Call "Users/$($record.UserId)" $admin Delete | Out-Null
             }
         }
-        foreach ($record in @($state.SyncJobs | Where-Object {$_})) {
+        $recordedSyncJobs=@($state.SyncJobs | Where-Object {$_})
+        foreach ($record in $recordedSyncJobs) {
             $existing=@((Call 'Sync/Jobs').Items | Where-Object Id -eq $record.JobId)
             if ($existing.Count) {
                 if ($existing.Count -ne 1 -or $existing[0].Name -ne $record.Name -or $record.Name -notin @('PrivateNativeVideo_a_client','PrivateNativeVideo_b_client')) {throw 'Unexpected synthetic Sync identity'}
@@ -74,22 +78,35 @@ if ($Stop) {
         $remainingUsers=@((Call 'Users') | ForEach-Object Id)
         $remainingLibraries=@((Call 'Library/VirtualFolders/Query').Items | ForEach-Object ItemId)
         if (@($state.Users | Where-Object {$_.UserId -in $remainingUsers}).Count -or @($state.Libraries | Where-Object {$_.LibraryId -in $remainingLibraries}).Count) {throw 'Client cleanup failed readback'}
-        $remainingJobs=@((Call 'Sync/Jobs').Items | ForEach-Object Id)
-        if (@($state.SyncJobs | Where-Object {$_.JobId -in $remainingJobs}).Count) {throw 'Synthetic Sync cleanup readback failed'}
+        if($recordedSyncJobs.Count){
+            $remainingJobs=@((Call 'Sync/Jobs').Items | ForEach-Object Id)
+            if (@($recordedSyncJobs | Where-Object {$_.JobId -in $remainingJobs}).Count) {throw 'Synthetic Sync cleanup readback failed'}
+        }
     } finally {& $control -Stop}
+    $stopDeadline=[DateTime]::UtcNow.AddSeconds(15)
+    do {
+        $owned=@(Get-Process EmbyServer -ErrorAction SilentlyContinue|Where-Object{$_.Path -eq (Join-Path $root 'server/system/EmbyServer.exe')})
+        if(-not $owned.Count){break}
+        Start-Sleep -Milliseconds 100
+    } while([DateTime]::UtcNow -lt $stopDeadline)
+    if($owned.Count){throw 'Owned fixture server has not exited; preserve cleanup journal'}
     foreach ($file in $state.Files) {
         $target=[IO.Path]::GetFullPath($file)
-        $allowed=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'bin/native-client'))+[IO.Path]::DirectorySeparatorChar
+        $mediaScope=if($state.MediaRoot){
+            if([IO.Path]::GetFullPath($state.MediaRoot) -ne [IO.Path]::GetFullPath($fixtureMediaRoot)){throw 'Unexpected journal media root'}
+            $fixtureMediaRoot
+        }else{Join-Path $PSScriptRoot 'bin/native-client'}
+        $allowed=[IO.Path]::GetFullPath($mediaScope)+[IO.Path]::DirectorySeparatorChar
         if (-not $target.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase)) {throw 'Unsafe client media cleanup'}
         Remove-Item -LiteralPath $target -ErrorAction SilentlyContinue
     }
-    @{UsersGone=$true;LibrariesGone=$true;FixtureGone=(-not (Test-Path $fixture));GuardGone=(-not (Test-Path $guardFile));MediaGone=(@($state.Files|Where-Object{Test-Path -LiteralPath $_}).Count -eq 0);ServerStopped=(@(Get-Process EmbyServer -ErrorAction SilentlyContinue).Count -eq 0)} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'bin/native-client-cleanup.json') -Encoding UTF8
+    @{UsersGone=$true;LibrariesGone=$true;FixtureGone=(-not (Test-Path $fixture));GuardGone=(-not (Test-Path $guardFile));MediaGone=(@($state.Files|Where-Object{Test-Path -LiteralPath $_}).Count -eq 0);ServerStopped=(@(Get-Process EmbyServer -ErrorAction SilentlyContinue|Where-Object{$_.Path -eq (Join-Path $root 'server/system/EmbyServer.exe')}).Count -eq 0)} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'bin/native-client-cleanup.json') -Encoding UTF8
     Remove-Item -LiteralPath $stateFile
     Write-Output 'Client fixture cleanup verified.'
     exit 0
 }
 if (Test-Path -LiteralPath $stateFile) {throw 'Client fixture already has a journal; inspect before continuing'}
-if ((Test-Path $fixture) -or (Test-Path $guardFile) -or (Test-Path $tokenLedger) -or (Test-Path ($tokenLedger+'.tmp')) -or (Test-Path $nativeLedger) -or (Test-Path ($nativeLedger+'.tmp')) -or (Get-Process EmbyServer -ErrorAction SilentlyContinue)) {throw 'Client setup requires a clean stopped isolated server'}
+if ((Test-Path $fixture) -or (Test-Path $guardFile) -or (Test-Path $tokenLedger) -or (Test-Path ($tokenLedger+'.tmp')) -or (Test-Path $nativeLedger) -or (Test-Path ($nativeLedger+'.tmp')) -or (Get-Process EmbyServer -ErrorAction SilentlyContinue|Where-Object{$_.Path -eq (Join-Path $root 'server/system/EmbyServer.exe')})) {throw 'Client setup requires a clean stopped isolated server'}
 SaveState
 try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bin/Release/net6.0/PersonalChannelsFixture.dll') -Destination $fixture
@@ -100,7 +117,7 @@ try {
         if (@((Call 'Users') | Where-Object Name -eq $userName).Count) {throw 'Synthetic client user exists'}
         $name="Private Native Fixture $owner"
         if (@((Call 'Library/VirtualFolders/Query').Items | Where-Object Name -eq $name).Count) {throw 'Synthetic client library exists'}
-        $folder=Join-Path $PSScriptRoot "bin/native-client/$owner"
+        $folder=Join-Path $fixtureMediaRoot $owner
         New-Item -ItemType Directory -Path $folder -Force | Out-Null
         $media=Join-Path $folder "PrivateNativeVideo_${owner}_client.mp4"
         $state.Files+=@($media);SaveState

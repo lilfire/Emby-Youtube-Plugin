@@ -104,7 +104,14 @@ internal sealed partial class PersonalYouTubeNativeAccess
                         .Append(item.Path ?? "").Where(path => !string.IsNullOrEmpty(path)).Select(Path.GetFullPath).ToArray();
                     if (paths.Length > 512) throw new InvalidDataException();
                     _sources[item.InternalId] = new(new(item.InternalId, item.Id), pairs, paths, false);
-                    if (paths.Any(access._journal.IsPrivatePath)) _privatePaths.Add(item.InternalId);
+                    if (paths.Any(path => access._journal.IsPrivatePath(path) || access._journal.IsInternalCachePath(path)))
+                    {
+                        // Cache aliases have no publication binding. Include
+                        // their actual paths in the optimized candidate set
+                        // and remember this identity before it can disappear.
+                        _privatePaths.Add(item.InternalId);
+                        access.RememberCacheReference(item);
+                    }
                     foreach (var pair in pairs.Append(new(item.InternalId, item.Id)))
                     { Index(_numbers, pair.InternalId, item.InternalId); Index(_guids, pair.ItemId, item.InternalId); }
                 }
@@ -121,6 +128,10 @@ internal sealed partial class PersonalYouTubeNativeAccess
         internal bool Current(PersonalYouTubeNativeAccess access, bool readFolders)
             => EpochCurrent(access, readFolders) && _fingerprints.All(value => value.Current)
                 && PersonalYouTubeNativeSourceBarrier.IsCurrent(Version);
+        internal string ChangedFields() => string.Join(",", _fingerprints.SelectMany(value => new[] {
+            value.Item.InternalId != value.Number ? "Number" : "", value.Item.Id != value.Guid ? "Guid" : "",
+            value.Item.ParentId != value.Parent ? "Parent" : "", value.Item.Path != value.Path ? "Path" : "",
+            value.Item.Name != value.Name ? "Name" : "" }).Where(value => value.Length > 0).Distinct());
         // Intermediate query preparation uses copied identities/ancestry. The
         // complete object sentinel check remains mandatory at inventory reuse
         // and at the final writer under its native source reader lease.

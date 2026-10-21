@@ -13,7 +13,18 @@ internal static class PrivacyGuard
 {
     internal static void DisableForProductionServiceVerification()
     {
-        lock (Sync) { Enabled = false; Ready = true; }
+        lock (Sync)
+        {
+            Enabled = false; Ready = true;
+            // The production Sync contract rejects competing native patches.
+            // Disabled experimental observers must be removed, not merely
+            // left in the native call chain with a boolean switch.
+            if (Harmony != null)
+                foreach (var method in HarmonyLib.Harmony.GetAllPatchedMethods()
+                    .Where(method => method.DeclaringType?.Assembly.GetName().Name == "Emby.Server.Sync").ToArray())
+                    Harmony.Unpatch(method, HarmonyPatchType.All, Harmony.Id);
+            NativeSyncObserverInstalled = false;
+        }
     }
     private static readonly object Sync = new();
     private static readonly Dictionary<string, long> Owners = new(StringComparer.OrdinalIgnoreCase);

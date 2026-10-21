@@ -1,0 +1,267 @@
+{
+  "Scope": "Native IL/signature audit only; no live access, transport, revocation or production-installation claim",
+  "BClosed": false,
+  "Contracts": [
+    {
+      "Assembly": "Emby.Server.Implementations.dll",
+      "Type": "Emby.Server.Implementations.Library.MediaSourceManager",
+      "Method": "System.Threading.Tasks.Task`1<MediaBrowser.Controller.Library.ILiveStream> Emby.Server.Implementations.Library.MediaSourceManager::OpenLiveStreamInternal2(MediaBrowser.Model.MediaInfo.LiveStreamRequest,System.String,System.Threading.CancellationToken)",
+      "Hash": "5FC8A2B70FDDA3EFFA3F47BAB3A2D8CDBF2CD47D62F4FF6606873BA8FAD6537B",
+      "Parameters": [
+        {
+          "Name": "request",
+          "Type": "MediaBrowser.Model.MediaInfo.LiveStreamRequest"
+        },
+        {
+          "Name": "consumerId",
+          "Type": "System.String"
+        },
+        {
+          "Name": "cancellationToken",
+          "Type": "System.Threading.CancellationToken"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.Implementations.dll",
+      "Type": "Emby.Server.Implementations.Library.MediaSourceManager",
+      "Method": "MediaBrowser.Model.Dto.MediaSourceInfo Emby.Server.Implementations.Library.MediaSourceManager::GetLiveStreamMediaSource(System.String)",
+      "Hash": "9CDF32795E4B5E422E142177D67364DE954A75909CF8E267DE10548B21A3D5A6",
+      "Parameters": [
+        {
+          "Name": "id",
+          "Type": "System.String"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.Implementations.dll",
+      "Type": "Emby.Server.Implementations.Library.MediaSourceManager",
+      "Method": "System.Threading.Tasks.Task Emby.Server.Implementations.Library.MediaSourceManager::CloseLiveStream(System.String,System.String)",
+      "Hash": "C3F52BF74A127AE9D85661BCE484721A107B83C5BDFB63AAA21E9CADC8DBBD91",
+      "Parameters": [
+        {
+          "Name": "id",
+          "Type": "System.String"
+        },
+        {
+          "Name": "consumerId",
+          "Type": "System.String"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.Implementations.dll",
+      "Type": "Emby.Server.Implementations.Library.MediaSourceManager",
+      "Method": "System.Tuple`2<MediaBrowser.Controller.Library.IMediaSourceProvider,System.String> Emby.Server.Implementations.Library.MediaSourceManager::GetProvider(System.String)",
+      "Hash": "3D9B4EB63C7D384FC378B2DDF9044B9FD4CD10E2384D18AF7A362D1447E33F5B",
+      "Parameters": [
+        {
+          "Name": "key",
+          "Type": "System.String"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.Implementations.dll",
+      "Type": "Emby.Server.Implementations.Library.MediaSourceManager/<OpenLiveStreamInternal2>d__49",
+      "Method": "System.Void Emby.Server.Implementations.Library.MediaSourceManager/<OpenLiveStreamInternal2>d__49::MoveNext()",
+      "Hash": "9666CE009312FA4A7B8348B62919B81BB00AE49473EC6967F97F9E487AEE6C53",
+      "Parameters": []
+    },
+    {
+      "Assembly": "Emby.Server.Implementations.dll",
+      "Type": "Emby.Server.Implementations.Library.MediaSourceManager/<OpenLiveStreamInternal2>d__49",
+      "Method": "System.Void Emby.Server.Implementations.Library.MediaSourceManager/<OpenLiveStreamInternal2>d__49::SetStateMachine(System.Runtime.CompilerServices.IAsyncStateMachine)",
+      "Hash": "13D234ED4D9E5B9F3E8C1FD8F9F93F85CEE9F759E6C502278F65B3510FE46A34",
+      "Parameters": [
+        {
+          "Name": "stateMachine",
+          "Type": "System.Runtime.CompilerServices.IAsyncStateMachine"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.MediaInfoService",
+      "Method": "System.Threading.Tasks.Task`1<System.Object> Emby.Server.MediaEncoding.Api.MediaInfoService::Post(Emby.Server.MediaEncoding.Api.OpenMediaSource)",
+      "Hash": "DFBACF253A1300EB14B114EE05D731C39B59795748F17D21EA3ACDAFE85862B3",
+      "Parameters": [
+        {
+          "Name": "request",
+          "Type": "Emby.Server.MediaEncoding.Api.OpenMediaSource"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.MediaInfoService",
+      "Method": "System.Threading.Tasks.Task`1<MediaBrowser.Model.MediaInfo.LiveStreamResponse> Emby.Server.MediaEncoding.Api.MediaInfoService::OpenMediaSource(Emby.Server.MediaEncoding.Api.OpenMediaSource,System.Threading.CancellationToken)",
+      "Hash": "65ED8B4C78F77664DC5CE05E029142FE1ED895EC8F41D21B95CFF171CA003879",
+      "Parameters": [
+        {
+          "Name": "request",
+          "Type": "Emby.Server.MediaEncoding.Api.OpenMediaSource"
+        },
+        {
+          "Name": "cancellationToken",
+          "Type": "System.Threading.CancellationToken"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.MediaInfoService",
+      "Method": "System.Threading.Tasks.Task Emby.Server.MediaEncoding.Api.MediaInfoService::Post(Emby.Server.MediaEncoding.Api.CloseMediaSource)",
+      "Hash": "07D4310BEE8EEE0D8A82D594E48B5413690EF679DDCF63C7223CC0773D945DF3",
+      "Parameters": [
+        {
+          "Name": "request",
+          "Type": "Emby.Server.MediaEncoding.Api.CloseMediaSource"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.MediaInfoService",
+      "Method": "System.Object Emby.Server.MediaEncoding.Api.MediaInfoService::Post(Emby.Server.MediaEncoding.Api.GetLiveStreamMediaInfo)",
+      "Hash": "6B1ED609CE2764A251220A3B6AFA1C4F0D91A691BE89483EC51BA717B7C69A08",
+      "Parameters": [
+        {
+          "Name": "request",
+          "Type": "Emby.Server.MediaEncoding.Api.GetLiveStreamMediaInfo"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.MediaInfoService",
+      "Method": "System.Threading.Tasks.Task`1<MediaBrowser.Model.MediaInfo.PlaybackInfoResponse> Emby.Server.MediaEncoding.Api.MediaInfoService::GetPlaybackInfo(Emby.Server.MediaEncoding.Api.GetPostedPlaybackInfo,System.Boolean,System.String,System.Threading.CancellationToken)",
+      "Hash": "F441E2FBFBF823F2D628CF67F73E51F3473327E5E7C6386EA7AD31739CF89D5C",
+      "Parameters": [
+        {
+          "Name": "request",
+          "Type": "Emby.Server.MediaEncoding.Api.GetPostedPlaybackInfo"
+        },
+        {
+          "Name": "allowMediaProbe",
+          "Type": "System.Boolean"
+        },
+        {
+          "Name": "newPlaySessionId",
+          "Type": "System.String"
+        },
+        {
+          "Name": "cancellationToken",
+          "Type": "System.Threading.CancellationToken"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.MediaInfoService",
+      "Method": "System.Threading.Tasks.Task`1<System.Object> Emby.Server.MediaEncoding.Api.MediaInfoService::Post(Emby.Server.MediaEncoding.Api.GetPostedPlaybackInfo)",
+      "Hash": "86293E3CD29C08DAAD7A47D623AD126BA52C1CFAD6B3C5B0C98D928396A574C8",
+      "Parameters": [
+        {
+          "Name": "request",
+          "Type": "Emby.Server.MediaEncoding.Api.GetPostedPlaybackInfo"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.MediaInfoService",
+      "Method": "System.Threading.Tasks.Task`1<MediaBrowser.Model.MediaInfo.PlaybackInfoResponse> Emby.Server.MediaEncoding.Api.MediaInfoService::GetPlaybackInfo(MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Controller.Entities.User,System.Boolean,MediaBrowser.Model.Dlna.DeviceProfile,System.Threading.CancellationToken,System.String,System.String,System.String)",
+      "Hash": "134266A45BF57C2F425D4B55DB35CF7FC93885F2C4E84AD93050EBDCA49811C8",
+      "Parameters": [
+        {
+          "Name": "item",
+          "Type": "MediaBrowser.Controller.Entities.BaseItem"
+        },
+        {
+          "Name": "user",
+          "Type": "MediaBrowser.Controller.Entities.User"
+        },
+        {
+          "Name": "allowMediaProbe",
+          "Type": "System.Boolean"
+        },
+        {
+          "Name": "deviceProfile",
+          "Type": "MediaBrowser.Model.Dlna.DeviceProfile"
+        },
+        {
+          "Name": "cancellationToken",
+          "Type": "System.Threading.CancellationToken"
+        },
+        {
+          "Name": "newPlaySessionId",
+          "Type": "System.String"
+        },
+        {
+          "Name": "mediaSourceId",
+          "Type": "System.String"
+        },
+        {
+          "Name": "liveStreamId",
+          "Type": "System.String"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService",
+      "Method": "System.Threading.Tasks.Task`1<System.Object> Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService::ProcessRequest(Emby.Server.MediaEncoding.Api.StreamRequest,System.Boolean)",
+      "Hash": "29AA5AC2527CF7464ABB621EDEBA91258826280B4BFDC91C536AC653FAC73A62",
+      "Parameters": [
+        {
+          "Name": "request",
+          "Type": "Emby.Server.MediaEncoding.Api.StreamRequest"
+        },
+        {
+          "Name": "isHeadRequest",
+          "Type": "System.Boolean"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService",
+      "Method": "System.Threading.Tasks.Task`1<System.Object> Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService::GetStreamResult(Emby.Server.MediaEncoding.Api.StreamState,System.Collections.Generic.IDictionary`2<System.String,System.String>,System.Boolean,System.Threading.CancellationToken)",
+      "Hash": "A953E202EC43C0F08E6F350F02CA4B3D164AF4A11CCFA65366554CF8083A0D73",
+      "Parameters": [
+        {
+          "Name": "state",
+          "Type": "Emby.Server.MediaEncoding.Api.StreamState"
+        },
+        {
+          "Name": "responseHeaders",
+          "Type": "System.Collections.Generic.IDictionary`2<System.String,System.String>"
+        },
+        {
+          "Name": "isHeadRequest",
+          "Type": "System.Boolean"
+        },
+        {
+          "Name": "cancellationToken",
+          "Type": "System.Threading.CancellationToken"
+        }
+      ]
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService/<GetStreamResult>d__10",
+      "Method": "System.Void Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService/<GetStreamResult>d__10::MoveNext()",
+      "Hash": "5DED66C47243D8970BEEA531EBA2F6A79F4A54C4C1E185D2214BF295ADD490A5",
+      "Parameters": []
+    },
+    {
+      "Assembly": "Emby.Server.MediaEncoding.dll",
+      "Type": "Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService/<ProcessRequest>d__8",
+      "Method": "System.Void Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService/<ProcessRequest>d__8::MoveNext()",
+      "Hash": "63B25855AF2D4B9E471FD2583870FA79CAAC2E9E07880CEA7A8CAA241CB7D3B6",
+      "Parameters": []
+    }
+  ]
+}

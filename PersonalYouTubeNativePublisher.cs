@@ -96,7 +96,25 @@ internal sealed class PersonalYouTubeNativePublisher
         foreach (var video in videos)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            File.Copy(video.Path, Path.Combine(preparing.MediaPath, video.VideoId + ".mp4"), overwrite: false);
+            // Verify the bytes actually copied, rather than validating one
+            // path read and reopening a potentially replaced file for Copy.
+            PersonalYouTubeSyncLedger.NoLinks(video.Path);
+            var destination = Path.Combine(preparing.MediaPath, video.VideoId + ".mp4");
+            PersonalYouTubeSyncLedger.NoLinks(destination);
+            using var source = new FileStream(video.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.Asynchronous);
+            using var target = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var bytes = new byte[65536]; long copied = 0; int read;
+            while ((read = await source.ReadAsync(bytes.AsMemory(), cancellationToken).ConfigureAwait(false)) > 0)
+            {
+                copied = checked(copied + read);
+                if (copied > video.Bytes) throw new InvalidDataException("Personal buffered source grew during publication.");
+                hash.AppendData(bytes, 0, read);
+                await target.WriteAsync(bytes.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            }
+            if (copied != video.Bytes || Convert.ToHexString(hash.GetHashAndReset()) != video.SHA256)
+                throw new InvalidDataException("Personal copied source changed.");
+            target.Flush(true);
         }
         // Refresh the new library's location graph, then index that library.
         // Do not combine a whole-server scan with a second folder scan: native
@@ -143,6 +161,13 @@ internal sealed class PersonalYouTubeNativePublisher
             _library.UpdateItem(root, root.Parent, ItemUpdateType.MetadataEdit);
         }
         var identities = members.Append(root).Select(item => new NativeItem(item.InternalId, item.Id)).Distinct().ToArray();
+        new PersonalYouTubeSourceAttestations(_directory).Register(indexed.Select(item =>
+        {
+            var buffered = videos.Single(video => Path.GetFullPath(item.Path).Equals(
+                Path.Combine(preparing.MediaPath, video.VideoId + ".mp4"), comparison));
+            return new PersonalYouTubeSourceAttestations.Entry(snapshot.OwnerUserId, snapshot.CollectionId, snapshot.GenerationId,
+                item.InternalId, item.Id, Path.GetFullPath(item.Path), buffered.Bytes, buffered.SHA256);
+        }));
         if (!bindings.Register(snapshot, identities) || !journal.Activate(snapshot, preparing.Root))
             throw new InvalidOperationException("Personal native publication profile changed.");
         return indexed.Select(item => new NativeItem(item.InternalId, item.Id)).ToArray();
