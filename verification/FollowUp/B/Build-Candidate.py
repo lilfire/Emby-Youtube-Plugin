@@ -18,9 +18,12 @@ def sources():
 before = sources()
 fixture_paths=list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.csproj'))
 fixture_before={str(path.relative_to(root)).replace('\\','/'):digest(path) for path in fixture_paths}
-subprocess.run(['dotnet','build','Emby.YouTubePlugin.csproj','-c','Release','--no-restore','--nologo'],cwd=root,check=True)
+subprocess.run(['dotnet','build','Emby.YouTubePlugin.csproj','-c','Release','--nologo'],cwd=root,check=True)
 if a.fixture:
-    subprocess.run(['dotnet','build','verification/FollowUp/B/Fixture/FollowUpBFixture.csproj','-c','Release','--no-restore','--nologo'],cwd=root,check=True)
+    # Native runners also deploy this fixture. A checkout may contain an old
+    # ignored DLL even when FollowUpBFixture itself has just been rebuilt.
+    subprocess.run(['dotnet','build','verification/PersonalChannels/PersonalChannels.csproj','-c','Release','--nologo'],cwd=root,check=True)
+    subprocess.run(['dotnet','build','verification/FollowUp/B/Fixture/FollowUpBFixture.csproj','-c','Release','--nologo'],cwd=root,check=True)
     assert all(digest(root/path)==value for path,value in fixture_before.items()), 'Fixture source changed during build'
 assert sources() == before, 'Source changed during build; do not deploy this candidate'
 result = dict(SourceSHA256=before,PluginSHA256=digest(root/'bin/Release/net6.0/Emby.YouTubePlugin.dll'))

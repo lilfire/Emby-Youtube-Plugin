@@ -1,0 +1,807 @@
+{
+  "ProductionEnabled": true,
+  "Observations": [
+    {
+      "Label": "Plugin startup installs all outbound boundaries before fixture installation calls",
+      "Pass": true,
+      "Startup": {
+        "Events": {
+          "Installed": true,
+          "Error": "",
+          "Checked": 0,
+          "Filtered": 0,
+          "Dropped": 0,
+          "LastFailure": "",
+          "PayloadTypes": 20,
+          "LastPayload": "",
+          "ForwardersEntered": 2,
+          "NativePushDispatches": 0,
+          "NativePushDenied": 0
+        },
+        "Global": {
+          "Installed": true,
+          "Error": "",
+          "DlnaInstalled": true,
+          "NotificationsDropped": 0,
+          "ActivitiesDropped": 0,
+          "DlnaRequests": 0,
+          "LastFailure": "",
+          "QueueChecks": 4,
+          "QueueDrops": 0
+        },
+        "Live": {
+          "Installed": true,
+          "Error": "",
+          "Discovered": 0,
+          "Opened": 0,
+          "Closed": 0,
+          "Denied": 0,
+          "Reads": 0,
+          "ActiveConsumers": 0,
+          "Recovered": 0,
+          "LastFailure": ""
+        },
+        "Sessions": {
+          "Installed": true,
+          "Error": "",
+          "Checked": 0,
+          "Denied": 0,
+          "Snapshots": 0,
+          "LastFailure": "",
+          "RetiredStopWritesSkipped": 0
+        }
+      }
+    },
+    {
+      "Pass": true,
+      "Label": "Native software capabilities and codecs are initialized in the marked fixture"
+    },
+    {
+      "Pass": true,
+      "Label": "Owned fixture bounds native encoding threads through its actual configuration"
+    },
+    {
+      "Pass": true,
+      "Label": "a actual publication attests the native file source"
+    },
+    {
+      "Pass": true,
+      "Label": "b actual publication attests the native file source"
+    },
+    {
+      "Pass": true,
+      "Label": "A concrete file provider is registered in the actual native provider registry"
+    },
+    {
+      "Label": "Native live source/provider contracts and runtime call bridge are installed",
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 0,
+        "Opened": 0,
+        "Closed": 0,
+        "Denied": 0,
+        "Reads": 0,
+        "ActiveConsumers": 0,
+        "Recovered": 0,
+        "LastFailure": ""
+      },
+      "Pass": true
+    },
+    {
+      "Label": "Public native provider opens with its native reference",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "Public native live push writer still returns the exact public source",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "Public native consumer closes normally",
+      "Status": 204,
+      "Pass": true
+    },
+    {
+      "Label": "a native playback discovery exposes one owned opaque provider offer",
+      "Status": 200,
+      "Pass": true,
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 1,
+        "Opened": 0,
+        "Closed": 0,
+        "Denied": 0,
+        "Reads": 0,
+        "ActiveConsumers": 0,
+        "Recovered": 0,
+        "LastFailure": ""
+      }
+    },
+    {
+      "Label": "a cannot open a private provider token using a public item ID",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot discover a private live offers",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot consume the a opaque native offer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "serverkey cannot consume the a opaque native offer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "anonymous cannot consume the a opaque native offer",
+      "Status": 401,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot bind an offer to a different consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot bypass the opaque offer with a raw native token or case variant",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot bypass the opaque offer with a raw native token or case variant",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a opens the actual native provider after rejected foreign/consumer attempts",
+      "Status": 200,
+      "Pass": true,
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 1,
+        "Opened": 1,
+        "Closed": 0,
+        "Denied": 7,
+        "Reads": 0,
+        "ActiveConsumers": 1,
+        "Recovered": 0,
+        "LastFailure": "Before:ResourceNotFoundException"
+      }
+    },
+    {
+      "Label": "a consumed offer cannot be replayed",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a receives native media info through its owned live reference",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot read live bytes using a different consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot read live metadata using a different consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot close a different native consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a receives exact private bytes through the native live HTTP transport",
+      "Status": 200,
+      "Pass": true,
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 1,
+        "Opened": 1,
+        "Closed": 0,
+        "Denied": 11,
+        "Reads": 1,
+        "ActiveConsumers": 1,
+        "Recovered": 0,
+        "LastFailure": "Before:ResourceNotFoundException"
+      }
+    },
+    {
+      "Label": "a live HTTP range returns the exact checked byte slice",
+      "Status": 206,
+      "Pass": true
+    },
+    {
+      "Label": "b has no a private live bytes",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b has no a native private live metadata",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot close the a native consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "serverkey has no a private live bytes",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "serverkey has no a native private live metadata",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "serverkey cannot close the a native consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "anonymous has no a private live bytes",
+      "Status": 401,
+      "Pass": true
+    },
+    {
+      "Label": "anonymous has no a native private live metadata",
+      "Status": 401,
+      "Pass": true
+    },
+    {
+      "Label": "anonymous cannot close the a native consumer",
+      "Status": 401,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot read a raw private native live ID or case variant",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a raw private live ID cannot bypass ownership through an alternate native audio or HLS route",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a raw private live ID cannot bypass ownership through an alternate native audio or HLS route",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot read a raw private native live ID or case variant",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a raw private live ID cannot bypass ownership through an alternate native audio or HLS route",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a raw private live ID cannot bypass ownership through an alternate native audio or HLS route",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a native live bytes survive rejected foreign close attempts",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot start or read a native live conversion",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a receives a real native progressive conversion through the guarded HTTP writer",
+      "Status": 200,
+      "Pass": true,
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 1,
+        "Opened": 1,
+        "Closed": 0,
+        "Denied": 20,
+        "Reads": 4,
+        "ActiveConsumers": 1,
+        "Recovered": 0,
+        "LastFailure": "Before:ResourceNotFoundException"
+      }
+    },
+    {
+      "Pass": true,
+      "Label": "a delivered native conversion matches its independent durable output attestation"
+    },
+    {
+      "Label": "a actual live output contains native MPEG4 conversion at the requested dimensions",
+      "Pass": true,
+      "VideoCodec": "mpeg4"
+    },
+    {
+      "Label": "a original native live consumer remains usable after conversion",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "b native playback discovery exposes one owned opaque provider offer",
+      "Status": 200,
+      "Pass": true,
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 2,
+        "Opened": 1,
+        "Closed": 0,
+        "Denied": 20,
+        "Reads": 5,
+        "ActiveConsumers": 1,
+        "Recovered": 0,
+        "LastFailure": "Before:ResourceNotFoundException"
+      }
+    },
+    {
+      "Label": "b cannot open a private provider token using a public item ID",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot discover b private live offers",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot consume the b opaque native offer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "serverkey cannot consume the b opaque native offer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "anonymous cannot consume the b opaque native offer",
+      "Status": 401,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot bind an offer to a different consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot bypass the opaque offer with a raw native token or case variant",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot bypass the opaque offer with a raw native token or case variant",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b opens the actual native provider after rejected foreign/consumer attempts",
+      "Status": 200,
+      "Pass": true,
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 2,
+        "Opened": 2,
+        "Closed": 0,
+        "Denied": 27,
+        "Reads": 5,
+        "ActiveConsumers": 2,
+        "Recovered": 0,
+        "LastFailure": "Before:ResourceNotFoundException"
+      }
+    },
+    {
+      "Label": "b consumed offer cannot be replayed",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b receives native media info through its owned live reference",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot read live bytes using a different consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot read live metadata using a different consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot close a different native consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b receives exact private bytes through the native live HTTP transport",
+      "Status": 200,
+      "Pass": true,
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 2,
+        "Opened": 2,
+        "Closed": 0,
+        "Denied": 31,
+        "Reads": 6,
+        "ActiveConsumers": 2,
+        "Recovered": 0,
+        "LastFailure": "Before:ResourceNotFoundException"
+      }
+    },
+    {
+      "Label": "b live HTTP range returns the exact checked byte slice",
+      "Status": 206,
+      "Pass": true
+    },
+    {
+      "Label": "a has no b private live bytes",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a has no b native private live metadata",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot close the b native consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "serverkey has no b private live bytes",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "serverkey has no b native private live metadata",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "serverkey cannot close the b native consumer",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "anonymous has no b private live bytes",
+      "Status": 401,
+      "Pass": true
+    },
+    {
+      "Label": "anonymous has no b native private live metadata",
+      "Status": 401,
+      "Pass": true
+    },
+    {
+      "Label": "anonymous cannot close the b native consumer",
+      "Status": 401,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot read a raw private native live ID or case variant",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b raw private live ID cannot bypass ownership through an alternate native audio or HLS route",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b raw private live ID cannot bypass ownership through an alternate native audio or HLS route",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b cannot read a raw private native live ID or case variant",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b raw private live ID cannot bypass ownership through an alternate native audio or HLS route",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b raw private live ID cannot bypass ownership through an alternate native audio or HLS route",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b native live bytes survive rejected foreign close attempts",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "a cannot start or read b native live conversion",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Label": "b receives a real native progressive conversion through the guarded HTTP writer",
+      "Status": 200,
+      "Pass": true,
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 2,
+        "Opened": 2,
+        "Closed": 0,
+        "Denied": 40,
+        "Reads": 9,
+        "ActiveConsumers": 2,
+        "Recovered": 0,
+        "LastFailure": "Before:ResourceNotFoundException"
+      }
+    },
+    {
+      "Pass": true,
+      "Label": "b delivered native conversion matches its independent durable output attestation"
+    },
+    {
+      "Label": "b actual live output contains native MPEG4 conversion at the requested dimensions",
+      "Pass": true,
+      "VideoCodec": "mpeg4"
+    },
+    {
+      "Label": "b original native live consumer remains usable after conversion",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "a closes its actual native consumer",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "a closed live reference cannot read more bytes",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Pass": true,
+      "Label": "a original source remains after native live cleanup"
+    },
+    {
+      "Label": "b closes its actual native consumer",
+      "Status": 200,
+      "Pass": true
+    },
+    {
+      "Label": "b closed live reference cannot read more bytes",
+      "Status": 404,
+      "Pass": true
+    },
+    {
+      "Pass": true,
+      "Label": "b original source remains after native live cleanup"
+    },
+    {
+      "Label": "All native file consumers are closed and verified HTTP reads occurred",
+      "Gate": {
+        "Installed": true,
+        "Error": "",
+        "Discovered": 2,
+        "Opened": 2,
+        "Closed": 2,
+        "Denied": 42,
+        "Reads": 10,
+        "ActiveConsumers": 0,
+        "Recovered": 0,
+        "LastFailure": "Before:ResourceNotFoundException"
+      },
+      "Pass": true
+    },
+    {
+      "Pass": true,
+      "Label": "a private provider is opened and closed exactly once"
+    },
+    {
+      "Pass": true,
+      "Label": "b private provider is opened and closed exactly once"
+    }
+  ],
+  "RestartVerified": false,
+  "EncodingRevokeVerified": false,
+  "Cleanup": {
+    "MediaGone": true,
+    "FixtureGone": true,
+    "UsersGone": true,
+    "LibrariesGone": true,
+    "GuardGone": true,
+    "ServerStopped": true
+  },
+  "ContractLossVerified": false,
+  "RevocationVerified": false,
+  "TranscodingVerified": true,
+  "FinalGate": {
+    "Installed": true,
+    "Error": "",
+    "Discovered": 2,
+    "Opened": 2,
+    "Closed": 2,
+    "Denied": 42,
+    "Reads": 10,
+    "ActiveConsumers": 0,
+    "Recovered": 0,
+    "LastFailure": "Before:ResourceNotFoundException"
+  },
+  "Completed": true,
+  "Scope": "Isolated actual finite file-backed native live providers and HTTP; optional coverage is stated by verified flags. Infinite providers and private adaptive HLS have no grant.",
+  "ErrorType": null,
+  "ArtifactMatched": true,
+  "BClosed": false,
+  "NativeControls": 95,
+  "CandidateBuild": {
+    "SourceSHA256": {
+      "AssemblyInfo.cs": "F8A49EC6EF7FE88FC22C9F3D8F927AD4485FE8A90A4A5522382777671CE78D4B",
+      "ChannelContentFlags.cs": "36587DF3B17843C97D76FEDAAB31D39EEFBA3CC451732ECAC0700189E5BC2089",
+      "Configuration/YouTubeConfiguration.html": "ED0939B90E847CFB5B547D95030BC99A7AB65A59629C4DE9ED9B4116A7F5F092",
+      "Configuration/YouTubeConfiguration.js": "027BA9ED378B400EE8882FD4149E4A1F5B5EA74FAEFB3D464A9C779988A2AFA4",
+      "Configuration/YouTubePersonalSettings.html": "9271E0669960D9DE6D904A80F2DFA2AF23EC464C7419769ADBF3972FC2D7249F",
+      "Configuration/YouTubePersonalSettings.js": "977C248BED5E24F031A1D7186EB0D404A09C1B47BF5A5B69DE9FAACF77F1C79F",
+      "DashboardYouTubePlayerInterceptor.cs": "FFBA62F86731E34B149E97755BFC9CF6E65DD6583C0F3D48B14368D417CE7874",
+      "EmbeddedDependencyLoader.cs": "55FE26EDF12749B090CCCBF708EE49BCF098EEA166E410A364AB163514EF8147",
+      "Emby.YouTubePlugin.csproj": "AAC88B531F9073F64838D9E1E0919EEC947D26F936D534C3CA4A290F933565A7",
+      "FolderIcons.cs": "EF5B23D3128AA407AA4E6886C3D852FEECB29C1C3D4FB52CEB03C7E2C8BC427A",
+      "GuideImageService.cs": "6B9AA2C93BB9A774CD0B189A16E4EDA4962EC8EAA8836DA07C73E45AD9403B90",
+      "PersonalYouTubeAssetAttestations.cs": "34265D37A031CD51E7A3421B049A122D7E9E9C26B41266FA6EF14161CE4D8F7F",
+      "PersonalYouTubeAssetSourceGate.cs": "26E0F967BD8FBD5587F5A97EF4414BC912E4263E0FB7CBA4970D855C962E4BF1",
+      "PersonalYouTubeCatalog.cs": "CB0D6E95C467EE4661D7ACEBDE1C0C4B47C4D3FDB5827849ADA81EE2E530FAFE",
+      "PersonalYouTubeDirectoryIdentity.cs": "3D18ADE70A4640AF92F6278926817596BF9FE0C2589EDBE3FB9A371C77ED8119",
+      "PersonalYouTubeDiscoveryContract.cs": "28E6D1CD950B6A1E7D618F17FEB893BF1754CA95B542FC939EFF65F754BB50C2",
+      "PersonalYouTubeDiscoveryQueryGate.cs": "02A9A11DC8A2209E0CB8C96F69B44F42EA6DD665A63D2167C0FF34C0EC81C015",
+      "PersonalYouTubeEventForwarders.cs": "D9B27105020C3D63B6C15DDD1BCAF9C4D2B05BEE8CC6C8F5BC6E7F929CB9E7D1",
+      "PersonalYouTubeEventGate.cs": "3F90C1201BFC267952FE19E531473A764D0EFF9CEE72238A9C4837A77454A006",
+      "PersonalYouTubeEventRecipients.cs": "608740A9162A7C3E7D80154594B4C3E7834B29C7FB3317C7D03D4D26E3FB1C9A",
+      "PersonalYouTubeEventTransport.cs": "FE399EACD0021557F9F16DB572F0905B2E2EB208A2B66DE38BCAC9193F2718E2",
+      "PersonalYouTubeFolderDiscoveryGate.cs": "CAB730D489F43CBA3BC689476FD200E998539B3F81FDD202E74A5A20E7A17BED",
+      "PersonalYouTubeGlobalOutputGate.cs": "94F6C1FCE65B3860DA3576310F4817E6FF9C10EDE94C00CF5BB9F45A65BDCA95",
+      "PersonalYouTubeInitialRefresh.cs": "F3BCBF111CAC17B4C29DB3135A84AF0EAFC3CB1B53F6A8A1AA5DD8E3AA1A9CD2",
+      "PersonalYouTubeItemListGate.cs": "8FE64F91A1AD8CF08FC9F2E1DB3135C8726170FBF739E800126E1C2A5F87A031",
+      "PersonalYouTubeItemListGate.Device.cs": "A984D429FD8C211D7ACE65B3B5C11EE01CFF7A421FF530392838F2F4A39A35B2",
+      "PersonalYouTubeJobRuntime.cs": "3BEDA7226ADB804C18CC68BE4D53993384784FD98D991599139383114CD733AC",
+      "PersonalYouTubeJobs.cs": "2E56C0F6A40AA816F1B72E9714ABC79906E7DECD44F802A4D083EAC290823555",
+      "PersonalYouTubeLegacyPlaylists.cs": "050ACF11C49826AAD1D6DD1888C349139F7AB1F7FA5A457545BDA9625356FF7B",
+      "PersonalYouTubeLifecycle.cs": "98C1B825A195576235691482587F4273FAA5A2ED0633295913244A2416FBC265",
+      "PersonalYouTubeLiveConversion.cs": "775FC22E4B0761F2D22A58E7EF4AC996A383FB556C57BF7549B61F87D09D70E1",
+      "PersonalYouTubeLiveGate.cs": "4F1C878010094CDE0E96ADB4B54DC21236CA97C01D8BB87FC862C9A1F4BE7828",
+      "PersonalYouTubeLiveHistory.cs": "1B422B2F194913EC101190E79E4B77B30EE6EB4B2FB11B8D519FDBF991AD6160",
+      "PersonalYouTubeLiveHttp.cs": "F46DB37DC7889EA1303E7FA985F9033F7A3F8DD114155D04B4CED2E7DE3D1510",
+      "PersonalYouTubeLiveProviders.cs": "173CCDDDB7668D54D733305998D81005B48A4F84C7E046D8002A1B58EA7734E5",
+      "PersonalYouTubeLiveRead.cs": "823D7BA98BE408212273E8189DA32088C0B1221CBFF1D38F395AC2E19C2C09B8",
+      "PersonalYouTubeLiveState.cs": "D148361ECE5BCF5FBAC3C7D1972E344EBD7E6F0253D15D32898EB8656D4334EC",
+      "PersonalYouTubeNativeAccess.cs": "D2319FDD7F23DC021BBE6E7A859981F26E76E4B9144CFA9BE08166747B9AA619",
+      "PersonalYouTubeNativeBindings.cs": "415384205CB7DC71D5DF46EBBF9EC209B05F947A857EC29AEC222141497661E4",
+      "PersonalYouTubeNativeCreation.cs": "04F9C4A951FE87C73969F0CE6C9C98B646B959089B7252988C497BF2F3626879",
+      "PersonalYouTubeNativeCreationHook.cs": "4E377A1F464E9E82A28F21C4800C0B2F0ADA4E6F821D6B4B4CFDE731B3FBAB6D",
+      "PersonalYouTubeNativePublisher.cs": "3FA328065CABABDC548AAAAA4390DAA8705168F105A66B50443450302D8ECF96",
+      "PersonalYouTubeNativeSourceBarrier.cs": "FA8920703FF8D3117BD11C67DD80B6A7081AF99271A0C53CC3E7D4D380D3F4A1",
+      "PersonalYouTubeNativeSourceInventory.cs": "03AC65A539D6C8DAAE2FFEF6E8AE6DA81F0F5D5723FF14F2DC2B9C7CFC2986D6",
+      "PersonalYouTubeOutboundPayload.cs": "397BD0A0B5949B3BD5A9BBFC139D16C2915EDF3B5A807769993B401DEF845CE6",
+      "PersonalYouTubePlaylistGate.cs": "C855CCD076D9F7517E1433BCFC9ACBBB88A9451BFD0F714B5622C08804EE15B4",
+      "PersonalYouTubePrivateScopes.cs": "3B354BF05D7E4F31E46E068A760C1A5054F022818D060CCB954A9740CECD72E0",
+      "PersonalYouTubePublicationJournal.cs": "668FBAF315032A6F22FBEAA713940C6E84A46D6A126F10D3B9DFB8C19A3DF304",
+      "PersonalYouTubeQueryCoverage.cs": "77914885D3CF14ABE86B5B6399CD4350446D108F71FE2590544666CB7057B84D",
+      "PersonalYouTubeRefreshGate.cs": "F422CD57FD2D5ED756BDAE9A5CE22B77D91EBD63B3BA8893F95470A72AAAE3FE",
+      "PersonalYouTubeService.cs": "8291B26F1DB236F23D6C212E920963739974A293B0709EA75765A77D44A29962",
+      "PersonalYouTubeServiceReferenceGate.cs": "DB2F1AF13ACABC9D8016C9167664858C50BCE948807B2416A4EBFD720B326B91",
+      "PersonalYouTubeSessionGate.cs": "18931E95F52F3855C09C5AD77B097E15A4A42DDAFBE79F56F0D67ED2B0878F41",
+      "PersonalYouTubeSessionPayloadTypes.cs": "78F47ABFABE3698B2BAC9576DE121DD51A354B41D0A5426F8DA59CC30A5AEC5E",
+      "PersonalYouTubeSessionSnapshot.cs": "717A3CA0000564D50D2A4B6877DE1A99BCEC20DFF8CF4A818C6486368DE25A62",
+      "PersonalYouTubeSourceAttestations.cs": "9DB4C266B563721F88AC60D09265956CE76CED3F64589DED9C63CAB7751B382D",
+      "PersonalYouTubeSourceAuthorityStamp.cs": "4D0C6E50AD045B594B82D19A66A5ED6D0DBE86C5F01F7DF6B2279C9DD25941D7",
+      "PersonalYouTubeStaticSourceGate.cs": "26D78E92845FB8040BD02F4D0151AC0AEFC7C101E6CA024E440CBC608ECFA1E4",
+      "PersonalYouTubeStorageBudget.cs": "65D006FEF192894C3DBFD6AF284AF1FC226C79B7E740AE5D5B9560E2EF604E4E",
+      "PersonalYouTubeStore.cs": "2CD083F2C2EDFD1BB52B59044C50895CEFA697237784A672DE83C0D3A904103E",
+      "PersonalYouTubeSyncEvents.cs": "24C6E01EC4649F49013D703022717E4CC0BA908B74AEA9667AD419CAEBA57A33",
+      "PersonalYouTubeSyncGate.cs": "F98779972EC61E31577545374984EF4ECB5642A63118B06FFEA6AFB7D3FBDC5F",
+      "PersonalYouTubeSyncHttp.cs": "31D716932E75AC2F58E93B7EA3E1CA9CF1B79BB6ED57CA305E3FAACD2924C759",
+      "PersonalYouTubeSyncInput.cs": "E4594CF2A685D14AC93D40DFAEB2DA684DD5D8BF16F3C0C226EB63C4F23D6676",
+      "PersonalYouTubeSyncLedger.cs": "949C4AD0E6F63754CBC92F0CF31DE971B6F91637170243E0D766BDCDD36F4530",
+      "PersonalYouTubeSyncNative.cs": "2721DC7E38A35966984AE8CC3BC1EAE6A49B95E2D0AF9473E2AEE794886C31A9",
+      "PersonalYouTubeSyncProviders.cs": "A2EC174EB6143F95996F5BBD1EAF01CBD4C05941E02BAE440BD1F6564803B254",
+      "PersonalYouTubeTransferLease.cs": "987B34012943C23992B2F4ECED17A7BF97C8A72474DBA950D0EAFC48DA5432F2",
+      "PersonalYouTubeUnsupportedReferences.cs": "77B0D492DB1A5EE6D2935C380D1F0D560C86ED929E0BA23BEA2EA0766C9CF843",
+      "PersonalYouTubeVideoBuffer.cs": "24A6272D1B9E5AD8B3B008571E04ECF97EB4C5A1D8DB84FBA2E26FF29FBC7D0F",
+      "PlaybackIntentInterceptor.cs": "24B8884E09E3914AC96A7D9E2DA276B3D7AEBA15FD61802647170AD353EC4E2B",
+      "Plugin.cs": "080CEE92D1F641C9B2D3DE5F2DC6E0251463C875A22DA744E190CF5A199E8E4F",
+      "PluginConfiguration.cs": "A7D38A7298A7126E84ED342661FDB9E8E3665BE028FFB6F98F0E1B3D1812EC24",
+      "PluginEntryPoint.cs": "1BEE35C4D4B57480F2D4058B4FF384866B00697CD12935066C587D227A49266D",
+      "PluginFileLog.cs": "195C6F599488D025E1FA18A231578B32DD70E2EA56C279718F16A9D8E56F5588",
+      "QuotaTracker.cs": "EB452F51C0391B7774B63408035900D80DE682A0C19C23969B2B6F636B7275CF",
+      "RuntimeAdapters/PersonalYouTubeEventAdapter/EventAdapter.cs": "DF8B24B8D93D6920366A294C2290A65E8083C5B7DFB2468CED701CF707B4E483",
+      "RuntimeAdapters/PersonalYouTubeEventAdapter/PersonalYouTubeEventAdapter.csproj": "5A10542A9FE448646F5C73978A7EE4E3E0A5D4485C21C114A3A9E039DF5B935A",
+      "thumb.png": "D047D8235FD29553F4972758D1D6186D1541B3BB25E89DB1B070C735C8E406F0",
+      "YouTubeApi.cs": "45561307EAAED6577DF534C7EC5FCD7779777C3968B5DDA7C37C9DAB3673FC93",
+      "YouTubeCaptionMetadata.cs": "40954C5870454BBA5E5A8F4C0638E3B2E7BF1AA105A3D47F90039471D845C88A",
+      "YouTubeCaptionOffGuard.cs": "7E3D366C2D355B24A54E39D5C1B1E6399E11E42811D5B812270C0AB0B0C00945",
+      "YouTubeChannel.Aggregates.cs": "57FB9E45284B2E4FFE14C9C78F6E8EE12C3F6DE35672C0FF625247DF01CFD2F2",
+      "YouTubeChannel.cs": "3C4EA4489BA355E48833BDE2E198FFFC869138C1F8C59823A490A5F79B61A9FB",
+      "YouTubeChannel.Enrichment.cs": "F37AB58E4AD789BF93955C69F62391C61FA3EC21740A2EC2537074DEBC825DD2",
+      "YouTubeChannel.Folders.cs": "734A188DEE55CB775EC5E9461D89BF12447964479B75DAE75FA903FB82B59FDA",
+      "YouTubeChannel.Live.cs": "FE644F73752BA9B8AC704709F78626304179A8283DA395055A9817A1C7878D15",
+      "YouTubeChannel.Mapping.cs": "ABFC5D18C377C87CC5DF6B7BCCF015118F3DA3B0E55056D0567EF759785F39BB",
+      "YouTubeChannel.MediaFolders.cs": "6B09C61752F12CDD85DF3677081DFF202EDA00A1F3117A77309BFDA241A3CF3E",
+      "YouTubeChannel.Shorts.cs": "DC5989AC5D375F7C6E98AB242CF640DC52AAB036A0E89B15EB6072A22DDC1B27",
+      "YouTubeChannel.State.cs": "3ACD5D02605B3FC1C5D6793FF4F4C41083EABB18F7B93663F0898F36D163BDDA",
+      "YouTubeConfigSaveService.cs": "C7F0D272D5E258C1CF90171F6F61400BC050DD74944065AD07255B4450A69649",
+      "YouTubeEmbed.html": "783A68B3DC3D4FF694D8122A6248144D1B78E38D2C50A38F111D7AA5DADA9A14",
+      "YouTubeEpisodeMetadataProvider.cs": "9B08F218A65AE9882B603AB14F2D32508573A7E938C28A2D9BF4CC8BA14D5AE0",
+      "YouTubeExternalId.cs": "E5B57A1F00F7C0AC5DF99962680E2647C497DAA9B1C200A0315FB4AE8ED0CA17",
+      "YouTubeFolderWatchStateSynchronizer.cs": "740E7AA917AAD2DCCFB6967B22490ED527F0D84D23BC46AEEBC0F71FC8763729",
+      "YouTubeHomeSectionManager.cs": "DD0FF8EEB9D6060EF7EC64EC69474F571D48129A7CBE5F98881A54E3F2056F53",
+      "YouTubeHttpClientFactory.cs": "2FCA0C92D1099239AE78976BC65DCCC3071960A3F4A659AE6EF7F3C585042CD9",
+      "YouTubeImageProvider.cs": "EFEA503EDEDBEC34DFE90035A92B9600768ABEB9E989C79D79D0FBA6C773401C",
+      "YouTubeSessionCommandRouter.cs": "2F7BAD0D1E36808D97CF73A8CA6A9A7D41CE440C75CD0BB9CF1C402905C2A9A0",
+      "YouTubeSortNameRepairer.cs": "2F070B171227B91A6625E36AFCC5664F434DB28A092811D6EC3855A9C530079C"
+    },
+    "PluginSHA256": "FE1EB8268B92BF13CE11A324D1DF339E437CF8BF9A5BD214578AC0996B62F5E4",
+    "FixtureSourceSHA256": {
+      "verification/FollowUp/B/Fixture/ActivityPause.cs": "6D318E2EB1443FF62A5CE2CC20D3818F5C6E23D74D80807BDC5ED1456F53808D",
+      "verification/FollowUp/B/Fixture/FollowUpBFixture.cs": "54293BC364D4ED8FE79B62740D263377B505CCF4A2DC45E1D9BC2FE45EFE9333",
+      "verification/FollowUp/B/Fixture/LateQueueControls.cs": "1044B56010865DB6A29F56D8CDE4236531F7566560B502285091597702971609",
+      "verification/FollowUp/B/Fixture/LiveControls.cs": "FD54C8A6E5D069252DC9FE45FA664ACAFB3851DBD6437D6659C9A1CEF56E6BE3",
+      "verification/FollowUp/B/Fixture/LivePause.cs": "ED274847C6BDBC86CD85126C97A3B98C31DCC07766887BBEC4B88BDBF12C36A7",
+      "verification/FollowUp/B/Fixture/ProviderControls.cs": "7C5991D328BBAB95FFE804C19EC004943C3EC284A97DE30B0BA642FEEDF80C8F",
+      "verification/FollowUp/B/Fixture/PushTransportControls.cs": "9AC69D990B4777569C5A402C2B0C53C3B638FFEE9B724AB505A6B62C8BA885F6",
+      "verification/FollowUp/B/Fixture/ReadyControls.cs": "CEB209B9EC8C053F39E7350B640F3624559F86723FDECD162ED2BFA23D0E0705",
+      "verification/FollowUp/B/Fixture/SoftwareFixture.cs": "DC91AA6935CF8D8AED81997FEF7021A1419A194BFBCD7E2936E1BA27D11531EA",
+      "verification/FollowUp/B/Fixture/FollowUpBFixture.csproj": "7466C6E3F39E327FA7DDD1009D51D6FF632A158FE75C16841EA10BDED96FCF3B"
+    },
+    "FixtureDLLSHA256": "A046266EB20B89B08C0AA9A471C3F8B2E56EFCD643CC7FCCAD8AD5B32C440472"
+  },
+  "LiveProvenancePurged": 4,
+  "PrivateSourceRowsAbsent": true,
+  "AllRecordedFilesAbsentAfterCleanup": true,
+  "NativeResultSHA256": "E0E4CE1A52AF000456DC97BA48E5D88390ACD7A14729B49D6ED1A17572F8BC4B",
+  "HarnessSHA256": {
+    "verification/FollowUp/B/Run-LiveCore.ps1": "DD4E263C1498C9876779758E0D45FB57EB355CA0D30BF1DB7C1984F3746F0439",
+    "verification/FollowUp/B/Record-LiveEvidence.py": "95D2D52A80BF71255F4C667FC353DD0F00907D06C121E2760BEFCEEAD18651EF",
+    "verification/FollowUp/B/LiveRevocationControls.ps1": "351D70A05D3C22EDBD36041086EA718FC0A4C7F5703F37671646DC76DB202958"
+  },
+  "RuntimeSHA256": {
+    "Emby.Server.Implementations.dll": "924B39C008897B4EA9DE8B056BAEBFE59424CA2E831F32A4CF4F290E5E192C58",
+    "Emby.Server.MediaEncoding.dll": "EE400E035CE49BBDD28A71EAA734634B1937E37295A8E2EFC1767E117DBFC5B1",
+    "MediaBrowser.Controller.dll": "5ECF94897A7BBDBE28790F78D6597FA073C7329120F5216C71D4C70DF6B2B59D"
+  },
+  "Remaining": [
+    "Linux live delivery",
+    "full regression",
+    "current-candidate active credential/source/account revocation regression",
+    "current-candidate restart regression"
+  ],
+  "NativeFrozenInputFFmpegLogsSHA256": {
+    "ffmpeg-transcode-3eebbd3f-9884-4eec-b7e2-bc7b9e80ed13_1.txt": "9E316A6ECD45DB4AA795A547A585DF754ACBA1857E4676B065A53F3302FC046F",
+    "ffmpeg-transcode-d0a84eaf-6dc8-444f-b18f-ec4e8da22513_1.txt": "E170F033E82CC46E3F07A553944F4DEA68F482BE4AC624B7F0A507EBCB26BE93"
+  }
+}

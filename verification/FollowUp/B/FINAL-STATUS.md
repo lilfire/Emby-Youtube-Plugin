@@ -33,6 +33,26 @@ kandidathasher. De er ikke nye Linux-sluttprøver. Feltet `Remaining` i enkeltfi
 beskriver hva akkurat den kjøringen ikke prøvde; tabellen over samler Windows-
 kjøringene uten å omskrive historiske bevis.
 
+## Integrering og kontroll fra main
+
+Implementasjonen og Windows-sluttbevisene er integrert på lokal `main` i
+`42f8736` (etter proveniens-/Sync-commit `9d81323`). Bygg fra hovedmappen
+bestod med null feil/advarsler. Kildekontrollen med normaliserte linjeskift
+stemte mot worktreens sluttkandidat.
+
+`MAIN-LIVE-EVIDENCE.json` dokumenterer ytterligere 95 beståtte native kontroller
+fra main-bygget `FE1EB8268B92BF13CE11A324D1DF339E437CF8BF9A5BD214578AC0996B62F5E4`:
+offentlig og privat provider, eier-/fremmedkontroll, faktiske progressive
+FFmpeg-resultater, HTTP-bytes/range og terminal opprydding. Byggested og
+linjeskift kan endre binærhash; hovedmappens artefakt har eget native bevis.
+
+Første main-prøve (`bin/main-live-001.json`) stoppet med 404 på privat
+discovery. Hovedmappen hadde en foreldet, ignorert `PersonalChannelsFixture.dll`.
+Kun denne testavhengigheten ble bygget på nytt før en ny, separat prøve med
+samme produksjons-DLL og baseline bestod (002). Begge forsøk er bevart.
+`Build-Candidate.py --fixture` bygger nå også denne avhengigheten og gjenoppretter
+pakker ved behov, slik at en checkout ikke gjenbruker gamle test-DLL-er.
+
 ## Nøyaktig restarbeid før hele B kan krysses av
 
 1. Kjør native Linux live/provider/FFmpeg/HTTP/restart på sluttkandidaten.
