@@ -20,10 +20,16 @@ logs=[path for path in (a.fixture/'data/logs').glob('ffmpeg-transcode*.txt')
       if re.search(r'\.private-inputs[\\/][a-f0-9]{32}\.mp4',path.read_text(errors='replace'))]
 assert len(logs)>=2
 paths=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/B/Run-SyncCore.ps1',root/'verification/FollowUp/B/Fixture/FollowUpBFixture.cs']
+paths.append(root/'verification/FollowUp/B/SyncStorageFailureControls.ps1')
 result=dict(native,NativeControls=len(native['Observations']),CandidateBuild=build,
  NativeProvenancePurged=4,ConvertedOutputsGone=True,
  NativeFFmpegLogsSHA256={path.name:digest(path) for path in logs},
  HarnessSHA256={str(path.relative_to(root)).replace('\\','/'):digest(path) for path in paths})
+failure_modes={mode for mode in ('Corrupt','Missing') if any(row['Label']==mode+' required Sync store prevents private readiness after actual restart' and row['Pass'] for row in native['Observations'])}
+if failure_modes:
+    assert failure_modes=={'Corrupt','Missing'}
+    result['NativeStorageFailureModesVerified']=sorted(failure_modes)
+    result['StorageFailurePreservesOutputsAndDeniesNativeMetadataAndBytes']=True
 if native.get('AlternateOwnerProfile'):
     codecs={row['Codec'] for row in native['Observations'] if 'Codec' in row}
     assert codecs=={'mpeg4','hevc'}

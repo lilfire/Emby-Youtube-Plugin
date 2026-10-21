@@ -1,0 +1,132 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using MediaBrowser.Controller.Net;
+using MediaBrowser.Model.Services;
+
+namespace Emby.YouTubePlugin;
+
+internal static partial class PersonalYouTubeLiveGate
+{
+    // Finite private conversions finish and freeze before any response bytes.
+    // Emby's actual progressive pipeline owns codec selection and FFmpeg.
+    internal sealed class Conversion
+    {
+        internal readonly PersonalYouTubeSyncLedger.Identity Identity;
+        internal readonly LiveLease Lease;
+        internal readonly string Path, Directory;
+        internal readonly CancellationTokenSource Cancellation;
+        internal readonly TaskCompletionSource<bool> Produced = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal object? NativeState, NativeJob;
+        internal object? Options;
+        internal PersonalYouTubeSyncInput? Input;
+        internal long Length;
+        internal int CompletedCallback;
+        internal volatile bool Ready;
+        internal Conversion(PersonalYouTubeSyncLedger.Entry entry, LiveLease lease, CancellationToken cancel)
+        {
+            Identity = entry.Identity; Lease = lease; Directory = entry.Directory; Path = System.IO.Path.Combine(Directory, "output.mp4");
+            Cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancel, lease.Cancellation.Token);
+        }
+        internal bool Current(bool ready = true) => !Cancellation.IsCancellationRequested && Lease.Current()
+            && _ledger!.Find(Identity.JobItemId) is { } entry && entry.Identity == Identity
+            && entry.State == (Ready ? "Ready" : "Preparing") && (!ready || Ready);
+    }
+    private static object? _encodingManager;
+    private static MethodInfo? _killConversion;
+    private static Conversion BeginConversion(Frame frame)
+    {
+        var lease = frame.Lease ?? throw Missing();
+        var id = Interlocked.Increment(ref _sequence); if (id <= 0) throw Missing();
+        var identity = lease.Identity with { JobId = id, JobItemId = id, Profile = "NativeLiveProgressive|" + lease.Consumer + "|" + id };
+        var conversion = new Conversion(_ledger!.Begin(identity), lease, frame.Request.CancellationToken);
+        if (!lease.Conversions.TryAdd(id, conversion)) throw Missing();
+        return conversion;
+    }
+    private static void BeforeConversion(object __0, string __1, ref CancellationToken __2)
+    {
+        var frame = Current.Value;
+        if (frame?.NativeActive != true || frame.Mode != "Bytes" || frame.Converted == null)
+        {
+            if (Get(__0, "MediaSource") is MediaBrowser.Model.Dto.MediaSourceInfo source && PrivatePath(source.Path)) throw Missing();
+            return;
+        }
+        var conversion = frame.Converted;
+        if (!frame.Allowed() || !conversion.Current(false) || !ReferenceEquals(conversion.NativeState, __0)
+            || !SamePath(__1, conversion.Path) || !SamePath(Get(__0, "OutputFilePath") as string ?? "", conversion.Path)
+            || Get(__0, "MediaSource") is not MediaBrowser.Model.Dto.MediaSourceInfo media
+            || !SamePath(media.Path, conversion.Lease.Input!.NativePath)) throw Missing();
+        __2 = conversion.Cancellation.Token;
+    }
+    private static void AfterConversionStart(MethodBase __originalMethod, ref object __result)
+    {
+        var conversion = Current.Value?.Converted;
+        if (conversion == null) return;
+        __result = typeof(PersonalYouTubeLiveGate).GetMethod(nameof(CaptureConversion), All)!
+            .MakeGenericMethod(((MethodInfo)__originalMethod).ReturnType.GetGenericArguments()[0]).Invoke(null, new[] { __result, conversion })!;
+    }
+    private static async Task<T> CaptureConversion<T>(Task<T> task, Conversion conversion) where T : class
+    {
+        var job = await task.ConfigureAwait(false);
+        conversion.NativeJob = job;
+        if (!conversion.Current(false)) { await StopConversion(conversion).ConfigureAwait(false); throw Missing(); }
+        if (!SamePath(Get(job, "Path") as string ?? "", conversion.Path)) throw Missing();
+        return job;
+    }
+    private static void CaptureProgressiveOptions(object __0)
+    {
+        var frame = Current.Value;
+        if (frame?.NativeActive != true || frame.Converted == null)
+        {
+            if (PrivatePath(Get(__0, "Path") as string) || PrivatePath((Get(__0, "MediaSource") as MediaBrowser.Model.Dto.MediaSourceInfo)?.Path)) throw Missing();
+            return;
+        }
+        var conversion = frame.Converted;
+        if (!frame.Allowed() || !conversion.Current(false) || !SamePath(Get(__0, "Path") as string ?? "", conversion.Path)
+            || Get(__0, "MediaSource") is not MediaBrowser.Model.Dto.MediaSourceInfo source || !SamePath(source.Path, conversion.Lease.Input!.NativePath)) throw Missing();
+        conversion.Options = __0;
+    }
+    private static async Task StopConversion(Conversion conversion)
+    {
+        var job = conversion.NativeJob;
+        if (job != null && Get(job, "HasExited") is not true)
+            await ((Task)_killConversion!.Invoke(_encodingManager, new object[] { job, false })!).ConfigureAwait(false);
+    }
+    private static async Task<object> CompleteConversion(Frame frame, object result)
+    {
+        var conversion = frame.Converted!;
+        var options = conversion.Options ?? throw Missing();
+        var completed = Get(options, "IsCompleted") as Func<bool> ?? throw Missing();
+        if (result.GetType().FullName != "Emby.Server.Implementations.HttpServer.ProgressiveStreamWriter"
+            || conversion.NativeJob == null) throw Missing();
+        var deadline = DateTimeOffset.UtcNow.AddMinutes(2);
+        while (Get(conversion.NativeJob, "HasExited") is not true || !completed())
+        {
+            if (!frame.Allowed() || !conversion.Current(false) || DateTimeOffset.UtcNow >= deadline) throw Missing();
+            await Task.Delay(50, conversion.Cancellation.Token).ConfigureAwait(false);
+        }
+        if (!frame.Allowed() || !conversion.Current(false)) throw Missing();
+        var runner = Get(conversion.NativeJob, "EncodingRunner") ?? throw Missing();
+        if (Get(runner, "IsRunning") is not false || Get(runner, "LastExitCode") is not int exitCode || exitCode != 0) throw Missing();
+        string digest;
+        using (var output = new FileStream(conversion.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (var hash = SHA256.Create())
+        { conversion.Length = output.Length; digest = Convert.ToHexString(hash.ComputeHash(output)); }
+        if (conversion.Length <= 0) throw Missing();
+        conversion.Input = PersonalYouTubeSyncInput.Create(conversion.Path, conversion.Length, digest,
+            System.IO.Path.Combine(conversion.Directory, ".private-inputs"), () => frame.Allowed() && conversion.Current(false));
+        var paths = new List<(string Path, bool Original)> { (conversion.Path, false) };
+        if (OperatingSystem.IsWindows()) paths.Add((conversion.Input.NativePath, false));
+        var attested = _ledger!.Attest(conversion.Identity.JobItemId, paths);
+        if (attested.Outputs.Any(output => output.Length != conversion.Length || output.Sha256 != digest)) throw Missing();
+        conversion.Ready = true;
+        if (!frame.Allowed() || !conversion.Current()) throw Missing();
+        // Release the original native progressive state's completed request.
+        // The separate frozen handle remains owned until consumer cleanup.
+        if (Interlocked.Exchange(ref conversion.CompletedCallback, 1) == 0) (Get(options, "OnComplete") as Action)?.Invoke();
+        return await _results!.GetStaticFileResult(frame.Request, new StaticFileResultOptions {
+            Path = conversion.Input.NativePath,
+            ContentType = "video/mp4",
+            ResponseHeaders = new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" }
+        }).ConfigureAwait(false);
+    }
+}

@@ -24,6 +24,7 @@ const string raw = "synthetic-private-provider-token-never-persist";
 Check("Fresh history classifies unknown references without granting a lease", store.Count == 0 && !store.Contains(Kind.Open, raw));
 store.Remember(Kind.Open, raw);
 Check("Provider token is remembered before a consumer can be published", store.Count == 1 && store.Contains(Kind.Open, raw));
+Check("Case variants cannot revive a remembered private native reference", store.Contains(Kind.Open, raw.ToUpperInvariant()));
 Check("Token history does not classify an unrelated native stream ID", !store.Contains(Kind.Live, raw));
 store.Remember(Kind.Open, raw);
 Check("Repeated classification is idempotent", store.Count == 1);

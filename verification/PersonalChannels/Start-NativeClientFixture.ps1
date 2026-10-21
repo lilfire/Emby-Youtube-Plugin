@@ -21,9 +21,22 @@ function Call($path,$headers=$admin,$method='Get',$body=$null) {
     Invoke-RestMethod @args
 }
 function WaitServer {
-    $deadline=[DateTime]::UtcNow.AddSeconds(30)
-    do {try {$info=Call 'System/Info/Public';break} catch {Start-Sleep -Milliseconds 100}} while ([DateTime]::UtcNow -lt $deadline)
+    $deadline=[DateTime]::UtcNow.AddSeconds(60);$guardsReady=$false
+    do {try {
+        $info=Call 'System/Info/Public'
+        # Teardown restarts after removing the fixture DLL and its routes.
+        if($Stop){$guardsReady=$true;break}
+        $references=Call 'PersonalChannelsFixture/ProductionServiceGate'
+        $lists=Call 'PersonalChannelsFixture/ProductionItemList'
+        if($references.Installed -and $lists.Installed){$guardsReady=$true;break}
+    } catch {};Start-Sleep -Milliseconds 150} while ([DateTime]::UtcNow -lt $deadline)
     if ($info.ServerName -ne 'Isolated Watch State Test' -or $info.Version -ne '4.10.1.0') {throw 'Wrong client fixture server'}
+    if(-not $guardsReady){
+        foreach($statusRoute in @('FollowUpB/Events','FollowUpB/Sessions','FollowUpB/Global','FollowUpB/LiveGate')){
+            try{$status=Call $statusRoute;Write-Output ($statusRoute+': installed='+$status.Installed+'; error='+$status.Error)}catch{}
+        }
+        throw ('Production fixture guards did not become ready: '+$references.Error)
+    }
 }
 function SaveState {$state | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $stateFile -Encoding UTF8}
 if ($Stop) {
@@ -129,7 +142,7 @@ try {
             if((Get-FileHash -LiteralPath $media).Hash -ne (Get-FileHash -LiteralPath $bufferFile).Hash){throw 'Buffered YouTube fixture copy mismatch'}
             $state.BufferedYouTube=@{Owner='a';VideoId='DTi8wZ1a1TA';SourceHash=(Get-FileHash -LiteralPath $bufferFile).Hash};SaveState
         }else{
-            & (Join-Path $root 'server/system/ffmpeg.exe') -hide_banner -loglevel error -f lavfi -i "color=c=$color`:s=160x90:r=25:d=6" -f lavfi -i 'anullsrc=r=44100:cl=stereo' -t 6 -c:v libx264 -pix_fmt yuv420p -c:a aac -y $media
+            & (Join-Path $root 'server/system/ffmpeg.exe') -hide_banner -loglevel error -f lavfi -i "color=c=$color`:s=160x90:r=25:d=6" -f lavfi -i 'anullsrc=r=44100:cl=stereo' -t 6 -c:v libx264 -threads 2 -pix_fmt yuv420p -c:a aac -y $media
             if ($LASTEXITCODE -ne 0) {throw 'Client media generation failed'}
         }
         if ($MediaAssets) {

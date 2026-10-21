@@ -96,7 +96,9 @@ foreach (var file in files.Where(path =>
             type.FullName.Contains("Sync") || type.FullName.Contains("LiveStream") ||
             type.FullName.Contains("MediaSource") || type.FullName.Contains("MediaInfoService") || type.FullName.Contains("EncodingJobOptions")
             || type.FullName.Contains("EncodingJobFactory") || type.FullName.Contains("MediaEncoder")
-            || type.FullName.Contains("Transcod") || type.FullName.Contains("Progressive") || type.FullName.Contains("EncodingJob")
+            || type.FullName.Contains("EncodingManager") || type.FullName.Contains("FfmpegRunner") || type.FullName.Contains("ProcessRunnerBase")
+            || type.FullName.Contains("HttpResultFactory") || type.FullName.Contains("ProgressiveStreamWriterOptions")
+            || type.FullName.Contains("Transcod") || type.FullName.Contains("Progressive") || type.FullName.Contains("EncodingJob") || type.FullName.Contains("BaseStreamingService") || type.FullName.EndsWith(".StreamState")
             || type.FullName.Contains("SubtitleOptions") || type.FullName.Contains("FfmpegManager") || type.FullName.Contains("FfmpegValidator") ||
             type.FullName.Contains("WebSocketConnection") || type.FullName.Contains("SessionManager") ||
             type.FullName.Contains("SessionService") || type.FullName.StartsWith("Emby.Api.Session") || type.FullName.StartsWith("MediaBrowser.Model.Session.") || type.FullName.Contains("PlaystateService") ||

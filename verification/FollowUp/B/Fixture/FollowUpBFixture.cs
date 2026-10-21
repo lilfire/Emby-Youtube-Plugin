@@ -61,7 +61,7 @@ public sealed class GlobalRequest : IReturn<object> { }
 
 [Route("/FollowUpB/GlobalControl", "POST")]
 [Authenticated(Roles = "Admin")]
-public sealed class GlobalControlRequest : IReturn<object> { public long ItemId { get; set; } public string Stamp { get; set; } = ""; public bool ActivityOnly { get; set; } public bool GenerationOnly { get; set; } }
+public sealed class GlobalControlRequest : IReturn<object> { public long ItemId { get; set; } public string Stamp { get; set; } = ""; public bool ActivityOnly { get; set; } public bool GenerationOnly { get; set; } public bool Historical { get; set; } }
 
 [Route("/FollowUpB/NotificationRecorder", "GET,POST,DELETE")]
 [Authenticated(Roles = "Admin")]
@@ -176,6 +176,7 @@ public sealed partial class FixtureService : IService, IRequiresRequest
     // Actual production publication of one synthetic buffered video: profile
     // snapshot, journal, native AddVirtualFolder with creation hook, copy,
     // native indexing, bindings and activation. No Google/yt-dlp transport.
+    private static readonly ConcurrentDictionary<Guid, bool> PublishedFixtureOwners = new();
     public async Task<object> Post(PublishRequest request)
     {
         var owner = _users.GetUserById(request.OwnerUserId);
@@ -208,6 +209,7 @@ public sealed partial class FixtureService : IService, IRequiresRequest
         var proofRecorded = proof != null && (Guid)Get(proof, "Owner")! == owner.Id
             && (Guid)Get(proof, "Collection")! == G("CollectionId") && (Guid)Get(proof, "Generation")! == G("GenerationId")
             && (Guid)Get(proof, "SourceGuid")! == item.Id && (string)Get(proof, "Sha256")! == hash;
+        if (proofRecorded) PublishedFixtureOwners[owner.Id] = true;
         return new {
             ContentProofRecorded = proofRecorded,
             Generation = G("GenerationId").ToString("N"), RootId = rootItem.InternalId.ToString(), RootGuid = rootItem.Id.ToString("N"),
@@ -219,9 +221,19 @@ public sealed partial class FixtureService : IService, IRequiresRequest
     // The production lifecycle cleanup for revoked generations.
     public async Task<object> Post(RetireRequest request)
     {
-        var owner = _users.GetUserById(request.OwnerUserId) ?? throw new ArgumentException("Owner missing.");
+        var owner = _users.GetUserById(request.OwnerUserId);
+        var ownerId = owner?.Id ?? (Guid.TryParse(request.OwnerUserId, out var deleted) && PublishedFixtureOwners.ContainsKey(deleted)
+            ? deleted : throw new ArgumentException("Known synthetic owner required."));
+        if (owner == null)
+        {
+            // Terminal test teardown after actual native account deletion.
+            // This is explicit fixture cleanup, not an automatic source-retirement claim.
+            var store = Create(Production("PersonalYouTubeStore"), Personal);
+            var profile = Call(store, "Read", ownerId)!;
+            if ((string)Get(profile, "State")! != "Deleted") Call(store, "Delete", ownerId, (long)Get(profile, "Revision")!);
+        }
         var lifecycle = Create(Production("PersonalYouTubeLifecycle"), Personal, _library, _users);
-        await ((Task)Call(lifecycle, "CleanupAsync", owner.Id, CancellationToken.None)!).ConfigureAwait(false);
+        await ((Task)Call(lifecycle, "CleanupAsync", ownerId, CancellationToken.None)!).ConfigureAwait(false);
         return new { Retired = true };
     }
     private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
@@ -387,7 +399,23 @@ public sealed partial class FixtureService : IService, IRequiresRequest
         var title = "B_Global_" + request.Stamp + (request.GenerationOnly ? "_" + ((Guid)Get(proof, "Generation")!).ToString("N") : "");
         var activityType = Native("Emby.ActivityLog.ActivityManager");
         var activity = ResolveNative(activityType);
-        var entry = new MediaBrowser.Model.Activity.ActivityLogEntry { Name = title, Type = "BIsolatedControl", ItemId = request.GenerationOnly ? "" : item.InternalId.ToString() };
+        var entry = new MediaBrowser.Model.Activity.ActivityLogEntry { Name = title, Type = "BIsolatedControl", ItemId = request.GenerationOnly ? "" : item.InternalId.ToString(), Date = DateTimeOffset.UtcNow };
+        if (request.Historical)
+        {
+            if (!request.ActivityOnly || proof == null) throw new ArgumentException("Attested historical activity fixture required.");
+            // Simulate a pre-existing DB row without disabling the production
+            // creation/read guards. Only this attested synthetic item is seeded.
+            var repository = activityType.GetField("_repo", Any)!.GetValue(activity)!;
+            var create = repository.GetType().GetMethod("Create", Any)!;
+            if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(create.GetMethodBody()!.GetILAsByteArray()!))
+                != "F08091465C6D610DF28D84A5904FEE3A456C932FFA75EA7C870E35871B54912A") throw new InvalidOperationException("Unsupported historical fixture repository.");
+            create.Invoke(repository, new object[] { entry });
+            var query = repository.GetType().GetMethods(Any).Single(m => m.Name == "GetActivityLogEntries" && m.GetParameters().Length == 6);
+            var result = (MediaBrowser.Model.Querying.QueryResult<MediaBrowser.Model.Activity.ActivityLogEntry>)query.Invoke(repository,
+                new object?[] { null, null, null, null, true, CancellationToken.None })!;
+            var historical = result.Items.Single(value => value.Name == title);
+            return new { ActivitySubmitted = true, ActivityName = title, HistoricalStored = true, HistoricalId = historical.Id };
+        }
         activityType.GetMethod("Create", Any)!.Invoke(activity, new object[] { entry });
         if (request.ActivityOnly) return new { ActivitySubmitted = true, ActivityName = title };
         var managerType = Native("Emby.Notifications.NotificationManager");

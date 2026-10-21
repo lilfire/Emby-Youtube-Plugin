@@ -6,7 +6,7 @@
     "Windows": {
       "Scope": "Hash-only live history component; no native live transport or access-grant claim",
       "BClosed": false,
-      "Passed": 19,
+      "Passed": 20,
       "Rows": [
         {
           "Name": "Fresh history classifies unknown references without granting a lease",
@@ -14,6 +14,10 @@
         },
         {
           "Name": "Provider token is remembered before a consumer can be published",
+          "Pass": true
+        },
+        {
+          "Name": "Case variants cannot revive a remembered private native reference",
           "Pass": true
         },
         {
@@ -89,7 +93,7 @@
     "Linux": {
       "Scope": "Hash-only live history component; no native live transport or access-grant claim",
       "BClosed": false,
-      "Passed": 19,
+      "Passed": 20,
       "Rows": [
         {
           "Name": "Fresh history classifies unknown references without granting a lease",
@@ -97,6 +101,10 @@
         },
         {
           "Name": "Provider token is remembered before a consumer can be published",
+          "Pass": true
+        },
+        {
+          "Name": "Case variants cannot revive a remembered private native reference",
           "Pass": true
         },
         {
@@ -170,18 +178,18 @@
       ]
     }
   },
-  "ComponentDLLSHA256": "7BBA5082363B4CDD36C6C4AB540EEB656A24FEF188FB2682767337645584460E",
+  "ComponentDLLSHA256": "F429D2B0E6D3A3F87D8E123A0D31B22299758E8D573738E0F2560AB9907DA92F",
   "ResultSHA256": {
-    "Windows": "1C3F43B74892FA1BE9BD81EE7E7AEE8520C9B1DDA015B940DBFEC740FAB08DD6",
-    "Linux": "72A61A449F3EA77083FAE59734D494798B4CB5DC4788432C0695D3A8475EAF1D"
+    "Windows": "C0625D14E2BB91A5382F9B8277791852A5F77ECC649C9FF5319917EC0143E04B",
+    "Linux": "BAA159D985C1FC34E64DF429FB56FBDA586DDFD7498BCDAFA5B7DC097EE81A96"
   },
   "SourceSHA256": {
-    "verification/FollowUp/B/Prototype/PersonalYouTubeLiveHistory.cs": "E9CA71F25AD4FB8566D92A65BEFE124B73C784BD410159861A580E61B9C3FB3E",
+    "PersonalYouTubeLiveHistory.cs": "A114D1453E93CAC1F20A556CA08EE4C52BDF14BE2EAA3D708568126BCED53926",
     "PersonalYouTubeSyncLedger.cs": "22310F44AAD221A1B778112C22FE86EE87C43A26ADB07BB98B4825C0B2360680",
     "PersonalYouTubeDirectoryIdentity.cs": "1F8F87E6AAB662A3585DBBF73971204712A83920A3C76250940EA6054048F54E",
-    "verification/FollowUp/B/LiveHistory/LiveHistory.csproj": "8DB21A95248433602F8EE7FA011811F748CD1A6A907038D4FAF14552515BD097",
-    "verification/FollowUp/B/LiveHistory/Program.cs": "8EDA802C6DAD4239280B573382E3EFB1BD69BB628B4C04DFECDCCA047309B6D5",
-    "verification/FollowUp/B/Record-LiveHistoryEvidence.py": "A8F9F285103113BDAD8182AC8929CA7BAAA723EE69830351EDA0CA696CD63467"
+    "verification/FollowUp/B/LiveHistory/LiveHistory.csproj": "8F1AF81D3A8489B6481C9408C8BD18EF74BCCFD0FB57CB7CC4AC9E110AC99233",
+    "verification/FollowUp/B/LiveHistory/Program.cs": "CE603F5AC5CE0829FCA051545EC337950A6D2AFC80881A11DA47CADD47489BCC",
+    "verification/FollowUp/B/Record-LiveHistoryEvidence.py": "D393DBD13DE22F6406A938A2C3D17DE5CE0DA21AB919A7119ECB6EC35743D8DF"
   },
   "LinuxImageID": "sha256:60d11c2be381e7f90b8bd984472dd2432933858aba55087d5936980cf2071d5a"
 }

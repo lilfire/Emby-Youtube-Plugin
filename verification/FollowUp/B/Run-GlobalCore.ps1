@@ -73,6 +73,8 @@ try{
     & (Join-Path $scripts 'Start-NativeClientFixture.ps1')|Out-Null
     $fixture=Get-Content (Join-Path $scripts 'bin/native-client-state.json') -Raw|ConvertFrom-Json
     Call 'PersonalChannelsFixture/ProductionServiceGate' $admin Post @{DisableExperimentalGuard=$true}|Out-Null
+    $productionStartup=(Call 'PersonalChannelsFixture/ProductionServiceGate').Installed
+    Row @{Label='Production boundaries are ready after removing competing legacy fixture hooks';Pass=[bool]$productionStartup}
     $preparation=Get-Content (Join-Path $root 'preparation.json') -Raw|ConvertFrom-Json
     if($preparation.HardwareDetectionStartupDisabled){
         $hardware=Call 'FollowUpB/SoftwareFixture'
@@ -90,14 +92,16 @@ try{
         Row @{Label="$owner source attestation";Pass=[bool]$published[$owner].ContentProofRecorded}
         $privateHashes[$owner]=(Get-FileHash $published[$owner].VideoPath).Hash
     }
-    $historicalNames=@()
+    $historicalNames=@();$historicalIds=@()
     foreach($owner in @('a','b')){foreach($generationOnly in @($false,$true)){
-        $seed=Call 'FollowUpB/GlobalControl' $admin Post @{Stamp=[guid]::NewGuid().ToString();ItemId=[long]$published[$owner].VideoId;ActivityOnly=$true;GenerationOnly=$generationOnly}
+        $seed=Call 'FollowUpB/GlobalControl' $admin Post @{Stamp=[guid]::NewGuid().ToString();ItemId=[long]$published[$owner].VideoId;ActivityOnly=$true;GenerationOnly=$generationOnly;Historical=$true}
         $historicalNames+=@($seed.ActivityName)
+        if(-not $seed.HistoricalStored){throw 'Native repository historical seed was not read back'}
+        $historicalIds+=@($seed.HistoricalId)
     }}
     $beforeActivity=Call 'System/ActivityLog/Entries?Limit=10000&EnableTotalRecordCount=true' $admin
-    $preGateActivityIds=@($beforeActivity.Items|ForEach-Object Id)
-    Row @{Label='Four private historical rows exist before the global gate';Pass=@($beforeActivity.Items|Where-Object Name -in $historicalNames).Count -eq 4}
+    $preGateActivityIds=@($beforeActivity.Items|ForEach-Object Id)+$historicalIds
+    Row @{Label='Four native repository historical rows are already filtered by the production global gate';Pass=$historicalIds.Count -eq 4 -and @($beforeActivity.Items|Where-Object Name -in $historicalNames).Count -eq 0}
     $gate=Call 'FollowUpB/Global' $admin Post @{}
     Row @{Label='Global sinks and concrete native DLNA contracts installed';Pass=[bool]$gate.Installed -and [bool]$gate.DlnaInstalled;Gate=$gate}
     $filteredActivity=StableActivity 'System/ActivityLog/Entries?Limit=10000&EnableTotalRecordCount=true'

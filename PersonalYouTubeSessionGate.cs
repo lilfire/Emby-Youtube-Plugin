@@ -60,8 +60,8 @@ internal static class PersonalYouTubeSessionGate
     }
     private static object? Get(object? value, string property) => value?.GetType().GetProperty(property, All)?.GetValue(value);
     private static ResourceNotFoundException Missing() => new("Session not found.");
-    internal static bool IsTarget(Type type) => _installed && (type.Namespace == "Emby.Api.Session" && SessionDtos.Contains(type.Name)
-        || type.Namespace == "Emby.Server.MediaEncoding.Api" && ReportDtos.Contains(type.Name));
+    internal static bool IsTarget(Type type) => type.Namespace == "Emby.Api.Session" && SessionDtos.Contains(type.Name)
+        || type.Namespace == "Emby.Server.MediaEncoding.Api" && ReportDtos.Contains(type.Name);
     internal static void Install(ILibraryManager library, IAuthorizationContext authorization, string directory, IHttpResultFactory results)
     {
         if (_installed) return;
@@ -138,7 +138,7 @@ internal static class PersonalYouTubeSessionGate
         }
         internal bool Authenticated() => UserId == null ? PersonalYouTubeItemListGate.ServerTokenActive(Token)
             : CurrentUser() is { Policy.IsDisabled: false } && PersonalYouTubeItemListGate.UserTokenActive(Token, UserInternalId);
-        internal bool Allowed() => Snapshot().Installed && Authenticated()
+        internal bool Allowed() => Snapshot().Installed && PersonalYouTubeServiceReferenceGate.Snapshot().Installed && Authenticated()
             && Sources.All(source => AllowedReference(source, CurrentUser(), Cleanup))
             && VisibleSessions.All(session => _sessions!.Sessions.Any(current => ReferenceEquals(current, session)) && AllowTarget(session, CurrentUser(), false))
             && (Target == null || _sessions!.Sessions.Any(session => ReferenceEquals(session, Target)) && AllowTarget(Target, CurrentUser(), Cleanup));
@@ -170,7 +170,7 @@ internal static class PersonalYouTubeSessionGate
         state = null; Interlocked.Increment(ref _checked);
         try
         {
-            if (!Snapshot().Installed) throw Missing();
+            if (!Snapshot().Installed || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed) throw Missing();
             var auth = _authorization!.GetAuthorizationInfo(request);
             var cleanup = dto.GetType().Name is "ReportPlaybackStopped" or "OnPlaybackStopped" or "RemoveUserFromSession"
                 || dto.GetType().Name == "SendPlaystateCommand" && Get(dto, "Command")?.ToString() == "Stop";

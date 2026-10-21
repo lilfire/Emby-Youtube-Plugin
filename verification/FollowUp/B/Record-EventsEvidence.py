@@ -32,7 +32,8 @@ sources += [str(path.relative_to(root)).replace('\\','/') for path in root.glob(
 sources += ['verification/FollowUp/B/ReadyNotificationControls.ps1','verification/FollowUp/B/Prepare-Isolated.py',
     'verification/EmbyFixture/Start-IsolatedServer.ps1','verification/PersonalChannels/NativeReadyHelpers.ps1',
     'verification/PersonalChannels/Start-NativeClientFixture.ps1', 'verification/FollowUp/B/SessionWriterControls.ps1']
-result = dict(Scope=native['Scope'], BClosed=False, ProductionDispatcherEnabled=False,
+production=any(row['Label']=='Production boundaries are ready after removing competing legacy fixture hooks' and row['Pass'] for row in native['Observations'])
+result = dict(Scope=native['Scope'].replace('Experimental event hook only;', 'Production event/session boundaries;' ) if production else native['Scope'], BClosed=False, ProductionDispatcherEnabled=production,
     CandidateBuild=build, FixtureDLLSHA256=digest(a.fixture/'data/plugins/FollowUpBFixture.dll'),
     Ready=native.get('Ready',False), Credentials=native.get('Credentials',False), Formats=native.get('Formats',False), WriterRaces=native.get('WriterRaces',False),
     NativeControls=len(native['Observations']), ComponentControls=component['Passed'], WebSocket=native.get('WebSocket', False), Jobs=native.get('Jobs', False), Sessions=native.get('Sessions', False), Revoke=native.get('Revoke', False),

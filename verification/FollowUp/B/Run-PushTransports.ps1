@@ -33,6 +33,8 @@ try{
     & (Join-Path $scripts 'Start-NativeClientFixture.ps1')|Out-Null
     $fixture=Get-Content (Join-Path $scripts 'bin/native-client-state.json') -Raw|ConvertFrom-Json
     Call 'PersonalChannelsFixture/ProductionServiceGate' $admin Post @{DisableExperimentalGuard=$true}|Out-Null
+    $productionStartup=(Call 'PersonalChannelsFixture/ProductionServiceGate').Installed
+    Row @{Label='Production boundaries are ready after removing competing legacy fixture hooks';Pass=[bool]$productionStartup}
     foreach($owner in @('a','b')){
         $u=@($fixture.Users|Where-Object Owner -eq $owner)[0]
         $login=Call 'Users/AuthenticateByName' @{Authorization="MediaBrowser Client=`"B push control`",Device=`"Isolated`",DeviceId=`"followup-b-control-$owner`",Version=`"1`""} Post @{Username=$u.Name;Pw=''}

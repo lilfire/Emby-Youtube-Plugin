@@ -153,6 +153,11 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
             Creation = PersonalYouTubeNativeCreationHook.Snapshot(),
             References = PersonalYouTubeServiceReferenceGate.Snapshot(),
             Lists = PersonalYouTubeItemListGate.Snapshot(),
+            Sync = PersonalYouTubeSyncGate.Snapshot(),
+            Events = PersonalYouTubeEventGate.Snapshot(),
+            Sessions = PersonalYouTubeSessionGate.Snapshot(),
+            GlobalOutput = PersonalYouTubeGlobalOutputGate.Snapshot(),
+            Live = PersonalYouTubeLiveGate.Snapshot(),
             MediaToolsAvailable = options != null && new[] { options.PersonalYouTubeDownloaderPath, options.PersonalYouTubeFfmpegPath, options.PersonalYouTubeNodePath }
                 .All(path => Path.IsPathRooted(path) && File.Exists(path))
         }), "application/json", new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" });

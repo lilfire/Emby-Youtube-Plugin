@@ -24,7 +24,7 @@ internal static partial class PersonalYouTubeSyncGate
         { User = user; Token = token; Request = request; Previous = RequestScope.Value; }
         internal bool Allowed()
         {
-            if (!Installed() || !PersonalYouTubeItemListGate.UserTokenActive(Token, User.InternalId)) return false;
+            if (!Installed() || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed || !PersonalYouTubeItemListGate.UserTokenActive(Token, User.InternalId)) return false;
             lock (Sources)
                 return Sources.All(reference => ReferenceAllowed(reference, User)) && Jobs.All(id => Job(id) is object job ? JobAllowed(job, User) : AllowRemovedJobs)
                     && (FileEntry == null || IdentityAllowed(FileEntry.Identity, User) && _ledger!.Find(FileEntry.Identity.JobItemId)?.State == "Ready");
@@ -91,7 +91,7 @@ internal static partial class PersonalYouTubeSyncGate
         state = null;
         try
         {
-            if (!Installed()) throw Missing();
+            if (!Installed() || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed) throw Missing();
             var auth = _authorization!.GetAuthorizationInfo(request);
             var user = auth.User;
             if (user == null || user.Policy.IsDisabled || !PersonalYouTubeItemListGate.UserTokenActive(auth.Token, user.InternalId)) throw Missing();

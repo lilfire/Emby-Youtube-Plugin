@@ -1,5 +1,11 @@
 # B – Sync/offline, strømreferanser, varsler og DLNA
 
+Dette er den historiske baselineundersøkelsen. Ny implementering og bevis
+føres i [gjeldende sluttstatus](FINAL-STATUS.md),
+[fullføringsloggen](CLOSURE-PLAN.md) og
+[tilgangsmodellen](SUPPORT-MODEL.md). Påstander under om uendret
+produksjonskode eller manglende positive kontroller gjelder baseline-DLL-en.
+
 Undersøkt 2026-10-14 på isolert **Windows Emby Server 4.10.1.0**, plugin
 **2.0.10-alpha.1**, commit `e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7`.
 Produksjons-DLL SHA-256:

@@ -115,9 +115,14 @@ lukket A innebærer ingen godkjenning av øvrige kapitler eller bred alpha.
 Undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/B/REPORT.md),
 [73 deklarerte ruter](verification/FollowUp/B/ROUTES.csv) og portable eier-/
 fremmed-/livssyklusbevis i samme mappe. To produksjonsmatriser og to separate
-GUID-prototypereproduksjoner fullførte. Produksjonskode og Lilflix er uendret.
-Kapittelet er fortsatt åpent: påviste hull og manglende støttebevis gjenstår.
-Ferdige undersøkelser og deres begrensninger er flyttet til rapporten.
+GUID-prototypereproduksjoner fullførte. Produksjonskode er nå implementert og
+Windows-sluttrunden bestod 1 430 native kontroller på én uendret kandidat.
+[Gjeldende sluttstatus](verification/FollowUp/B/FINAL-STATUS.md) binder hvert
+punkt til bevis og beskriver tilgangsmodellen. Linux live- og varsel-/session-
+sluttprøver gjenstår fordi lokal Docker/WSL ikke starter (`0xc00000fd`).
+Kapittelet beholdes åpent til disse er verifisert; Lilflix er ikke endret.
+Avkryssingene under er de opprinnelige akseptansekravene, ikke en påstand om
+at de dokumenterte Windows-feilene fortsatt kan reproduseres.
 
 - [ ] Lukk påvist fremmed tilgang til Sync-jobb-/jobitemmetadata, Original-
   og konverterte filbytes samt Ready-mål. Bind avledede referanser, mål og

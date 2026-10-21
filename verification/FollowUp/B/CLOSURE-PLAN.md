@@ -13,7 +13,15 @@ det lokale, pinnede `emby/embyserver:4.10.1.0` og separat data; deres HTTP-
 port er bare publisert på verts-loopback 18172. Ingen installert server
 eller eksisterende container er endret.
 
-## Krav som må bevises før lukking
+## Gjeldende status
+
+Alle 13 Windows-sluttscenarier og Sync-lagringsfeilprøven er ferdige på samme
+kandidat: 1 430 beståtte native kontroller. Se [samlet sluttstatus](FINAL-STATUS.md)
+og `WINDOWS-FINAL-MANIFEST.json`. Linux live- og varsel-/session-sluttprøver
+venter på Docker/WSL. B er derfor fortsatt åpent. Tabellen og arbeidsloggen
+under er historiske øyeblikksbilder; sluttrapporten viser samlet gjeldende status.
+
+## Opprinnelige krav og status ved oppstart
 
 | TODO | Krav og nødvendig sluttbevis | Gjeldende status |
 |---|---|---|
@@ -570,3 +578,147 @@ All four provenance entries are Purged, converted outputs are absent and
 native directory-identity/restart/provider controls pass. The owned Linux
 container is stopped. This is current Sync regression evidence; it does not
 claim native Linux event/controller delivery or private live transport.
+
+
+## First native owner-positive file-backed live transport (2026-10-21)
+
+`LIVE-FILE-TRANSPORT-EVIDENCE.json` records 64 actual native controls on
+candidate 4CD99B7D694601C6A7E23464E5512DA2D61C73EF8EDE16DA900F706855579152.
+Both owners obtain opaque offers through native PlaybackInfo, open a concrete
+provider in the actual native registry, receive native media info and exact
+attested video bytes plus byte ranges through the native HTTP file writer,
+and close their native consumers. Foreign users, server keys, anonymous calls,
+wrong consumers, raw references/case variants and replayed offers are rejected.
+Foreign attempts do not consume an owner's valid offer or close its stream.
+Both original files retain their hashes after live cleanup. All two live
+provenance entries are Purged; final fixture cleanup removes the private source
+rows/files and stops the server. No hardware or physical client claim is made.
+
+The supported provider source is a finite local file with publication content
+attestation. Before native probe/open continues, the provider stream receives
+a frozen input path and sharing is disabled. A hash-pinned native stream-state
+postfix detaches that request's push transport while retaining the registered
+consumer; native ProcessRequest then selects its ordinary file writer with
+its real HEAD/range behavior. The content factory reads the frozen input,
+checking credential, owner, generation, consumer, native registration and
+ledger authority per bounded read. Probe/construction retains its input handle
+until its native task ends, preventing Linux descriptor reuse after revocation.
+
+Earlier native-live-001/002/003 attempts are retained and not promoted: a
+synthetic video ID had the wrong length, native PlaySessionId is generated
+inside the async method when the caller passes null, and a non-null native
+LiveStream selects the push writer even if the provider cannot CopyToAsync.
+The successful run fixes these issues and does not replace an unsuccessful
+positive with a negative-only result. Native progressive conversion, alternate
+lookup routes, public positives, active races, restart and Linux live proofs
+still remain before B6/B7 or production installation can be closed.
+
+The current live-reference history component now has 20 passing controls on
+each OS, including case-equivalent native references. It remains classification
+only, with no authorization granted by history membership.
+
+`LIVE-PUBLIC-CONSUMER-EVIDENCE.json` records 75 native controls on candidate
+7F8E0D5924848493D9D05A6F454374E18E988418D11B567C08C21B7990226836.
+The normal public native provider and push writer remain usable. Private raw
+tokens cannot be paired with a public item ID, and an authenticated owner
+cannot substitute a different consumer for bytes, metadata or Close.
+Native registry lookup guards cover both raw and unique stream IDs.
+
+`LIVE-RESTART-EVIDENCE.json` records 95 native controls on that candidate,
+including an actual isolated server process interruption with a live consumer.
+Startup revokes and purges the durable prior lease. Used and unused opaque
+offers, raw native offers including case variants, and prior metadata/Close/
+HTTP references are denied after restart. A fresh owner discovery/Open returns
+the exact original bytes through the actual native transport after restart.
+Four live provenance entries are Purged after teardown. Graceful shutdown
+already closes its streams; the recovery assertion deliberately uses a
+verified owned process interruption. Failed test-driver attempts are retained
+without being counted as successful evidence.
+
+`LIVE-ACTIVE-REVOCATION-EVIDENCE.json` records 106 native controls on
+FB4C2A1B241F9B95B2EEB6FB8B249C251719D4D305A824C757EF6AE112D5068A.
+The concrete native HTTP reader is paused before its next authorization check
+after actually delivering 65,536 bytes. Exact native token SetInactive (with
+account and session retained), actual profile/source retirement, and native
+account deletion each abort the remainder of the HTTP response and deny a new
+request. An independent credential of A still opens and reads its source after
+the dedicated test token is revoked. B remains usable after A retirement.
+Public native live playback still works after both private retirements. All
+five derived live entries are Purged. Original B publication removal at terminal
+teardown is explicit fixture cleanup through the store/lifecycle; native account
+deletion is not claimed to delete the published original source automatically.
+
+`LIVE-NATIVE-TRANSCODING-REGRESSION-EVIDENCE.json` records 93 native controls on
+B44DCB5F34A0F35504E2B737D6A26A5FA0B15F6833D73EF14439C324C7837EDB.
+Both owners use the actual native progressive GetState/StartFfMpeg pipeline,
+with a frozen original input and separately journalled native output directory.
+The finite conversion is buffered to successful native FFmpeg exit, frozen,
+attested, then returned through the guarded native file-result writer. Native
+ffprobe confirms MPEG4 video in the requested dimensions, and delivered bytes
+match the output digest. Original live delivery remains usable after conversion.
+Both raw native ID case variants are denied through actual audio and HLS routes.
+All four original/conversion provenance entries are Purged after teardown.
+This supports finite file-backed live conversion, not infinite providers or
+private adaptive HLS. Those remain outside the grant and receive no private
+transport authority. No B or production-enablement closure is claimed yet.
+
+## Production installation and final native regression, 2026-10-21
+
+The normal plugin entry point now installs Sync, event/controller, session,
+global/DLNA and live boundaries. This is no longer fixture-only installation.
+`LIVE-PRODUCTION-EVIDENCE.json` and `LIVE-PRODUCTION-RESTART-EVIDENCE.json`
+read every outbound boundary back before fixture installation calls and record
+95 and 105 actual native controls respectively. `LIVE-CONTRACT-LOSS-EVIDENCE.json`
+records 102 controls, including removal/restoration of a concrete native lookup
+prefix. Missing/lost live contracts cannot fall through to unguarded native
+Open with a forged public item and a private token.
+
+`LIVE-PRODUCTION-REVOCATION-EVIDENCE.json` records 125 native controls, including
+retained Open/MediaInfo/Close references before restart after exact token,
+profile/source and account revocation. `LIVE-ENCODER-REVOCATION-EVIDENCE.json`
+records 100 controls: a real native progressive encoder is observed running
+with the frozen input and owned output; its exact credential is revoked;
+the HTTP request returns no media; the independently identified OS process
+exits; Preparing input/output provenance is purged; the original is preserved;
+and an independent A credential still opens and reads. The fixture changes
+only the synthetic input's native encoding rate to create the timing window.
+
+`SYNC-STORAGE-FAILURE-EVIDENCE.json` records 241 native controls on candidate
+5E0299E7B0C7F9100B7ACD4FD02AB7E35A24498A2615237569F1CFD96334C8A2.
+This includes both genuinely missing and corrupt required provenance files
+across actual native restarts. Owner, foreign, server-key and anonymous requests
+receive no retained Original/converted metadata or bytes while the store is
+unavailable. Existing outputs are preserved. Restoring the exact recorded
+store and restarting restores the exact owner bytes. The HTTP denial boundary
+is installed before Sync initializes, so failed recovery does not remove it.
+Live/Sync/session HTTP admission and prepared writers also require current
+overall private-reference readiness.
+
+The installed-production event/session regressions record 165 native + 22
+component controls (`SESSION-PRODUCTION-EVIDENCE.json`), 158 + 22 for actual
+Ready/job dispatch (`READY-PRODUCTION-EVIDENCE.json`), 142 + 22 for credential
+and receiver identities (`CREDENTIALS-PRODUCTION-EVIDENCE.json`), 38 + 22 for
+actual native Roku/FCM/WNS HTTP controllers (`PUSH-PRODUCTION-EVIDENCE.json`),
+and 61 native global/DLNA controls (`GLOBAL-PRODUCTION-EVIDENCE.json`). These
+are historical candidate snapshots, superseded per surface by the running
+`Run-FinalWindows.ps1` matrix on the stable 5E0299E7 candidate.
+
+Historical activity rows are now inserted/read back through the actual native
+repository, with the production creation/read guards left installed. The API
+already filters those rows before the fixture's idempotent installation call.
+Their raw repository persistence and the absence of new private activity rows
+are independently checked after teardown.
+
+All final Windows cases run sequentially in fresh owned roots and record native
+cleanup, source hashes and deployed artifact hashes before the next case.
+Source media and native encoder threads are bounded in the disposable fixtures.
+The final matrix subsequently completed: see FINAL-STATUS.md and the combined
+WINDOWS-FINAL-MANIFEST.json.
+
+The Linux live driver is implemented, but Docker/WSL currently fails during
+bootstrap with 0xc00000fd. Clean helper restarts and a WSL shutdown were tried;
+the only registered WSL distribution is Docker Desktop. No VM/image reset or
+system restart was performed. Linux component/native Sync evidence remains
+historical evidence; it is not promoted to a new Linux live result. A user
+question about restoring the local Docker engine is pending while independent
+Windows work continues. B is not declared fully closed on that basis.

@@ -45,7 +45,8 @@ sources = [*root.glob('PersonalYouTube*.cs'), root/'Emby.YouTubePlugin.csproj',
     root/'verification/FollowUp/B/Prepare-Isolated.py', root/'verification/EmbyFixture/Start-IsolatedServer.ps1',
     root/'verification/PersonalChannels/NativeReadyHelpers.ps1', root/'verification/PersonalChannels/Start-NativeClientFixture.ps1',
     root/'verification/FollowUp/B/Run-GlobalCore.ps1', pathlib.Path(__file__).resolve()]
-result = dict(BClosed=False, ProductionInstalled=False, Scope=native['Scope'],
+production=any(row['Label']=='Production boundaries are ready after removing competing legacy fixture hooks' and row['Pass'] for row in native['Observations'])
+result = dict(BClosed=False, ProductionInstalled=production, Scope=native['Scope'],
     CandidateBuild=build,
     FixtureHeapLimit=native.get('FixtureHeapLimit'), HardwareDetectionStartupDisabled=native.get('HardwareDetectionStartupDisabled',False),
     FixtureDLLSHA256=digest(a.fixture/'data/plugins/FollowUpBFixture.dll'),

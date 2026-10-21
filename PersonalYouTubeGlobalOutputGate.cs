@@ -16,7 +16,7 @@ using Access = Emby.YouTubePlugin.PersonalYouTubeNativeBindings.Access;
 namespace Emby.YouTubePlugin;
 
 // Server-wide sinks never inherit the configured DLNA user or an event owner.
-// Installed through the isolated fixture until native positive controls pass.
+// Installed with private-reference grants and verified at each global sink.
 internal static class PersonalYouTubeGlobalOutputGate
 {
     private const string Owner = "emby.youtubeplugin.personal-global-output";

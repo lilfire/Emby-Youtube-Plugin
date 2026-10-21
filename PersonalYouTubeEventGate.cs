@@ -11,8 +11,7 @@ using Access = Emby.YouTubePlugin.PersonalYouTubeNativeBindings.Access;
 
 namespace Emby.YouTubePlugin;
 
-// Experimental per-recipient controller boundary; not enabled in production
-// until native dispatch, token revocation and late-controller tests pass.
+// Per-recipient controller boundary, checked again at concrete transports.
 internal static partial class PersonalYouTubeEventGate
 {
     private const string Owner = "emby.youtubeplugin.personal-events";

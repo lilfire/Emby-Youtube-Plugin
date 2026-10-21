@@ -1,10 +1,11 @@
-param([string]$Output='',[switch]$Extended,[switch]$CacheAliases,[ValidateSet('mpeg4','hevc')][string]$ConversionCodec='mpeg4',[switch]$AlternateOwnerProfile)
+param([string]$Output='',[switch]$Extended,[switch]$CacheAliases,[ValidateSet('mpeg4','hevc')][string]$ConversionCodec='mpeg4',[switch]$AlternateOwnerProfile,[switch]$StoreFailure)
 # Actual production publication -> native Sync -> native HTTP writers.
 # Every negative reference is paired with an owner response containing bytes.
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $scripts=Join-Path $repo 'verification/PersonalChannels'
 . (Join-Path $scripts 'NativeReadyHelpers.ps1')
+. (Join-Path $PSScriptRoot 'SyncStorageFailureControls.ps1')
 if(-not $env:PERSONAL_YOUTUBE_TEST_ROOT){throw 'Explicit task-owned test root required'}
 if(Test-Path (Join-Path $root 'data/data/youtube-personal')){throw 'A fresh fixture is required'}
 if(-not $Output){$Output=Join-Path $PSScriptRoot 'bin/sync-core-results.json'}
@@ -113,6 +114,7 @@ try{
             Row @{Label="$other foreign $($job.Quality) HEAD has no entity headers";Status=$denied.Status;EntityHeaders=$entity;Pass=$denied.Status -in @(401,403,404) -and $entity.Count -eq 0}
         }
     }
+    if($StoreFailure){SyncStorageFailureControls}
     if($CacheAliases){
         $converted=@($jobs|Where-Object{$_.Owner -eq 'a' -and $_.Quality -eq 'Custom'})[0]
         $aliasPath=Split-Path $converted.OutputPath
