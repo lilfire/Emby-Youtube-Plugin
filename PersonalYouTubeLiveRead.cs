@@ -12,7 +12,7 @@ internal static partial class PersonalYouTubeLiveGate
     private static void AfterStreamState(MethodBase __originalMethod, ref object __result)
     {
         var frame = Current.Value;
-        if (frame?.NativeActive != true || frame.Mode is not ("Bytes" or "FileBytes" or "HlsBytes") || frame.Lease == null) return;
+        if (frame?.NativeActive != true || frame.Mode is not ("Bytes" or "FileBytes" or "HlsBytes" or "HlsLive") || frame.Lease == null) return;
         __result = typeof(PersonalYouTubeLiveGate).GetMethod(nameof(BindStreamState), All)!
             .MakeGenericMethod(((MethodInfo)__originalMethod).ReturnType.GetGenericArguments()[0]).Invoke(null, new[] { __result, frame })!;
     }
@@ -26,7 +26,7 @@ internal static partial class PersonalYouTubeLiveGate
         {
             frame.Boundary = "FileSourceValidation";
             if (!frame.Allowed() || lease.Input == null || media.Protocol != MediaProtocol.File || media.IsInfiniteStream
-                || !(SamePath(media.Path, lease.Source.Path) || frame.Mode == "HlsBytes" && SamePath(media.Path, lease.Input.NativePath))) throw Missing();
+                || !(SamePath(media.Path, lease.Source.Path) || frame.Mode is "HlsBytes" or "HlsLive" && SamePath(media.Path, lease.Input.NativePath))) throw Missing();
             // These are independent native encoding fields, populated before
             // GetState returns; assigning MediaSource does not update them.
             if (!SamePath(Get(state, "DirectMediaPath") as string ?? "", media.Path)
@@ -68,6 +68,7 @@ internal static partial class PersonalYouTubeLiveGate
         if (!string.IsNullOrEmpty(source) && source != lease.Media.Id) throw Missing();
         if (!isStatic) frame.Converted = BeginConversion(frame);
         else Set(frame.Dto, "Static", true);
+        if (frame.Mode == "HlsLive") return;
         frame.FileScope = PersonalYouTubeStaticSourceGate.Begin(frame.Request,
             path => frame.Mode == "HlsBytes" ? HlsOutputAllowed(frame, path) : frame.Allowed() && lease.Current() && (frame.Converted is { } converted
                 ? converted.Current() && converted.Input != null && SamePath(path, converted.Input.NativePath)
@@ -99,11 +100,20 @@ internal static partial class PersonalYouTubeLiveGate
         private readonly long _length;
         private readonly Frame _frame;
         private readonly bool _closeOnDispose;
+        private readonly IDisposable? _ownedInput;
         private long _position;
-        internal LiveReader(Stream stream, long length, Frame frame, bool closeOnDispose) { _stream = stream; _length = length; _frame = frame; _closeOnDispose = closeOnDispose; }
+        internal LiveReader(Stream stream, long length, Frame frame, bool closeOnDispose, IDisposable? ownedInput = null)
+        { _stream = stream; _length = length; _frame = frame; _closeOnDispose = closeOnDispose; _ownedInput = ownedInput; }
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private void Check() { if (!_frame.Allowed() || _frame.Lease?.Current(true, true) != true
-            || _frame.Converted is { } converted && !converted.Current()) throw Missing(); }
+        private void Check()
+        {
+            _frame.Request.CancellationToken.ThrowIfCancellationRequested();
+            if (!_frame.Allowed() || _frame.Lease?.Current(true, true) != true || _frame.Converted is { } converted && !converted.Current())
+            {
+                try { PersonalYouTubeItemListGate.DiscardPrivateResult(null, _frame.Request.Response); } catch { }
+                throw Missing();
+            }
+        }
         public override int Read(byte[] buffer, int offset, int count)
         {
             Check(); var read = _stream.Read(buffer, offset, (int)Math.Min(65536, Math.Min(count, _length - _position)));
@@ -128,8 +138,8 @@ internal static partial class PersonalYouTubeLiveGate
         {
             if (disposing)
             {
-                _stream.Dispose();
-                if (_closeOnDispose && _frame.Lease?.FileTransport == true && _frame.Mode != "HlsBytes") _ = CloseLease(_frame.Lease);
+                try { _stream.Dispose(); } finally { _ownedInput?.Dispose(); }
+                if (_closeOnDispose && _frame.Lease?.FileTransport == true && _frame.Mode is not ("HlsBytes" or "HlsLive" or "HlsCachedBytes")) _ = CloseLease(_frame.Lease);
             }
             base.Dispose(disposing);
         }

@@ -11,6 +11,7 @@ p.add_argument('--platform', choices=('Windows','Linux'), default='Windows')
 p.add_argument('--container')
 p.add_argument('--describe-results', action='store_true')
 p.add_argument('--hls-chain', action='store_true')
+p.add_argument('--other-hls', action='store_true')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
 assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and not a.output.exists()
@@ -81,14 +82,19 @@ def digest(data): return hashlib.sha256(data).hexdigest().upper()
 def decode_transport(payload, index):
     # Decode the HTTP response itself, rather than trusting an encoder exit
     # status or an output file that the client might never have received.
-    if a.platform != 'Windows': return None
     directory = fixture/'received-transports'; directory.mkdir(exist_ok=True)
     path = directory/(str(index)+'.media'); assert not path.exists(); path.write_bytes(payload)
-    native = fixture/'server/system'
-    probe = subprocess.run([str(native/'ffprobe.exe'), '-v', 'error', '-show_streams', '-of', 'json', str(path)],
+    if a.platform == 'Linux':
+        native_path = '/config/'+path.relative_to(fixture).as_posix()
+        probe_command = ['docker','exec',a.container,'/bin/ffprobe']
+        decode_command = ['docker','exec',a.container,'/bin/ffmpeg']
+    else:
+        native_path = str(path); native = fixture/'server/system'
+        probe_command = [str(native/'ffprobe.exe')]; decode_command = [str(native/'ffmpeg.exe')]
+    probe = subprocess.run(probe_command + ['-v', 'error', '-show_streams', '-of', 'json', native_path],
         capture_output=True, timeout=20)
     streams = json.loads(probe.stdout).get('streams', []) if probe.returncode == 0 else []
-    decoded = subprocess.run([str(native/'ffmpeg.exe'), '-v', 'error', '-i', str(path), '-f', 'null', '-'],
+    decoded = subprocess.run(decode_command + ['-v', 'error', '-i', native_path, '-f', 'null', '-'],
         capture_output=True, timeout=20)
     return dict(Artifact=path.relative_to(fixture).as_posix(), SHA256=digest(payload), Bytes=len(payload), ProbeExit=probe.returncode, DecodeExit=decoded.returncode,
         Streams=[dict(Type=x.get('codec_type'), Codec=x.get('codec_name')) for x in streams],
@@ -98,10 +104,11 @@ def check(label, passed, **details):
     rows.append(dict(Label=label, Pass=bool(passed), **details))
     if not passed: raise AssertionError(label)
 
-def hls_chain(path, depth=0):
+def hls_chain(path, depth=0, kind='Adaptive'):
     assert depth < 4
     status, payload, _, _ = request(path, users['a']['Token'])
-    check('Owner receives native HLS playlist at depth '+str(depth), status == 200 and payload.startswith(b'#EXTM3U'), Status=status)
+    check('Owner receives native HLS playlist at depth '+str(depth), status == 200 and payload.startswith(b'#EXTM3U'),
+        Status=status, NativeGate=call('FollowUpB/LiveGate'), Transport=kind)
     import re
     references = []
     for line in payload.decode('utf-8').splitlines():
@@ -113,20 +120,24 @@ def hls_chain(path, depth=0):
         url = urllib.parse.urljoin(base+path, reference)
         assert url.startswith(base)
         target = url[len(base):]; hls_references.append(target)
+        if a.other_hls:
+            denied, changed, _, _ = request(target+'&VideoBitrate=17', users['a']['Token'])
+            check('Issued HLS reference rejects changed encoder/query options', denied in (401,403,404)
+                and not changed.startswith(b'#EXTM3U'), Status=denied)
         for actor in ('b','anonymous','serverkey'):
             token = users['b']['Token'] if actor == 'b' else admin if actor == 'serverkey' else None
             denied, content, _, headers = request(target, token)
             check('HLS child denies '+actor+' at depth '+str(depth), denied in (401,403,404)
                 and not content.startswith(b'#EXTM3U') and not any(k.lower() in ('etag','content-range','last-modified') for k in headers), Status=denied)
         if urllib.parse.urlsplit(url).path.endswith('.m3u8'):
-            hls_chain(target, depth+1)
+            hls_chain(target, depth+1, kind)
         else:
             received, content, _, _ = request(target, users['a']['Token'])
             decoded = decode_transport(content, 'hls-'+str(len(rows))) if received == 200 else None
             gate = call('FollowUpB/LiveGate')
             check('Owner receives and decodes actual native HLS segment', received == 200 and decoded is not None and decoded['Decoded'],
                 Status=received, DecodedResponse=decoded, NativeGate=gate,
-                ServiceGate=call('PersonalChannelsFixture/ProductionServiceGate'))
+                ServiceGate=call('PersonalChannelsFixture/ProductionServiceGate'), Transport=kind)
             stripped = re.sub(r'([?&])PersonalHlsReference=[^&]*', r'\1', target).rstrip('?&')
             denied, content, _, _ = request(stripped, users['a']['Token'])
             check('Raw HLS segment reference requires its issued generation binding', denied in (401,403,404), Status=denied)
@@ -175,6 +186,12 @@ try:
         published[owner] = call('FollowUpB/Publish', method='POST', body={'OwnerUserId': user['UserId'], 'Source': str(source), 'VideoId': 'DNative'+owner.upper()+'001'})
         assert published[owner]['ContentProofRecorded']
         users[owner]['Hash'] = digest(file_read(published[owner]['VideoPath']))
+    if a.other_hls:
+        metadata = call('Users/'+users['a']['Id']+'/Items/'+published['a']['VideoId']+'?Fields=MediaStreams,MediaSources', users['a']['Token'])
+        streams = metadata.get('MediaStreams') or [stream for source in metadata.get('MediaSources',[]) for stream in source.get('MediaStreams',[])]
+        check('Published fixture has no subtitle media stream', bool(streams)
+            and all(str(stream.get('Type')).lower() not in ('subtitle','2') for stream in streams),
+            MediaStreamTypes=[str(stream.get('Type')) for stream in streams])
     templates = [
         'Videos/{id}/stream.mp4?Static=true', 'Videos/{id}/stream?Static=true', 'Videos/{id}/original',
         'Audio/{id}/stream.mp4?Static=true', 'Audio/{id}/stream?Static=true', 'Audio/{id}/original',
@@ -183,6 +200,12 @@ try:
         'Videos/{id}/main.m3u8?VideoCodec=h264&AudioCodec=aac',
         'Audio/{id}/master.m3u8?AudioCodec=aac', 'Audio/{id}/universal?Container=mp3&AudioCodec=mp3',
         'Audio/{id}/universal?Container=mp3&AudioCodec=mp3&UserId={user}']
+    if a.other_hls:
+        templates += ['Videos/{id}/live.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts',
+            'Audio/{id}/live.m3u8?AudioCodec=aac&SegmentContainer=ts',
+            'Videos/{id}/subtitles.m3u8?CurrentSubtitleStreamIndex=0',
+            'Videos/{id}/live_subtitles.m3u8?CurrentSubtitleStreamIndex=0',
+            'Videos/{id}/hls/missing/output_0.ts?PlaySessionId=00000000000000000000000000000001']
     for template in templates:
         path = template.replace('{id}', published['a']['VideoId']).replace('{user}', users['a']['Id'])
         for actor in ('a', 'b', 'anonymous', 'serverkey'):
@@ -204,6 +227,9 @@ try:
     if a.hls_chain:
         hls_chain('Videos/'+published['a']['VideoId']+'/master.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts')
         hls_chain('Audio/'+published['a']['VideoId']+'/master.m3u8?AudioCodec=aac&SegmentContainer=ts')
+        if a.other_hls:
+            hls_chain('Videos/'+published['a']['VideoId']+'/live.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts', kind='LiveLegacyVideo')
+            hls_chain('Audio/'+published['a']['VideoId']+'/live.m3u8?AudioCodec=aac&SegmentContainer=ts', kind='LiveLegacyAudio')
     if a.source_boundaries:
         source = published['a']['VideoPath']
         backup = file_read(source)
@@ -295,10 +321,17 @@ try:
             users['a']['Token'] = login['AccessToken']
             owner_bytes('a'); owner_bytes('b')
             if a.hls_chain:
+                if a.other_hls:
+                    for old in hls_references:
+                        status, content, _, _ = request(old, users['a']['Token'])
+                        check('New active credential cannot reuse old credential HLS reference', status in (401,403,404)
+                            and not content.startswith(b'#EXTM3U'), Status=status)
                 # Reissue with the new active credential so profile deletion
                 # is an independent denial cause, not an old-token replay.
                 hls_references.clear()
                 hls_chain('Videos/'+published['a']['VideoId']+'/master.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts')
+                if a.other_hls:
+                    hls_chain('Videos/'+published['a']['VideoId']+'/live.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts', kind='LiveLegacyVideo')
             boundary('BeforeRead')
             future = pool.submit(request, path, users['a']['Token'])
             try:
@@ -346,7 +379,7 @@ finally:
             if owner in published: cleanup[owner+'PrivateSourceAbsentBeforeServerStop'] = not file_exists(published[owner]['VideoPath'])
         except Exception: cleanup[owner+'Retired'] = False
     installed = fixture/('plugins' if a.platform == 'Linux' else 'data/plugins')/'Emby.YouTubePlugin.dll'
-    output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, ProductionPublisher=True, Platform=a.platform,
+    output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, ProductionPublisher=True, Platform=a.platform,
         EmbyVersion='4.10.1.0', InstalledPluginSHA256=digest(installed.read_bytes()),
         Observations=rows, Cleanup=cleanup, CandidateBuild=build, FixtureSourceSHA256=fixture_sources, TransportDescriptions=descriptions,
         TestFixtureDLLSHA256=test_fixture_sha, HarnessSHA256=harness_sha,

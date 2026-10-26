@@ -73,6 +73,10 @@ internal static partial class PersonalYouTubeLiveGate
                 const string startHash = "78A0F215AE8780E9DBA1A6BC848D84E3190AF50DD91CF32034A5C5CAE13D1557";
                 Hook(startConversion, startHash, nameof(BeforeConversion), "Prefixes");
                 Hook(startConversion, startHash, nameof(AfterConversionStart), "Postfixes");
+                Hook(Native("Emby.Server.MediaEncoding.Api.Hls.BaseHlsService").GetMethod("GetLivePlaylistText", All)!,
+                    "5D9A146F20061FB15748419C0CBBABB15ECAD5EAC05B3298A41476FDDB52E8A1", nameof(CaptureLivePlaylist), "Prefixes");
+                Hook(Native("Emby.Server.MediaEncoding.Api.Hls.BaseHlsService").GetMethod("WaitForMinimumSegmentCount", All)!,
+                    "E40D892A12B70D12FA97651327EB4CC3B8D9E3A8241DDDD4962DD318C08CA72A", nameof(BeforeFiniteHlsWait), "Prefixes");
                 Hook(results.GetType().GetMethod("GetProgressiveStreamWriterResult")!,
                     "2A35A7D15C277D20F837D00C446B3362A7E0058D24C4F52473023816594278D0", nameof(CaptureProgressiveOptions), "Prefixes");
                 var encoding = Native("Emby.Server.MediaEncoding.Api.EncodingManager");

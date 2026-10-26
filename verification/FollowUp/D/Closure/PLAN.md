@@ -61,3 +61,16 @@ matrisene gjentar mange av samme krav; antallet er ikke unike krav.
 Ingen D-punkter er lukket av delmatrisene. Andre HLS-innganger, samtidighet,
 Linux, aktive publiserings-/recovery-/belastningsmatriser og faktiske
 klienter/flere builds gjenstår; alle opprinnelige krav beholdes.
+
+## Utvidede HLS-innganger
+
+Ny seneste kandidat har 190 Windows- og 194 Linux-observasjoner for 17 ruter
+med fire aktører, også faktisk dekodet live-/legacy-HLS, URL-endring og nye
+credentials mot gamle referanser. Alle 48/51 journalposter er Purged.
+Native filferdigstilling kontrolleres utover `HasExited` før innfrysing.
+100 encoding-/revokeringskontroller fra B består på samme kandidat.
+Se de to `HLS-FINALIZATION-EVIDENCE`-filene og encoding-regresjonen.
+Ingen TODO/D-punkter krysses av: full rute-/verb-/optionsmatrise, encoding-
+stop-autoritet, HEAD/conditional/download, virkelig VideoBuffer/full refresh,
+aktive journal-/bibliotekracer, recovery/feilisolasjon, låsegrenser, TCP/
+belastning og klient-/range-/build-krav skal fortsatt fullføres.

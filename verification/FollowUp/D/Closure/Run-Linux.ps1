@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Suffix)
+param([Parameter(Mandatory=$true)][string]$Suffix,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls)
 $ErrorActionPreference='Stop'
 if($Suffix -notmatch '\A[a-z0-9-]{3,20}\z'){throw 'Safe unique suffix required'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
@@ -15,7 +15,11 @@ try{
     try{
         & python (Join-Path $PSScriptRoot 'Linux-Clients.py') --fixture $destination --container $container
         if($LASTEXITCODE -ne 0){throw 'Linux native clients failed to start'}
-        & python (Join-Path $PSScriptRoot 'Probe-Transport.py') --fixture $destination --container $container --port 18182 --platform Linux --source-boundaries --output $output
+        $probeArguments=@((Join-Path $PSScriptRoot 'Probe-Transport.py'),'--fixture',$destination,'--container',$container,'--port','18182','--platform','Linux','--source-boundaries','--output',$output)
+        if($DescribeResults){$probeArguments+='--describe-results'}
+        if($HlsChain){$probeArguments+='--hls-chain'}
+        if($OtherHls){$probeArguments+='--other-hls'}
+        & python @probeArguments
         if($LASTEXITCODE -ne 0){throw 'Linux native source probe failed'}
     }finally{
         & python (Join-Path $PSScriptRoot 'Linux-Clients.py') --fixture $destination --container $container --stop

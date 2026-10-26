@@ -4,6 +4,10 @@ Målet er hele TODO/D. Dette er en delstatus, ikke en lukking eller en endret
 støtteavgrensning. Arbeidet skjer på `d-closure-20261026`, fra main `e716ea1`.
 Krav og beviskrav står i [PLAN.md](PLAN.md).
 
+Seneste verifiserte kandidat er `A2AB1257...`: Windows 190, Linux 194 i to
+separate kjøringer og 100 native encoding-/revokeringskontroller. Se avsnittet
+«Seneste kandidat» nedenfor. Ingen av de sju TODO/D-punktene er fullt lukket.
+
 ## Nåværende verifiserte del
 
 En ny native baseline med faktiske NativePublisher-kilder bekreftet audio-
@@ -91,6 +95,57 @@ utdata er borte, og sluttopprydding er verifisert. Dette er en avgrenset
 regresjonskjøring av B og lukker ikke resten av D eller hele B-matrisen på
 D-kandidaten. Ingen av de egne testserverne fra disse beståtte kjøringene
 kjører videre.
+
+Samme kandidat `56C28CB9...` består også den tilsvarende
+[Linux-HLS-matrisen](LINUX-HLS-TRANSPORT-EVIDENCE.json): 124 observasjoner med
+faktisk dekodede HTTP-resultater, flere lydsegmenter, separate credential-/
+profilslettingskontroller og Linux rename/inode/symlink. Alle 28 statiske og
+13 native transportposter er Purged. Private metadata ble eksportert fra
+kjørende tmpfs før stopp; dette er fortsatt ikke et krasjvarighetsbevis.
+Containeren er bekreftet stoppet og fjernet etter bevaring av bevis;
+Docker-images og volumer er ikke endret av denne oppryddingen.
+
+## Seneste kandidat: flere HLS-innganger og ferdigstilte segmenter
+
+Kandidat `A2AB12573A6F423CFF6F4A6BB177696A920117EE90069191F7DB2D9DB47EABDB`
+har [190 Windows-observasjoner](WINDOWS-HLS-FINALIZATION-EVIDENCE.json) og
+[194 Linux-observasjoner](LINUX-HLS-FINALIZATION-EVIDENCE.json). Matrisen
+dekker 17 ruter med fire aktører, inklusive video-/audio-`live.m3u8`, de
+eldre segmentrutene, rå segmentreferanser uten binding og subtitle-rutene
+på en kilde som via native metadata er bekreftet uten subtitle-stream.
+Et 404 for fraværende undertekster er ikke bevis for subtitle-avspilling.
+
+Video-/audio-live-HLS og legacy-segmenter er faktisk dekodet. Native encoder
+og native spillelistegenerator brukes; legacy-leseren åpner bare segmenter
+fra generatorens attesterte utdata. Endrede URL-parametere avvises, og nytt
+aktivt credential kan ikke gjenbruke gamle credential-bundne referanser.
+Nye referanser avspilles før separat produksjonsprofilsletting og avvises
+etter slettingen. Alle 48 Windows- og 51 Linux-journalposter er Purged.
+En [ny Linux-gjentakelse](LINUX-HLS-FINALIZATION-REPEAT-EVIDENCE.json) består
+samme 194 kontroller på uendret kandidat med samme verifiserte opprydding.
+
+Native minimumsventing krevde tre segmenter også etter at en kort fil var
+ferdig med færre. For private, endelige kilder venter kandidaten i stedet
+avbrytbart på native prosessavslutning, ferdige segmentnavn uten `.tmp` og
+samsvar mellom native segmentmetadata og filsettet før innfrysing. Selve
+native `OnExited` setter bare `HasExited`; dette flagget alene brukes ikke
+som filferdigstillingsbevis. Leseren sjekker også faktisk request-kansellering
+før hver blokk og rydder usendte entityheadere ved tilbakekalling.
+
+Før denne strammingen besto Windows 190 kontroller og to Linux-gjentakelser
+194 på kandidat `F147C15C...`; én tidligere Linux-kjøring fikk 404 på et
+senere live-playlist-kall etter positive kall. Den indre feilgrensen var
+ikke fanget i den kjøringen; nøyaktig årsak hevdes ikke bevist. Mislykket
+kjøring er bevart under `bin/linux-source-hls-other01`. Timing og langvarig
+belastning må fortsatt prøves før D6 lukkes.
+
+Samme seneste kandidat består også
+[100 native encoding-/revokeringskontroller](WINDOWS-ENCODING-REVOKE-REGRESSION-EVIDENCE.json)
+fra B. Reell native encoder avbrytes ved revokering, andre eiere og offentlig
+kontroll beholdes, og fem live-journalposter er Purged. Den tidligere
+F147-kandidaten har i tillegg
+[95 konverteringskontroller](WINDOWS-LIVE-EXPANDED-REGRESSION-EVIDENCE.json).
+Dette er delregresjoner, ikke hele B eller hele D på den nye kandidaten.
 
 Alle øvrige punkter i PLAN/TODO må fortsatt fullføres: native dynamisk/HLS/
 universal audio/live-kjede, HEAD/conditional originalkontroll, aktive journal-

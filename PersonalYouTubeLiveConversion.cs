@@ -40,7 +40,7 @@ internal static partial class PersonalYouTubeLiveGate
         var lease = frame.Lease ?? throw Missing();
         var id = Interlocked.Increment(ref _sequence); if (id <= 0) throw Missing();
         var identity = lease.Identity with { JobId = id, JobItemId = id, Profile = "NativeLiveProgressive|" + lease.Consumer + "|" + id };
-        var container = frame.Mode == "HlsBytes" ? "m3u8" : frame.Mode == "FileBytes" ? (Get(frame.Dto, "Container") as string ?? "mp4").ToLowerInvariant() : "mp4";
+        var container = frame.Mode is "HlsBytes" or "HlsLive" ? "m3u8" : frame.Mode == "FileBytes" ? (Get(frame.Dto, "Container") as string ?? "mp4").ToLowerInvariant() : "mp4";
         if (!System.Text.RegularExpressions.Regex.IsMatch(container, "\\A[a-z0-9]{1,12}\\z")) throw Missing();
         var audio = frame.Dto.GetType().Name.Contains("Audio", StringComparison.Ordinal);
         var contentType = container switch { "mp3" => "audio/mpeg", "aac" => "audio/aac", "flac" => "audio/flac",
@@ -53,7 +53,7 @@ internal static partial class PersonalYouTubeLiveGate
     private static void BeforeConversion(object __0, string __1, ref CancellationToken __2)
     {
         var frame = Current.Value;
-        if (frame?.NativeActive != true || frame.Mode is not ("Bytes" or "FileBytes" or "HlsBytes") || frame.Converted == null)
+        if (frame?.NativeActive != true || frame.Mode is not ("Bytes" or "FileBytes" or "HlsBytes" or "HlsLive") || frame.Converted == null)
         {
             if (Get(__0, "MediaSource") is MediaBrowser.Model.Dto.MediaSourceInfo source && PrivatePath(source.Path)) throw Missing();
             return;
