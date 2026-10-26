@@ -1,0 +1,72 @@
+{
+  "Scope": "Preserved attempts excluded from final passing totals; raw logs and owned fixtures retained locally",
+  "Attempts": [
+    {
+      "NativeDiagnostic": "LINUX-FINAL-oct26-live01.json",
+      "Completed": false,
+      "Observations": 0,
+      "Reason": "Readiness failed closed: six Windows-only IL pins had not yet accepted their audited Linux equivalents.",
+      "Cleanup": {
+        "ContainerStopped": true
+      }
+    },
+    {
+      "NativeDiagnostic": "LINUX-oct26-events01-sessions.json",
+      "Completed": false,
+      "Observations": 74,
+      "Reason": "Shared timing fixture requires exact synthetic account name; Linux bootstrap was corrected.",
+      "Cleanup": {
+        "LibrariesGone": true,
+        "UsersGone": true,
+        "ServerStopped": true,
+        "AdminUserGone": true
+      }
+    },
+    {
+      "NativeDiagnostic": "LINUX-oct26-events02-ready.json",
+      "Completed": false,
+      "Observations": 143,
+      "Reason": "Server bytes and Ready notifications worked; client-side file comparison used an untranslated Linux path.",
+      "Cleanup": {
+        "LibrariesGone": true,
+        "UsersGone": true,
+        "ServerStopped": true,
+        "AdminUserGone": true
+      }
+    },
+    {
+      "NativeDiagnostic": "oct26win-global.json",
+      "Completed": false,
+      "Observations": 32,
+      "Reason": "SSDP query used the default LAN multicast route while the isolated server advertises loopback only; test query was bound to loopback.",
+      "Cleanup": {
+        "MediaGone": true,
+        "FixtureGone": true,
+        "UsersGone": true,
+        "LibrariesGone": true,
+        "GuardGone": true,
+        "ServerStopped": true
+      }
+    },
+    {
+      "NativeDiagnostic": "oct26tail-storage.json",
+      "Completed": false,
+      "Observations": 165,
+      "Reason": "One B Original read returned HTTP 404 immediately after missing-store repair and gate installation. The unmodified full test passed 241 controls on repetition (oct26diag-storage.json). Root cause was not reproduced. Final recovery checks record attempts for up to ten seconds; any successful response with wrong bytes fails immediately.",
+      "Cleanup": {
+        "MediaGone": true,
+        "FixtureGone": true,
+        "UsersGone": true,
+        "LibrariesGone": true,
+        "GuardGone": true,
+        "ServerStopped": true
+      }
+    }
+  ],
+  "OriginalStorageTestRepeat": {
+    "NativeDiagnostic": "oct26diag-storage.json",
+    "Completed": true,
+    "Controls": 241,
+    "RetriesAdded": false
+  }
+}

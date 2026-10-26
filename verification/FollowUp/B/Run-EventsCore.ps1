@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Output,[switch]$WebSocket,[switch]$Jobs,[switch]$Sessions,[switch]$Revoke,[switch]$Forwarders,[switch]$Credentials,[switch]$Ready,[switch]$Formats,[switch]$WriterRaces)
+param([Parameter(Mandatory=$true)][string]$Output,[string]$LinuxContainer,[switch]$WebSocket,[switch]$Jobs,[switch]$Sessions,[switch]$Revoke,[switch]$Forwarders,[switch]$Credentials,[switch]$Ready,[switch]$Formats,[switch]$WriterRaces)
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $scripts=Join-Path $repo 'verification/PersonalChannels'
@@ -6,7 +6,10 @@ $scripts=Join-Path $repo 'verification/PersonalChannels'
 if(-not $env:PERSONAL_YOUTUBE_TEST_ROOT -or (Test-Path (Join-Path $root 'data/data/youtube-personal')) -or (Test-Path $Output)){throw 'Fresh owned fixture and unused evidence path required'}
 $plugin=Join-Path $repo 'bin/Release/net6.0/Emby.YouTubePlugin.dll'
 $hash=(Get-FileHash $plugin).Hash
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixture/bin/Release/net6.0/FollowUpBFixture.dll') -Destination (Join-Path $root 'data/plugins/FollowUpBFixture.dll')
+$installedPlugin=Join-Path $root 'data/plugins/Emby.YouTubePlugin.dll'
+if($LinuxContainer){. (Join-Path $PSScriptRoot 'LinuxClientHelpers.ps1')}else{
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixture/bin/Release/net6.0/FollowUpBFixture.dll') -Destination (Join-Path $root 'data/plugins/FollowUpBFixture.dll')
+}
 $published=@{};$failure=$null;$cleanup=$null;$gate=$null;$sockets=@{};$wsSubjects=@{};$adminTestUser=$null;$adminUserGone=$true
 function Row($entry){$rows.Add($entry)|Out-Null;if(-not $entry.Pass){throw ('B event control failed: '+$entry.Label)}}
 function ActorHeaders($actor){if($actor -eq 'serverkey'){$admin}elseif($actor -eq 'admin'){@{'X-Emby-Token'=$wsSubjects.admin.Token}}else{$subjects[$actor].Headers}}
@@ -40,8 +43,13 @@ function WaitSocket($socket,[scriptblock]$match,[int]$timeout=20000){
     return $null
 }
 try{
+    if($LinuxContainer){
+        Start-BLinuxClients|Out-Null
+        $fixture=Get-Content (Join-Path $root 'client-state.json') -Raw|ConvertFrom-Json
+    }else{
     & (Join-Path $scripts 'Start-NativeClientFixture.ps1')|Out-Null
     $fixture=Get-Content (Join-Path $scripts 'bin/native-client-state.json') -Raw|ConvertFrom-Json
+    }
     Call 'PersonalChannelsFixture/ProductionServiceGate' $admin Post @{DisableExperimentalGuard=$true}|Out-Null
     $productionStartup=(Call 'PersonalChannelsFixture/ProductionServiceGate').Installed
     Row @{Label='Production boundaries are ready after removing competing legacy fixture hooks';Pass=[bool]$productionStartup}
@@ -60,7 +68,8 @@ try{
         $readPolicy=(Call "Users/$($u.UserId)").Policy
         Row @{Label="$owner has native permission to control other users and shared devices";Pass=[bool]$readPolicy.EnableRemoteControlOfOtherUsers -and [bool]$readPolicy.EnableSharedDeviceControl}
         Call 'YouTubePlugin/MyProfile' $subjects[$owner].Headers Post @{ExpectedRevision=0;Channels=@('UC'+('a'*22))}|Out-Null
-        $source=Join-Path (@($fixture.Libraries|Where-Object Owner -eq $owner)[0].Folder) "PrivateNativeVideo_${owner}_client.mp4"
+        $folder=(@($fixture.Libraries|Where-Object Owner -eq $owner)[0].Folder)
+        $source=if($LinuxContainer){$folder+"/PrivateNativeVideo_${owner}_client.mp4"}else{Join-Path $folder "PrivateNativeVideo_${owner}_client.mp4"}
         $published[$owner]=Call 'FollowUpB/Publish' $admin Post @{OwnerUserId=$u.UserId;Source=$source;VideoId=$(if($owner -eq 'a'){'EventVideoA'}else{'EventVideoB'})}
         Row @{Label="$owner source proof";Pass=[bool]$published[$owner].ContentProofRecorded}
         $attached=Call 'FollowUpB/Recorder' $admin Post @{DeviceId="followup-b-$owner"}
@@ -354,7 +363,13 @@ try{
             $r=Request "Sync/JobItems/$($job.Items[0].Id)/File" $subjects[$owner].Headers
             $sha=[Security.Cryptography.SHA256]::Create()
             try{$bytesHash=[BitConverter]::ToString($sha.ComputeHash([byte[]]$r.Bytes)).Replace('-','')}finally{$sha.Dispose()}
-            Row @{Label="$owner original download still works with event hooks";Pass=$r.Status -eq 200 -and $bytesHash -eq (Get-FileHash $published[$owner].VideoPath).Hash}
+            $sourcePath=$published[$owner].VideoPath
+            if($LinuxContainer){
+                if(-not $sourcePath.StartsWith('/config/')){throw 'Owned Linux source path required'}
+                $sourcePath=[IO.Path]::GetFullPath((Join-Path $root $sourcePath.Substring(8)))
+                if(-not $sourcePath.StartsWith([IO.Path]::GetFullPath($root)+[IO.Path]::DirectorySeparatorChar)){throw 'Linux source escaped fixture'}
+            }
+            Row @{Label="$owner original download still works with event hooks";Pass=$r.Status -eq 200 -and $bytesHash -eq (Get-FileHash $sourcePath).Hash}
             $events=@((Call "FollowUpB/Recorder?DeviceId=followup-b-$owner").Messages|Where-Object{$_.StartsWith('SyncJob')})
             $ownCreated=$false;$ownReady=$false;$foreign=$false
             foreach($event in $events){
@@ -441,13 +456,14 @@ finally{
         if($adminTestUser){
             try{Call "Users/$($adminTestUser.Id)" $admin Delete|Out-Null;$adminUserGone=(Request "Users/$($adminTestUser.Id)" $admin).Status -eq 404}catch{$adminUserGone=$false}
         }
-        & (Join-Path $scripts 'Start-NativeClientFixture.ps1') -Stop|Out-Null
-        $cleanup=Get-Content (Join-Path $scripts 'bin/native-client-cleanup.json') -Raw|ConvertFrom-Json
+        if($LinuxContainer){Stop-BLinuxClients|Out-Null}else{& (Join-Path $scripts 'Start-NativeClientFixture.ps1') -Stop|Out-Null}
+        $cleanupPath=if($LinuxContainer){Join-Path $root 'client-cleanup.json'}else{Join-Path $scripts 'bin/native-client-cleanup.json'}
+        $cleanup=Get-Content $cleanupPath -Raw|ConvertFrom-Json
         $cleanup|Add-Member -NotePropertyName AdminUserGone -NotePropertyValue $adminUserGone
     }finally{
         $client.Dispose()
         @{Completed=$completed;ErrorType=$failure;Observations=$rows.ToArray();FinalGate=$gate;FinalSessionGate=$finalSessionGate;Cleanup=$cleanup;WebSocket=[bool]$WebSocket;Jobs=[bool]$Jobs;Sessions=[bool]$Sessions;Revoke=[bool]$Revoke;Forwarders=[bool]$Forwarders;Credentials=[bool]$Credentials;Ready=[bool]$Ready;Formats=[bool]$Formats;WriterRaces=[bool]$WriterRaces;
-          ArtifactMatched=(Get-FileHash (Join-Path $root 'data/plugins/Emby.YouTubePlugin.dll')).Hash -eq $hash -and (Get-FileHash $plugin).Hash -eq $hash;
+          ArtifactMatched=(Get-FileHash $installedPlugin).Hash -eq $hash -and (Get-FileHash $plugin).Hash -eq $hash;
           Scope='Experimental event hook only; controlled native payloads through non-WebSocket recorder; optional WebSocket and natural native library events; B8 remains open'}|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $Output -Encoding UTF8
     }
 }

@@ -36,7 +36,7 @@ internal static partial class PersonalYouTubeEventGate
         var definition = method.GetGenericMethodDefinition();
         var state = definition.GetCustomAttribute<AsyncStateMachineAttribute>()?.StateMachineType.GetMethod("MoveNext", All);
         string Hash(MethodInfo target) => Convert.ToHexString(SHA256.HashData(target.GetMethodBody()!.GetILAsByteArray()!));
-        if (state == null || Hash(definition) != contract.Item2 || Hash(state) != contract.Item3)
+        if (state == null || Hash(definition) != contract.Item2 || !PersonalYouTubeNativeContractHash.Matches(Hash(state), contract.Item3))
             throw new InvalidOperationException("Unsupported native message forwarder.");
         return typeof(PersonalYouTubeEventGate).GetMethod(contract.Item1, All)!.MakeGenericMethod(argument);
     }

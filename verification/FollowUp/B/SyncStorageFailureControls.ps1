@@ -44,8 +44,24 @@ function SyncStorageFailureControls {
             Row @{Label="$failureMode store restored bytes recover all private controls after restart";Pass=[bool]$references.Installed}
         }
         foreach($job in $jobs){
-            $r=Request "Sync/JobItems/$($job.ItemId)/File" $subjects[$job.Owner].Headers
-            Row @{Label="$failureMode store repair restores exact $($job.Owner) $($job.Quality) owner bytes";Status=$r.Status;Pass=$r.Status -eq 200 -and (Hash $r.Bytes) -eq $job.Hash}
+            # Installation readiness is earlier than a coherent native source
+            # snapshot after restart. Bound recovery time; a successful response
+            # with incorrect bytes must fail immediately, never be retried away.
+            $repairAttempts=[Collections.Generic.List[object]]::new()
+            $repairDeadline=[DateTime]::UtcNow.AddSeconds(10)
+            do{
+                $r=Request "Sync/JobItems/$($job.ItemId)/File" $subjects[$job.Owner].Headers
+                $matches=(Hash $r.Bytes) -eq $job.Hash
+                $repairAttempts.Add(@{Status=$r.Status;MatchesExpectedBytes=$matches})
+                if($r.Status -ne 404 -or [DateTime]::UtcNow -ge $repairDeadline){break}
+                Start-Sleep -Milliseconds 100
+            }while($true)
+            if($r.Status -ne 200){
+                @{Mode=$failureMode;Owner=$job.Owner;Quality=$job.Quality;Status=$r.Status;
+                  SyncGate=(Call 'FollowUpB/Gate');ReferenceGate=(Call 'PersonalChannelsFixture/ProductionServiceGate');
+                  NativeJob=(JobData $job.Id)}|ConvertTo-Json -Depth 12|Set-Content (Join-Path $root 'sync-repair-diagnostic.json') -Encoding UTF8
+            }
+            Row @{Label="$failureMode store repair restores exact $($job.Owner) $($job.Quality) owner bytes";Status=$r.Status;Pass=$r.Status -eq 200 -and $matches;RecoveryAttempts=$repairAttempts.ToArray();RecoveryDeadlineSeconds=10}
         }
     }
 }

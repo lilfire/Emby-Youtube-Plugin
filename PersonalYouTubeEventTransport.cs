@@ -102,7 +102,7 @@ internal static partial class PersonalYouTubeEventGate
             var type = nativeAssembly.GetType("Emby.Server.Implementations.Session." + contract.Key, true)!;
             var send = type.GetMethods(All).Single(m => m.Name == "SendMessage" && m.IsGenericMethodDefinition);
             var move = send.GetCustomAttribute<AsyncStateMachineAttribute>()!.StateMachineType.GetMethod("MoveNext", All)!;
-            if (Hash(send) != contract.Value.Wrapper || Hash(move) != contract.Value.Move) throw new InvalidOperationException("Unsupported native push producer.");
+            if (Hash(send) != contract.Value.Wrapper || !PersonalYouTubeNativeContractHash.Matches(Hash(move), contract.Value.Move)) throw new InvalidOperationException("Unsupported native push producer.");
         }
         var client = Plugin.ResolveService<IHttpClient>() ?? throw new InvalidOperationException();
         var inherited = client.GetType().GetMethod("SendAsync", All, null, new[] { typeof(HttpRequestOptions), typeof(string) }, null)!;

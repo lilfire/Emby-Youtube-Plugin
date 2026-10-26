@@ -103,8 +103,8 @@ internal static partial class PersonalYouTubeEventGate
             }
             var socket = native.Assembly.GetType("Emby.Server.Implementations.HttpServer.WebSocketConnection", true)!;
             var textSend = socket.GetMethod("SendAsync", All, null, new[] { typeof(ReadOnlyMemory<char>), typeof(CancellationToken) }, null)!;
-            if (Convert.ToHexString(SHA256.HashData(textSend.GetMethodBody()!.GetILAsByteArray()!))
-                != "8EA06EC56793CADC8BE51ED038A0C894ABF332BB5F357A9624FA7B90D49CA774")
+            if (!PersonalYouTubeNativeContractHash.Matches(Convert.ToHexString(SHA256.HashData(textSend.GetMethodBody()!.GetILAsByteArray()!)),
+                "8EA06EC56793CADC8BE51ED038A0C894ABF332BB5F357A9624FA7B90D49CA774"))
                 throw new InvalidOperationException("Unsupported WebSocket transport.");
             Hook(textSend, nameof(BeforeSocketText));
             InstallReceiverHooks(assembly, instance!, native);

@@ -1,5 +1,9 @@
 # B: fullføring fra main efe4bbc
 
+**Historisk arbeidslogg. B ble lukket 2026-10-26:** se
+[gjeldende sluttstatus](FINAL-STATUS.md) og [sluttmanifestet](B-CLOSURE-MANIFEST.json).
+Mellomstatus og tidligere blokkeringer nedenfor er bevart som historikk.
+
 Arbeidsgren: `b-closure-20261019`. Egen worktree:
 `C:/git/.codex-worktrees/emby-B-closure-20261019`.
 Alle prosjekter har egne bin/obj i denne worktreen. Windows-fixturen har

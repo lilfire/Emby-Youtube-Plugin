@@ -37,7 +37,12 @@ Uverifiserte eksisterende filer bevares til lageret kan repareres; de gjøres
 ikke tilgjengelige og får ingen ny innholdsattest ved selvhashing.
 
 Prøvene bruker Emby 4.10.1.0 og pinnede native kontrakter. Windows har faktiske
-provider-, FFmpeg-, HTTP-, varsel-, session- og DLNA-prøver. Linux har native
-Sync-/avbruddsprøver og portable komponentprøver; ny Linux live-sluttprøve
-venter på et fungerende lokalt Docker/WSL-miljø. Ingen fysisk offisiell klient,
-push-leverandørsky, radio-/tunerhardware eller produksjonsserver er brukt.
+provider-, FFmpeg-, HTTP-, varsel-, session- og DLNA-prøver. Linux/amd64 har nå
+også beståtte live/provider-/FFmpeg-/HTTP-/restart-, varsel-, session- og
+controller-sluttprøver. Historiske native Sync-/avbruddsbevis beholdes separat.
+Se [sluttstatus](FINAL-STATUS.md) og [manifest](B-CLOSURE-MANIFEST.json).
+Et installert kontrollsett garanterer ikke umiddelbar referansetilgjengelighet
+under oppstart/gjenoppretting; den endelige lagerprøven krever eksakte eierbytes
+innen ti sekunder. Ett tidligere umiddelbart 404 er bevart i diagnostikken.
+Ingen fysisk offisiell klient, push-leverandørsky, radio-/tunerhardware eller
+produksjonsserver er brukt.

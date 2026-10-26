@@ -1,72 +1,72 @@
-# B: verifisert Windows-kandidat, Linux-sluttprøver gjenstår
+# B: lukket 2026-10-26 innenfor den avklarte tilgangsmodellen
 
-Produksjonsimplementasjonen er ferdig for den beskrevne
-[tilgangsmodellen](SUPPORT-MODEL.md). Vanlig pluginstart installerer kontrollene.
-Alle 13 scenarier i `Run-FinalWindows.ps1 -Prefix final2` og den separate
-Sync-lagringsfeilprøven bestod på samme uendrede DLL:
-`5E0299E7B0C7F9100B7ACD4FD02AB7E35A24498A2615237569F1CFD96334C8A2`.
-Samlet er dette **1 430 native Windows-kontroller**. Gjentatte kontroller i
-separate scenarier telles som observasjoner, ikke som unike krav. Separate
-komponentkontroller er ikke lagt til dette tallet.
+Alle ni B-punkter er fullført innenfor [tilgangsmodellen](SUPPORT-MODEL.md).
+Sluttkandidaten bestod **1 430 native Windows-kontroller og 562 native
+Linux-kontroller**, fordelt på 19 separate kjøringer. Gjentatte observasjoner
+telles ikke som unike sikkerhetskrav. Alle kjøringene brukte samme
+produksjons-DLL, SHA256:
+`CD257796313534CC4130051DCEA6F3D17442EB3ED0D5967BB89CB096B6508D2A`.
 
-`WINDOWS-FINAL-MANIFEST.json` binder de 14 bevisfilene og produksjons-/fixture-
-kildene. `python verification/FollowUp/B/Verify-FinalWindows.py` leser bindingene
-tilbake. Etter Git-checkout brukes `--checkout` for kildekontroll med normaliserte
-linjeskift; dette hevder ikke at et nytt bygg har samme binærhash.
+[Sluttmanifestet](B-CLOSURE-MANIFEST.json) binder bevisfilene til normaliserte
+produksjons-/fixturekilder og testskript. Les tilbake kontrollene etter checkout:
 
-| Punkt | Verifisert funksjon på Windows | Sluttbevis |
+```powershell
+python verification/FollowUp/B/Verify-Closure.py
+```
+
+## Dekning
+
+| Punkt | Verifisert resultat | Sluttbevis |
 |---|---|---|
-| B1 | Eiermetadata, Original og to native konverteringsprofiler; avslag ved siste skriver, Ready og tilbakekalling; manglende/skadet lager og reparasjon | SYNC-STORAGE-FAILURE (241), FINAL2-READY (158) |
-| B2 | Oppretting, mutasjoner, bruker-/kildemanipulering, private eksportavslag med offentlig provider-kontroll; faktisk nedlastingsklient og ACK | SYNC-STORAGE-FAILURE, FINAL2-PROVIDERS (28), FINAL2-CLIENT (22) |
-| B3 | Faktiske nye generasjoner og native identiteter; gamle mappe-/Sync-referanser avvises, ny eier virker etter restart | FINAL2-REUSE (48) |
-| B4 | Varig proveniens, attestert original og egne utdata, opprydding uten jobbposter, beholdte fremmed-/byttefiler | SYNC-STORAGE-FAILURE, PROVENANCE-COMPONENT-EVIDENCE; historiske native avbruddsprøver |
-| B5 | Original, MPEG4 og HEVC; native avbrudd, kansellering, prosessdrap, restart og konto-/profilsletting | SYNC-STORAGE-FAILURE; historiske Windows/Linux native avbruddsprøver |
-| B6 | Open/MediaInfo/Close bundet til faktisk legitimasjon og consumer; rå, fremmede, gamle og forfalskede referanser avvises før/etter restart | FINAL2-LIVE-RESTART (105), LIVE-CONTRACT (102) |
-| B7 | Faktisk native provider, eksakte HTTP-bytes/range og progressiv FFmpeg; aktiv leser og encoder stoppes ved tilbakekalling | FINAL2-LIVE-TRANSCODE (95), LIVE-REVOCATION (125), LIVE-ENCODER (100) |
-| B8 | Naturlige bibliotek-/Ready-varsler, WebSocket, native HTTP-pushkontrollere, Sessions/formater/køer/fjernstyring og sene skriverracer | FINAL2-SESSIONS (165), READY (158), CREDENTIALS (142), PUSH (38) |
-| B9 | Offentlig DLNA discovery, SOAP og ressurser virker; private elementer avvises i DLNA, globale varsler og aktivitet | FINAL2-GLOBAL (61) |
+| B1 | Eiermetadata, Original/MPEG4/HEVC, Ready, siste skriver, tilbakekalling og reparasjon av manglende/skadet provenienslager | OCT26TAIL-STORAGE (241), OCT26WIN-READY (158) |
+| B2 | Oppretting/mutasjoner, fremmede kilder og brukerkrav, servermappe/cloud-avslag med offentlig provider-kontroll, faktisk nedlastingsprotokoll og ACK | STORAGE, PROVIDERS (28), CLIENT (22) |
+| B3 | Nye native identiteter/generasjoner; gamle mappe-/Sync-referanser avvises og ny eier virker etter omstart | OCT26TAIL-REUSE (48) |
+| B4 | Varig kilde-/mål-/generasjonsproveniens; journalstyrt opprydding uten jobbposter; fremmede/byttede filer bevares | STORAGE og historiske komponent-/avbruddsbevis |
+| B5 | Original/MPEG4/HEVC, avbrudd, kansellering, omstart og eier-/profilsletting | STORAGE og historiske native Windows-/Linux-avbruddsbevis |
+| B6 | Open/MediaInfo/Close bundet til faktisk legitimasjon og consumer; rå, fremmede og gamle referanser avvises | WINDOWS LIVE-RESTART (105), LIVE-CONTRACT (102), Linux live (62) |
+| B7 | Native provider, eksakte HTTP-bytes/range, faktisk FFmpeg, aktiv leser-/encoder-tilbakekalling | WINDOWS LIVE-TRANSCODE (95), LIVE-REVOCATION (125), LIVE-ENCODER (100), Linux live (62) |
+| B8 | Naturlige bibliotek-/jobb-/Ready-varsler, WebSocket, Sessions, JSON/XML, køer, fjernstyring, sene skrivere og native HTTP-kontrollere | Windows SESSIONS (165), READY (158), CREDENTIALS (142), PUSH (38); Linux 164/157/141/38 |
+| B9 | Fungerende offentlig SSDP discovery, SOAP og ressurser; private DLNA-/globale varsel-/aktivitetsreferanser avvises | OCT26TAIL-GLOBAL (61) |
 
-Hver FINAL2-bevisfil har kilde-/artefakthasher, beståtte observasjoner og
-bekreftet terminal opprydding. Servere og loopback-pushlytteren er stoppet.
-Historiske komponent- og Linux-Sync-/avbruddsbevis beholdes med sine opprinnelige
-kandidathasher. De er ikke nye Linux-sluttprøver. Feltet `Remaining` i enkeltfiler
-beskriver hva akkurat den kjøringen ikke prøvde; tabellen over samler Windows-
-kjøringene uten å omskrive historiske bevis.
+Linux-sluttprøvene kjørte på `linux/amd64`, Emby `4.10.1.0`, med pinnet image
+`sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2`.
+Windows bruker native Emby `4.10.1.0`. Komponentprøver er separate fra tallene.
 
-## Integrering og kontroll fra main
+## Rettelse og avgrensninger
 
-Implementasjonen og Windows-sluttbevisene er integrert på lokal `main` i
-`42f8736` (etter proveniens-/Sync-commit `9d81323`). Bygg fra hovedmappen
-bestod med null feil/advarsler. Kildekontrollen med normaliserte linjeskift
-stemte mot worktreens sluttkandidat.
+Seks Linux-metoder hadde andre IL-bytehasher enn Windows, men identiske
+oppløste instruksjoner, lokale variabler og unntaksregioner.
+[Kontraktauditen](LINUX-CONTRACT-AUDIT.json) dokumenterer sammenligningen.
+Produksjonen tillater nå bare disse konkrete tilleggshashene på Linux;
+ukjente kontrakter avvises fortsatt. Windows-kontrollene er beholdt.
 
-`MAIN-LIVE-EVIDENCE.json` dokumenterer ytterligere 95 beståtte native kontroller
-fra main-bygget `FE1EB8268B92BF13CE11A324D1DF339E437CF8BF9A5BD214578AC0996B62F5E4`:
-offentlig og privat provider, eier-/fremmedkontroll, faktiske progressive
-FFmpeg-resultater, HTTP-bytes/range og terminal opprydding. Byggested og
-linjeskift kan endre binærhash; hovedmappens artefakt har eget native bevis.
+Docker startet etter maskinomstart. Testoppsettet fikk Linux-bootstrap og
+stioversettelse, mens de samme event-/session-/controllerkontrollene ble brukt
+på begge plattformer. SSDP-prøven sender nå multicast på loopback, som er
+grensesnittet den isolerte Windows-serveren annonserer på.
 
-Første main-prøve (`bin/main-live-001.json`) stoppet med 404 på privat
-discovery. Hovedmappen hadde en foreldet, ignorert `PersonalChannelsFixture.dll`.
-Kun denne testavhengigheten ble bygget på nytt før en ny, separat prøve med
-samme produksjons-DLL og baseline bestod (002). Begge forsøk er bevart.
-`Build-Candidate.py --fixture` bygger nå også denne avhengigheten og gjenoppretter
-pakker ved behov, slik at en checkout ikke gjenbruker gamle test-DLL-er.
+Ett umiddelbart eierkall fikk 404 etter reparasjon av manglende Sync-lager.
+Årsaken ble ikke gjentatt: en ny full kjøring av originalprøven bestod alle
+241 kontroller uten retry. Den endelige prøven dokumenterer et avgrenset
+gjenopprettingsvindu på ti sekunder og krever eksakte bytes. Alle åtte
+reparasjonskontroller lyktes på første forsøk i sluttkjøringen. Et 200-svar
+med feil bytes feiler straks. Dette er ingen garanti om at hvert kall i
+oppstartsøyeblikket lykkes. [Diagnostikk](RECOVERY-DIAGNOSTICS-20261026.json)
+bevarer avvik og oppsettsfeil uten å telle dem som beståtte sluttprøver.
 
-## Nøyaktig restarbeid før hele B kan krysses av
+Arbeidet brukte egen worktree `C:/git/.codex-worktrees/emby-B-closure-20261019`,
+med egne bin/obj for hele byggkjeden. Windows-fixturer brukte 18170/18171;
+Linux-containere publiserte bare `127.0.0.1:18172`. Testdata og rå logger er
+beholdt under `D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019`; tokens er ikke
+lagt i Git. Det eldre `Emby-Youtube-Plugin-wt-B` er urørt.
 
-1. Kjør native Linux live/provider/FFmpeg/HTTP/restart på sluttkandidaten.
-   `Run-FinalLinux.ps1 -Suffix <unik-verdi>` og driver/recorder er klargjort,
-   men har ikke bestått. Den prøver forseglede Linux-innfiler, native konvertering,
-   positive eierbytes, avslag, restart og fysisk opprydding.
-2. Prøv native Linux varsel-/session-/controllerlevering på sluttkandidaten.
-   Windows-levering og portable komponentprøver erstatter ikke denne prøven.
-3. Oppdater samlet manifest og B-avkryssinger etter beståtte Linux-prøver.
+Alle testservere fra sluttkjøringene er stoppet. [Docker-oppryddingen](DOCKER-CLEANUP-20261026.json)
+fjernet 16 gamle testcontainere, ni containere fra denne runden og det ubrukte
+Emby-imaget `4.10.0.40`. Alle 21 volumer og øvrige prosjekters images er beholdt.
 
-Begge native Linux-prøvene venter på samme eksterne hindring: den lokale Docker-
-motoren starter ikke. Docker/WSL-bootstrap avslutter med `0xc00000fd`.
-Reversible omstarter av testmotoren og WSL er forsøkt. Ingen VM-reset,
-avregistrering eller maskinrestart er utført. Linux-støtte er ikke fjernet for
-å endre akseptansekriteriene. **Hele B er fortsatt åpent**, selv om Windows-
-implementasjonen og sluttrunden er ferdig. Kapittel D sine øvrige audio-/HLS-
-og dynamiske transportkrav er også fortsatt separate, åpne oppgaver.
+Dette er verifisert servertilgang etter støtteavgrensningen, ikke en ny
+produksjonsinstallasjon. Fysiske klienter, leverandørsky, tunere, uendelige
+live-kilder og adaptiv HLS er ikke godkjent gjennom disse prøvene. Allerede
+nedlastede frakoblede kopier ligger utenfor servergarantien. Kapittel D sine
+øvrige transportkrav er separate. [Windows-statusen fra 21. oktober](WINDOWS-STATUS-20261021.md)
+og eldre bevis beholdes som historikk.

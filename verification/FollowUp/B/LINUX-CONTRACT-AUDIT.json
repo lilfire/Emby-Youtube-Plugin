@@ -1,0 +1,60 @@
+{
+  "EmbyVersion": "4.10.1.0",
+  "Scope": "Offline native method comparison; runtime tests recorded separately",
+  "Contracts": [
+    {
+      "Method": "System.Void Emby.Server.Implementations.Session.PartyEventNotifier/<Notify>d__8`1::MoveNext()",
+      "Assembly": "Emby.Server.Implementations.dll",
+      "WindowsILSHA256": "ABA5A1A735CBDBF0F0FEE2B5028691F9B3578D4551C77A530657CC250FB39BB4",
+      "LinuxILSHA256": "7257371868FA2B38671A1822DFD318B8B2AEBBACA5D5E660C5B5A06ACDFAEADD",
+      "ResolvedInstructionsIdentical": true,
+      "LocalsAndHandlersIdentical": true,
+      "ResolvedInstructionsSHA256": "CF0190673857C23FBB7B66FB06D9E1827E25BCAF360A0B517D084A3068F35D19"
+    },
+    {
+      "Method": "System.Threading.Tasks.Task Emby.Server.Implementations.HttpServer.WebSocketConnection::SendAsync(System.ReadOnlyMemory`1<System.Char>,System.Threading.CancellationToken)",
+      "Assembly": "Emby.Server.Implementations.dll",
+      "WindowsILSHA256": "8EA06EC56793CADC8BE51ED038A0C894ABF332BB5F357A9624FA7B90D49CA774",
+      "LinuxILSHA256": "EC3A812A4A9832C92295C9D22E766A9CAEB1E51764C43FF7ADF2ABE74985421F",
+      "ResolvedInstructionsIdentical": true,
+      "LocalsAndHandlersIdentical": true,
+      "ResolvedInstructionsSHA256": "1EDD1FF0BFDB77B5C29E7A3E6421023756D999572BE067F7260C74F6B043B4B8"
+    },
+    {
+      "Method": "System.Void Emby.Server.Implementations.Session.FirebaseSessionController/<SendMessage>d__21`1::MoveNext()",
+      "Assembly": "Emby.Server.Implementations.dll",
+      "WindowsILSHA256": "4265753F0663D91502B21A64BF446BD95CD57262F8F1A16F960A4BF8F345FC8B",
+      "LinuxILSHA256": "B8FFDB983BF54C2D57EAE8A9E2DC2EA677CD29450A532E888C4AD809FD4049FC",
+      "ResolvedInstructionsIdentical": true,
+      "LocalsAndHandlersIdentical": true,
+      "ResolvedInstructionsSHA256": "F1FC41566CC4810735F3E543357B4A65F02CD839D0086CDDA356F67B6EE30423"
+    },
+    {
+      "Method": "System.Void Emby.Server.Implementations.Session.RokuSessionController/<SendMessage>d__17`1::MoveNext()",
+      "Assembly": "Emby.Server.Implementations.dll",
+      "WindowsILSHA256": "4C1971D7D5B5831417B9349F83674254209CD0AED557438651A3DE6F323BBE63",
+      "LinuxILSHA256": "0520AEFB3A1A28F265D630D88BEAC5FE5EBE1B99C87831019C4EDBC27BA718E1",
+      "ResolvedInstructionsIdentical": true,
+      "LocalsAndHandlersIdentical": true,
+      "ResolvedInstructionsSHA256": "DA61292434E9E54EC0E4357DDD09E2A76B71F62F19DFDFDE9DA8C57447064637"
+    },
+    {
+      "Method": "System.Void Emby.Server.Implementations.Session.WnsSessionController/<SendMessage>d__13`1::MoveNext()",
+      "Assembly": "Emby.Server.Implementations.dll",
+      "WindowsILSHA256": "3CCD6E654E019EA9FB41AEB55DAA3CA2517016ACB1AA59A74E577682C5FB9B40",
+      "LinuxILSHA256": "A1F36D6D3CDC93D2CCD82022E7E82F6F67646B2319FCC15AF3291BEF5F08E3D8",
+      "ResolvedInstructionsIdentical": true,
+      "LocalsAndHandlersIdentical": true,
+      "ResolvedInstructionsSHA256": "C47FC0BDB8FA2D4CED5E8FECA71F4122389160C30BFFC8158CBB390DAC6ADF8D"
+    },
+    {
+      "Method": "System.Void Emby.Server.Implementations.Library.MediaSourceManager/<OpenLiveStreamInternal2>d__49::MoveNext()",
+      "Assembly": "Emby.Server.Implementations.dll",
+      "WindowsILSHA256": "9666CE009312FA4A7B8348B62919B81BB00AE49473EC6967F97F9E487AEE6C53",
+      "LinuxILSHA256": "9E7A850AC80E87F41F0A50178290D68324557373772ECA5AA13EB46340FC4DF5",
+      "ResolvedInstructionsIdentical": true,
+      "LocalsAndHandlersIdentical": true,
+      "ResolvedInstructionsSHA256": "0E002F043FD5872A72D0E9A6F25A26DF71D37130671F8F993DC400A66BFC496A"
+    }
+  ]
+}

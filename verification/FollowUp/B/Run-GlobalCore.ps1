@@ -50,8 +50,11 @@ function Soap($control,$action,$body){
     finally{if($response){$response.Dispose()};$message.Dispose()}
 }
 function Discover {
-    $udp=[Net.Sockets.UdpClient]::new(0)
+    # This isolated server advertises only loopback. Sending on Windows'
+    # default LAN interface misses its loopback SSDP publisher after reboot.
+    $udp=[Net.Sockets.UdpClient]::new([Net.IPEndPoint]::new([Net.IPAddress]::Loopback,0))
     try{
+        $udp.Client.SetSocketOption([Net.Sockets.SocketOptionLevel]::IP,[Net.Sockets.SocketOptionName]::MulticastInterface,[Net.IPAddress]::Loopback.GetAddressBytes())
         $udp.Client.ReceiveTimeout=1200
         $packet=[Text.Encoding]::ASCII.GetBytes("M-SEARCH * HTTP/1.1`r`nHOST: 239.255.255.250:1900`r`nMAN: `"ssdp:discover`"`r`nMX: 1`r`nST: urn:schemas-upnp-org:device:MediaServer:1`r`n`r`n")
         $deadline=[DateTime]::UtcNow.AddSeconds(20)

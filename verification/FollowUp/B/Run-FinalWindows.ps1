@@ -1,4 +1,4 @@
-param([string]$Prefix='final2')
+param([string]$Prefix='final2',[string]$StartAt='')
 $ErrorActionPreference='Stop'
 if($Prefix -notmatch '\A[a-z][a-z0-9-]{2,24}\z'){throw 'Safe unique fixture prefix required'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
@@ -18,8 +18,15 @@ $cases=@(
     @{Key='push';Script='Run-PushTransports.ps1';Args=@{};Recorder='Record-PushEvidence.py';Component=$true},
     @{Key='providers';Script='Run-ProviderBoundaries.ps1';Args=@{};Recorder='Record-ProviderEvidence.py'},
     @{Key='reuse';Script='Run-Reuse.ps1';Args=@{};Recorder='Record-ReuseEvidence.py'},
-    @{Key='client';Script='Run-DownloadClient.ps1';Args=@{};Recorder='Record-ClientEvidence.py'}
+    @{Key='client';Script='Run-DownloadClient.ps1';Args=@{};Recorder='Record-ClientEvidence.py'},
+    @{Key='storage';Script='Run-SyncCore.ps1';Args=@{Extended=$true;CacheAliases=$true;AlternateOwnerProfile=$true;StoreFailure=$true};Recorder='Record-SyncEvidence.py'}
 )
+if($StartAt){
+    $index=-1
+    for($i=0;$i -lt $cases.Count;$i++){if($cases[$i].Key -eq $StartAt){$index=$i;break}}
+    if($index -lt 0){throw 'Unknown final Windows case'}
+    $cases=$cases[$index..($cases.Count-1)]
+}
 Push-Location $repo
 try{
     foreach($case in $cases){

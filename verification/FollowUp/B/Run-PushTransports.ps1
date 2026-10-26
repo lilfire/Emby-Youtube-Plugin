@@ -1,11 +1,14 @@
-param([Parameter(Mandatory=$true)][string]$Output,[switch]$KeepOnFailure)
+param([Parameter(Mandatory=$true)][string]$Output,[string]$LinuxContainer,[switch]$KeepOnFailure)
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $scripts=Join-Path $repo 'verification/PersonalChannels'
 . (Join-Path $scripts 'NativeReadyHelpers.ps1')
 if(-not $env:PERSONAL_YOUTUBE_TEST_ROOT -or (Test-Path (Join-Path $root 'data/data/youtube-personal')) -or (Test-Path $Output)){throw 'Fresh owned fixture and unused evidence path required'}
 $plugin=Join-Path $repo 'bin/Release/net6.0/Emby.YouTubePlugin.dll';$hash=(Get-FileHash $plugin).Hash
-Copy-Item (Join-Path $PSScriptRoot 'Fixture/bin/Release/net6.0/FollowUpBFixture.dll') (Join-Path $root 'data/plugins/FollowUpBFixture.dll')
+$installedPlugin=Join-Path $root 'data/plugins/Emby.YouTubePlugin.dll'
+if($LinuxContainer){. (Join-Path $PSScriptRoot 'LinuxClientHelpers.ps1')}else{
+    Copy-Item (Join-Path $PSScriptRoot 'Fixture/bin/Release/net6.0/FollowUpBFixture.dll') (Join-Path $root 'data/plugins/FollowUpBFixture.dll')
+}
 $published=@{};$peers=@{};$cleanup=$null;$failure=$null;$listenerStarted=$false;$listenerStopped=$false
 function Row($entry){$rows.Add($entry)|Out-Null;if(-not $entry.Pass){throw ('Push control failed: '+$entry.Label)}}
 function State {Call 'FollowUpB/PushTransport' $admin Post @{Action='State'}}
@@ -30,8 +33,13 @@ function FinishPaused($pending,$label){
     Row @{Label=$label;Pass=$state.WireRequests -eq $pending.Before.WireRequests -and $gate.NativePushDenied -gt $pending.Gate.NativePushDenied;Gate=$gate}
 }
 try{
+    if($LinuxContainer){
+        Start-BLinuxClients|Out-Null
+        $fixture=Get-Content (Join-Path $root 'client-state.json') -Raw|ConvertFrom-Json
+    }else{
     & (Join-Path $scripts 'Start-NativeClientFixture.ps1')|Out-Null
     $fixture=Get-Content (Join-Path $scripts 'bin/native-client-state.json') -Raw|ConvertFrom-Json
+    }
     Call 'PersonalChannelsFixture/ProductionServiceGate' $admin Post @{DisableExperimentalGuard=$true}|Out-Null
     $productionStartup=(Call 'PersonalChannelsFixture/ProductionServiceGate').Installed
     Row @{Label='Production boundaries are ready after removing competing legacy fixture hooks';Pass=[bool]$productionStartup}
@@ -42,7 +50,8 @@ try{
         $policy=(Call "Users/$($u.UserId)").Policy;$policy.EnableAllFolders=$true
         Call "Users/$($u.UserId)/Policy" $admin Post $policy|Out-Null
         Call 'YouTubePlugin/MyProfile' $subjects[$owner].Headers Post @{ExpectedRevision=0;Channels=@('UC'+('a'*22))}|Out-Null
-        $source=Join-Path (@($fixture.Libraries|Where-Object Owner -eq $owner)[0].Folder) "PrivateNativeVideo_${owner}_client.mp4"
+        $folder=(@($fixture.Libraries|Where-Object Owner -eq $owner)[0].Folder)
+        $source=if($LinuxContainer){$folder+"/PrivateNativeVideo_${owner}_client.mp4"}else{Join-Path $folder "PrivateNativeVideo_${owner}_client.mp4"}
         $published[$owner]=Call 'FollowUpB/Publish' $admin Post @{OwnerUserId=$u.UserId;Source=$source;VideoId=$(if($owner -eq 'a'){'PushVideoA1'}else{'PushVideoB1'})}
         Row @{Label="$owner source attestation";Pass=[bool]$published[$owner].ContentProofRecorded}
     }
@@ -104,14 +113,15 @@ finally{
                 if($p.State -ne 'Deleted'){Call 'YouTubePlugin/MyProfile/Delete' $subjects[$owner].Headers Post @{ExpectedRevision=$p.Revision}|Out-Null}
                 Call 'FollowUpB/Retire' $admin Post @{OwnerUserId=$subjects[$owner].UserId}|Out-Null
             }catch{}}}
-            & (Join-Path $scripts 'Start-NativeClientFixture.ps1') -Stop|Out-Null
-            $cleanup=Get-Content (Join-Path $scripts 'bin/native-client-cleanup.json') -Raw|ConvertFrom-Json
+            if($LinuxContainer){Stop-BLinuxClients|Out-Null}else{& (Join-Path $scripts 'Start-NativeClientFixture.ps1') -Stop|Out-Null}
+            $cleanupPath=if($LinuxContainer){Join-Path $root 'client-cleanup.json'}else{Join-Path $scripts 'bin/native-client-cleanup.json'}
+        $cleanup=Get-Content $cleanupPath -Raw|ConvertFrom-Json
             $cleanup|Add-Member NoteProperty ListenerStopped $listenerStopped
         }
     }finally{
         $client.Dispose()
         @{Completed=$completed;ErrorType=$failure;Observations=$rows.ToArray();FinalGate=$gate;Cleanup=$cleanup;
-          ArtifactMatched=(Get-FileHash $plugin).Hash -eq $hash -and (Get-FileHash (Join-Path $root 'data/plugins/Emby.YouTubePlugin.dll')).Hash -eq $hash;
+          ArtifactMatched=(Get-FileHash $plugin).Hash -eq $hash -and (Get-FileHash $installedPlugin).Hash -eq $hash;
           Scope='Real native Roku/Firebase/WNS factories/controllers, native HTTP over controlled loopback; fake cached vendor authorization, credential-stripped redirects; no vendor cloud or physical-device claim'}|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $Output -Encoding UTF8
     }
 }

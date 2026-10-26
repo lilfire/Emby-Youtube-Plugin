@@ -1,6 +1,6 @@
 # TODO: personlig YouTube etter lukket alfa
 
-Oppdatert 2026-10-19. Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
+Oppdatert 2026-10-26. Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
 Alfaen er installert og aktivert på Lilflix. Denne listen er en arbeidsfordeling
 for videre undersøkelser, ikke en godkjenning av full skjerming eller alle klienter.
 
@@ -110,55 +110,27 @@ og [587 klassifiserte runtime-aliaser](verification/FollowUp/A/Closure/LATENCY-R
 Bevarte feil og eksplisitte Audio-/Windows-vilkår finnes i rapporten;
 lukket A innebærer ingen godkjenning av øvrige kapitler eller bred alpha.
 
-## B. Sync/offline, live-referanser, varsler og DLNA — P0
+## B. Sync/offline, live-referanser, varsler og DLNA — lukket
 
-Undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/B/REPORT.md),
-[73 deklarerte ruter](verification/FollowUp/B/ROUTES.csv) og portable eier-/
-fremmed-/livssyklusbevis i samme mappe. To produksjonsmatriser og to separate
-GUID-prototypereproduksjoner fullførte. Produksjonskode er nå implementert og
-Windows-sluttrunden bestod 1 430 native kontroller på én uendret kandidat.
-[Gjeldende sluttstatus](verification/FollowUp/B/FINAL-STATUS.md) binder hvert
-punkt til bevis og beskriver tilgangsmodellen. Linux live- og varsel-/session-
-sluttprøver gjenstår fordi lokal Docker/WSL ikke starter (`0xc00000fd`).
-Kapittelet beholdes åpent til disse er verifisert; Lilflix er ikke endret.
-Avkryssingene under er de opprinnelige akseptansekravene, ikke en påstand om
-at de dokumenterte Windows-feilene fortsatt kan reproduseres.
+Alle ni B-punkter er lukket 2026-10-26 innenfor
+[tilgangsmodellen](verification/FollowUp/B/SUPPORT-MODEL.md).
+Én uendret kandidat bestod 1 430 native Windows-kontroller og 562 native
+Linux/amd64-kontroller, fordelt på 19 isolerte kjøringer med verifisert
+sluttopprydding. Seks konkret auditerte Linux-kontraktvarianter er støttet;
+ukjente native kontrakter avvises fortsatt.
 
-- [ ] Lukk påvist fremmed tilgang til Sync-jobb-/jobitemmetadata, Original-
-  og konverterte filbytes samt Ready-mål. Bind avledede referanser, mål og
-  faktiske skriverkjeder til autentisert eier og aktiv samling/generasjon.
-  A sine gamle filer ble utlevert etter produksjonsprofilsletting og omstart.
-- [ ] Lukk påvist Sync-oppretting med fremmed kilde og manipulert UserId.
-  Utvid til blandede kilder, øvrige mutasjoner, direkte jobitem, cloud-/
-  folder-sync og faktiske nedlastingsklienter. Manglende miljø er ikke bestått.
-- [ ] Integrer en løsning på reprodusert mappe-GUID-gjenbruk sammen med E:
-  gjenbrukt fysisk mappe gir fire metadataavslag i prototypen; ny mappe virker.
-  Behold historiske konfliktavslag. Prøv produksjonsbindinger og Sync ved gjenbruk.
-- [ ] Implementer og prøv varig eier-/generasjons-/filproveniens og trygg
-  orphan-opprydding uten avhengighet av fortsatt GetJob/GetJobItem. Native
-  sletting av ferdig jobb fjernet filen i nye prøver; historisk rotsletting
-  under klargjøring etterlot filer. Disse hendelsene må dekkes hver for seg.
-- [ ] Utvid Original-/konvertert Sync-racer i produksjonen: sletting under
-  ffmpeg, flere profiler, kansellering, prosessavbrudd, omstart, slettet konto
-  og eksisterende utdata etter slettet kilde/eier. Historiske Ready-racer er prototype.
-- [ ] Lukk påvist fremmed OpenToken/Open, privat MediaInfo og fremmed Close
-  som fjerner eierens strømmetadata. Gamle A-tokens og metadata virker etter
-  profilsletting før omstart. Definer eier-/consumer-/generasjonsmodell og
-  riktig avslag for gamle referanser etter restart.
-- [ ] Fullfør live-transportbytes med D: eierens statiske forespørsel med
-  syntetisk live-kilde gir 404. Negative svar uten fungerende eiertransport
-  beviser ikke byteskjerming. Prøv faktiske providers/transkoding og tilbakekalling.
-- [ ] Lukk påvist fremmed video-ID i kontrollert native WebSocket
-  LibraryChanged. Prøv naturlige bibliotek-/jobbvarsler, Sessions, status,
-  køer og fjernstyring med paret eier-/fremmedkontroll og aktivitetsskjerming.
-- [ ] Avklar DLNA og andre innganger uten entydig bruker med fungerende
-  discovery, positiv SOAP-/ressurskontroll og negativ privat kontroll.
-  Alle nye SOAP-prøver ga 404 også for eier, og er derfor uverifiserte.
+[Sluttstatus](verification/FollowUp/B/FINAL-STATUS.md) og
+[sluttmanifest](verification/FollowUp/B/B-CLOSURE-MANIFEST.json) binder
+B1–B9 til bevis og kildehashene. Manifestet kontrolleres med
+`python verification/FollowUp/B/Verify-Closure.py`.
+Oppstart/gjenoppretting kan gi midlertidig 404; et tidligere enkeltavvik er
+bevart i diagnostikken. Sluttprøvens åtte lagerreparasjoner ga eksakte
+bytes på første forsøk, innen den avgrensede ti-sekundersfristen.
 
-Ferdig når inngangene har en tydelig støtte-/tilgangsmodell og verifiserbare
-tester. Serverens nye utlevering er innenfor kravet; allerede nedlastede
-kopier uten serverkontakt er utenfor den avklarte servergarantien.
-Startkilder og historiske prototypebegrensninger finnes i B-rapporten.
+Serverens nye utlevering er innenfor garantien; allerede nedlastede
+frakoblede kopier og øvrige audio-/HLS-krav i D er separate.
+Arbeidet innebærer ingen produksjonsinstallasjon eller godkjenning av
+fysiske klienter/leverandørsky. Historiske undersøkelser og bevis er bevart.
 
 ## C. Bilder, undertekster og cacheproveniens — P0
 

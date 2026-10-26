@@ -1,4 +1,4 @@
-param([string]$Output='',[switch]$Extended,[switch]$CacheAliases,[ValidateSet('mpeg4','hevc')][string]$ConversionCodec='mpeg4',[switch]$AlternateOwnerProfile,[switch]$StoreFailure)
+param([string]$Output='',[switch]$Extended,[switch]$CacheAliases,[ValidateSet('mpeg4','hevc')][string]$ConversionCodec='mpeg4',[switch]$AlternateOwnerProfile,[switch]$StoreFailure,[switch]$KeepOnFailure)
 # Actual production publication -> native Sync -> native HTTP writers.
 # Every negative reference is paired with an owner response containing bytes.
 $ErrorActionPreference='Stop'
@@ -224,6 +224,7 @@ finally{
     try{
         $installed=(Get-FileHash (Join-Path $root 'data/plugins/Emby.YouTubePlugin.dll')).Hash
         $readback=@{Before=$before;InstalledPlugin=$installed;BuildAfter=(Get-FileHash $plugin).Hash;Matched=$installed -eq $before.Plugin -and (Get-FileHash $plugin).Hash -eq $before.Plugin}
+        if($failure -and $KeepOnFailure){$cleanup=@{RetainedForDiagnosis=$true;ServerStopped=$false}}else{
         if($cacheAliasLibrary){Call 'Library/VirtualFolders/Delete' $admin Post @{Id=$cacheAliasLibrary.ItemId}|Out-Null}
         foreach($owner in @('a','b')){
             if($subjects.ContainsKey($owner)){
@@ -233,10 +234,11 @@ finally{
         try{Call 'FollowUpB/Sweep' $admin Post|Out-Null}catch{}
         & (Join-Path $scripts 'Start-NativeClientFixture.ps1') -Stop|Out-Null
         $cleanup=Get-Content (Join-Path $scripts 'bin/native-client-cleanup.json') -Raw|ConvertFrom-Json
+        }
     }finally{
         $client.Dispose()
         @{Completed=$completed;ErrorType=$failure;Observations=$rows.ToArray();ArtifactReadback=$readback;Cleanup=$cleanup;
-          ConversionCodec=$ConversionCodec;AlternateOwnerProfile=[bool]$AlternateOwnerProfile;Extended=[bool]$Extended;CacheAliases=[bool]$CacheAliases;CacheAliasLibraryGone=$cacheAliasGone;Scope='Native Publisher and Sync Original/Custom, native HTTP writers, and optional paging/mutations/revocation/restart/orphan cleanup; synthetic buffered video and synthetic SupportsSync client; no physical/offline client claim'}|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $Output -Encoding UTF8
+          Jobs=$jobs.ToArray();ConversionCodec=$ConversionCodec;AlternateOwnerProfile=[bool]$AlternateOwnerProfile;Extended=[bool]$Extended;CacheAliases=[bool]$CacheAliases;CacheAliasLibraryGone=$cacheAliasGone;Scope='Native Publisher and Sync Original/Custom, native HTTP writers, and optional paging/mutations/revocation/restart/orphan cleanup; synthetic buffered video and synthetic SupportsSync client; no physical/offline client claim'}|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $Output -Encoding UTF8
     }
 }
 Write-Output ('Sync core controls='+$rows.Count+'; completed='+$completed)
