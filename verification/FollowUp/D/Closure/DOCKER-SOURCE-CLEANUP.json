@@ -1,0 +1,13 @@
+{
+  "RemovedOwnedStoppedContainers": [
+    "codex-emby-d-source-sixth01",
+    "codex-emby-d-source-fifth01",
+    "codex-emby-d-source-fourth01",
+    "codex-emby-d-source-third01",
+    "codex-emby-d-source-second01",
+    "codex-emby-d-source-first01"
+  ],
+  "VolumesRemoved": 0,
+  "ImagesRemoved": 0,
+  "HostEvidencePreserved": true
+}

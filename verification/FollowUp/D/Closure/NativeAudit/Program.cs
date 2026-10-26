@@ -1,0 +1,42 @@
+using Mono.Cecil;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+using System.Security.Cryptography;
+using System.Text.Json;
+using ModuleDefinition = Mono.Cecil.ModuleDefinition;
+
+if (args.Length != 2) throw new ArgumentException("Native system directory and fresh output required.");
+var directory = Path.GetFullPath(args[0]);
+if (File.Exists(args[1])) throw new IOException("Preserve prior native audit.");
+var output = new List<object>();
+IEnumerable<Mono.Cecil.TypeDefinition> Flatten(IEnumerable<Mono.Cecil.TypeDefinition> types)
+    => types.SelectMany(type => new[] { type }.Concat(Flatten(type.NestedTypes)));
+foreach (var name in new[] { "Emby.Server.MediaEncoding.dll", "Emby.Server.Implementations.dll" })
+{
+    var path = Path.Combine(directory, name);
+    using var module = ModuleDefinition.ReadModule(path);
+    using var file = File.OpenRead(path);
+    using var pe = new PEReader(file);
+    var metadata = pe.GetMetadataReader();
+    foreach (var type in Flatten(module.Types).Where(type => type.FullName.StartsWith("Emby.Server.MediaEncoding.Api.")
+        || type.FullName.StartsWith("Emby.Server.MediaEncoding.Encoder.EncodingJob")
+        || type.FullName.Contains("HttpResultFactory") || type.FullName.Contains("ProgressiveStreamWriter")))
+    {
+        output.Add(new { Assembly = name, Type = type.FullName, Base = type.BaseType?.FullName,
+            Routes = type.CustomAttributes.Where(attribute => attribute.AttributeType.Name == "RouteAttribute")
+                .Select(attribute => attribute.ConstructorArguments.Select(argument => argument.Value?.ToString()).ToArray()).ToArray(),
+            Properties = type.Properties.Select(property => new { property.Name, Type = property.PropertyType.FullName, Writable = property.SetMethod != null }).ToArray(),
+            Fields = type.Fields.Select(field => field.FullName).ToArray() });
+        foreach (var method in type.Methods.Where(method => method.HasBody))
+        {
+            var definition = metadata.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.Handle(method.MetadataToken.ToInt32()));
+            output.Add(new { Assembly = name, Type = type.FullName, Method = method.FullName,
+                Hash = Convert.ToHexString(SHA256.HashData(pe.GetMethodBody(definition.RelativeVirtualAddress).GetILBytes()!)),
+                Instructions = method.Body.Instructions.Select(instruction => instruction.ToString()).ToArray(),
+                Locals = method.Body.Variables.Select(variable => variable.VariableType.FullName).ToArray() });
+        }
+    }
+}
+File.WriteAllText(args[1], JsonSerializer.Serialize(output, new JsonSerializerOptions { WriteIndented = true }));
+Console.WriteLine($"Audited {output.Count} native transport contracts; signatures and IL only.");

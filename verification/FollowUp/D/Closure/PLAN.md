@@ -1,0 +1,50 @@
+# D: fullføring fra main e716ea1
+
+Mål: utføre og lukke alle sju punkter i TODO/D. Ingen av punktene kan
+erstattes av en erklæring om manglende støtte eller bare negative svar.
+
+Arbeidsgren `d-closure-20261026`, egen worktree
+`C:/git/.codex-worktrees/emby-D-closure-20261026`. Bygg/obj og fixture-data
+isoleres i denne worktreen. Eksisterende server på port 8096 skal ikke endres.
+Windows-testport 18180/18181, Linux-testport 18182. Produksjonsinstallasjon
+inngår ikke i denne oppgaven.
+
+| Krav | Bevis som må foreligge før lukking |
+|---|---|
+| D1 Alternative innganger | Native audio/video/HLS-rutekart; fungerende eierbytes og negative fremmed-/anonym-/forfalsket-/gammel-generasjonskontroller; ingen private referanser eller entityheadere ved avslag |
+| D2 Faktiske transportsystemer | Native dynamisk video, faktisk dekodet HLS fra native FFmpeg, universal audio og live providers med fungerende eier; tilbakekalling av avledede transportreferanser |
+| D3 Betrodd original | Hash fra faktisk VideoBuffer/NativePublisher; eksakt innhold fra åpnet/frosset objekt, med bytte før/etter autorisering og native åpning; både Windows og Linux |
+| D4 Native racer/feilisolasjon | Aktiv publiseringsjournal, native Path/Parent og hel bibliotekflytting, senere lesing, Linux rename/inode/symlink; modell for korrupt binding og gjenoppretting som dokumenterer konsekvens for annen samling |
+| D5 Produksjonspublisering | Virkelig SaveForRefresh/NativePublisher for kanal-/nøkkelendring under aktiv publisering; gamle referanser avvises, ny generasjon/eier B/offentlig kontroll virker |
+| D6 Lås/kansellering | Dokumentert maksimal venting og avbrudd ved alle transport-/mutasjonsgrenser; faktisk TCP-mottrykk og avbrudd; langvarig belastning; fortsatt B-/offentlig tilgang |
+| D7 Klient/range/build | Suffix og multiple range med etterprøvbare bytes/headere; flere codecs; faktisk klientavspilling; minst to native builds og offentlig kontroll |
+
+Utgangspunkter: TODO/D, den historiske D-rapporten fra 14. oktober og Bs
+sluttkandidat. B har betrodd kilde/frosset innfil og tilbakekallbar lesing for
+Sync/live; dette skal vurderes og gjenbrukes der kontrakten passer, og ikke
+tas som bevis for de fremdeles ubeskyttede statiske/audio-/HLS-inngangene.
+
+Hver kjøring registrerer kilde-/DLL-hasher før og etter, native runtime,
+inngang, positive og negative kontroller, begrensninger og sluttopprydding.
+Mislykkede kjøringer beholdes separat. Ingen tokens eller rå auth-logger i Git.
+
+## Bekreftet fremdrift 2026-10-26
+
+- Ny Publisher-baseline: 44 observasjoner; 12 fremmede/servernøkkel-svar
+  utleverte audio-bytes eller HLS-referanser. Gamle baselinefunn er gjentatt
+  på faktisk gjeldende kode.
+- Implementert attestert statisk video-/audio-leser med frosset innfil,
+  per-blokk-kontroll og journalført opprydding. 48 Windows- og 52 Linux-
+  kontroller i denne delen er verifisert. HLS-hullene står fortsatt åpne.
+- Begge beståtte servere og alle seks Linux-testcontainere er stoppet;
+  containerne er fjernet etter bevaring av bevis. Ingen aktiv fixture skal
+  gjenbrukes. Alle nye kjøringer krever ny rot/suffiks og uendret byggartefakt.
+- Neste arbeid: faktisk dynamisk video/HLS/universal audio/live-kjede med
+  native encoder og eier-/generasjonsbundet utdata. Native transport-IL og
+  rutesignaturer ligger i `Closure/bin/native-transports-41010.json`.
+- Native HTTP-resultattyper/playlist-body og encoder-state/output-cache må
+  undersøkes før dette implementeres; ingen native FFmpeg-erstatning eller
+  rene negative svar kan brukes som støttebevis.
+- Nedlastings-API og HEAD/conditional er ennå ikke dekket av den nye
+  original-leseren. Global bindings-/attestfil og video-proveniens må inngå
+  i D4s feilisolasjons-/gjenopprettingsmodell. Ikke kryss av D3/D4 ennå.

@@ -2,6 +2,11 @@
 
 Undersøkt 2026-10-14. Funksjonstesting av pluginen mot isolert, selvhostet **Windows Emby Server 4.10.1.0**. Undersøkelsen har påvist feil i audio-/HLS-ruter og innholdsbinding. De avgrensede statiske tilbakekallings- og avbruddsprøvene fungerer. **D kan ikke godkjennes som fullført produktstøtte**; konkrete rettelser og resterende beviskrav står i TODO. Produksjonskode og Lilflix er uendret.
 
+Dette er den historiske baselineundersøkelsen fra 14. oktober. Pågående
+fullføring fra 26. oktober føres i [Closure/REPORT.md](Closure/REPORT.md), med
+hele kravlisten i [Closure/PLAN.md](Closure/PLAN.md). Historiske påstander om
+uendret kode og gamle transportresultater nedenfor er bevart som baseline.
+
 ## Versjon, filer og faktisk testinngang
 
 Plugin **2.0.10-alpha.1**, commit `e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7`.
