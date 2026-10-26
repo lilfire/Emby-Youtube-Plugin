@@ -34,6 +34,15 @@ Windows bruker native Emby `4.10.1.0`. Komponentprøver er separate fra tallene.
 
 ## Rettelse og avgrensninger
 
+Implementasjonen og sluttbevisene er integrert på lokal `main` i `c538995`.
+Bygg fra hovedmappen, inkludert begge fixture-avhengighetene, bestod med null
+feil og advarsler. De normaliserte kildehashene stemmer med sluttmanifestet.
+[Main-prøven](MAIN-OCT26-LIVE-EVIDENCE.json) dokumenterer ytterligere 95
+beståtte native kontroller av offentlig/privat provider, eierskap,
+HTTP-bytes/range, faktisk FFmpeg og terminal opprydding på hovedmappens DLL:
+`2DDBD4E1313E58880AA4BBA7DBF8E3C97950F9C9F9FC954856937EC48FADA172`.
+Disse 95 kontrollene inngår ikke i sluttmanifestets 1 992 observasjoner.
+
 Seks Linux-metoder hadde andre IL-bytehasher enn Windows, men identiske
 oppløste instruksjoner, lokale variabler og unntaksregioner.
 [Kontraktauditen](LINUX-CONTRACT-AUDIT.json) dokumenterer sammenligningen.
