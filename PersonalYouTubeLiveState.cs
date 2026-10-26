@@ -133,6 +133,9 @@ internal static partial class PersonalYouTubeLiveGate
         internal PersonalYouTubeStaticSourceGate.Scope? FileScope;
         internal long? OutputEpoch;
         internal string? OutputAuthority;
+        internal string Boundary = "";
+        internal string? NativeOutput;
+        internal HlsSession? HlsSession;
         internal volatile bool NativeActive = true;
         internal Frame(IRequest request, object dto, Credential credential, string mode, long itemId, string consumer)
         { Request = request; Dto = dto; Credential = credential; Mode = mode; ItemId = itemId; Consumer = consumer; Previous = Current.Value; }
@@ -156,6 +159,7 @@ internal static partial class PersonalYouTubeLiveGate
         internal MediaSourceInfo? Media;
         internal string RawId = "";
         internal volatile bool Ready, Closed;
+        internal readonly bool FileTransport;
         internal int ProviderClosed;
         internal Task? CloseTask;
         internal readonly TaskCompletionSource<bool> NativeEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -165,6 +169,11 @@ internal static partial class PersonalYouTubeLiveGate
             Credential = offer.Credential; Source = offer.Source; Consumer = offer.Consumer; Identity = identity;
             OpaqueId = Opaque(LivePrefix); ConsumerKey = Credential.UserId.ToString("N") + ":" + Credential.DeviceNumber + ":" + Consumer;
         }
+        internal LiveLease(PersonalYouTubeSourceAttestations.Entry source, Credential credential, string consumer, PersonalYouTubeSyncLedger.Identity identity)
+        {
+            Source = source; Credential = credential; Consumer = consumer; Identity = identity; FileTransport = true;
+            OpaqueId = Opaque(LivePrefix); ConsumerKey = credential.UserId.ToString("N") + ":" + credential.DeviceNumber + ":" + consumer;
+        }
         internal bool Current(bool ready = true, bool touch = false)
         {
             try
@@ -172,7 +181,7 @@ internal static partial class PersonalYouTubeLiveGate
                 if (Closed || ready && !Ready || !Snapshot().Installed || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed || !SourceCurrent(Source, Credential)) return false;
                 var entry = _ledger!.Find(Identity.JobItemId);
                 if (entry?.Identity != Identity || entry.State != (Ready ? "Ready" : "Preparing")) return false;
-                if (Ready && !NativeRegistrationCurrent(this)) return false;
+                if (Ready && !FileTransport && !NativeRegistrationCurrent(this)) return false;
                 if (touch) Interlocked.Exchange(ref LastUsed, DateTimeOffset.UtcNow.UtcTicks);
                 return true;
             }
@@ -253,6 +262,12 @@ internal static partial class PersonalYouTubeLiveGate
         try
         {
             var now = DateTimeOffset.UtcNow;
+            foreach (var group in HlsReferences.ToArray().GroupBy(entry => entry.Value.Session))
+                if (!group.Key.Current())
+                {
+                    foreach (var entry in group) HlsReferences.TryRemove(entry.Key, out _);
+                    if (group.Key.Lease != null) await CloseLease(group.Key.Lease).ConfigureAwait(false);
+                }
             foreach (var offer in Offers.Values.Where(offer => offer.Expires <= now || !SourceCurrent(offer.Source, offer.Credential))) Offers.TryRemove(offer.Token, out _);
             foreach (var lease in Leases.Values)
                 if (!lease.Current(lease.Ready) || now.UtcTicks - Interlocked.Read(ref lease.LastUsed) > TimeSpan.FromMinutes(2).Ticks)

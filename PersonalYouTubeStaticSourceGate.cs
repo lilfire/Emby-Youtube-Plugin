@@ -30,6 +30,7 @@ internal static class PersonalYouTubeStaticSourceGate
         internal readonly string Path;
         internal StaticFileResultOptions? ReaderOptions;
         internal Func<long, long, CancellationToken, Task<StreamHandler>>? Reader, BoundFactory;
+        internal Stream? OpenedStream;
         internal volatile bool Registered;
         internal Proof(Scope scope, StaticFileResultOptions options, string path) { Scope = scope; Options = options; Path = path; }
     }
@@ -188,6 +189,7 @@ internal static class PersonalYouTubeStaticSourceGate
                 ? await proof.Scope.VerifiedReader(proof.Path, offset, count, token).ConfigureAwait(false)
                 : await proof.Reader!(offset, count, token).ConfigureAwait(false);
             if (!Stable(proof)) throw Missing();
+            if (proof.Scope.Constructing) proof.OpenedStream = opened.Stream;
             return opened;
         }
         catch (Exception) { opened?.Dispose(); Fail(proof.Scope); throw Missing(); }
@@ -208,6 +210,10 @@ internal static class PersonalYouTubeStaticSourceGate
                 var factory = result.GetType().GetProperty("ContentFactory")!.GetValue(result);
                 if (!ReferenceEquals(factory, proof.BoundFactory)) throw Missing();
             }
+            else if (result.GetType().FullName == "Emby.Server.Implementations.HttpServer.StreamWriter"
+                && proof.Scope.VerifiedReader != null && proof.OpenedStream != null
+                && result.GetType().GetField("SourceStream", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(result) is StreamHandler handler
+                && ReferenceEquals(handler.Stream, proof.OpenedStream)) { }
             else if (result.GetType().FullName != "Emby.Server.Implementations.Services.EmptyHttpResult"
                 || result is not IHttpResult http || http.StatusCode != System.Net.HttpStatusCode.NotModified) throw Missing();
             if (!ReferenceEquals(Results.GetValue(result, _ => proof), proof)) throw Missing();
@@ -221,7 +227,10 @@ internal static class PersonalYouTubeStaticSourceGate
         { Fail(scope, result); throw Missing(); }
         proof.Registered = true;
         return () => Stable(proof) && (result.GetType().FullName != "Emby.Server.Implementations.HttpServer.FileWriter"
-            || ReferenceEquals(result.GetType().GetProperty("ContentFactory")!.GetValue(result), proof.BoundFactory));
+            || ReferenceEquals(result.GetType().GetProperty("ContentFactory")!.GetValue(result), proof.BoundFactory))
+            && (result.GetType().FullName != "Emby.Server.Implementations.HttpServer.StreamWriter"
+                || proof.OpenedStream != null && result.GetType().GetField("SourceStream", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(result) is StreamHandler handler
+                    && ReferenceEquals(handler.Stream, proof.OpenedStream));
     }
     private static Exception? FactoryFailed(Exception? __exception, object? __state)
     {

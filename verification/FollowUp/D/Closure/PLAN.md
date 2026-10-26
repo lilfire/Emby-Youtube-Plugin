@@ -48,3 +48,16 @@ Mislykkede kjøringer beholdes separat. Ingen tokens eller rå auth-logger i Git
 - Nedlastings-API og HEAD/conditional er ennå ikke dekket av den nye
   original-leseren. Global bindings-/attestfil og video-proveniens må inngå
   i D4s feilisolasjons-/gjenopprettingsmodell. Ikke kryss av D3/D4 ennå.
+
+## Senere filtransport-kandidat
+
+Native dynamisk MPEG4/AAC-video og universal MP3 fungerer for eier og er
+dekodet fra faktisk HTTP-respons; tre ruter med fire aktører gir 12 nye
+kontroller i `WINDOWS-FILE-TRANSPORT-EVIDENCE.json`. En senere kandidat har
+120 verifiserte observasjoner i `WINDOWS-HLS-TRANSPORT-EVIDENCE.json`, med
+faktisk dekodet video-/audio-HLS, flere lydsegmenter og separate HLS-token-
+og profilslettingskontroller. Alle 38 journalposter er Purged. Disse
+matrisene gjentar mange av samme krav; antallet er ikke unike krav.
+Ingen D-punkter er lukket av delmatrisene. Andre HLS-innganger, samtidighet,
+Linux, aktive publiserings-/recovery-/belastningsmatriser og faktiske
+klienter/flere builds gjenstår; alle opprinnelige krav beholdes.

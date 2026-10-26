@@ -14,6 +14,7 @@ internal static partial class PersonalYouTubeLiveGate
         internal readonly PersonalYouTubeSyncLedger.Identity Identity;
         internal readonly LiveLease Lease;
         internal readonly string Path, Directory;
+        internal string ContentType;
         internal readonly CancellationTokenSource Cancellation;
         internal readonly TaskCompletionSource<bool> Produced = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal object? NativeState, NativeJob;
@@ -22,9 +23,10 @@ internal static partial class PersonalYouTubeLiveGate
         internal long Length;
         internal int CompletedCallback;
         internal volatile bool Ready;
-        internal Conversion(PersonalYouTubeSyncLedger.Entry entry, LiveLease lease, CancellationToken cancel)
+        internal Conversion(PersonalYouTubeSyncLedger.Entry entry, LiveLease lease, CancellationToken cancel, string container, string contentType)
         {
-            Identity = entry.Identity; Lease = lease; Directory = entry.Directory; Path = System.IO.Path.Combine(Directory, "output.mp4");
+            Identity = entry.Identity; Lease = lease; Directory = entry.Directory; Path = System.IO.Path.Combine(Directory, "output." + container);
+            ContentType = contentType;
             Cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancel, lease.Cancellation.Token);
         }
         internal bool Current(bool ready = true) => !Cancellation.IsCancellationRequested && Lease.Current()
@@ -38,24 +40,32 @@ internal static partial class PersonalYouTubeLiveGate
         var lease = frame.Lease ?? throw Missing();
         var id = Interlocked.Increment(ref _sequence); if (id <= 0) throw Missing();
         var identity = lease.Identity with { JobId = id, JobItemId = id, Profile = "NativeLiveProgressive|" + lease.Consumer + "|" + id };
-        var conversion = new Conversion(_ledger!.Begin(identity), lease, frame.Request.CancellationToken);
+        var container = frame.Mode == "HlsBytes" ? "m3u8" : frame.Mode == "FileBytes" ? (Get(frame.Dto, "Container") as string ?? "mp4").ToLowerInvariant() : "mp4";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(container, "\\A[a-z0-9]{1,12}\\z")) throw Missing();
+        var audio = frame.Dto.GetType().Name.Contains("Audio", StringComparison.Ordinal);
+        var contentType = container switch { "mp3" => "audio/mpeg", "aac" => "audio/aac", "flac" => "audio/flac",
+            "wav" => "audio/wav", "ogg" or "opus" => "audio/ogg", "webm" => audio ? "audio/webm" : "video/webm",
+            _ => audio ? "audio/mp4" : "video/mp4" };
+        var conversion = new Conversion(_ledger!.Begin(identity), lease, frame.Request.CancellationToken, container, contentType);
         if (!lease.Conversions.TryAdd(id, conversion)) throw Missing();
         return conversion;
     }
     private static void BeforeConversion(object __0, string __1, ref CancellationToken __2)
     {
         var frame = Current.Value;
-        if (frame?.NativeActive != true || frame.Mode != "Bytes" || frame.Converted == null)
+        if (frame?.NativeActive != true || frame.Mode is not ("Bytes" or "FileBytes" or "HlsBytes") || frame.Converted == null)
         {
             if (Get(__0, "MediaSource") is MediaBrowser.Model.Dto.MediaSourceInfo source && PrivatePath(source.Path)) throw Missing();
             return;
         }
         var conversion = frame.Converted;
+        frame.Boundary = "EncoderStartValidation";
         if (!frame.Allowed() || !conversion.Current(false) || !ReferenceEquals(conversion.NativeState, __0)
             || !SamePath(__1, conversion.Path) || !SamePath(Get(__0, "OutputFilePath") as string ?? "", conversion.Path)
             || Get(__0, "MediaSource") is not MediaBrowser.Model.Dto.MediaSourceInfo media
             || !SamePath(media.Path, conversion.Lease.Input!.NativePath)) throw Missing();
         __2 = conversion.Cancellation.Token;
+        frame.Boundary = "EncoderStarting";
     }
     private static void AfterConversionStart(MethodBase __originalMethod, ref object __result)
     {
@@ -84,6 +94,8 @@ internal static partial class PersonalYouTubeLiveGate
         if (!frame.Allowed() || !conversion.Current(false) || !SamePath(Get(__0, "Path") as string ?? "", conversion.Path)
             || Get(__0, "MediaSource") is not MediaBrowser.Model.Dto.MediaSourceInfo source || !SamePath(source.Path, conversion.Lease.Input!.NativePath)) throw Missing();
         conversion.Options = __0;
+        if (Get(__0, "ContentType") is string contentType && contentType.Length is > 0 and < 256
+            && !contentType.Contains('\r') && !contentType.Contains('\n')) conversion.ContentType = contentType;
     }
     private static async Task StopConversion(Conversion conversion)
     {
@@ -125,7 +137,7 @@ internal static partial class PersonalYouTubeLiveGate
         if (Interlocked.Exchange(ref conversion.CompletedCallback, 1) == 0) (Get(options, "OnComplete") as Action)?.Invoke();
         return await _results!.GetStaticFileResult(frame.Request, new StaticFileResultOptions {
             Path = conversion.Input.NativePath,
-            ContentType = "video/mp4",
+            ContentType = conversion.ContentType,
             ResponseHeaders = new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" }
         }).ConfigureAwait(false);
     }

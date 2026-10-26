@@ -8,8 +8,14 @@ namespace Emby.YouTubePlugin;
 
 internal static partial class PersonalYouTubeLiveGate
 {
-    internal static bool IsTarget(object dto)
+    internal static bool IsTarget(object dto, IRequest request)
     {
+        if (HlsTransport(dto) && !string.IsNullOrEmpty(request.QueryString[HlsReferenceParameter])) return true;
+        if (FileTransport(dto) || HlsTransport(dto))
+        {
+            try { return _access == null || _access.DecideReference(Get(dto, "Id") as string ?? "", null) != Access.Unknown; }
+            catch { return true; }
+        }
         // A missing/lost contract cannot fall through to an unguarded native
         // Open using a private provider token paired with a forged public ID.
         if (!Snapshot().Installed)
@@ -79,15 +85,31 @@ internal static partial class PersonalYouTubeLiveGate
             var name = dto.GetType().Name;
             var mode = name is "GetPlaybackInfo" or "GetPostedPlaybackInfo" ? "Discovery"
                 : name == "OpenMediaSource" ? "Open" : name == "CloseMediaSource" ? "Close"
-                : name == "GetLiveStreamMediaInfo" ? "Info" : "Bytes";
-            var itemId = mode == "Discovery" || mode == "Bytes" ? _access!.ResolveInternalId(Get(dto, "Id") as string ?? "") : Number(Get(dto, "ItemId"));
+                : name == "GetLiveStreamMediaInfo" ? "Info" : HlsManifest(dto) ? "HlsManifest" : HlsSegment(dto) ? "HlsBytes"
+                : FileTransport(dto) ? "FileBytes" : "Bytes";
+            var itemId = mode is "Discovery" or "Bytes" or "FileBytes" or "HlsManifest" or "HlsBytes" ? _access!.ResolveInternalId(Get(dto, "Id") as string ?? "") : Number(Get(dto, "ItemId"));
             var consumer = Consumer(dto, request);
+            if (mode is "FileBytes" or "HlsManifest" or "HlsBytes" && string.IsNullOrEmpty(consumer)) consumer = Guid.NewGuid().ToString("N");
             BindClaims(dto, credential, consumer);
             var frame = new Frame(request, dto, credential, mode, itemId, consumer); prepared = frame;
             if (mode == "Discovery")
             {
                 frame.Source = _originals!.Find(itemId) ?? throw Missing();
                 if (!SourceCurrent(frame.Source, credential)) throw Missing();
+            }
+            else if (mode is "FileBytes" or "HlsManifest" or "HlsBytes")
+            {
+                frame.Source = _originals!.Find(itemId) ?? throw Missing();
+                if (!SourceCurrent(frame.Source, credential)
+                    || _access!.DecideStaticVideoSource(itemId.ToString(System.Globalization.CultureInfo.InvariantCulture), user, true,
+                        Get(dto, "MediaSourceId") as string ?? "", "") != Access.Allowed) throw Missing();
+                if (mode is "HlsManifest" or "HlsBytes") ValidateHlsReference(frame);
+                if (mode != "HlsManifest")
+                {
+                    if (mode == "HlsBytes") frame.Lease = HlsLease(frame);
+                    else { created = CreateFileLease(frame.Source, credential, consumer); frame.Lease = created; }
+                    PrepareLiveReader(frame);
+                }
             }
             else if (mode == "Open")
             {
@@ -143,7 +165,7 @@ internal static partial class PersonalYouTubeLiveGate
             _ledger!.Revoke(identity => identity == converted.Identity);
             converted.Produced.TrySetResult(true);
         }
-        if (frame.Mode == "Open" && frame.Lease != null) { frame.Lease.NativeEnded.TrySetResult(true); _ = CloseLease(frame.Lease); }
+        if (frame.Mode is "Open" or "FileBytes" or "HlsBytes" && frame.Lease != null) { frame.Lease.NativeEnded.TrySetResult(true); _ = CloseLease(frame.Lease); }
     }
     internal static Task<object> AfterExecute(Task<object> task, Frame frame)
     {
@@ -186,8 +208,10 @@ internal static partial class PersonalYouTubeLiveGate
         {
             result = await task.ConfigureAwait(false);
             if (!frame.Allowed()) throw Missing();
-            if (frame.Mode == "Bytes" && frame.Converted != null)
+            if (frame.Mode is "Bytes" or "FileBytes" && frame.Converted != null)
                 result = await CompleteConversion(frame, result).ConfigureAwait(false);
+            if (frame.Mode == "HlsManifest") result = CompleteHlsManifest(frame, result);
+            if (frame.Mode == "HlsBytes") result = await CompleteHlsSegment(frame, result).ConfigureAwait(false);
             if (frame.Mode == "Open" && frame.Lease is { } lease)
             {
                 stage = "OpenedSource";
@@ -225,10 +249,13 @@ internal static partial class PersonalYouTubeLiveGate
         }
         catch (Exception error)
         {
-            Volatile.Write(ref _lastFailure, "Complete:" + frame.Mode + ":" + stage + ":" + error.GetBaseException().GetType().Name);
+            var failure = error.GetBaseException();
+            Volatile.Write(ref _lastFailure, "Complete:" + frame.Mode + ":" + stage + ":" + frame.Boundary + ":" + failure.GetType().Name
+                + ":" + failure.TargetSite?.DeclaringType?.FullName + "." + failure.TargetSite?.Name);
             PersonalYouTubeStaticSourceGate.Abort(frame.FileScope);
             PersonalYouTubeItemListGate.DiscardPrivateResult(result, frame.Request.Response);
             if (frame.Mode == "Open" && frame.Lease != null) await CloseLease(frame.Lease).ConfigureAwait(false);
+            if (frame.Mode is "FileBytes" or "HlsBytes" && frame.Lease != null) _ = CloseLease(frame.Lease);
             throw Missing();
         }
         finally
