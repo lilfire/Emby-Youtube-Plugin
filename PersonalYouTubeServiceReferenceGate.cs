@@ -258,21 +258,22 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             lease = PersonalYouTubeTransferLease.TryEnter(_directory!, user.Id, LeaseTimeout) ?? throw new ResourceNotFoundException("Item not found.");
             var video = __1.GetType().FullName is "Emby.Server.MediaEncoding.Api.Progressive.GetVideoStream"
                 or "Emby.Server.MediaEncoding.Api.Progressive.GetProgressiveAudioStream";
+            var download = __1.GetType().FullName == "Emby.Api.Library.GetDownload";
             var asset = namedImage || __1.GetType().FullName is "Emby.Api.Images.GetItemImage" or "Emby.Api.Subtitles.GetSubtitle";
             var isStatic = video && ((bool)__1.GetType().GetProperty("Static")!.GetValue(__1)!
                 || PersonalYouTubeNativeAccess.IsOriginalStaticStream((string?)__1.GetType().GetProperty("StreamFileName")!.GetValue(__1)));
-            var sourceId = (video || asset) && !namedImage ? (string?)__1.GetType().GetProperty("MediaSourceId")!.GetValue(__1) ?? "" : "";
+            var sourceId = (video || download || asset) && !namedImage ? (string?)__1.GetType().GetProperty("MediaSourceId")!.GetValue(__1) ?? "" : "";
             var liveStreamId = video ? (string?)__1.GetType().GetProperty("LiveStreamId")!.GetValue(__1) ?? "" : "";
             var access = _access!;
             var token = _authorization!.GetAuthorizationInfo(__2).Token;
-            bool Allowed() => PersonalYouTubeItemListGate.UserTokenActive(token,user.InternalId) && (video || (asset && !string.IsNullOrEmpty(sourceId))
-                ? access.DecideStaticVideoSource(reference, user, asset || isStatic, sourceId, liveStreamId)
+            bool Allowed() => PersonalYouTubeItemListGate.UserTokenActive(token,user.InternalId) && (video || download || (asset && !string.IsNullOrEmpty(sourceId))
+                ? access.DecideStaticVideoSource(reference, user, download || asset || isStatic, sourceId, liveStreamId)
                 : access.DecideReference(reference, user)) == Access.Allowed;
             if (!Allowed()) throw new ResourceNotFoundException("Item not found.");
-            if (video) sourceScope = PersonalYouTubeStaticSourceGate.Begin(__2,
+            if (video || download) sourceScope = PersonalYouTubeStaticSourceGate.Begin(__2,
                 path => Allowed() && access.StaticVideoPathAllowed(reference, user, sourceId, path),
-                (path, offset, length, cancel) => PersonalYouTubeVideoSource.Open(_directory!, user.Id, access.ResolveInternalId(reference),
-                    path, offset, length, () => Allowed() && access.StaticVideoPathAllowed(reference, user, sourceId, path), cancel, __2));
+                resolve: path => PersonalYouTubeVideoSource.Freeze(_directory!, user.Id, access.ResolveInternalId(reference),
+                    path, () => Allowed() && access.StaticVideoPathAllowed(reference, user, sourceId, path), __2.CancellationToken, __2));
             if (asset)
             {
                 var image = namedImage || __1.GetType().FullName == "Emby.Api.Images.GetItemImage";
@@ -300,7 +301,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             // Private media reads recheck authority per block and retain a
             // frozen, attested input. A long producer/client must not retain
             // the owner gate and prevent the very revocation it must observe.
-            if (video) lease.Dispose();
+            if (video || download) lease.Dispose();
             __state = new RequestContext(user, reference, lease, protectWriter, __2, Allowed, sourceScope, assetScope);
             return true;
         }
@@ -358,7 +359,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
                 if (!context.Allowed()) throw new ResourceNotFoundException("Item not found.");
                 var sourceAllowed = context.SourceScope == null ? null : PersonalYouTubeStaticSourceGate.ProtectResult(context.SourceScope, result);
                 PersonalYouTubeItemListGate.RegisterWriter(result, context.User.Id, () => context.Allowed() && (sourceAllowed?.Invoke() ?? true),
-                    context.AssetScope != null || context.SourceScope?.VerifiedReader != null);
+                    context.AssetScope != null || context.SourceScope?.HasVerifiedBytes == true);
             }
             return result;
         }
@@ -377,7 +378,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
         if (__exception != null && __state is PersonalYouTubeSyncGate.RequestContext sync) PersonalYouTubeSyncGate.Abort(sync);
         if (__exception != null && __state is PersonalYouTubeRefreshGate.Context refresh) refresh.Dispose();
         if (__exception != null && __state is PersonalYouTubePlaylistGate.RequestContext playlist) playlist.Dispose();
-        if (__exception != null && __state is RequestContext context) { PersonalYouTubeStaticSourceGate.End(context.SourceScope); PersonalYouTubeAssetSourceGate.End(context.AssetScope); context.Lease.Dispose(); }
+        if (__exception != null && __state is RequestContext context) { PersonalYouTubeStaticSourceGate.Abort(context.SourceScope); PersonalYouTubeAssetSourceGate.End(context.AssetScope); context.Lease.Dispose(); }
         return __exception;
     }
 }

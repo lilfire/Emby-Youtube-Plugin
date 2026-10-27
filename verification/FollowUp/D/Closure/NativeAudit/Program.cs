@@ -12,7 +12,7 @@ if (File.Exists(args[1])) throw new IOException("Preserve prior native audit.");
 var output = new List<object>();
 IEnumerable<Mono.Cecil.TypeDefinition> Flatten(IEnumerable<Mono.Cecil.TypeDefinition> types)
     => types.SelectMany(type => new[] { type }.Concat(Flatten(type.NestedTypes)));
-foreach (var name in new[] { "Emby.Server.MediaEncoding.dll", "Emby.Server.Implementations.dll", "MediaBrowser.Controller.dll" })
+foreach (var name in new[] { "Emby.Server.MediaEncoding.dll", "Emby.Server.Implementations.dll", "MediaBrowser.Controller.dll", "Emby.Api.dll" })
 {
     var path = Path.Combine(directory, name);
     using var module = ModuleDefinition.ReadModule(path);
@@ -21,8 +21,11 @@ foreach (var name in new[] { "Emby.Server.MediaEncoding.dll", "Emby.Server.Imple
     var metadata = pe.GetMetadataReader();
     foreach (var type in Flatten(module.Types).Where(type => type.FullName.StartsWith("Emby.Server.MediaEncoding.Api.")
         || type.FullName.StartsWith("MediaBrowser.Controller.MediaEncoding.")
+        || type.FullName is "MediaBrowser.Controller.Net.StaticResultOptions" or "MediaBrowser.Controller.Net.StaticFileResultOptions"
+            or "Emby.Api.Library.GetDownload" or "Emby.Api.Library.LibraryService"
         || type.FullName.StartsWith("Emby.Server.MediaEncoding.Encoder.EncodingJob")
-        || type.FullName.Contains("HttpResultFactory") || type.FullName.Contains("ProgressiveStreamWriter")))
+        || type.FullName.Contains("HttpResultFactory") || type.FullName.Contains("ProgressiveStreamWriter")
+        || type.FullName == "Emby.Server.Implementations.HttpServer.FileWriter" || type.FullName.StartsWith("Emby.Server.Implementations.HttpServer.FileWriter/")))
     {
         output.Add(new { Assembly = name, Type = type.FullName, Base = type.BaseType?.FullName,
             Routes = type.CustomAttributes.Where(attribute => attribute.AttributeType.Name == "RouteAttribute")

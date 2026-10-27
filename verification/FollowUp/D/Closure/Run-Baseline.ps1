@@ -1,4 +1,4 @@
-param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-baseline-001',[switch]$SourceBoundaries,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls)
+param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-baseline-001',[switch]$SourceBoundaries,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports)
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $destination=[IO.Path]::GetFullPath((Join-Path $repo $Fixture))
@@ -15,6 +15,7 @@ try{
     if($DescribeResults){$arguments+='--describe-results'}
     if($HlsChain){$arguments+='--hls-chain'}
     if($OtherHls){$arguments+='--other-hls'}
+    if($MetadataTransports){$arguments+='--metadata-transports'}
     & python @arguments
     if($LASTEXITCODE -ne 0){throw 'D baseline collection failed'}
 }finally{

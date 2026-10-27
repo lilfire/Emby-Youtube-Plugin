@@ -4,9 +4,9 @@ Målet er hele TODO/D. Dette er en delstatus, ikke en lukking eller en endret
 støtteavgrensning. Arbeidet skjer på `d-closure-20261026`, fra main `e716ea1`.
 Krav og beviskrav står i [PLAN.md](PLAN.md).
 
-Seneste verifiserte kandidat er `A2AB1257...`: Windows 190, Linux 194 i to
-separate kjøringer og 100 native encoding-/revokeringskontroller. Se avsnittet
-«Seneste kandidat» nedenfor. Ingen av de sju TODO/D-punktene er fullt lukket.
+Seneste verifiserte kandidat er `B7ECE06E...`: Windows 234, Linux 238 og
+100 native encoding-/revokeringskontroller. Se «Originalsnapshot for metadata
+og nedlasting» nedenfor. Ingen av de sju TODO/D-punktene er fullt lukket.
 
 ## Nåværende verifiserte del
 
@@ -155,6 +155,40 @@ ventetid og alle avbrudd/TCP-mottrykk/langvarig belastning, codecs, klienter,
 suffix/multiple range og flere builds. Ingen TODO-punkter er krysset av.
 
 ## Praktisk gjenopptakelse
+
+### Originalsnapshot for metadata og nedlasting
+
+Kandidat `B7ECE06ED793BED8E3D5E85005D9F319EB9BCD044A71CAFAECAADEF639828572`
+har [234 Windows-observasjoner](WINDOWS-METADATA-SNAPSHOT-EVIDENCE.json) og
+[238 Linux-observasjoner](LINUX-METADATA-SNAPSHOT-EVIDENCE.json). De tidligere
+HLS-/kildegrensene gjentas, med nedlastings-API som attende rute og 40 nye
+metadata-/validator-kontroller:
+
+- Seks statiske video-/audio-innganger og `Items/{Id}/Download` gir eksakt
+  originalinnhold og ETag til eier; samme ETag gir tom 304.
+- Seks deklarerte HEAD-innganger gir korrekt originalstørrelse, stabil ETag
+  og ingen body. Fremmede conditional-kall gir ikke private entityheadere.
+- B-innhold lagt på A sin godkjente filbane avvises før HEAD-/conditional-
+  metadata returneres, også når forespørselen har A sin tidligere ETag.
+- Alle 59 statiske og 23 native transportposter er Purged på Windows;
+  tilsvarende Linux-tall er 62 og 23. Eide kataloger er borte, private
+  originaler er borte før stopp og native sluttopprydding er verifisert.
+
+Filmetadata og body bruker samme attestkontrollerte, frosne objekt. ETag
+avledes fra eier, samling, generasjon, kildeidentitet og originalens digest.
+Native direkte filoverføring deaktiveres for verifiserte private kilder,
+slik at den ikke hopper over leserens kontroll ved hver blokk. Snapshotet
+eier også alle åpne lesehåndtak og frigjøres ved ferdig/avvist native skriving,
+HEAD, 304 og feil. Den native callbacken alene viste seg utilstrekkelig.
+
+Tidligere metadata-kjøringer beholdes under `bin/win-metadata-001..003` og
+`bin/linux-source-metadata01`. De besto ikke sluttverifikasjonen av faktisk
+lesegrense/opprydding og brukes ikke som bestått bevis. GET-/HEAD-/304-
+snapshot-bindingen lukker en del av D3; virkelig VideoBuffer/full refresh,
+aktive native racer, feil/recovery, belastning, klienter og builds gjenstår.
+Ingen TODO/D-punkter er krysset av.
+Samme kandidat består også [100 native encoding-/revokeringskontroller](WINDOWS-METADATA-ENCODING-REGRESSION-EVIDENCE.json)
+med fem live-poster Purged og bekreftet native sluttopprydding.
 
 Binær- og serverdata ligger under `Closure/bin/`; rå auth-/profildata er ikke
 lagt i Git. Alle bygg og avhengigheter bruker denne worktreens egne bin/obj.

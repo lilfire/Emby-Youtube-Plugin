@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Suffix,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls)
+param([Parameter(Mandatory=$true)][string]$Suffix,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports)
 $ErrorActionPreference='Stop'
 if($Suffix -notmatch '\A[a-z0-9-]{3,20}\z'){throw 'Safe unique suffix required'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
@@ -19,6 +19,7 @@ try{
         if($DescribeResults){$probeArguments+='--describe-results'}
         if($HlsChain){$probeArguments+='--hls-chain'}
         if($OtherHls){$probeArguments+='--other-hls'}
+        if($MetadataTransports){$probeArguments+='--metadata-transports'}
         & python @probeArguments
         if($LASTEXITCODE -ne 0){throw 'Linux native source probe failed'}
     }finally{

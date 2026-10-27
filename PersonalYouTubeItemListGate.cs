@@ -828,6 +828,7 @@ internal static partial class PersonalYouTubeItemListGate
         // rejected writer never runs; release any already-open source here.
         try
         {
+            PersonalYouTubeStaticSourceGate.Discard(result);
             var content = result?.GetType().FullName switch {
                 "Emby.Server.Implementations.HttpServer.FileWriter" => _fileContent,
                 "Emby.Server.Implementations.HttpServer.StreamWriter" => _streamContent,
@@ -847,13 +848,15 @@ internal static partial class PersonalYouTubeItemListGate
         var nativeResponse = _nativeResponse!.GetValue(response)!;
         _clearNativeHeaders!.Invoke(_nativeHeaders!.GetValue(nativeResponse), null);
     }
-    private static void AfterWrite(ref Task __result, object? __state)
+    private static void AfterWrite(object __instance, ref Task __result, object? __state)
     {
         if (__state is IDisposable lease) __result = PersonalYouTubeTransferLease.Complete(__result, lease);
+        __result = PersonalYouTubeStaticSourceGate.CompleteWriter(__result, __instance);
     }
-    private static Exception? WriteFailed(Exception? __exception, object? __state)
+    private static Exception? WriteFailed(object __instance, Exception? __exception, object? __state)
     {
         if (__exception != null && __state is IDisposable lease) lease.Dispose();
+        if (__exception != null) PersonalYouTubeStaticSourceGate.Discard(__instance);
         return __exception;
     }
 }

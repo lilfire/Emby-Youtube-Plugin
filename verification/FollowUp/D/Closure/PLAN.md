@@ -74,3 +74,14 @@ Ingen TODO/D-punkter krysses av: full rute-/verb-/optionsmatrise, encoding-
 stop-autoritet, HEAD/conditional/download, virkelig VideoBuffer/full refresh,
 aktive journal-/bibliotekracer, recovery/feilisolasjon, låsegrenser, TCP/
 belastning og klient-/range-/build-krav skal fortsatt fullføres.
+
+## Metadata fra samme attesterte original
+
+234 Windows-/238 Linux-observasjoner på B7ECE06E-kandidaten dekker også
+HEAD, ETag/304 og nedlastings-API med samme frosne original som body.
+40 kontroller undersøker metadata, fremmede conditional-kall og B-innhold
+på A-banen før metadata. Alle 82/85 journalposter er Purged. Native sendfile
+er deaktivert for verifiserte private kilder, og snapshotet eier alle åpne
+lesehåndtak til native skriving er ferdig eller avvist. Se de to
+`METADATA-SNAPSHOT-EVIDENCE`-filene. Full VideoBuffer/refresh-kjede og alle
+øvrige krav i de sju punktene beholdes uendret.

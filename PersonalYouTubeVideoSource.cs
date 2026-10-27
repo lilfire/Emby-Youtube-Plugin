@@ -32,8 +32,8 @@ internal static class PersonalYouTubeVideoSource
     private static bool SamePath(string first, string second) => string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
-    internal static Task<StreamHandler> Open(string directory, Guid owner, long sourceId, string path,
-        long offset, long count, Func<bool> allowed, CancellationToken cancel, IRequest request)
+    internal static PersonalYouTubeStaticSourceGate.IFileSnapshot Freeze(string directory, Guid owner, long sourceId, string path,
+        Func<bool> allowed, CancellationToken cancel, IRequest request)
     {
         cancel.ThrowIfCancellationRequested();
         var root = Roots.GetOrAdd(Path.GetFullPath(directory), key => new Lazy<Root>(() => new(key))).Value;
@@ -43,14 +43,13 @@ internal static class PersonalYouTubeVideoSource
             cancel.ThrowIfCancellationRequested();
             return allowed() && proof.Owner == owner && SamePath(path, proof.Path) && root.Originals.Find(sourceId) == proof;
         }
-        if (!Current() || offset < 0 || offset > proof.Length) throw new UnauthorizedAccessException("Original source unavailable.");
+        if (!Current()) throw new UnauthorizedAccessException("Original source unavailable.");
         var id = Interlocked.Increment(ref root.Sequence);
         var identity = new PersonalYouTubeSyncLedger.Identity(owner, proof.Collection, proof.Generation,
             sourceId, proof.SourceGuid, id, id, owner.ToString("N"), "NativeStaticVideo",
             proof.Path, proof.Length, proof.Sha256);
         var entry = root.Ledger.Begin(identity);
         PersonalYouTubeSyncInput? frozen = null;
-        Stream? stream = null;
         try
         {
             frozen = PersonalYouTubeSyncInput.Create(proof.Path, proof.Length, proof.Sha256,
@@ -59,38 +58,102 @@ internal static class PersonalYouTubeVideoSource
             if (OperatingSystem.IsWindows()) outputs.Add((frozen.NativePath, false));
             root.Ledger.Attest(id, outputs);
             if (!Current()) throw new UnauthorizedAccessException("Original source revoked.");
-            stream = frozen.OpenRead(); stream.Position = offset;
-            var size = count > 0 ? Math.Min(count, proof.Length - offset) : proof.Length - offset;
-            var reader = new Reader(stream, frozen, root, id, size,
-                () => Current() && root.Ledger.Find(id) is { State: "Ready" } current && current.Identity == identity,
+            var bound = new Bound(frozen, root, id, proof.Length, identity,
+                Current,
                 () => { try { PersonalYouTubeItemListGate.DiscardPrivateResult(null, request.Response); } catch { } });
-            stream = null; frozen = null;
-            return Task.FromResult(new StreamHandler { Stream = reader, Length = size, TotalLength = proof.Length });
+            frozen = null;
+            return bound;
         }
         catch
         {
-            stream?.Dispose(); frozen?.Dispose();
+            frozen?.Dispose();
             Cleanup(root, id);
             throw;
         }
     }
-    private static void Cleanup(Root root, long id)
+    private static bool Cleanup(Root root, long id)
     {
-        try { root.Ledger.Revoke(identity => identity.JobItemId == id); root.Ledger.Purge(id); root.CleanupFailure = ""; }
-        catch (Exception error) { root.CleanupFailure = error.GetType().Name; }
+        try { root.Ledger.Revoke(identity => identity.JobItemId == id); var purged = root.Ledger.Purge(id); root.CleanupFailure = purged ? "" : "PendingCleanup"; return purged; }
+        catch (Exception error) { root.CleanupFailure = error.GetType().Name; return false; }
+    }
+    private sealed class Bound : PersonalYouTubeStaticSourceGate.IFileSnapshot
+    {
+        private readonly PersonalYouTubeSyncInput _input;
+        private readonly Root _root;
+        private readonly long _id;
+        private readonly PersonalYouTubeSyncLedger.Identity _identity;
+        private readonly Func<bool> _current;
+        private readonly Action _denied;
+        private readonly object _gate = new();
+        private readonly HashSet<Stream> _readers = new();
+        private volatile bool _closed, _purged;
+        public string NativePath { get; }
+        public long Length { get; }
+        public Guid CacheKey { get; }
+        internal Bound(PersonalYouTubeSyncInput input, Root root, long id, long length,
+            PersonalYouTubeSyncLedger.Identity identity, Func<bool> current, Action denied)
+        {
+            _input = input; _root = root; _id = id; Length = length; _identity = identity; _current = current; _denied = denied;
+            NativePath = input.NativePath;
+            var key = System.Text.Encoding.UTF8.GetBytes(string.Join("|", identity.Owner, identity.Collection, identity.Generation,
+                identity.SourceId, identity.SourceGuid, identity.SourceSha256));
+            CacheKey = new Guid(System.Security.Cryptography.SHA256.HashData(key).AsSpan(0, 16));
+        }
+        public bool MetadataCurrent() => _current() && (_purged
+            || _root.Ledger.Find(_id) is { State: "Ready" } entry && entry.Identity == _identity);
+        private bool ReadCurrent() => !_closed && MetadataCurrent();
+        public Task<StreamHandler> Open(long offset, long count, CancellationToken cancel)
+        {
+            cancel.ThrowIfCancellationRequested();
+            lock (_gate)
+            {
+                if (!ReadCurrent() || offset < 0 || offset > Length) throw new ResourceNotFoundException("Media source not found.");
+                var stream = _input.OpenRead();
+                try
+                {
+                    if (stream.Length != Length) throw new InvalidDataException("Frozen source length changed.");
+                    stream.Position = offset;
+                    var size = count > 0 ? Math.Min(count, Length - offset) : Length - offset;
+                    var reader = new Reader(stream, _root, _id, size, ReadCurrent, _denied, () => ReleaseReader(stream));
+                    _readers.Add(stream);
+                    return Task.FromResult(new StreamHandler { Stream = reader, Length = size, TotalLength = Length });
+                }
+                catch { stream.Dispose(); throw; }
+            }
+        }
+        private void ReleaseReader(Stream stream)
+        {
+            lock (_gate)
+            {
+                if (_readers.Remove(stream) && _closed && _readers.Count == 0) _purged = Cleanup(_root, _id);
+            }
+        }
+        public void Dispose()
+        {
+            lock (_gate)
+            {
+                if (_closed) return;
+                _closed = true;
+                // Native known-length writers do not consistently dispose
+                // every factory-opened handler. The completed/denied writer
+                // owns the end of this snapshot and all its read handles.
+                try { foreach (var stream in _readers) stream.Dispose(); _readers.Clear(); }
+                finally { try { _input.Dispose(); } finally { _purged = Cleanup(_root, _id); } }
+            }
+        }
     }
     private sealed class Reader : Stream
     {
         private readonly Stream _stream;
-        private readonly PersonalYouTubeSyncInput _input;
         private readonly Root _root;
         private readonly long _id, _length;
         private readonly Func<bool> _allowed;
         private readonly Action _denied;
+        private readonly Action _release;
         private long _position;
         private int _disposed;
-        internal Reader(Stream stream, PersonalYouTubeSyncInput input, Root root, long id, long length, Func<bool> allowed, Action denied)
-        { _stream = stream; _input = input; _root = root; _id = id; _length = length; _allowed = allowed; _denied = denied; }
+        internal Reader(Stream stream, Root root, long id, long length, Func<bool> allowed, Action denied, Action release)
+        { _stream = stream; _root = root; _id = id; _length = length; _allowed = allowed; _denied = denied; _release = release; }
         private void Check()
         {
             try
@@ -103,12 +166,14 @@ internal static class PersonalYouTubeVideoSource
                 throw new ResourceNotFoundException("Media source not found.");
             }
         }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public override int Read(byte[] buffer, int offset, int count)
         {
             Check();
             var read = _stream.Read(buffer, offset, (int)Math.Min(65536, Math.Min(count, _length - _position)));
             Check(); _position += read; return read;
         }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
             Check();
@@ -130,8 +195,8 @@ internal static class PersonalYouTubeVideoSource
         {
             if (disposing && Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                try { _stream.Dispose(); _input.Dispose(); }
-                finally { Cleanup(_root, _id); }
+                try { _stream.Dispose(); }
+                finally { _release(); }
             }
             base.Dispose(disposing);
         }

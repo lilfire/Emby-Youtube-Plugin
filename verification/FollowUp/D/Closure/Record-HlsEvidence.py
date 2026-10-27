@@ -11,11 +11,14 @@ result = json.loads(native.read_text(encoding='utf-8-sig'))
 assert result['Completed'] and not result['DClosed'] and result['ArtifactMatched'] and result['HarnessStable']
 linux = result['Platform'] == 'Linux'
 other = result.get('OtherHls', False)
+metadata = result.get('MetadataTransports', False)
+if metadata: assert other
 assert result['Platform'] in ('Windows','Linux') and result['SourceBoundaries']
 assert all(value is True for value in result['Cleanup'].values())
 assert all(value is True for value in result['NativeCleanup'].values())
-observations = result['Observations']; routes = [r for r in observations if 'Route' in r]
-assert len(routes) == (68 if other else 48) and len(observations) == ((194 if linux else 190) if other else (124 if linux else 120))
+observations = result['Observations']; routes = [r for r in observations if 'Route' in r and 'Actor' in r]
+assert len(routes) == (72 if metadata else 68 if other else 48)
+assert len(observations) == ((238 if linux else 234) if metadata else (194 if linux else 190) if other else (124 if linux else 120))
 assert all(r['ForeignIsolation'] for r in routes if r['Actor'] != 'a')
 for row in routes:
     if row['Actor'] == 'a':
@@ -55,10 +58,17 @@ if other:
         assert sum(r.get('Label') == label and r['Pass'] for r in observations) == count
     assert sum(r.get('Transport') == 'LiveLegacyVideo' for r in segments) == 2
     assert sum(r.get('Transport') == 'LiveLegacyAudio' for r in segments) == 2
+if metadata:
+    for label, count in [('Verified metadata route returns exact original and validator',7),
+        ('Verified original conditional request returns empty 304',7),
+        ('Foreign conditional request cannot disclose original validators',7),
+        ('Verified HEAD has no body and retains original length and ETag',6),
+        ('Changed original is denied before HEAD or conditional metadata is returned',13)]:
+        assert sum(r.get('Label') == label and r['Pass'] for r in observations) == count
 ledgers = {}
 private = fixture/'terminal-private' if linux else fixture/'data/data/youtube-personal'
 if linux: assert json.loads((fixture/'private-export.json').read_text())['Filesystem'] == 'tmpfs'
-for kind, count in [('video',28 if linux else 25),('live',23 if other else 13)]:
+for kind, count in [('video',(62 if linux else 59) if metadata else 28 if linux else 25),('live',23 if other else 13)]:
     path = private/f'{kind}-provenance/sync-provenance.json'
     entries = json.loads(path.read_text())['Entries']
     assert len(entries) == count and all(e['State'] == 'Purged' for e in entries)
@@ -69,8 +79,9 @@ for kind, count in [('video',28 if linux else 25),('live',23 if other else 13)]:
 result.update(StageOnly=True, ValidatedObservations=len(observations), TerminalLedgers=ledgers,
     NativeResultSHA256=hashlib.sha256(native.read_bytes()).hexdigest().upper(),
     Scope=result['Platform']+' 4.10.1.0: '+str(len(routes)//4)+' routes/four actors; decoded native progressive/universal/adaptive HLS'+('/live+legacy HLS; controlled absent subtitles' if other else '')+'; static source boundaries; HLS reference credential/profile revocation.',
+    MetadataSnapshotControls=40 if metadata else 0,
     Remaining=['Encoding-stop ownership, fMP4 and full route/verb/options inventory', 'Conversion I/O race/revocation/load across Windows/Linux',
-        'HEAD/conditional/download original trust, publication/journal/recovery matrices',
+        'Real VideoBuffer/full refresh, publication/journal/recovery matrices' if metadata else 'HEAD/conditional/download original trust, publication/journal/recovery matrices',
         'Bounded cancellation/load, client/range/codec/build compatibility', 'All seven TODO/D requirements remain open'])
 a.output.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
 print('Recorded',len(observations),'verified observations; D remains open.')

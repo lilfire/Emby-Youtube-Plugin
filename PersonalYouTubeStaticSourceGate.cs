@@ -13,15 +13,29 @@ namespace Emby.YouTubePlugin;
 internal static class PersonalYouTubeStaticSourceGate
 {
     private const string Owner = "emby.youtubeplugin.personal-static-source";
+    internal interface IFileSnapshot : IDisposable
+    {
+        string NativePath { get; }
+        long Length { get; }
+        Guid CacheKey { get; }
+        bool MetadataCurrent();
+        Task<StreamHandler> Open(long offset, long count, CancellationToken cancel);
+    }
     internal sealed class Scope
     {
         internal readonly IRequest Request;
         internal readonly Func<string, bool> AllowedPath;
         // Optional verified reader (private assets): serves checked bytes instead of the native file reader.
         internal readonly Func<string, long, long, CancellationToken, Task<StreamHandler>>? VerifiedReader;
+        internal readonly Func<string, IFileSnapshot>? ResolveFile;
+        internal readonly Dictionary<string, IFileSnapshot> Files = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        internal readonly object FileGate = new();
+        internal bool MetadataOnly;
+        internal bool HasVerifiedBytes => VerifiedReader != null || ResolveFile != null;
         internal volatile bool Constructing = true, Failed;
-        internal Scope(IRequest request, Func<string, bool> allowed, Func<string, long, long, CancellationToken, Task<StreamHandler>>? reader = null)
-        { Request = request; AllowedPath = allowed; VerifiedReader = reader; }
+        internal Scope(IRequest request, Func<string, bool> allowed, Func<string, long, long, CancellationToken, Task<StreamHandler>>? reader,
+            Func<string, IFileSnapshot>? resolve)
+        { Request = request; AllowedPath = allowed; VerifiedReader = reader; ResolveFile = resolve; }
     }
     private sealed class Proof
     {
@@ -31,6 +45,7 @@ internal static class PersonalYouTubeStaticSourceGate
         internal StaticFileResultOptions? ReaderOptions;
         internal Func<long, long, CancellationToken, Task<StreamHandler>>? Reader, BoundFactory;
         internal Stream? OpenedStream;
+        internal IFileSnapshot? Snapshot;
         internal volatile bool Registered;
         internal Proof(Scope scope, StaticFileResultOptions options, string path) { Scope = scope; Options = options; Path = path; }
     }
@@ -97,24 +112,43 @@ internal static class PersonalYouTubeStaticSourceGate
             return Snapshot();
         }
     }
-    internal static Scope Begin(IRequest request, Func<string, bool> allowed, Func<string, long, long, CancellationToken, Task<StreamHandler>>? reader = null)
+    internal static Scope Begin(IRequest request, Func<string, bool> allowed, Func<string, long, long, CancellationToken, Task<StreamHandler>>? reader = null,
+        Func<string, IFileSnapshot>? resolve = null)
     {
         if (!Snapshot().Installed) throw Missing();
-        var scope = new Scope(request, allowed, reader);
+        var scope = new Scope(request, allowed, reader, resolve);
         if (!ReferenceEquals(Requests.GetValue(request, _ => scope), scope)) throw Missing();
         return scope;
     }
-    internal static void End(Scope? scope) { if (scope != null) scope.Constructing = false; }
-    internal static void Abort(Scope? scope) { if (scope != null) { scope.Failed = true; scope.Constructing = false; } }
+    private static void ReleaseFiles(Scope scope) { lock (scope.FileGate) foreach (var file in scope.Files.Values) file.Dispose(); }
+    internal static void End(Scope? scope)
+    {
+        if (scope == null) return;
+        scope.Constructing = false;
+        if (scope.Failed || scope.MetadataOnly || scope.Request.Verb.Equals("HEAD", StringComparison.OrdinalIgnoreCase)) ReleaseFiles(scope);
+    }
+    internal static void Abort(Scope? scope) { if (scope != null) { scope.Failed = true; scope.Constructing = false; ReleaseFiles(scope); } }
+    internal static void Discard(object? result)
+    {
+        if (result != null && Results.TryGetValue(result, out var proof)) ReleaseFiles(proof.Scope);
+    }
+    internal static Task CompleteWriter(Task task, object result)
+        => Results.TryGetValue(result, out var proof) && proof.Scope.ResolveFile != null ? FinishWriter(task, proof.Scope) : task;
+    private static async Task FinishWriter(Task task, Scope scope)
+    {
+        try { await task.ConfigureAwait(false); }
+        finally { ReleaseFiles(scope); }
+    }
     private static ResourceNotFoundException Missing() => new("Item not found.");
     private static bool Stable(Proof proof) => !proof.Scope.Failed
         && string.Equals(System.IO.Path.GetFullPath(proof.Options.Path), proof.Path, StringComparison.OrdinalIgnoreCase)
         && (proof.ReaderOptions == null || string.Equals(System.IO.Path.GetFullPath(proof.ReaderOptions.Path), proof.Path, StringComparison.OrdinalIgnoreCase))
         && (proof.Reader == null || ReferenceEquals(proof.Options.ContentFactory, proof.BoundFactory))
-        && proof.Scope.AllowedPath(proof.Path);
+        && (proof.Snapshot?.MetadataCurrent() ?? proof.Scope.AllowedPath(proof.Path));
     private static void Fail(Scope scope, object? result = null)
     {
         scope.Failed = true; Interlocked.Increment(ref Denied);
+        ReleaseFiles(scope);
         PersonalYouTubeItemListGate.DiscardPrivateResult(result, scope.Request.Response);
     }
     private static StaticFileResultOptions Copy(StaticFileResultOptions source)
@@ -141,7 +175,23 @@ internal static class PersonalYouTubeStaticSourceGate
             stage = "FilePermission";
             if (!scope.AllowedPath(path)) throw Missing();
             stage = "FileCopy"; var copy = Copy(__1); copy.Path = path;
-            var proof = new Proof(scope, copy, path); Options.Add(copy, proof);
+            IFileSnapshot? snapshot = null;
+            if (scope.ResolveFile != null)
+            {
+                stage = "FileFreeze";
+                lock (scope.FileGate)
+                {
+                    if (!scope.Files.TryGetValue(path, out snapshot)) scope.Files.Add(path, snapshot = scope.ResolveFile(path));
+                }
+                if (!snapshot.MetadataCurrent()) throw Missing();
+                copy.Path = snapshot.NativePath; copy.CacheKey = snapshot.CacheKey;
+                copy.ContentLength = snapshot.Length; copy.DateLastModified = DateTimeOffset.UtcNow;
+                var complete = copy.OnComplete; var error = copy.OnError;
+                copy.OnComplete = () => { try { complete?.Invoke(); } finally { snapshot.Dispose(); } };
+                copy.OnError = () => { try { error?.Invoke(); } finally { snapshot.Dispose(); } };
+                path = System.IO.Path.GetFullPath(copy.Path);
+            }
+            var proof = new Proof(scope, copy, path) { Snapshot = snapshot }; Options.Add(copy, proof);
             __1 = copy; __state = proof; Interlocked.Increment(ref Factories); return true;
         }
         catch (Exception error) { Volatile.Write(ref LastFailure, stage + ":" + error.GetType().Name); Fail(scope); __result = Task.FromException<object>(Missing()); return false; }
@@ -185,7 +235,7 @@ internal static class PersonalYouTubeStaticSourceGate
         {
             if ((!proof.Scope.Constructing && !proof.Registered) || !Stable(proof)) throw Missing();
             Interlocked.Increment(ref IoCalls);
-            opened = proof.Scope.VerifiedReader != null
+            opened = proof.Snapshot != null ? await proof.Snapshot.Open(offset, count, token).ConfigureAwait(false) : proof.Scope.VerifiedReader != null
                 ? await proof.Scope.VerifiedReader(proof.Path, offset, count, token).ConfigureAwait(false)
                 : await proof.Reader!(offset, count, token).ConfigureAwait(false);
             if (!Stable(proof)) throw Missing();
@@ -209,13 +259,24 @@ internal static class PersonalYouTubeStaticSourceGate
             {
                 var factory = result.GetType().GetProperty("ContentFactory")!.GetValue(result);
                 if (!ReferenceEquals(factory, proof.BoundFactory)) throw Missing();
+                if (proof.Scope.HasVerifiedBytes)
+                {
+                    // Native known-length files can use IResponse.TransmitFile
+                    // and bypass both ContentFactory and its completion path.
+                    // Private data must pass the revocable, verified reader.
+                    var transfer = result.GetType().GetField("_useFileTransfer", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (transfer?.FieldType != typeof(bool)) throw Missing();
+                    transfer.SetValue(result, false);
+                    if (transfer.GetValue(result) is not false) throw Missing();
+                }
             }
             else if (result.GetType().FullName == "Emby.Server.Implementations.HttpServer.StreamWriter"
-                && proof.Scope.VerifiedReader != null && proof.OpenedStream != null
+                && proof.Scope.HasVerifiedBytes && proof.OpenedStream != null
                 && result.GetType().GetField("SourceStream", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(result) is StreamHandler handler
                 && ReferenceEquals(handler.Stream, proof.OpenedStream)) { }
             else if (result.GetType().FullName != "Emby.Server.Implementations.Services.EmptyHttpResult"
                 || result is not IHttpResult http || http.StatusCode != System.Net.HttpStatusCode.NotModified) throw Missing();
+            if (result is IHttpResult response && response.StatusCode == System.Net.HttpStatusCode.NotModified) proof.Scope.MetadataOnly = true;
             if (!ReferenceEquals(Results.GetValue(result, _ => proof), proof)) throw Missing();
             return result;
         }
@@ -227,7 +288,8 @@ internal static class PersonalYouTubeStaticSourceGate
         { Fail(scope, result); throw Missing(); }
         proof.Registered = true;
         return () => Stable(proof) && (result.GetType().FullName != "Emby.Server.Implementations.HttpServer.FileWriter"
-            || ReferenceEquals(result.GetType().GetProperty("ContentFactory")!.GetValue(result), proof.BoundFactory))
+            || ReferenceEquals(result.GetType().GetProperty("ContentFactory")!.GetValue(result), proof.BoundFactory)
+                && (!scope.HasVerifiedBytes || result.GetType().GetField("_useFileTransfer", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(result) is false))
             && (result.GetType().FullName != "Emby.Server.Implementations.HttpServer.StreamWriter"
                 || proof.OpenedStream != null && result.GetType().GetField("SourceStream", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(result) is StreamHandler handler
                     && ReferenceEquals(handler.Stream, proof.OpenedStream));

@@ -12,6 +12,7 @@ p.add_argument('--container')
 p.add_argument('--describe-results', action='store_true')
 p.add_argument('--hls-chain', action='store_true')
 p.add_argument('--other-hls', action='store_true')
+p.add_argument('--metadata-transports', action='store_true')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
 assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and not a.output.exists()
@@ -31,7 +32,7 @@ assert hashlib.sha256(plugin_path.read_bytes()).hexdigest().upper() == build['Pl
 test_fixture_path = plugin_path.with_name('FollowUpBFixture.dll')
 test_fixture_sha = hashlib.sha256(test_fixture_path.read_bytes()).hexdigest().upper()
 base = f'http://127.0.0.1:{a.port}/emby/'
-users = {}; published = {}; rows = []; cleanup = {}; completed = False; scratch = []; hls_references = []
+users = {}; published = {}; rows = []; cleanup = {}; completed = False; scratch = []; hls_references = []; metadata_tags = {}
 if a.platform == 'Linux': assert a.container and a.container.startswith('codex-emby-d-')
 
 def docker(*args, data=None):
@@ -179,6 +180,7 @@ try:
             headers={'Authorization': 'MediaBrowser Client="D native transport",Device="Isolated",DeviceId="d-native-'+owner+'",Version="1"'})
         users[owner] = dict(Id=user['UserId'], Token=login['AccessToken'])
         policy = call('Users/'+user['UserId'])['Policy']; policy['EnableAllFolders'] = True
+        if a.metadata_transports: policy['EnableContentDownloading'] = True
         call('Users/'+user['UserId']+'/Policy', method='POST', body=policy)
         call('YouTubePlugin/MyProfile', users[owner]['Token'], 'POST', {'ExpectedRevision': 0, 'Channels': ['UC'+'a'*22]})
         library = next(x for x in state['Libraries'] if x['Owner'] == owner)
@@ -206,6 +208,7 @@ try:
             'Videos/{id}/subtitles.m3u8?CurrentSubtitleStreamIndex=0',
             'Videos/{id}/live_subtitles.m3u8?CurrentSubtitleStreamIndex=0',
             'Videos/{id}/hls/missing/output_0.ts?PlaySessionId=00000000000000000000000000000001']
+    if a.metadata_transports: templates += ['Items/{id}/Download']
     for template in templates:
         path = template.replace('{id}', published['a']['VideoId']).replace('{user}', users['a']['Id'])
         for actor in ('a', 'b', 'anonymous', 'serverkey'):
@@ -224,6 +227,28 @@ try:
     for owner in ('a', 'b'):
         status, payload, _, _ = request('Videos/'+published[owner]['VideoId']+'/stream.mp4?Static=true', users[owner]['Token'])
         assert status == 200 and digest(payload) == users[owner]['Hash'], 'Owner baseline bytes missing'
+    if a.metadata_transports:
+        for template in templates:
+            if not ('Static=true' in template or template.endswith('/original') or template.endswith('/Download')): continue
+            route = template.replace('{id}', published['a']['VideoId'])
+            status, payload, _, headers = request(route, users['a']['Token'])
+            tag = next((v for k,v in headers.items() if k.lower() == 'etag'), None)
+            check('Verified metadata route returns exact original and validator', status == 200 and digest(payload) == users['a']['Hash'] and bool(tag),
+                Route=template, Status=status, Bytes=len(payload))
+            metadata_tags[template] = tag
+            status, payload, _, headers = request(route, users['a']['Token'], headers={'If-None-Match':tag})
+            check('Verified original conditional request returns empty 304', status == 304 and not payload, Route=template, Status=status)
+            status, payload, _, headers = request(route, users['b']['Token'], headers={'If-None-Match':tag})
+            check('Foreign conditional request cannot disclose original validators', status in (401,403,404)
+                and not any(k.lower() in ('etag','last-modified','content-range','content-disposition','accept-ranges') for k in headers),
+                Route=template, Status=status)
+            if not template.endswith('/Download'):
+                status, payload, _, headers = request(route, users['a']['Token'], method='HEAD')
+                actual_tag = next((v for k,v in headers.items() if k.lower() == 'etag'), None)
+                length = next((v for k,v in headers.items() if k.lower() == 'content-length'), None)
+                check('Verified HEAD has no body and retains original length and ETag', status == 200 and not payload
+                    and actual_tag == tag and int(length or -1) == len(file_read(published['a']['VideoPath'])),
+                    Route=template, Status=status, ContentLength=length, StableETag=actual_tag == tag)
     if a.hls_chain:
         hls_chain('Videos/'+published['a']['VideoId']+'/master.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts')
         hls_chain('Audio/'+published['a']['VideoId']+'/master.m3u8?AudioCodec=aac&SegmentContainer=ts')
@@ -250,6 +275,15 @@ try:
             assert file_read(source) == payload
         try:
             replace(foreign)
+            if a.metadata_transports:
+                for template, tag in metadata_tags.items():
+                    route = template.replace('{id}', published['a']['VideoId'])
+                    cases = [('GET',{'If-None-Match':tag})] + ([] if template.endswith('/Download') else [('HEAD',{})])
+                    for verb, conditional in cases:
+                        denied, content, _, entity_headers = request(route, users['a']['Token'], method=verb, headers=conditional)
+                        check('Changed original is denied before HEAD or conditional metadata is returned', denied in (401,403,404)
+                            and digest(content) != users['b']['Hash'] and not any(k.lower() in ('etag','last-modified','content-range','content-disposition','accept-ranges') for k in entity_headers),
+                            Route=template, Verb=verb, Status=denied)
             status, payload, _, headers = request(path, users['a']['Token'])
             check('A path containing B bytes before request is denied without foreign content',
                 status in (401,403,404) and digest(payload) != users['b']['Hash'], Status=status)
@@ -379,7 +413,7 @@ finally:
             if owner in published: cleanup[owner+'PrivateSourceAbsentBeforeServerStop'] = not file_exists(published[owner]['VideoPath'])
         except Exception: cleanup[owner+'Retired'] = False
     installed = fixture/('plugins' if a.platform == 'Linux' else 'data/plugins')/'Emby.YouTubePlugin.dll'
-    output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, ProductionPublisher=True, Platform=a.platform,
+    output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, MetadataTransports=a.metadata_transports, ProductionPublisher=True, Platform=a.platform,
         EmbyVersion='4.10.1.0', InstalledPluginSHA256=digest(installed.read_bytes()),
         Observations=rows, Cleanup=cleanup, CandidateBuild=build, FixtureSourceSHA256=fixture_sources, TransportDescriptions=descriptions,
         TestFixtureDLLSHA256=test_fixture_sha, HarnessSHA256=harness_sha,
