@@ -259,6 +259,54 @@ selvstendige. D1–D4 og D6–D7 forblir åpne: full rute-/provider-/optionsmatr
 aktive kilde-/parent-/bibliotekracer og feilisolasjon, låse-/TCP-/belastnings-
 grenser og faktiske klienter/ranges/codecs/flere builds gjenstår.
 
+### D6: avgrenset og kansellerbar venting på eierlåsen
+
+Kandidat `80673B202E1B049B7FEAFBFC68C1C733C48129DF7C783BE0E3C82CC0B5C65506`
+har [19 Windows-komponentkontroller](WINDOWS-OWNER-WAIT-COMPONENT-EVIDENCE.json),
+[16 native Windows-kontroller](WINDOWS-OWNER-WAIT-EVIDENCE.json) og
+[16 native Linux-kontroller](LINUX-OWNER-WAIT-EVIDENCE.json).
+Alle består, med den faktiske 30-sekundersgrensen uten forkortet testverdi.
+
+Alle innganger til TransferLease begrenser nå venting til 30 sekunder.
+Et større ønsket intervall klemmes til grensen; negativ/uendelig venting
+avvises. Native forespørsler og skriverkroker bruker request-/skrivertoken.
+Profilbody, ventende Save/Delete, jobbenes ReadActive, oppretting, publisering,
+policyoppdatering og cleanup viderefører kansellering. SaveForRefresh og den
+kansellerbare API-inngangen deler samme SaveCore med replacePublished=true.
+En kansellert eller tidsutløpt venting endrer ikke profilen og varsler ingen
+ny jobb. HTTP-mutasjon returnerer 503/ProfileBusy ved ventetimeout.
+
+I native køtesten holder en eksplisitt fixture-adapter den virkelige A-låsen.
+Dette er ikke en simulering av native skriving og ikke bevis for TCP-mottrykk
+under mediebody. Et ekte TCP-reset av en køet profilsletting fjerner ventingen
+på omtrent 15 ms på Windows og 32 ms på Linux; den opprinnelige holderen blir
+stående. Neste, uavbrutte sletting returnerer 503 etter henholdsvis 30,04 og
+30,01 sekunder. Profilen er uendret etter begge forsøk. B får private mediesvar
+og lagrer profil, og vanlig bibliotekinnhold er byte-identisk mens A er låst.
+Et nytt forsøk med samme forventede revisjon lykkes etter frigjøring.
+
+Komponenttesten holder en ufullført syntetisk native Task gjennom hele
+ventefristen. Den kontrollerer at timeout ikke frigjør den aktive operasjonens
+lås, at også en forespurt times venting stopper etter 30 sekunder, og at
+kansellering/timeout ikke etterlater køposter eller skjulte senere mutasjoner.
+Grensen gjelder opptak til eierlåsen, ikke maksimal levetid for native arbeid
+som allerede har låsen eller total HTTP-/disk-/monitorventing.
+
+Samme kandidat består [105 Linux-regresjonskontroller](LINUX-OWNER-WAIT-REFRESH-REGRESSION-EVIDENCE.json)
+for hele den ekte refresh-/transportkjeden fra D5. Begge nye containere er
+stoppet og fjernet etter bevart/verifisert tmpfs-eksport og native opprydding.
+
+Den brede PersonalYouTubeStore-komponentpakken er ikke grønn: den stoppet
+etter 141 kontroller i PublicationJournalChecks, som forventer unntak fra
+DeniedRegisteredIds ved manglende journal. Gjeldende, uendrede journalmodul
+bruker en fallback-snapshot/klassifikasjon i dette tilfellet. Råresultatet er
+bevart i `bin/lease-broad-suite-before.json`; forventning og faktisk
+feilisolasjon må avklares under D4. Pakken brukes ikke som bestått bevis.
+
+D6 forblir åpen for virkelig native body-mottrykk, andre avbruddsforløp,
+langvarig belastning og øvrige låse-/kilde-/I/O-grenser. D5 er fortsatt det
+eneste helt lukkede TODO/D-punktet.
+
 Binær- og serverdata ligger under `Closure/bin/`; rå auth-/profildata er ikke
 lagt i Git. Alle bygg og avhengigheter bruker denne worktreens egne bin/obj.
 Windows-port er 18180/18181, Linux-port 18182. Serveren som allerede finnes på

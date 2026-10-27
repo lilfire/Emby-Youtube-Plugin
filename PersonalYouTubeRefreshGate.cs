@@ -139,7 +139,7 @@ internal static class PersonalYouTubeRefreshGate
             if(user==null || user.Policy.IsDisabled) throw Denied();
             var reference=(string?)dto.GetType().GetProperty("Id")!.GetValue(dto)??"";
             context=new(user,request,auth.Token,reference);
-            context.Lease=PersonalYouTubeTransferLease.TryEnter(_directory!,user.Id,PersonalYouTubeServiceReferenceGate.LeaseTimeout)??throw Denied();
+            context.Lease=PersonalYouTubeTransferLease.TryEnterCancellable(_directory!,user.Id,PersonalYouTubeServiceReferenceGate.LeaseTimeout,request.CancellationToken)??throw Denied();
             using(var read=Read(context))
             {
                 var root=_library!.GetItemById(_access!.ResolveInternalId(reference))??throw Denied();

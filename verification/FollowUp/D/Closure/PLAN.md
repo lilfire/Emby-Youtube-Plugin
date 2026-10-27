@@ -117,3 +117,19 @@ F/Gs egne krav til konto-/providerfeil, backup, kvote eller andre jobbgrenser.
 De seks andre D-punktene forblir åpne, med uendret opprinnelig omfang.
 Linux-verktøy er eksisterende hashkontrollerte binærfiler med nødvendige
 loader-wrappere i testroten; ingen verktøy-/encoder-erstatning brukes.
+
+## D6: eierkø med 30-sekundersgrense
+
+80673B20-kandidaten begrenser alle TransferLease-innganger til maksimalt
+30 sekunders køventing og viderefører kansellering fra native request,
+skriver og jobb. 19 komponentkontroller og 16 native HTTP-kontroller på
+hver plattform består, sammen med 105 Linux-regresjonskontroller fra D5.
+Køtesten bruker en fixture som holder den virkelige låsen; TCP-reset og
+profiltimeout går gjennom ekte native HTTP. Dette beviser ikke native
+mediebody-mottrykk eller langvarig belastning. Se OWNER-WAIT-bevisene.
+
+Neste D6-arbeid er virkelige native skriver-/socketforløp under mottrykk,
+flere samtidige avbrudd og belastning med fungerende B/offentlig kontroll.
+Andre monitor-/kilde-/diskgrenser må også avgrenses. D6 krysses ikke av.
+Den brede komponentpakken stoppet i en eldre journalforventning etter
+141 kontroller; D4 må avklare testkontrakt og faktisk fallback-isolasjon.

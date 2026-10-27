@@ -15,8 +15,10 @@ internal sealed class PersonalYouTubeLifecycle
     internal PersonalYouTubeLifecycle(string directory, ILibraryManager library, IUserManager? users)
     { _directory = Path.GetFullPath(directory); _library = library; _users = users; }
     internal PersonalYouTubeInitialRefresh.Result? ReadActive(PersonalYouTubeStore.Prepared snapshot)
+        => ReadActiveCancellable(snapshot, CancellationToken.None);
+    internal PersonalYouTubeInitialRefresh.Result? ReadActiveCancellable(PersonalYouTubeStore.Prepared snapshot, CancellationToken cancellationToken)
     {
-        using var lease = PersonalYouTubeTransferLease.Enter(_directory, snapshot.OwnerUserId);
+        using var lease = PersonalYouTubeTransferLease.EnterCancellable(_directory, snapshot.OwnerUserId, cancellationToken);
         if(!new PersonalYouTubeStore(_directory).IsCurrent(snapshot)) return null;
         var journal = new PersonalYouTubePublicationJournal(_directory);
         var entry = journal.Entries().SingleOrDefault(entry => entry.GenerationId == snapshot.GenerationId);
@@ -59,7 +61,7 @@ internal sealed class PersonalYouTubeLifecycle
     }
     internal Task CleanupAsync(Guid owner, CancellationToken token)
     {
-        using var lease = PersonalYouTubeTransferLease.Enter(_directory, owner);
+        using var lease = PersonalYouTubeTransferLease.EnterCancellable(_directory, owner, token);
         var profile = new PersonalYouTubeStore(_directory).Read(owner);
         var journal = new PersonalYouTubePublicationJournal(_directory);
         foreach(var entry in journal.Entries().Where(entry => entry.OwnerUserId == owner && entry.CollectionId == profile.CollectionId

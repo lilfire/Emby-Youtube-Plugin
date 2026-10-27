@@ -81,7 +81,7 @@ internal sealed class PersonalYouTubeInitialRefresh
             if (!store.IsCurrent(snapshot)) throw new InvalidOperationException("Personal refresh profile changed.");
             Progress?.Invoke("Publishing", downloaded, selected.Count);
             _publisher.Metadata = selected.ToDictionary(pair => pair.Key, pair => pair.Value.Videos.Single(video => video.Id == pair.Key), StringComparer.Ordinal);
-            preparing ??= _publisher.CreatePreparingLibrary(snapshot, "YouTube " + snapshot.GenerationId.ToString("N"));
+            preparing ??= _publisher.CreatePreparingLibraryCancellable(snapshot, "YouTube " + snapshot.GenerationId.ToString("N"), cancellationToken);
             var ids = await _publisher.PublishInitialVideosAsync(snapshot, preparing, buffered.ToArray(), _files, cancellationToken).ConfigureAwait(false);
             return new(preparing.Root, ids, snapshot.Revision);
         }

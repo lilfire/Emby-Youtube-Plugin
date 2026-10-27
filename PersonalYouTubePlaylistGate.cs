@@ -196,7 +196,7 @@ internal static class PersonalYouTubePlaylistGate
             var create=type.FullName=="Emby.Api.CreatePlaylist";
             var playlist=create?"":(string?)type.GetProperty("Id")!.GetValue(dto)??"";
             if(!create && _library!.GetItemById(_access!.ResolveInternalId(playlist)) is not Playlist) throw Denied();
-            lease=PersonalYouTubeTransferLease.TryEnter(_directory!,user.Id,Remaining(started))??throw Denied();
+            lease=PersonalYouTubeTransferLease.TryEnterCancellable(_directory!,user.Id,Remaining(started),request.CancellationToken)??throw Denied();
             phase="sources";
             context=new RequestContext(user,references,playlist,create,request,lease,started);
             if(create)

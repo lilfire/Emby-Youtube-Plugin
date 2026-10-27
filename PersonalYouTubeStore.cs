@@ -81,7 +81,11 @@ internal sealed class PersonalYouTubeStore
         => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, false);
     internal View SaveForRefresh(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey)
         => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, true);
-    private View SaveCore(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey, bool replacePublished)
+    internal View SaveCancellable(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey,
+        bool replacePublished, CancellationToken cancellationToken)
+        => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, replacePublished, cancellationToken);
+    private View SaveCore(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey, bool replacePublished,
+        CancellationToken cancellationToken = default)
     {
         if (channels == null || channels.Length > 100 || channels.Any(value => value == null
             || !Regex.IsMatch(value, @"\AUC[A-Za-z0-9_-]{22}\z")))
@@ -89,9 +93,10 @@ internal sealed class PersonalYouTubeStore
         if (apiKey != null && (apiKey.Length == 0 || apiKey.Length > 256 || apiKey.Any(value => value < 33 || value > 126))
             || clearApiKey && apiKey != null)
             throw new ArgumentException("Invalid API key update.");
-        using var transfer = PersonalYouTubeTransferLease.Enter(_root, owner);
+        using var transfer = PersonalYouTubeTransferLease.EnterCancellable(_root, owner, cancellationToken);
         lock (_gate)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var doc = Load(owner);
             if ((doc?.Revision ?? 0) != expectedRevision) throw new InvalidOperationException("Profile revision changed.");
             doc ??= new Document { OwnerUserId = owner, Current = new() { CollectionId = Guid.NewGuid(), GenerationId = Guid.NewGuid() } };
@@ -115,15 +120,19 @@ internal sealed class PersonalYouTubeStore
                 doc.Current.EncryptedApiKey = apiKey == null ? null : Encrypt(doc, apiKey);
             }
             doc.Revision = checked(doc.Revision + 1);
+            cancellationToken.ThrowIfCancellationRequested();
             Persist(doc);
             return PublicView(doc);
         }
     }
     internal View Delete(Guid owner, long expectedRevision)
+        => DeleteCancellable(owner, expectedRevision, CancellationToken.None);
+    internal View DeleteCancellable(Guid owner, long expectedRevision, CancellationToken cancellationToken)
     {
-        using var transfer = PersonalYouTubeTransferLease.Enter(_root, owner);
+        using var transfer = PersonalYouTubeTransferLease.EnterCancellable(_root, owner, cancellationToken);
         lock (_gate)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var doc = Load(owner) ?? throw new InvalidOperationException("Profile unavailable.");
             if (doc.Revision != expectedRevision) throw new InvalidOperationException("Profile revision changed.");
             if (doc.Current.State == "Deleted") return PublicView(doc);
@@ -132,6 +141,7 @@ internal sealed class PersonalYouTubeStore
             doc.Current.EncryptedApiKey = null;
             doc.Current.KeyRevision = checked(doc.Current.KeyRevision + 1);
             doc.Revision = checked(doc.Revision + 1);
+            cancellationToken.ThrowIfCancellationRequested();
             Persist(doc);
             return PublicView(doc);
         }

@@ -6,6 +6,11 @@ namespace Emby.YouTubePlugin;
 // gate. No thread-affine monitor is held across an asynchronous transfer.
 internal static class PersonalYouTubeTransferLease
 {
+    internal static readonly TimeSpan MaximumWait = TimeSpan.FromSeconds(30);
+    internal sealed class WaitTimeoutException : IOException
+    {
+        internal WaitTimeoutException() : base("Personal owner is busy.") { }
+    }
     private sealed class Entry { internal readonly SemaphoreSlim Semaphore = new(1, 1); internal int Waiting; }
     private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, Entry>> Roots = new(StringComparer.OrdinalIgnoreCase);
     internal sealed record State(bool Held, int Waiting);
@@ -22,25 +27,31 @@ internal static class PersonalYouTubeTransferLease
         public void Dispose() => Interlocked.Exchange(ref _semaphore, null)?.Release();
     }
     internal static IDisposable Enter(string directory, Guid owner)
-    {
-        if (owner == Guid.Empty) throw new ArgumentException("An authenticated owner is required.");
-        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
-        var owners = Roots.GetOrAdd(root, _ => new());
-        var entry = owners.GetOrAdd(owner, _ => new());
-        Interlocked.Increment(ref entry.Waiting);
-        try { entry.Semaphore.Wait(); }
-        finally { Interlocked.Decrement(ref entry.Waiting); }
-        return new Lease(entry.Semaphore);
-    }
-    // Bounded wait for request paths: a held owner gate (long native producer or
-    // profile mutation) denies the request instead of blocking it indefinitely.
+        => EnterCancellable(directory, owner, CancellationToken.None);
+    internal static IDisposable EnterCancellable(string directory, Guid owner, CancellationToken cancellationToken)
+        => TryEnterCancellable(directory, owner, MaximumWait, cancellationToken) ?? throw new WaitTimeoutException();
     internal static IDisposable? TryEnter(string directory, Guid owner, TimeSpan timeout)
+        => TryEnterCancellable(directory, owner, timeout, CancellationToken.None);
+    // A timeout bounds admission, not the lifetime of a native operation that
+    // already owns the gate. Never release another operation's lease early.
+    internal static IDisposable? TryEnterCancellable(string directory, Guid owner, TimeSpan timeout, CancellationToken cancellationToken)
     {
         if (owner == Guid.Empty) throw new ArgumentException("An authenticated owner is required.");
+        if (timeout < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(timeout));
+        if (timeout > MaximumWait) timeout = MaximumWait;
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         var entry = Roots.GetOrAdd(root, _ => new()).GetOrAdd(owner, _ => new());
         Interlocked.Increment(ref entry.Waiting);
-        try { return entry.Semaphore.Wait(timeout) ? new Lease(entry.Semaphore) : null; }
+        try
+        {
+            if (!entry.Semaphore.Wait(timeout, cancellationToken)) return null;
+            if (cancellationToken.IsCancellationRequested)
+            {
+                entry.Semaphore.Release();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+            return new Lease(entry.Semaphore);
+        }
         finally { Interlocked.Decrement(ref entry.Waiting); }
     }
     internal static async Task Complete(Task task, IDisposable lease)

@@ -37,6 +37,12 @@ void Denied<T>(string name, Action action) where T : Exception
 { try { action(); } catch (T) { rows.Add(name); return; } throw new Exception(name); }
 try
 {
+    if (args.Contains("--transfer-leases"))
+    {
+        await TransferLeaseChecks.Run(root, Check);
+        completed = true;
+        return;
+    }
     var store = new PersonalYouTubeStore(root);
     var a = Guid.NewGuid(); var b = Guid.NewGuid();
     var channel = "UC" + new string('a', 22);

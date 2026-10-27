@@ -212,7 +212,8 @@ internal static partial class PersonalYouTubeServiceReferenceGate
                 // Validate the entire frame before native Post can mutate its
                 // first item. Repeat under the same owner lease as deletion.
                 if(!ReportAllowed()) throw new ResourceNotFoundException("Item not found.");
-                lease = PersonalYouTubeTransferLease.Enter(_directory!, user.Id);
+                lease = PersonalYouTubeTransferLease.TryEnterCancellable(_directory!, user.Id, LeaseTimeout, __2.CancellationToken)
+                    ?? throw new ResourceNotFoundException("Item not found.");
                 if(!ReportAllowed()) throw new ResourceNotFoundException("Item not found.");
                 subjectProperty.SetValue(__1, user.Id.ToString("N")); target.SetValue(__1, ids);
                 __state = new RequestContext(user, "", lease, false, __2, ReportAllowed, null, null);
@@ -239,7 +240,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             if(decision==Access.Denied && __1.GetType().FullName=="Emby.Api.RemoveFromPlaylist"
                 && _access.CanRemoveQuarantinedLegacyPlaylist(reference,user))
             {
-                lease=PersonalYouTubeTransferLease.TryEnter(_directory!,user!.Id,LeaseTimeout)??throw new ResourceNotFoundException("Item not found.");
+                lease=PersonalYouTubeTransferLease.TryEnterCancellable(_directory!,user!.Id,LeaseTimeout,__2.CancellationToken)??throw new ResourceNotFoundException("Item not found.");
                 if(!_access.CanRemoveQuarantinedLegacyPlaylist(reference,user)) throw new ResourceNotFoundException("Item not found.");
                 __state=new RequestContext(user,reference,lease,false,__2,()=>_access.CanRemoveQuarantinedLegacyPlaylist(reference,user),null,null);
                 return true;
@@ -255,7 +256,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             if (!string.IsNullOrEmpty(supplied) && (!Guid.TryParse(supplied, out var subject) || user == null || subject != user.Id))
                 throw new ResourceNotFoundException("Item not found.");
             if (user == null) throw new ResourceNotFoundException("Item not found.");
-            lease = PersonalYouTubeTransferLease.TryEnter(_directory!, user.Id, LeaseTimeout) ?? throw new ResourceNotFoundException("Item not found.");
+            lease = PersonalYouTubeTransferLease.TryEnterCancellable(_directory!, user.Id, LeaseTimeout, __2.CancellationToken) ?? throw new ResourceNotFoundException("Item not found.");
             var video = __1.GetType().FullName is "Emby.Server.MediaEncoding.Api.Progressive.GetVideoStream"
                 or "Emby.Server.MediaEncoding.Api.Progressive.GetProgressiveAudioStream";
             var download = __1.GetType().FullName == "Emby.Api.Library.GetDownload";

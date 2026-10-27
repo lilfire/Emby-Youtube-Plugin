@@ -20,7 +20,7 @@ internal static class PersonalYouTubeJobRuntime
             progress("Cleaning", 0, 0);
             await lifecycle.CleanupAsync(snapshot.OwnerUserId, token).ConfigureAwait(false);
             lifecycle.DeleteStaging(snapshot.OwnerUserId, snapshot.CollectionId, snapshot.GenerationId);
-            var result = lifecycle.ReadActive(snapshot);
+            var result = lifecycle.ReadActiveCancellable(snapshot, token);
             if(result == null && (!Path.IsPathRooted(configuration.PersonalYouTubeDownloaderPath) || !File.Exists(configuration.PersonalYouTubeDownloaderPath)
                 || !Path.IsPathRooted(configuration.PersonalYouTubeFfmpegPath) || !File.Exists(configuration.PersonalYouTubeFfmpegPath)
                 || !Path.IsPathRooted(configuration.PersonalYouTubeNodePath) || !File.Exists(configuration.PersonalYouTubeNodePath)))
@@ -39,7 +39,7 @@ internal static class PersonalYouTubeJobRuntime
             }
             if(users != null)
             {
-                using var lease = PersonalYouTubeTransferLease.Enter(directory, snapshot.OwnerUserId);
+                using var lease = PersonalYouTubeTransferLease.EnterCancellable(directory, snapshot.OwnerUserId, token);
                 if(!new PersonalYouTubeStore(directory).IsCurrent(snapshot)) throw new OperationCanceledException();
                 owner = users.GetUserById(snapshot.OwnerUserId.ToString("N"));
                 if(owner == null || owner.Policy.IsDisabled) throw new OperationCanceledException();

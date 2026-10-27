@@ -21,13 +21,15 @@ internal sealed class PersonalYouTubeNativePublisher
     { _directory = Path.GetFullPath(directory); _library = library; }
 
     internal PreparingLibrary CreatePreparingLibrary(PersonalYouTubeStore.Prepared snapshot, string name)
+        => CreatePreparingLibraryCancellable(snapshot, name, CancellationToken.None);
+    internal PreparingLibrary CreatePreparingLibraryCancellable(PersonalYouTubeStore.Prepared snapshot, string name, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Length > 128
             || name.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || name.Any(char.IsControl))
             throw new ArgumentException("Invalid personal library name.");
         PersonalYouTubeNativeCreationHook.RequireAvailable(_library);
         var profiles = new PersonalYouTubeStore(_directory);
-        using var lease = PersonalYouTubeTransferLease.Enter(_directory, snapshot.OwnerUserId);
+        using var lease = PersonalYouTubeTransferLease.EnterCancellable(_directory, snapshot.OwnerUserId, cancellationToken);
         // Save/Delete use the same owner lease. Do not hold the profile-store
         // monitor across native callbacks: those callbacks may read profiles
         // on another thread and must not deadlock library creation.
@@ -56,7 +58,7 @@ internal sealed class PersonalYouTubeNativePublisher
     {
         if (videos.Length == 0 || videos.Select(video => video.VideoId).Distinct().Count() != videos.Length)
             throw new ArgumentException("Distinct buffered videos required.");
-        using var lease = PersonalYouTubeTransferLease.Enter(_directory, snapshot.OwnerUserId);
+        using var lease = PersonalYouTubeTransferLease.EnterCancellable(_directory, snapshot.OwnerUserId, cancellationToken);
         var profiles = new PersonalYouTubeStore(_directory);
         var journal = new PersonalYouTubePublicationJournal(_directory);
         var bindings = new PersonalYouTubeNativeBindings(_directory);

@@ -367,7 +367,7 @@ internal static partial class PersonalYouTubeItemListGate
             // both through response preparation and the bounded writer handoff.
             // Otherwise two responses of one account can contend at the final
             // writer, release their source snapshot, and lose it to a publisher.
-            preparationOwner=PersonalYouTubeTransferLease.TryEnter(_directory!,user?.Id??ServiceKeyOwner,PersonalYouTubeServiceReferenceGate.LeaseTimeout)
+            preparationOwner=PersonalYouTubeTransferLease.TryEnterCancellable(_directory!,user?.Id??ServiceKeyOwner,PersonalYouTubeServiceReferenceGate.LeaseTimeout,__2.CancellationToken)
                 ??throw new ResourceNotFoundException("Items not found.");
             var sourceInventory = _access!.ReadSourceInventory(__2.CancellationToken);
             if(sourceInventory!=null)
@@ -783,7 +783,7 @@ internal static partial class PersonalYouTubeItemListGate
         if (!ReferenceEquals(Writers.GetValue(writer, _ => context), context))
             throw new ResourceNotFoundException("Items not found.");
     }
-    private static bool BeforeWrite(object __instance, IResponse __0, ref Task __result, out object? __state)
+    private static bool BeforeWrite(object __instance, IResponse __0, CancellationToken __1, ref Task __result, out object? __state)
     {
         __state = null;
         if (!Writers.TryGetValue(__instance, out var scope)) return true;
@@ -793,7 +793,7 @@ internal static partial class PersonalYouTubeItemListGate
         {
             lease=scope.PreparedRead?.Take();
             var prepared=lease!=null;
-            lease ??= PersonalYouTubeTransferLease.TryEnter(_directory!, scope.Owner, PersonalYouTubeServiceReferenceGate.LeaseTimeout)
+            lease ??= PersonalYouTubeTransferLease.TryEnterCancellable(_directory!, scope.Owner, PersonalYouTubeServiceReferenceGate.LeaseTimeout,__1)
                 ?? throw new ResourceNotFoundException("Items not found.");
             if (scope.RevocableBody && scope.SourceLease == null && scope.FinalSourceCheck == null)
             {

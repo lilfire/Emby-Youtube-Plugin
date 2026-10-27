@@ -94,7 +94,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             bool Allowed()=>!user.Policy.IsDisabled&&PersonalYouTubeItemListGate.UserTokenActive(info.Token,user.InternalId)
                 &&references.All(reference=>_access!.DecideReference(reference,user)!=Access.Denied);
             if(!Allowed())throw new ResourceNotFoundException("Item not found.");
-            lease=PersonalYouTubeTransferLease.TryEnter(_directory!,user.Id,LeaseTimeout)??throw new ResourceNotFoundException("Item not found.");
+            lease=PersonalYouTubeTransferLease.TryEnterCancellable(_directory!,user.Id,LeaseTimeout,request.CancellationToken)??throw new ResourceNotFoundException("Item not found.");
             if(!Allowed())throw new ResourceNotFoundException("Item not found.");
             subject.SetValue(dto,user.Id.ToString("N"));
             // Audited native handlers are void: no private response entity.

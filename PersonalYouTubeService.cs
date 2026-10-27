@@ -118,6 +118,8 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     private static PersonalYouTubeProfileView Execute(Func<PersonalYouTubeStore.View> action)
     {
         try { return View(action()); }
+        catch (PersonalYouTubeTransferLease.WaitTimeoutException)
+        { throw Error(HttpStatusCode.ServiceUnavailable, "ProfileBusy", "Personal profile is busy. Try again."); }
         catch (ArgumentException) { throw Error(HttpStatusCode.BadRequest, "InvalidProfile", "Invalid profile update."); }
         catch (InvalidOperationException) { throw Error(HttpStatusCode.Conflict, "ProfileConflict", "Profile revision changed or profile unavailable."); }
         catch (Exception error) when (error is IOException or InvalidDataException or CryptographicException or UnauthorizedAccessException)
@@ -169,14 +171,14 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         public string? ApiKey { get; set; }
         public bool ClearApiKey { get; set; }
     }
-    private static async Task<Input> ReadInput(Stream stream, bool deletion)
+    private static async Task<Input> ReadInput(Stream stream, bool deletion, CancellationToken cancellationToken)
     {
         if (stream == null) throw Error(HttpStatusCode.BadRequest, "InvalidProfile", "Profile body required.");
         using var buffer = new MemoryStream();
         var bytes = new byte[4096];
         while (true)
         {
-            var count = await stream.ReadAsync(bytes.AsMemory()).ConfigureAwait(false);
+            var count = await stream.ReadAsync(bytes.AsMemory(), cancellationToken).ConfigureAwait(false);
             if (count == 0) break;
             if (buffer.Length + count > 32768)
                 throw Error(HttpStatusCode.RequestEntityTooLarge, "ProfileTooLarge", "Profile body too large.");
@@ -200,17 +202,16 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     }
     public Task<object> Post(SavePersonalYouTubeProfile request) => Respond(async () => {
         var owner = Owner();
-        var input = await ReadInput(request.RequestStream, false).ConfigureAwait(false);
-        var view = Execute(() => PersonalYouTubeJobs.Current == null
-            ? _store.Save(owner, input.ExpectedRevision!.Value, input.Channels!, input.ApiKey, input.ClearApiKey)
-            : _store.SaveForRefresh(owner, input.ExpectedRevision!.Value, input.Channels!, input.ApiKey, input.ClearApiKey));
+        var input = await ReadInput(request.RequestStream, false, Request.CancellationToken).ConfigureAwait(false);
+        var view = Execute(() => _store.SaveCancellable(owner, input.ExpectedRevision!.Value, input.Channels!,
+            input.ApiKey, input.ClearApiKey, PersonalYouTubeJobs.Current != null, Request.CancellationToken));
         PersonalYouTubeJobs.Current?.Notify(owner);
         return view;
     });
     public Task<object> Post(DeletePersonalYouTubeProfile request) => Respond(async () => {
         var owner = Owner();
-        var input = await ReadInput(request.RequestStream, true).ConfigureAwait(false);
-        var view = Execute(() => _store.Delete(owner, input.ExpectedRevision!.Value));
+        var input = await ReadInput(request.RequestStream, true, Request.CancellationToken).ConfigureAwait(false);
+        var view = Execute(() => _store.DeleteCancellable(owner, input.ExpectedRevision!.Value, Request.CancellationToken));
         PersonalYouTubeJobs.Current?.Notify(owner);
         return view;
     });
