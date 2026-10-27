@@ -1,5 +1,6 @@
 """Native Linux client libraries/users; no replacement transport or access logic."""
 import argparse, hashlib, io, json, pathlib, subprocess, tarfile, time, urllib.error, urllib.request
+from docker_control import command as docker_command, host_path
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser(); p.add_argument('--fixture', type=pathlib.Path, required=True)
@@ -8,9 +9,9 @@ a = p.parse_args(); fixture = a.fixture.resolve(strict=True)
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
     or fixture.parent==external and fixture.name.startswith('d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-')
-inspection = json.loads(subprocess.check_output(['docker', 'inspect', a.container], text=True))[0]
+inspection = json.loads(subprocess.check_output(docker_command(['inspect', a.container]), text=True,timeout=20))[0]
 assert inspection['HostConfig']['PortBindings']['18180/tcp'] == [{'HostIp':'127.0.0.1', 'HostPort':'18182'}]
-assert any(m['Destination'] == '/config' and pathlib.Path(m['Source']).resolve() == fixture for m in inspection['Mounts'])
+assert any(m['Destination'] == '/config' and host_path(m['Source']).resolve() == fixture for m in inspection['Mounts'])
 assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs']
 token = json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
 state_path = fixture/'client-state.json'
@@ -24,7 +25,7 @@ def call(path, method='GET', body=None, credential=None, headers=None):
     with urllib.request.urlopen(req, timeout=30) as response: data = response.read()
     return json.loads(data) if data else None
 
-def docker(*args): subprocess.run(['docker', *args], check=True, stdout=subprocess.DEVNULL)
+def docker(*args): subprocess.run(docker_command(args), check=True, stdout=subprocess.DEVNULL,timeout=120)
 def save(): state_path.write_text(json.dumps(state, indent=2)+'\n')
 
 if not a.stop:
@@ -86,11 +87,11 @@ else:
         try:
             snapshot = fixture/'terminal-private'
             assert not snapshot.exists(), 'Preserve previous private-state export'
-            filesystem = subprocess.check_output(['docker', 'exec', a.container, 'stat', '-f', '-c', '%T', '/config/data/youtube-personal'], text=True).strip()
+            filesystem = subprocess.check_output(docker_command(['exec', a.container, 'stat', '-f', '-c', '%T', '/config/data/youtube-personal']), text=True,timeout=20).strip()
             assert filesystem == 'tmpfs'
             # Read through the running process mount namespace. Docker's archive
             # API can expose the covered bind-directory instead of tmpfs contents.
-            data = subprocess.check_output(['docker', 'exec', a.container, 'tar', '-cf', '-', '-C', '/config/data/youtube-personal', '.'])
+            data = subprocess.check_output(docker_command(['exec', a.container, 'tar', '-cf', '-', '-C', '/config/data/youtube-personal', '.']),timeout=120)
             snapshot.mkdir(); exported = {}
             with tarfile.open(fileobj=io.BytesIO(data)) as archive:
                 for member in archive.getmembers():
@@ -107,6 +108,6 @@ else:
             (fixture/'private-export.json').write_text(json.dumps(dict(Filesystem=filesystem, FilesSHA256=exported), indent=2)+'\n')
         finally:
             docker('stop', '-t', '10', a.container)
-            cleanup['ServerStopped'] = subprocess.check_output(['docker', 'inspect', a.container, '--format', '{{.State.Running}}'], text=True).strip() == 'false'
+            cleanup['ServerStopped'] = subprocess.check_output(docker_command(['inspect', a.container, '--format', '{{.State.Running}}']), text=True,timeout=20).strip() == 'false'
             (fixture/'client-cleanup.json').write_text(json.dumps(cleanup, indent=2)+'\n')
     assert cleanup == dict(LibrariesGone=True, UsersGone=True, ServerStopped=True)

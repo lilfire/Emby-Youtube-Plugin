@@ -1,27 +1,31 @@
 """Native finite transcode/universal/HLS bodies: actual decoding and TCP abort."""
 import argparse, atexit, concurrent.futures, hashlib, http.client, json, os, pathlib, socket, struct, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid
+from docker_control import command as docker_command, host_path, control as docker_control
 root=pathlib.Path(__file__).resolve().parents[4]
 p=argparse.ArgumentParser(); p.add_argument('--fixture',type=pathlib.Path,required=True); p.add_argument('--asset',type=pathlib.Path,required=True)
 p.add_argument('--transport',action='append',choices=['dynamic','universal','adaptive','legacy'])
 p.add_argument('--revoke-only',action='store_true')
 p.add_argument('--container')
+p.add_argument('--plateau-timeout',type=float)
 a=p.parse_args(); fixture=a.fixture.resolve(strict=True); asset=a.asset.resolve(strict=True)
 linux=bool(a.container); port=18182 if linux else 18180
+plateau_timeout=a.plateau_timeout if a.plateau_timeout is not None else (60 if linux else 8)
+assert 1<=plateau_timeout<=120
 assert not a.revoke_only or a.transport and len(a.transport)==1
 storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 if linux:
     assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
         or fixture.parent==storage and fixture.name.startswith('d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-derived-')
-    inspection=json.loads(subprocess.check_output(['docker','inspect',a.container],text=True))[0]
+    inspection=json.loads(subprocess.check_output(docker_command(['inspect',a.container]),text=True,timeout=20))[0]
     assert inspection['State']['Running'] and inspection['Config']['Image'] in ('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0')
-    image_details=json.loads(subprocess.check_output(['docker','image','inspect',inspection['Image']],text=True))[0]
+    image_details=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
     image_proof=None
     if inspection['Config']['Image']=='codex-emby-d-verified:4.10.1.0':
         image_proof=json.loads((storage/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
         assert image_proof['Completed'] and image_proof['RegistryIndex']=='sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2'
         assert image_details['RootFS']['Layers']==image_proof['ExpectedDiffIDs']
     assert inspection['HostConfig']['PortBindings']['18180/tcp']==[{'HostIp':'127.0.0.1','HostPort':'18182'}]
-    assert any(m['Destination']=='/config' and pathlib.Path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
+    assert any(m['Destination']=='/config' and host_path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
     assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs'] and asset.parent==fixture/'d-assets'
 else:
     assert fixture.parent==storage and fixture.name.startswith('d-closure-derived-20261027-') and fixture.name.removeprefix('d-closure-derived-20261027-').isdigit()
@@ -38,7 +42,9 @@ state=json.loads((fixture/'client-state.json').read_text(encoding='utf-8-sig'));
 admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']; base='http://127.0.0.1:'+str(port)+'/emby/'
 paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-WindowsDerived.ps1']
-if linux: paths += [root/'verification/FollowUp/D/Closure'/name for name in ('Run-LinuxDerived.ps1','Prepare-Linux.py','Linux-Clients.py')]
+if linux:
+    paths += [root/'verification/FollowUp/D/Closure'/name for name in ('Run-LinuxDerived.ps1','Prepare-Linux.py','Linux-Clients.py','docker_control.py')]
+    if docker_control(): paths.append(root/'verification/FollowUp/D/Closure/bin/native-docker-control.json')
 if linux and image_proof: paths.append(root/'verification/FollowUp/D/Closure/Repack-NativeImage.py')
 def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
 def digest(data): return hashlib.sha256(data).hexdigest().upper()
@@ -46,10 +52,13 @@ before=hashes(); rows=[]; users={}; published={}; sockets=[]; cleanup={}; diagno
 devices={admin:'d-derived-admin'}
 def persist():
     plugin=fixture/('plugins' if linux else 'data/plugins')
-    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform='Linux' if linux else 'Windows',Asset=proof,SourceSHA256=before,SourcesUnchanged=hashes()==before,
+    checkpoint=output.with_suffix('.json.tmp')
+    checkpoint.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform='Linux' if linux else 'Windows',Asset=proof,SourceSHA256=before,SourcesUnchanged=hashes()==before,
         PluginSHA256=digest((plugin/'Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((plugin/'FollowUpBFixture.dll').read_bytes()),
         NativeImage=dict(ImageId=inspection['Image'],RequestedImage=inspection['Config']['Image'],RepackProof=image_proof) if linux else None,
+        DockerControl=docker_control() if linux else None,PlateauObservationDeadlineSeconds=plateau_timeout,
         Transports=a.transport or ['dynamic','universal','adaptive','legacy'],RevocationOnly=a.revoke_only,Observations=rows,Cleanup=cleanup,Diagnostics=diagnostics),indent=2)+'\n')
+    checkpoint.replace(output)
 atexit.register(persist)
 def request(path,token=admin,method='GET',body=None,trace=None,device=None):
     device=device or devices[token]
@@ -69,15 +78,20 @@ def request(path,token=admin,method='GET',body=None,trace=None,device=None):
 def call(path,token=admin,method='GET',body=None):
     status,_,value=request(path,token,method,body); assert status in (200,204),'HTTP '+str(status)+' '+path.split('?')[0]
     return value
-def check(name,passed,**detail): rows.append(dict(Check=name,Passed=bool(passed),**detail)); assert passed,name
+def check(name,passed,**detail):
+    rows.append(dict(Check=name,Passed=bool(passed),**detail))
+    # Preserve completed observations across host/process failure. A checkpoint
+    # remains incomplete until the scenario and native cleanup are verified.
+    persist()
+    assert passed,name
 def ledger():
-    data=subprocess.check_output(['docker','exec',a.container,'cat','/config/data/youtube-personal/live-provenance/sync-provenance.json'],text=True) if linux else (fixture/'data/data/youtube-personal/live-provenance/sync-provenance.json').read_text()
+    data=subprocess.check_output(docker_command(['exec',a.container,'cat','/config/data/youtube-personal/live-provenance/sync-provenance.json']),text=True,timeout=20) if linux else (fixture/'data/data/youtube-personal/live-provenance/sync-provenance.json').read_text()
     return json.loads(data)['Entries']
 def progress(trace): return [row for row in call('FollowUpD/DerivedProgress')['Readers'] if row['Trace']==trace and row['Position'] is not None]
 def decode(payload,label):
     folder=fixture/'received-derived'; folder.mkdir(exist_ok=True); path=folder/(label+'.bin'); path.write_bytes(payload)
-    ffprobe=['docker','exec',a.container,'/bin/ffprobe'] if linux else [str(fixture/'server/system/ffprobe.exe')]
-    ffmpeg=['docker','exec',a.container,'/bin/ffmpeg'] if linux else [str(fixture/'server/system/ffmpeg.exe')]
+    ffprobe=docker_command(['exec',a.container,'/bin/ffprobe']) if linux else [str(fixture/'server/system/ffprobe.exe')]
+    ffmpeg=docker_command(['exec',a.container,'/bin/ffmpeg']) if linux else [str(fixture/'server/system/ffmpeg.exe')]
     probe=subprocess.run(ffprobe+['-v','error','-show_streams','-of','json',native(path)],capture_output=True,timeout=30)
     play=subprocess.run(ffmpeg+['-v','error','-i',native(path),'-f','null','-'],capture_output=True,timeout=45)
     streams=json.loads(probe.stdout).get('streams',[]) if probe.returncode==0 else []
@@ -114,21 +128,22 @@ def open_unread(path,label):
     prefix=bytearray()
     while len(prefix)<128:
         data=sock.recv(128-len(prefix)); assert data,'Native body prefix missing'; prefix.extend(data)
-    deadline=time.monotonic()+8; old=None; equal=0
+    started=time.monotonic(); deadline=started+plateau_timeout; old=None; equal=0; samples=[]
     while time.monotonic()<deadline:
         observed=progress(trace)
         if observed:
             row=observed[-1]; position=row['Position']
+            samples.append(dict(ElapsedSeconds=time.monotonic()-started,Position=position,Length=row['Length'])); samples=samples[-32:]
             equal=equal+1 if position==old else 0; old=position
             if equal>=2:
                 entries={entry['Identity']['JobItemId']:entry for entry in ledger()}
                 assert entries[row['BindingId']]['State']=='Ready' and 128<=position<length
                 encoded=local(row['Output']); assert encoded.is_relative_to(fixture/('private-live' if linux else 'data/private-live')) and encoded.exists()
                 with encoded.open('rb') as stream: assert prefix==stream.read(128)
-                check('Actual derived reader stalls with Ready output before EOF',True,Transport=label,Position=position,Length=length,Mode=row['Mode'])
+                check('Actual derived reader stalls with Ready output before EOF',True,Transport=label,Position=position,Length=length,Mode=row['Mode'],Samples=samples)
                 return sock,row,bytes(prefix)
         time.sleep(.3)
-    raise AssertionError('Derived read plateau deadline')
+    check('Actual derived reader stalls within observation deadline',False,Transport=label,DeadlineSeconds=plateau_timeout,Samples=samples)
 try:
     call('PersonalChannelsFixture/ProductionServiceGate',method='POST',body={'DisableExperimentalGuard':True}); call('FollowUpB/SoftwareFixture',method='POST',body={})
     for owner in ('a','b'):

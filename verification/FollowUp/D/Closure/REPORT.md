@@ -578,12 +578,41 @@ snapshotfeilen.
 Linux-testene godtar denne særskilte testtaggen bare med kontrollert repack-
 bevis og eksakt forventet rootfs-kjede. Nye fixture-røtter er avgrenset til
 `D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019/d-closure-linux-derived-20261027-*`
-for å bevare plass på C:. Native03 kjører nå den fulle avledede matrisen;
-den komplette dynamiske responsen er mottatt, men sluttresultat, opprydding
-og Linux-tilbakekalling må verifiseres før native transportbevis registreres.
-Kjøringen er fortsatt aktiv mens et Docker exec-kall for ledgerobservasjon
-venter. Native HTTP svarer fortsatt; ingen ny kjøring er startet på grunnlag
-av ventetiden. Docker top/stats-observatører som også ventet, er kansellert
-uten å stoppe transportproben eller serveren. Dette er ikke en bestått Linux-
-matrise. `NativeImage` i probeutdata registrerer faktisk image-ID/testtagg;
-den eldre `preparation.json` oppgir foreløpig den nominelle vendor-basen.
+for å bevare plass på C:. Native03 received and decoded the dynamic body, then failed the original
+eight-second TCP plateau observation deadline. During teardown, a Windows
+Docker exec client hung after its server-side exec had finished. Direct
+native HTTP remained healthy. Cleanup and private tmpfs export later
+completed through the Linux Docker CLI. Native03 is not a passing matrix.
+
+## Recovery after host restart
+
+[Interruption evidence](LINUX-DERIVED-INTERRUPTION-EVIDENCE.json) records
+native04: the host last booted at 2026-10-27 16:42:23 Europe/Oslo. The test
+process no longer exists, its container has exited with code 255, and no
+terminal result or private tmpfs export exists. Five received media files
+are retained with size and SHA-256. They do not prove completed decoding,
+TCP controls or cleanup. The interrupted fixture is never reused.
+
+Test tools can use the installed Docker distribution's unchanged,
+hash-verified Linux CLI through WSL against the same local daemon. A local
+Git-ignored control file binds the binary hash and daemon PID; the PID is
+checked before use. Windows paths are translated only for bind mount
+arguments and inspection validation. WSL --exec passes shell characters
+literally. Global Docker configuration is unchanged. Control/export calls
+have finite observation deadlines; these are not production I/O bounds.
+
+The Linux probe now allows up to 60 seconds to observe the same Ready
+reader plateau before EOF, retaining position samples. Actual stalled
+reader and exact received-prefix requirements remain. Windows retains its
+eight-second observation deadline. Each observation is written atomically;
+Completed remains false until scenario and cleanup verification finishes.
+An interrupted checkpoint is never accepted as a passing matrix.
+
+Native07 uses a fresh fixture with these tools. Terminal results and native
+cleanup must be verified before recording positive Linux transport evidence.
+D5 remains the only closed D item; six remain open.
+
+[Native03 cleanup evidence](LINUX-NATIVE03-CLEANUP-EVIDENCE.json) verifies
+14 retained export files and all three native cleanup conditions before
+removing only that stopped test container. Volumes and other services are
+preserved. This cleanup does not turn its failed matrix into a pass.
