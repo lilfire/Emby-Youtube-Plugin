@@ -616,3 +616,32 @@ D5 remains the only closed D item; six remain open.
 14 retained export files and all three native cleanup conditions before
 removing only that stopped test container. Volumes and other services are
 preserved. This cleanup does not turn its failed matrix into a pass.
+
+## Current Windows native live-provider regression
+
+[125 actual native controls](WINDOWS-LIVE-REVOCATION-REGRESSION-EVIDENCE.json)
+pass on the current 2B819B57 candidate. The existing live-provider suite
+rechecks owner discovery/open/bytes/close, foreign and forged references,
+and selected revocation through real native file-backed providers. All
+six native cleanup conditions pass and production sources still match
+the build manifest. This covers finite file-backed providers; infinite
+providers and the remaining full D matrices are still open.
+
+## Remaining raw file route: confirmed disclosure
+
+[Pre-fix observations](RAW-FILE-DISCLOSURE-BASELINE.json) on the current
+candidate show native GET /Items/File disclosing the exact private original
+and a synthetic subtitle sidecar inside its Publisher-created private root
+to a foreign user, server key and anonymous caller: six actual disclosures.
+Public subtitle-file controls also return exact bytes. The route receives
+a filesystem path in Id, unlike the numeric item-reference routes. Its
+native handler bypasses normal item lookup for subtitle paths and currently
+has no service-reference guard. No passing D1 claim is made.
+
+The source matrix stopped during retirement because the synthetic extra
+sidecar remained in the immutable publication directory. Outer native
+fixture cleanup completed all six conditions. The baseline retains this
+failure explicitly. The probe now removes only its exact synthetic files
+before retirement and requires owner original/public bytes as positive
+controls, plus rejection of every unattested private-root sidecar. A fix
+will be applied after the in-flight Linux source-stability test terminates.
