@@ -28,6 +28,11 @@ foreach (var name in new[] { "Emby.Server.MediaEncoding.dll", "Emby.Server.Imple
         || type.FullName == "Emby.Server.Implementations.HttpServer.FileWriter" || type.FullName.StartsWith("Emby.Server.Implementations.HttpServer.FileWriter/")))
     {
         output.Add(new { Assembly = name, Type = type.FullName, Base = type.BaseType?.FullName,
+            Attributes = type.CustomAttributes.Select(attribute => new {
+                Type = attribute.AttributeType.FullName,
+                Arguments = attribute.ConstructorArguments.Select(argument => argument.Value?.ToString()).ToArray(),
+                Properties = attribute.Properties.Select(property => new { property.Name, Value = property.Argument.Value?.ToString() }).ToArray()
+            }).ToArray(),
             Routes = type.CustomAttributes.Where(attribute => attribute.AttributeType.Name == "RouteAttribute")
                 .Select(attribute => attribute.ConstructorArguments.Select(argument => argument.Value?.ToString()).ToArray()).ToArray(),
             Properties = type.Properties.Select(property => new { property.Name, Type = property.PropertyType.FullName, Writable = property.SetMethod != null }).ToArray(),

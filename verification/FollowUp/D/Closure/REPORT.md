@@ -685,3 +685,47 @@ Linux raw-file support, Windows path aliases, raw-route verb/metadata and
 active revocation coverage still require verification. Existing broader
 route/provider/race/IO/client/build requirements are retained. No main merge
 or production deployment has been performed.
+
+## Raw-file aliases and Linux local-only contract
+
+[The alias baseline](RAW-FILE-ALIAS-BASELINE.json) confirms a second bypass
+in the canonical-only guard: extended Windows paths (`\\?\`) disclose the
+synthetic private sidecar, while the owner extended original fails. The
+BEA8FDA6 candidate normalizes supported extended drive/UNC syntax before
+classification, rejects other device namespaces, checks links and expands
+existing Windows long paths with GetLongPathNameW before applying authority.
+The first build used a newer Char API unavailable in net6.0; it failed and
+was never tested or deployed. The compatible build succeeds without warnings.
+
+[36 Windows controls](WINDOWS-RAW-FILE-ALIAS-EVIDENCE.json) pass for canonical,
+dot-segment and extended paths. All original owner responses equal the exact
+published bytes, all private sidecar and foreign original responses deny
+without entity headers, and every public control remains byte-identical.
+DOS short names were not generated on this fixture volume, so actual 8.3
+alias coverage remains open despite use of the native expansion API.
+
+[Linux assembly inspection](LINUX-RAW-FILE-CONTRACT-EVIDENCE.json) verifies
+the same GetFile handler IL and its Authenticated(AllowLocalOnly=true)
+attribute. The [host-port observations](LINUX-RAW-FILE-HOST-OBSERVATIONS.json)
+retain failed owner/public controls and installed production gate state;
+they are not presented as positive support. This native endpoint requires
+local request origin, unlike the ordinary remote media routes.
+
+[12 Linux controls](LINUX-RAW-FILE-LOOPBACK-EVIDENCE.json) then pass on the
+same candidate using actual TCP to container loopback. Setup still uses the
+published host port. Docker exec runs the vendor BusyBox TCP client; the
+probe parses native HTTP status, headers and the entire framed response,
+including error bodies. It does not suppress denial bodies like wget would.
+The first loopback client attempt closed stdin too early; the second waited
+for process EOF while keeping stdin open. Both were terminal harness failures
+with zero observations, not native media passes. The final client reads the
+framed HTTP body before closing stdin, with a finite observation deadline.
+The private video binding is Purged and its directory absent; the tmpfs
+export and all native cleanup conditions are verified.
+
+[Cleanup evidence](LINUX-RAW-FILE-SETUP-CLEANUP.json) verifies retained exports
+before removing only the four stopped owned raw-file setup containers.
+Volumes and other services remain. D1 is still open for remaining routes,
+verbs/options, old references and broader authority controls; D4 retains
+hardlink/inode, alias/race and recovery scope. D5 remains the only fully
+closed D item, with six still open. No production deployment or main merge.

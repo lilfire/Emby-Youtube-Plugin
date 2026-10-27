@@ -1,6 +1,7 @@
 using System.Globalization;
-using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Net;
 using MediaBrowser.Model.Services;
@@ -11,6 +12,36 @@ namespace Emby.YouTubePlugin;
 internal static partial class PersonalYouTubeServiceReferenceGate
 {
     private const string RawFileDto = "Emby.Server.MediaEncoding.Api.Progressive.GetFile";
+    [DllImport("kernel32.dll", EntryPoint = "GetLongPathNameW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongRawPath(string path, StringBuilder expanded, uint length);
+
+    private static string CanonicalRawPath(string supplied)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            // Device prefixes and DOS short names must not turn a private root
+            // into an apparently unrelated public path. Never admit arbitrary
+            // device namespaces through this filesystem endpoint.
+            if (supplied.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) supplied = @"\\" + supplied[8..];
+            else if (supplied.StartsWith(@"\\?\", StringComparison.Ordinal) && supplied.Length >= 7
+                && ((supplied[4] >= 'A' && supplied[4] <= 'Z') || (supplied[4] >= 'a' && supplied[4] <= 'z'))
+                && supplied[5] == ':' && supplied[6] == '\\') supplied = supplied[4..];
+            else if (supplied.StartsWith(@"\\?\", StringComparison.Ordinal) || supplied.StartsWith(@"\\.\", StringComparison.Ordinal))
+                throw new InvalidDataException("Unsupported raw-file namespace.");
+        }
+        if (!Path.IsPathFullyQualified(supplied)) throw new InvalidDataException();
+        var canonical = Path.GetFullPath(supplied);
+        PersonalYouTubeSyncLedger.NoLinks(canonical);
+        if (OperatingSystem.IsWindows())
+        {
+            var expanded = new StringBuilder(32768);
+            var length = GetLongRawPath(canonical, expanded, (uint)expanded.Capacity);
+            if (length == 0 || length >= expanded.Capacity) throw new IOException("Raw-file path cannot be resolved.");
+            canonical = Path.GetFullPath(expanded.ToString());
+            PersonalYouTubeSyncLedger.NoLinks(canonical);
+        }
+        return canonical;
+    }
     private static void VerifyRawFileContract()
     {
         var assembly = AppDomain.CurrentDomain.GetAssemblies().Single(value => value.GetType(RawFileDto) != null);
@@ -30,8 +61,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
         try
         {
             var supplied = (string?)dto.GetType().GetProperty("Id")!.GetValue(dto) ?? "";
-            if (!Path.IsPathFullyQualified(supplied)) throw new InvalidDataException();
-            var path = Path.GetFullPath(supplied);
+            var path = CanonicalRawPath(supplied);
             // A raw path has no native item authorization. Identify protected
             // roots, issued cache assets and relocated registered native items
             // before allowing the ordinary public-file implementation to run.
