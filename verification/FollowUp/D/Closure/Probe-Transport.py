@@ -13,9 +13,12 @@ p.add_argument('--describe-results', action='store_true')
 p.add_argument('--hls-chain', action='store_true')
 p.add_argument('--other-hls', action='store_true')
 p.add_argument('--metadata-transports', action='store_true')
+p.add_argument('--verb-matrix', action='store_true')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
-assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and not a.output.exists()
+external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
+    or fixture.parent==external and fixture.name.startswith('d-closure-verbs-20261027-')) and not a.output.exists()
 admin = json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
 state_path = fixture/'client-state.json' if a.platform == 'Linux' else root/'verification/PersonalChannels/bin/native-client-state.json'
 state = json.loads(state_path.read_text(encoding='utf-8-sig'))
@@ -209,6 +212,7 @@ try:
             'Videos/{id}/live_subtitles.m3u8?CurrentSubtitleStreamIndex=0',
             'Videos/{id}/hls/missing/output_0.ts?PlaySessionId=00000000000000000000000000000001']
     if a.metadata_transports: templates += ['Items/{id}/Download']
+    if a.verb_matrix: templates += ['Audio/{id}/universal.mp3?AudioCodec=mp3']
     for template in templates:
         path = template.replace('{id}', published['a']['VideoId']).replace('{user}', users['a']['Id'])
         for actor in ('a', 'b', 'anonymous', 'serverkey'):
@@ -227,6 +231,44 @@ try:
     for owner in ('a', 'b'):
         status, payload, _, _ = request('Videos/'+published[owner]['VideoId']+'/stream.mp4?Static=true', users[owner]['Token'])
         assert status == 200 and digest(payload) == users[owner]['Hash'], 'Owner baseline bytes missing'
+    if a.verb_matrix:
+        check('All GET alternative-entry negatives deny private bytes, references and validators',
+            all(row['ForeignIsolation'] for row in rows if 'ForeignIsolation' in row and row['Actor']!='a'))
+        public_id=str(next(value for value in state['Libraries'] if value['Owner']=='a')['VideoId'])
+        entity_names={'content-range','content-disposition','etag','last-modified','accept-ranges'}
+        for template in templates:
+            route=template.replace('{id}',published['a']['VideoId']).replace('{user}',users['a']['Id'])
+            for verb in ('HEAD','OPTIONS'):
+                for actor in ('a','b','anonymous','serverkey'):
+                    token=users[actor]['Token'] if actor in users else admin if actor=='serverkey' else None
+                    finite_head=actor=='a' and verb=='HEAD' and ('Static=false' in template or '/universal' in template)
+                    live_ledger=fixture/'data/data/youtube-personal/live-provenance/sync-provenance.json'
+                    old_ids={row['Identity']['JobItemId'] for row in json.loads(live_ledger.read_text())['Entries']} if finite_head else set()
+                    status,payload,_,headers=request(route,token,method=verb)
+                    entity=[key for key in headers if key.lower() in entity_names]
+                    mime=next((value.split(';')[0].lower() for key,value in headers.items() if key.lower()=='content-type'),'')
+                    media_type=mime.startswith(('video/','audio/')) or mime in ('application/vnd.apple.mpegurl','application/x-mpegurl')
+                    if verb=='HEAD' and actor!='a':
+                        passed=status in (401,403,404) and not payload and not entity and not media_type
+                    elif verb=='OPTIONS':
+                        passed=status in (200,204,401,403,404,405) and not payload.startswith(b'#EXTM3U') and not entity and not media_type
+                    else:
+                        passed=not payload
+                        if 'Static=true' in template or template.endswith('/original'):
+                            length=next((value for key,value in headers.items() if key.lower()=='content-length'),'0')
+                            passed=passed and status==200 and int(length)==len(file_read(published['a']['VideoPath']))
+                        elif '/main.m3u8' not in template:
+                            public_route=template.replace('{id}',public_id).replace('{user}',users['a']['Id'])
+                            public_status,_,_,_=request(public_route,users['a']['Token'],method=verb)
+                            rows.append(dict(Label='Ordinary native HEAD comparison',Pass=True,Route=template,Status=public_status))
+                            passed=passed and (status==200 or status==public_status)
+                    check('Native alternative-entry verb preserves authority',passed,Route=template,Verb=verb,Actor=actor,
+                        Status=status,Bytes=len(payload),EntityHeaders=entity,MediaContentType=media_type,
+                        NativeGate=call('FollowUpB/LiveGate') if not passed else None)
+                    if finite_head:
+                        entries=[row for row in json.loads(live_ledger.read_text())['Entries'] if row['Identity']['JobItemId'] not in old_ids]
+                        check('Finite native HEAD immediately purges its temporary leases',bool(entries) and all(row['State']=='Purged' for row in entries),
+                            Route=template,NewEntries=len(entries),States=[row['State'] for row in entries])
     if a.metadata_transports:
         for template in templates:
             if not ('Static=true' in template or template.endswith('/original') or template.endswith('/Download')): continue
@@ -413,7 +455,7 @@ finally:
             if owner in published: cleanup[owner+'PrivateSourceAbsentBeforeServerStop'] = not file_exists(published[owner]['VideoPath'])
         except Exception: cleanup[owner+'Retired'] = False
     installed = fixture/('plugins' if a.platform == 'Linux' else 'data/plugins')/'Emby.YouTubePlugin.dll'
-    output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, MetadataTransports=a.metadata_transports, ProductionPublisher=True, Platform=a.platform,
+    output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, MetadataTransports=a.metadata_transports, VerbMatrix=a.verb_matrix, ProductionPublisher=True, Platform=a.platform,
         EmbyVersion='4.10.1.0', InstalledPluginSHA256=digest(installed.read_bytes()),
         Observations=rows, Cleanup=cleanup, CandidateBuild=build, FixtureSourceSHA256=fixture_sources, TransportDescriptions=descriptions,
         TestFixtureDLLSHA256=test_fixture_sha, HarnessSHA256=harness_sha,

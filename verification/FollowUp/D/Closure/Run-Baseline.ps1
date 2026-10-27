@@ -1,7 +1,7 @@
-param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-baseline-001',[switch]$SourceBoundaries,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports)
+param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-baseline-001',[switch]$SourceBoundaries,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,[switch]$VerbMatrix)
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
-$destination=[IO.Path]::GetFullPath((Join-Path $repo $Fixture))
+$destination=if([IO.Path]::IsPathRooted($Fixture)){[IO.Path]::GetFullPath($Fixture)}else{[IO.Path]::GetFullPath((Join-Path $repo $Fixture))}
 $env:PERSONAL_YOUTUBE_TEST_ROOT=$destination;$env:PERSONAL_YOUTUBE_TEST_PORT='18180';$env:PERSONAL_YOUTUBE_TEST_HEAP_LIMIT='0x18000000'
 $native=Join-Path $destination 'transport-baseline.json'
 if(Test-Path $native){throw 'Preserve previous baseline'}
@@ -16,6 +16,7 @@ try{
     if($HlsChain){$arguments+='--hls-chain'}
     if($OtherHls){$arguments+='--other-hls'}
     if($MetadataTransports){$arguments+='--metadata-transports'}
+    if($VerbMatrix){$arguments+='--verb-matrix'}
     & python @arguments
     if($LASTEXITCODE -ne 0){throw 'D baseline collection failed'}
 }finally{

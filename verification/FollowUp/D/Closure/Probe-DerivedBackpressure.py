@@ -4,24 +4,42 @@ root=pathlib.Path(__file__).resolve().parents[4]
 p=argparse.ArgumentParser(); p.add_argument('--fixture',type=pathlib.Path,required=True); p.add_argument('--asset',type=pathlib.Path,required=True)
 p.add_argument('--transport',action='append',choices=['dynamic','universal','adaptive','legacy'])
 p.add_argument('--revoke-only',action='store_true')
+p.add_argument('--container')
 a=p.parse_args(); fixture=a.fixture.resolve(strict=True); asset=a.asset.resolve(strict=True)
+linux=bool(a.container); port=18182 if linux else 18180
 assert not a.revoke_only or a.transport and len(a.transport)==1
 storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
-assert fixture.parent==storage and fixture.name.startswith('d-closure-derived-20261027-') and fixture.name.removeprefix('d-closure-derived-20261027-').isdigit()
-assert asset.parent.parent==storage and asset.parent.name.startswith('d-derived-assets-20261027-')
+if linux:
+    assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and a.container.startswith('codex-emby-d-derived-')
+    inspection=json.loads(subprocess.check_output(['docker','inspect',a.container],text=True))[0]
+    assert inspection['State']['Running'] and inspection['Config']['Image']=='emby/embyserver:4.10.1.0'
+    assert inspection['HostConfig']['PortBindings']['18180/tcp']==[{'HostIp':'127.0.0.1','HostPort':'18182'}]
+    assert any(m['Destination']=='/config' and pathlib.Path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
+    assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs'] and asset.parent==fixture/'d-assets'
+else:
+    assert fixture.parent==storage and fixture.name.startswith('d-closure-derived-20261027-') and fixture.name.removeprefix('d-closure-derived-20261027-').isdigit()
+    assert asset.parent.parent==storage and asset.parent.name.startswith('d-derived-assets-20261027-')
+
+def native(path): return '/config/'+path.resolve().relative_to(fixture).as_posix() if linux else str(path)
+def local(path):
+    if not linux: return pathlib.Path(path)
+    relative=pathlib.PurePosixPath(path).relative_to('/config'); assert '..' not in relative.parts
+    return fixture.joinpath(*relative.parts)
 proof=json.loads(asset.with_name('asset.json').read_text()); assert proof['Completed'] and hashlib.sha256(asset.read_bytes()).hexdigest().upper()==proof['SHA256']
 output=fixture/'derived-backpressure.json'; assert not output.exists()
 state=json.loads((fixture/'client-state.json').read_text(encoding='utf-8-sig')); assert pathlib.Path(state['FixtureRoot']).resolve()==fixture
-admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']; base='http://127.0.0.1:18180/emby/'
+admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']; base='http://127.0.0.1:'+str(port)+'/emby/'
 paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-WindowsDerived.ps1']
+if linux: paths += [root/'verification/FollowUp/D/Closure'/name for name in ('Run-LinuxDerived.ps1','Prepare-Linux.py','Linux-Clients.py')]
 def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
 def digest(data): return hashlib.sha256(data).hexdigest().upper()
 before=hashes(); rows=[]; users={}; published={}; sockets=[]; cleanup={}; diagnostics=None; completed=False
 devices={admin:'d-derived-admin'}
 def persist():
-    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform='Windows',Asset=proof,SourceSHA256=before,SourcesUnchanged=hashes()==before,
-        PluginSHA256=digest((fixture/'data/plugins/Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((fixture/'data/plugins/FollowUpBFixture.dll').read_bytes()),
+    plugin=fixture/('plugins' if linux else 'data/plugins')
+    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform='Linux' if linux else 'Windows',Asset=proof,SourceSHA256=before,SourcesUnchanged=hashes()==before,
+        PluginSHA256=digest((plugin/'Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((plugin/'FollowUpBFixture.dll').read_bytes()),
         Transports=a.transport or ['dynamic','universal','adaptive','legacy'],RevocationOnly=a.revoke_only,Observations=rows,Cleanup=cleanup,Diagnostics=diagnostics),indent=2)+'\n')
 atexit.register(persist)
 def request(path,token=admin,method='GET',body=None,trace=None,device=None):
@@ -43,12 +61,16 @@ def call(path,token=admin,method='GET',body=None):
     status,_,value=request(path,token,method,body); assert status in (200,204),'HTTP '+str(status)+' '+path.split('?')[0]
     return value
 def check(name,passed,**detail): rows.append(dict(Check=name,Passed=bool(passed),**detail)); assert passed,name
-def ledger(): return json.loads((fixture/'data/data/youtube-personal/live-provenance/sync-provenance.json').read_text())['Entries']
+def ledger():
+    data=subprocess.check_output(['docker','exec',a.container,'cat','/config/data/youtube-personal/live-provenance/sync-provenance.json'],text=True) if linux else (fixture/'data/data/youtube-personal/live-provenance/sync-provenance.json').read_text()
+    return json.loads(data)['Entries']
 def progress(trace): return [row for row in call('FollowUpD/DerivedProgress')['Readers'] if row['Trace']==trace and row['Position'] is not None]
 def decode(payload,label):
     folder=fixture/'received-derived'; folder.mkdir(exist_ok=True); path=folder/(label+'.bin'); path.write_bytes(payload)
-    probe=subprocess.run([str(fixture/'server/system/ffprobe.exe'),'-v','error','-show_streams','-of','json',str(path)],capture_output=True,timeout=30)
-    play=subprocess.run([str(fixture/'server/system/ffmpeg.exe'),'-v','error','-i',str(path),'-f','null','-'],capture_output=True,timeout=45)
+    ffprobe=['docker','exec',a.container,'/bin/ffprobe'] if linux else [str(fixture/'server/system/ffprobe.exe')]
+    ffmpeg=['docker','exec',a.container,'/bin/ffmpeg'] if linux else [str(fixture/'server/system/ffmpeg.exe')]
+    probe=subprocess.run(ffprobe+['-v','error','-show_streams','-of','json',native(path)],capture_output=True,timeout=30)
+    play=subprocess.run(ffmpeg+['-v','error','-i',native(path),'-f','null','-'],capture_output=True,timeout=45)
     streams=json.loads(probe.stdout).get('streams',[]) if probe.returncode==0 else []
     result=dict(Artifact=path.relative_to(fixture).as_posix(),Bytes=len(payload),SHA256=digest(payload),ProbeExit=probe.returncode,DecodeExit=play.returncode,
         Streams=[dict(Type=s.get('codec_type'),Codec=s.get('codec_name')) for s in streams])
@@ -70,8 +92,8 @@ def hls_segment(path,depth=0):
 def close(sock):
     sock.setsockopt(socket.SOL_SOCKET,socket.SO_LINGER,struct.pack('HH' if os.name=='nt' else 'ii',1,0)); sock.close()
 def open_unread(path,label):
-    trace=uuid.uuid4().hex; sock=socket.create_connection(('127.0.0.1',18180),timeout=150); sock.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,4096); sockets.append(sock)
-    header=('GET /emby/'+path+' HTTP/1.1\r\nHost: 127.0.0.1:18180\r\nX-Emby-Token: '+users['a']['Token']+'\r\nAuthorization: MediaBrowser Client="D derived IO",Device="Isolated",DeviceId="'+devices[users['a']['Token']]+'",Version="1"\r\nX-D-Transfer-Trace: '+trace+'\r\nConnection: close\r\n\r\n').encode()
+    trace=uuid.uuid4().hex; sock=socket.create_connection(('127.0.0.1',port),timeout=150); sock.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,4096); sockets.append(sock)
+    header=('GET /emby/'+path+' HTTP/1.1\r\nHost: 127.0.0.1:'+str(port)+'\r\nX-Emby-Token: '+users['a']['Token']+'\r\nAuthorization: MediaBrowser Client="D derived IO",Device="Isolated",DeviceId="'+devices[users['a']['Token']]+'",Version="1"\r\nX-D-Transfer-Trace: '+trace+'\r\nConnection: close\r\n\r\n').encode()
     sock.sendall(header); header=bytearray()
     while not header.endswith(b'\r\n\r\n'):
         data=sock.recv(1); assert data,'Native closed before headers'; header.extend(data); assert len(header)<16384
@@ -92,7 +114,7 @@ def open_unread(path,label):
             if equal>=2:
                 entries={entry['Identity']['JobItemId']:entry for entry in ledger()}
                 assert entries[row['BindingId']]['State']=='Ready' and 128<=position<length
-                encoded=pathlib.Path(row['Output']); assert encoded.is_relative_to(fixture/'data/private-live') and encoded.exists()
+                encoded=local(row['Output']); assert encoded.is_relative_to(fixture/('private-live' if linux else 'data/private-live')) and encoded.exists()
                 with encoded.open('rb') as stream: assert prefix==stream.read(128)
                 check('Actual derived reader stalls with Ready output before EOF',True,Transport=label,Position=position,Length=length,Mode=row['Mode'])
                 return sock,row,bytes(prefix)
@@ -109,11 +131,11 @@ try:
         call('Users/'+user['UserId']+'/Policy',method='POST',body=policy)
         call('YouTubePlugin/MyProfile',users[owner]['Token'],'POST',{'ExpectedRevision':0,'Channels':['UC'+owner*22]})
         library=next(value for value in state['Libraries'] if value['Owner']==owner)
-        source=asset if owner=='a' else pathlib.Path(library['Folder'])/'PrivateNativeVideo_b_client.mp4'
-        published[owner]=call('FollowUpB/Publish',method='POST',body={'OwnerUserId':user['UserId'],'Source':str(source),'VideoId':'DDeriv'+owner.upper()+'0001'})
+        source=asset if owner=='a' else local(library['Folder'])/'PrivateNativeVideo_b_client.mp4'
+        published[owner]=call('FollowUpB/Publish',method='POST',body={'OwnerUserId':user['UserId'],'Source':native(source),'VideoId':'DDeriv'+owner.upper()+'0001'})
         assert published[owner]['ContentProofRecorded']
-    b_source=pathlib.Path(next(value for value in state['Libraries'] if value['Owner']=='b')['Folder'])/'PrivateNativeVideo_b_client.mp4'; b_hash=digest(b_source.read_bytes())
-    source_a=next(value for value in state['Libraries'] if value['Owner']=='a'); ordinary=str(source_a['VideoId']); public_hash=digest((pathlib.Path(source_a['Folder'])/'PrivateNativeVideo_a_client.mp4').read_bytes())
+    b_source=local(next(value for value in state['Libraries'] if value['Owner']=='b')['Folder'])/'PrivateNativeVideo_b_client.mp4'; b_hash=digest(b_source.read_bytes())
+    source_a=next(value for value in state['Libraries'] if value['Owner']=='a'); ordinary=str(source_a['VideoId']); public_hash=digest((local(source_a['Folder'])/'PrivateNativeVideo_a_client.mp4').read_bytes())
     call('FollowUpD/DerivedProgress',method='POST',body={'ItemId':int(published['a']['VideoId'])})
     source=published['a']['VideoId']; options='VideoCodec=h264&AudioCodec=aac&VideoBitrate=50000000&AudioBitrate=128000&SegmentContainer=ts&SegmentLength=4'
     cases=[('dynamic','Videos/'+source+'/stream.mp4?Static=false&VideoCodec=mpeg4&AudioCodec=aac&VideoBitrate=50000000&AudioBitrate=128000'),
@@ -124,7 +146,7 @@ try:
         if label in ('adaptive','legacy'): path=hls_segment(path)
         if a.revoke_only:
             sock,row,prefix=open_unread(path,label); controls(label)
-            expected=pathlib.Path(row['Output']).read_bytes()
+            expected=local(row['Output']).read_bytes()
             limit=progress(row['Trace'])[-1]['Position']+65536
             profile=call('YouTubePlugin/MyProfile',users['a']['Token']); started=time.monotonic()
             deleted=call('YouTubePlugin/MyProfile/Delete',users['a']['Token'],'POST',{'ExpectedRevision':profile['Revision']})

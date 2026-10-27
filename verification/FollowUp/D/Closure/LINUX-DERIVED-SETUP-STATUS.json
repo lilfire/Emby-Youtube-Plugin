@@ -1,0 +1,36 @@
+{
+  "Completed": false,
+  "DClosed": false,
+  "NativeDerivedProbeRan": false,
+  "PreparedFixture": "bin/linux-source-derived-native01",
+  "ContainerCreated": false,
+  "Image": "emby/embyserver:4.10.1.0",
+  "VerifiedHostImage": {
+    "Directory": "D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019/d-linux-image-20261027-01",
+    "Archive": "emby-4.10.1.0-amd64.tar",
+    "IndexDigest": "sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2",
+    "ManifestDigest": "sha256:c6759db1436a98ec60ab4631c7ccdb546edb996dcc380ca8354d4c04fb87b9f7",
+    "ConfigDigest": "sha256:5fd43a34a84f5e854ba58a9e4f7640d036da1ad6664682038226a3736d04eb8c",
+    "Layers": 6,
+    "RegistryAndUncompressedDigestsVerified": true
+  },
+  "ObservedFailures": [
+    "Docker pull: unexpected EOF, including explicit linux/amd64",
+    "Docker local image load: HTTP 502",
+    "Docker backend: repeated WSL bootstrap exits and automatic restarts",
+    "Windows PowerShell startup: HRESULT 0x800705AF (paging/commit limit)",
+    "Windows fixture FFmpeg: failed to allocate 1000000 bytes"
+  ],
+  "MemorySample": {
+    "CommittedBytes": 33438732288,
+    "CommitLimitBytes": 34287603712,
+    "AvailablePhysicalMB": 1289
+  },
+  "Actions": [
+    "Preserved failed preparation and verified image archive",
+    "One Docker Desktop restart did not resolve import",
+    "Stopped empty Docker Desktop and idle build servers to reduce resource use",
+    "Continued independent native Windows HEAD/OPTIONS work"
+  ],
+  "Scope": "Preparation and environment diagnostics only; no Linux transport pass or proven Docker root-cause claim"
+}

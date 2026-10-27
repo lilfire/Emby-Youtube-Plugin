@@ -473,3 +473,53 @@ avgrensede `d-closure-derived-20261027-*`-røttene på D:.
 D2 og D6 forblir åpne: dette er Windows-bevis for endelige filbaserte native
 transportforløp. Linux-mottrykk for avledede transporter, hele provider-/I/O-
 matrisen, øvrige kilde-/parentracer og resten av D må fortsatt fullføres.
+
+## Native HEAD/OPTIONS og Linux-oppsett, 2026-10-27
+
+[Windows-matrisen](WINDOWS-HEAD-OPTIONS-EVIDENCE.json) består på kandidat
+`2B819B5736AFD2B4D020C7E6A9D8290A20A15EFE306DEA012B7636CF7D3D1D51`:
+167 observasjoner, med 104 HEAD/OPTIONS-kontroller på 13 konkrete
+rute-/queryvarianter for eier, fremmed bruker, anonym og servernøkkel.
+GET-matrisen har 52 observasjoner uten fremmed utlevering; fire faktiske
+dynamiske/universal GET-responser ble probet og dekodet. HEAD-avslag har
+ingen medieheadere, alle prøvde OPTIONS-svar er tomme, og fire finite HEAD-
+forløp opprettet og ryddet begge midlertidige ledgerposter før svaret var ferdig.
+Native brukere, bibliotek, privat innhold og testserver er bekreftet ryddet.
+[227 komponentkontroller](WINDOWS-HEAD-STORE-REGRESSION-EVIDENCE.json) består
+også på denne kandidaten.
+
+Matrisen fant to reelle kompatibilitetsfeil: dynamisk video og HLS-master
+returnerte 404 til eier på HEAD, mens vanlig native innhold ga 200. Native
+progressiv HEAD lager et tomt metadataresultat uten å starte FFmpeg; vår
+fullføring krevde likevel en ferdig konvertering. Native master-HEAD har
+tilsvarende ingen spilleliste å omskrive. Begge tomme resultatformene er nå
+håndtert uttrykkelig. Kilde-/eier-/generasjonskontrollen beholdes gjennom
+den siste metadata-writeren, og master-HEAD utsteder ingen HLS-referanser.
+Den midlertidige finite HEAD-leasen lukkes straks. Ordinære GET-kall følger
+fortsatt full konverterings-/attestasjonskjede. Native dynamisk HEAD beholder
+native estimert Content-Length; dette er ikke bevis for eksakt konvertert
+GET-lengde eller ferdig D7-kompatibilitet.
+
+Windows-forsøk 01 og 03 bevarer den opprinnelige dynamiske HEAD-feilen;
+04 bevarer den etterfølgende HLS-master-HEAD-feilen. 02 stoppet i oppsettet
+med FFmpeg-minnefeil og brukes ikke som transportbevis. 05 er den komplette
+beståtte matrisen. Nye Windows-røtter ligger på D: i det avgrensede
+`d-closure-verbs-20261027-*`-området fordi C: har lite ledig plass.
+
+Linux-versjonen av mottrykkstesten er implementert med samme probe,
+containerkontroll, faktisk dekoding og eksport av tmpfs-ledger før stopp.
+[Oppsettstatusen](LINUX-DERIVED-SETUP-STATUS.json) er uttrykkelig **ikke
+bestått native transportbevis**: Docker pull ga gjentatt unexpected EOF,
+og lokal import ga HTTP 502 mens motoren gjentatte ganger startet WSL på nytt.
+`Fetch-NativeImage.py` hentet det samme offentlige linux/amd64-imaget via
+vertsmaskinen og verifiserte alle seks registerdigester samt ukomprimerte
+lagdigester. Den ferdige docker-load-arkivfilen er bevart på D:; ingen binær
+imagefil eller autentiseringsopplysning er lagt i Git. Importfeilen besto
+etter én Docker Desktop-omstart. Ingen testcontainer ble opprettet.
+
+Windows viste samtidig lavt ledig commit-minne, PowerShell-feil 0x800705AF
+og en FFmpeg-allokeringsfeil. Den tomme Docker-motoren og inaktive
+byggservere ble stoppet for å redusere ressursbruken. Dette beviser ikke
+en bestemt rotårsak til Docker-feilen. Andre apper, volumer og server
+på 8096 ble ikke endret. D1, D2 og D6 er fortsatt åpne for sine bredere
+rute-/provider-/plattformkrav; D5 er fortsatt eneste helt lukkede D-punkt.

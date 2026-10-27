@@ -91,7 +91,12 @@ internal static partial class PersonalYouTubeLiveGate
         frame.Boundary = "HlsManifestShape";
         if (result.GetType().FullName != "Emby.Server.Implementations.HttpServer.StreamWriter"
             || result.GetType().GetField("SourceBytes", All)?.GetValue(result) is not ReadOnlyMemory<byte> bytes
-            || bytes.Length is <= 0 or > 1048576 || frame.Source == null) throw Missing();
+            || frame.Source == null) throw Missing();
+        // Native master-playlist HEAD has metadata but no playlist body to
+        // rewrite. Issue no references; retain source authority on the writer.
+        if (bytes.IsEmpty && frame.Mode == "HlsManifest" && frame.Request.Verb == "HEAD"
+            && frame.Lease == null && frame.Converted == null && frame.Allowed()) return result;
+        if (bytes.Length is <= 0 or > 1048576) throw Missing();
         var playlist = nativePlaylist ?? new UTF8Encoding(false, true).GetString(bytes.Span);
         if (!playlist.StartsWith("#EXTM3U", StringComparison.Ordinal)) throw Missing();
         var session = frame.HlsSession ??= new(frame.Credential, frame.Source);

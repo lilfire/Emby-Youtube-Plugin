@@ -106,6 +106,23 @@ internal static partial class PersonalYouTubeLiveGate
     private static async Task<object> CompleteConversion(Frame frame, object result)
     {
         var conversion = frame.Converted!;
+        if (frame.Mode == "FileBytes" && frame.Request.Verb == "HEAD")
+        {
+            // Native progressive HEAD returns empty metadata without starting
+            // an encoder. Do not demand a progressive body that it never made.
+            // The frozen source was validated by the normal native state path;
+            // keep source/owner/generation checks on the final metadata writer.
+            if (!frame.Allowed() || !conversion.Current(false) || conversion.NativeJob != null || conversion.Options != null
+                || result.GetType().FullName != "Emby.Server.Implementations.HttpServer.StreamWriter"
+                || result.GetType().GetField("SourceBytes", All)?.GetValue(result) is not ReadOnlyMemory<byte> bytes || !bytes.IsEmpty
+                || frame.Lease?.FileTransport != true) throw Missing();
+            conversion.Produced.TrySetResult(true);
+            await CloseLease(frame.Lease).ConfigureAwait(false);
+            PersonalYouTubeStaticSourceGate.End(frame.FileScope);
+            frame.FileScope = null; frame.Converted = null; frame.Lease = null;
+            if (!frame.Allowed()) throw Missing();
+            return result;
+        }
         var options = conversion.Options ?? throw Missing();
         var completed = Get(options, "IsCompleted") as Func<bool> ?? throw Missing();
         if (result.GetType().FullName != "Emby.Server.Implementations.HttpServer.ProgressiveStreamWriter"
