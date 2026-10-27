@@ -729,3 +729,48 @@ Volumes and other services remain. D1 is still open for remaining routes,
 verbs/options, old references and broader authority controls; D4 retains
 hardlink/inode, alias/race and recovery scope. D5 remains the only fully
 closed D item, with six still open. No production deployment or main merge.
+
+## Actual encoder-stop authority
+
+[The new baseline](ENCODING-STOP-AUTHORITY-BASELINE.json) confirms an availability
+hole: foreign authenticated B supplies A's DeviceId/PlaySessionId to DELETE
+/Videos/ActiveEncodings, receives 204, and A's actual native encoder stops.
+The failed matrix and its completed native cleanup are retained.
+
+The 1AD839CF candidate verifies the exact StopEncodingProcess DTO and native
+handler IL before installing the service boundary. Native RemoveActiveStream
+uses the consumer before considering DeviceId, so matching must classify a
+protected consumer even when the supplied device is forged. Protected stop
+requires the exact active owner credential and device; it closes only the
+captured owned leases, not a broad native job selector. Empty device/session
+selectors are rejected to prevent wildcard stop. Public pair-specific native
+stop still follows the native handler when no protected consumer is present.
+
+[136 actual Windows controls](WINDOWS-ENCODING-STOP-AUTHORITY-EVIDENCE.json)
+pass. Both DELETE and POST deny B/serverkey/anonymous calls and missing/forged
+selectors while the same actual private encoder stays running. Its owner
+successfully stops through each verb. Independent OS observations identify
+and then confirm exit of both private FFmpeg processes. Stopped private
+conversion responses do not expose incomplete media. A separate actual public
+encoder also starts and exits through native POST stop; B and public originals
+remain byte-identical. All eight private bindings are Purged with directories
+absent; all six native fixture cleanup conditions pass.
+
+The fixture's new RealtimePublicEncoding action accepts only its existing
+known synthetic ordinary sources, distinctly from the attested-private timing
+action. It changes native read pacing only, not authorization or encoder
+implementation. Production and fixture builds succeed without warnings.
+The broad startup/session-collision races, other providers and Linux stop
+matrix still require verification; this does not close D1 or D6.
+
+## Stronger current original-content race regression in progress
+
+The next fresh Windows/Linux transport matrices use same-length foreign
+replacement bytes and restore the original timestamps before request and
+at BeforeFreeze/AfterFreeze. Linux also atomically replaces the original
+inode after freeze and tests a symlink to B. Native body/metadata, B/public
+controls and cleanup are still required. Linux control now uses the verified
+local Docker CLI and image snapshot chain, and the fixture is on D:.
+Windows fixture: d-closure-verbs-20261027-09. Linux fixture:
+d-closure-linux-derived-20261027-source09. Both are still in progress here;
+no positive result or D3 closure is inferred before terminal evidence.

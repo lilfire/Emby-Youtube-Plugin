@@ -76,6 +76,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
                 if (!PersonalYouTubeNativeAccess.StaticVideoSourceContractVerified())
                     return _state = new(false, "UnsupportedVideoSourceContract", 0, 0, 0);
                 VerifyRawFileContract();
+                PersonalYouTubeLiveGate.VerifyStopEncodingContract();
                 if (!PersonalYouTubeStaticSourceGate.Install(results).Installed)
                     return _state = new(false, "UnsupportedStaticFactoryContract", 0, 0, 0);
                 if (!PersonalYouTubeAssetSourceGate.Install().Installed)
@@ -178,6 +179,8 @@ internal static partial class PersonalYouTubeServiceReferenceGate
     private static bool BeforeExecute(object __1, IRequest __2, ref Task<object> __result, out object? __state)
     {
         __state = null;
+        if (PersonalYouTubeLiveGate.IsStopEncoding(__1))
+            return PersonalYouTubeLiveGate.BeforeStopEncoding(__1, __2, ref __result);
         if (__1.GetType().FullName == RawFileDto)
             return BeforeRawFile(__1, __2, ref __result, out __state);
         if (PersonalYouTubeLiveGate.IsTarget(__1, __2))

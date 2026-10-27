@@ -46,12 +46,13 @@ public sealed partial class FixtureService
     }
     public object Post(LiveFixtureRequest request)
     {
-        if (request.Action == "RealtimeEncoding")
+        if (request.Action is "RealtimeEncoding" or "RealtimePublicEncoding")
         {
             var item = _library.GetItemById(request.ItemId);
-            if (item == null || !IsLiveFixture(item)
-                || Call(Create(Production("PersonalYouTubeSourceAttestations"), Personal), "Find", request.ItemId) == null)
-                throw new ArgumentException("Attested synthetic source required.");
+            if (item == null || !IsLiveFixture(item)) throw new ArgumentException("Synthetic source required.");
+            var proof = Call(Create(Production("PersonalYouTubeSourceAttestations"), Personal), "Find", request.ItemId);
+            if ((request.Action == "RealtimeEncoding") != (proof != null))
+                throw new ArgumentException("Synthetic source authority class mismatch.");
             if (!RealtimeLiveHook)
             {
                 var assembly = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.GetName().Name == "0Harmony");

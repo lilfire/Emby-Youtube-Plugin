@@ -1,13 +1,15 @@
-param([Parameter(Mandatory=$true)][string]$Output,[switch]$Restart,[switch]$Revocation,[switch]$Transcoding,[switch]$ContractLoss,[switch]$EncodingRevoke)
+param([Parameter(Mandatory=$true)][string]$Output,[switch]$Restart,[switch]$Revocation,[switch]$Transcoding,[switch]$ContractLoss,[switch]$EncodingRevoke,[switch]$EncodingStop)
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 $scripts=Join-Path $repo 'verification/PersonalChannels'
 . (Join-Path $scripts 'NativeReadyHelpers.ps1')
 . (Join-Path $PSScriptRoot 'LiveRevocationControls.ps1')
+. (Join-Path $repo 'verification/FollowUp/D/Closure/EncodingStopControls.ps1')
 if($Restart -and $Revocation){throw 'Restart and revocation use independent fresh fixtures'}
 if($Transcoding -and ($Restart -or $Revocation)){throw 'Transcoding uses its own fresh fixture'}
 if($ContractLoss -and ($Transcoding -or $Restart -or $Revocation)){throw 'Contract loss uses its own fresh fixture'}
 if($EncodingRevoke -and ($ContractLoss -or $Transcoding -or $Restart -or $Revocation)){throw 'Active native encoding uses its own fresh fixture'}
+if($EncodingStop -and ($EncodingRevoke -or $ContractLoss -or $Transcoding -or $Restart -or $Revocation)){throw 'Encoding-stop authority uses its own fresh fixture'}
 if(-not $env:PERSONAL_YOUTUBE_TEST_ROOT -or (Test-Path (Join-Path $root 'data/data/youtube-personal')) -or (Test-Path $Output)){throw 'Fresh owned fixture and unused evidence path required'}
 $plugin=Join-Path $repo 'bin/Release/net6.0/Emby.YouTubePlugin.dll';$hash=(Get-FileHash $plugin).Hash
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixture/bin/Release/net6.0/FollowUpBFixture.dll') -Destination (Join-Path $root 'data/plugins/FollowUpBFixture.dll')
@@ -46,8 +48,8 @@ try{
         Call 'Sessions/Capabilities/Full' $subjects[$owner].Headers Post @{Id=$login.SessionInfo.Id;PlayableMediaTypes=@('Video');DeviceProfile=$deviceProfile}|Out-Null
         Call 'YouTubePlugin/MyProfile' $subjects[$owner].Headers Post @{ExpectedRevision=0;Channels=@('UC'+('a'*22))}|Out-Null
         $source=Join-Path (@($fixture.Libraries|Where-Object Owner -eq $owner)[0].Folder) "PrivateNativeVideo_${owner}_client.mp4"
-        if($Revocation -or ($EncodingRevoke -and $owner -eq 'a')){
-            $seconds=if($EncodingRevoke){60}else{8}
+        if($Revocation -or (($EncodingRevoke -or $EncodingStop) -and $owner -eq 'a')){
+            $seconds=if($EncodingRevoke -or $EncodingStop){60}else{8}
             & (Join-Path $root 'server/system/ffmpeg.exe') -hide_banner -loglevel error -f lavfi -i "testsrc2=s=320x180:r=25:d=$seconds" -f lavfi -i 'anullsrc=r=44100:cl=stereo' -t $seconds -c:v libx264 -threads 2 -preset ultrafast -crf 18 -pix_fmt yuv420p -c:a aac -y $source
             if($LASTEXITCODE -ne 0 -or (Get-Item -LiteralPath $source).Length -le 131072){throw 'Large synthetic live source generation failed'}
         }
@@ -222,6 +224,7 @@ try{
     }
     if($Revocation){RunLiveRevocation}
     if($EncodingRevoke){RunLiveEncodingRevocation}
+    if($EncodingStop){RunLiveEncodingStop 'Delete'; RunLiveEncodingStop 'Post'; RunPublicEncodingStop}
     if($ContractLoss){
         $offer=Discover 'a'
         $rawOffer=Call "FollowUpB/LiveFixture?Action=RawReferences&ItemId=$($published.a.VideoId)"
@@ -273,7 +276,7 @@ finally{
         $cleanup=Get-Content (Join-Path $scripts 'bin/native-client-cleanup.json') -Raw|ConvertFrom-Json
     }finally{
         $client.Dispose()
-        @{Completed=$completed;ErrorType=$failure;Observations=$rows.ToArray();FinalGate=$finalGate;Cleanup=$cleanup;RestartVerified=[bool]$Restart;RevocationVerified=[bool]$Revocation;TranscodingVerified=[bool]$Transcoding;ContractLossVerified=[bool]$ContractLoss;EncodingRevokeVerified=[bool]$EncodingRevoke;ProductionEnabled=[bool]$startup.Live.Installed;
+        @{Completed=$completed;ErrorType=$failure;Observations=$rows.ToArray();FinalGate=$finalGate;Cleanup=$cleanup;RestartVerified=[bool]$Restart;RevocationVerified=[bool]$Revocation;TranscodingVerified=[bool]$Transcoding;ContractLossVerified=[bool]$ContractLoss;EncodingRevokeVerified=[bool]$EncodingRevoke;EncodingStopVerified=[bool]$EncodingStop;ProductionEnabled=[bool]$startup.Live.Installed;
             ArtifactMatched=(Get-FileHash -LiteralPath $plugin).Hash -eq $hash -and (Get-FileHash -LiteralPath (Join-Path $root 'data/plugins/Emby.YouTubePlugin.dll')).Hash -eq $hash;
             Scope='Isolated actual finite file-backed native live providers and HTTP; optional coverage is stated by verified flags. Infinite providers and private adaptive HLS have no grant.'}|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $Output -Encoding UTF8
     }

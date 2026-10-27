@@ -1,5 +1,6 @@
 """Observe native transport boundaries on an actual Publisher-generated source."""
 import argparse, concurrent.futures, hashlib, http.client, json, os, pathlib, socket, subprocess, time, urllib.error, urllib.parse, urllib.request
+from docker_control import command as docker_command, host_path
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser()
@@ -20,7 +21,7 @@ assert not a.hls_verbs_only or a.hls_chain and a.verb_matrix and not a.source_bo
 fixture = a.fixture.resolve(strict=True)
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
-    or fixture.parent==external and fixture.name.startswith('d-closure-verbs-20261027-')) and not a.output.exists()
+    or fixture.parent==external and fixture.name.startswith(('d-closure-verbs-20261027-','d-closure-linux-derived-20261027-'))) and not a.output.exists()
 admin = json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
 state_path = fixture/'client-state.json' if a.platform == 'Linux' else root/'verification/PersonalChannels/bin/native-client-state.json'
 state = json.loads(state_path.read_text(encoding='utf-8-sig'))
@@ -38,10 +39,21 @@ test_fixture_path = plugin_path.with_name('FollowUpBFixture.dll')
 test_fixture_sha = hashlib.sha256(test_fixture_path.read_bytes()).hexdigest().upper()
 base = f'http://127.0.0.1:{a.port}/emby/'
 users = {}; published = {}; rows = []; cleanup = {}; completed = False; scratch = []; hls_references = []; metadata_tags = {}
-if a.platform == 'Linux': assert a.container and a.container.startswith('codex-emby-d-')
+if a.platform == 'Linux':
+    assert a.container and a.container.startswith('codex-emby-d-')
+    inspection=json.loads(subprocess.check_output(docker_command(['inspect',a.container]),text=True,timeout=20))[0]
+    assert inspection['State']['Running'] and any(m['Destination']=='/config' and host_path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
+    assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs']
+    image_proof=None
+    if inspection['Config']['Image']=='codex-emby-d-verified:4.10.1.0':
+        image_proof=json.loads((external/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
+        image=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
+        assert image_proof['Completed'] and image['RootFS']['Layers']==image_proof['ExpectedDiffIDs']
+control_sources=[root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py','Prepare-Linux.py','Linux-Clients.py','Run-Linux.ps1')] if a.platform=='Linux' else []
+control_hashes={path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in control_sources}
 
 def docker(*args, data=None):
-    return subprocess.check_output(['docker', *args], input=data, stderr=subprocess.PIPE)
+    return subprocess.check_output(docker_command(args), input=data, stderr=subprocess.PIPE,timeout=60)
 
 def file_read(path):
     if a.platform == 'Linux':
@@ -52,7 +64,7 @@ def file_read(path):
 def file_exists(path):
     if a.platform == 'Linux':
         assert path.startswith('/config/')
-        result = subprocess.run(['docker', 'exec', a.container, 'test', '-e', path], stdout=subprocess.DEVNULL)
+        result = subprocess.run(docker_command(['exec', a.container, 'test', '-e', path]), stdout=subprocess.DEVNULL,timeout=20)
         assert result.returncode in (0,1)
         return result.returncode == 0
     return pathlib.Path(path).exists()
@@ -116,8 +128,8 @@ def decode_transport(payload, index):
     path = directory/(str(index)+'.media'); assert not path.exists(); path.write_bytes(payload)
     if a.platform == 'Linux':
         native_path = '/config/'+path.relative_to(fixture).as_posix()
-        probe_command = ['docker','exec',a.container,'/bin/ffprobe']
-        decode_command = ['docker','exec',a.container,'/bin/ffmpeg']
+        probe_command = docker_command(['exec',a.container,'/bin/ffprobe'])
+        decode_command = docker_command(['exec',a.container,'/bin/ffmpeg'])
     else:
         native_path = str(path); native = fixture/'server/system'
         probe_command = [str(native/'ffprobe.exe')]; decode_command = [str(native/'ffmpeg.exe')]
@@ -380,7 +392,10 @@ try:
             docker('exec', a.container, 'cp', '-p', source, backup_path)
         else:
             stat = pathlib.Path(source).stat(); original_times = (stat.st_atime_ns, stat.st_mtime_ns)
-        foreign = file_read(published['b']['VideoPath'])
+        foreign_original = file_read(published['b']['VideoPath'])
+        foreign = (foreign_original + bytes(len(backup)))[:len(backup)]
+        check('Foreign replacement has the exact A length but different content',len(foreign)==len(backup) and foreign!=backup,
+            OriginalLength=len(backup),ReplacementLength=len(foreign),AttestedSHA256=digest(backup),ReplacementSHA256=digest(foreign))
         path = 'Videos/'+published['a']['VideoId']+'/stream.mp4?Static=true'
         def replace(payload):
             if a.platform == 'Linux':
@@ -414,7 +429,7 @@ try:
                     if a.platform == 'Linux' and phase == 'AfterFreeze':
                         inode_before = docker('exec', a.container, 'stat', '-c', '%i', source).strip()
                         replacement = source+'.d-new'; scratch.append(replacement)
-                        docker('exec', a.container, 'cp', published['b']['VideoPath'], replacement)
+                        docker('exec', '-i', a.container, '/bin/sh', '-c', 'cat > "$1"', 'd-owned-write', replacement, data=foreign)
                         docker('exec', a.container, 'mv', '-f', replacement, source)
                         docker('exec', a.container, 'touch', '-r', backup_path, source)
                         inode_after = docker('exec', a.container, 'stat', '-c', '%i', source).strip()
@@ -533,6 +548,8 @@ finally:
         EmbyVersion='4.10.1.0', InstalledPluginSHA256=digest(installed.read_bytes()),
         Observations=rows, Cleanup=cleanup, CandidateBuild=build, FixtureSourceSHA256=fixture_sources, TransportDescriptions=descriptions,
         TestFixtureDLLSHA256=test_fixture_sha, HarnessSHA256=harness_sha,
+        NativeImage=dict(ImageId=inspection['Image'],RequestedImage=inspection['Config']['Image'],RepackProof=image_proof) if a.platform=='Linux' else None,
+        ControlSourceSHA256=control_hashes,ControlSourcesStable=all(hashlib.sha256((root/k).read_bytes()).hexdigest().upper()==v for k,v in control_hashes.items()),
         ArtifactMatched=digest(installed.read_bytes()) == build['PluginSHA256'] == digest((root/'bin/Release/net6.0/Emby.YouTubePlugin.dll').read_bytes())
             and digest(test_fixture_path.read_bytes()) == test_fixture_sha,
         HarnessStable=hashlib.sha256(harness.read_bytes()).hexdigest().upper() == harness_sha,
