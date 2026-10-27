@@ -140,11 +140,36 @@ internal static partial class PersonalYouTubeLiveGate
         internal volatile bool NativeActive = true;
         internal Frame(IRequest request, object dto, Credential credential, string mode, long itemId, string consumer)
         { Request = request; Dto = dto; Credential = credential; Mode = mode; ItemId = itemId; Consumer = consumer; Previous = Current.Value; }
-        internal bool Allowed() => Snapshot().Installed && PersonalYouTubeServiceReferenceGate.Snapshot().Installed && Credential.Current()
-            && (Source == null || SourceCurrent(Source, Credential))
-            && (OutputEpoch == null || OutputEpoch == PersonalYouTubeNativeSourceBarrier.Snapshot().Version
-                && OutputAuthority == PersonalYouTubeSourceAuthorityStamp.Read(_directory!, Credential.UserId))
-            && (Lease == null || (Mode == "Close" ? Lease.Credential.Same(Credential) : Lease.Current(Mode != "Open")));
+        internal bool Allowed()
+        {
+            if (!Snapshot().Installed || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed || !Credential.Current()) return false;
+            bool CurrentSource() => (Source == null || SourceCurrent(Source, Credential))
+                && (Lease == null || (Mode == "Close" ? Lease.Credential.Same(Credential) : Lease.Current(Mode != "Open")));
+            if (OutputEpoch == null) return CurrentSource();
+            // A native version covers every library, including unrelated
+            // background updates. Revalidate this exact source/owner/lease
+            // against a stable new version instead of expiring a healthy body.
+            // Never adopt a version merely because the old one changed.
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
+            do
+            {
+                var version = PersonalYouTubeNativeSourceBarrier.Snapshot();
+                if (!version.Installed) return false;
+                if (version.Writers == 0)
+                {
+                    var authority = PersonalYouTubeSourceAuthorityStamp.Read(_directory!, Credential.UserId);
+                    if (!CurrentSource()) return false;
+                    if (PersonalYouTubeNativeSourceBarrier.IsCurrent(version.Version)
+                        && authority == PersonalYouTubeSourceAuthorityStamp.Read(_directory!, Credential.UserId))
+                    {
+                        OutputEpoch = version.Version; OutputAuthority = authority;
+                        return true;
+                    }
+                }
+                Thread.Sleep(5);
+            } while (elapsed.Elapsed < TimeSpan.FromMilliseconds(250));
+            return false;
+        }
     }
     internal sealed class LiveLease
     {

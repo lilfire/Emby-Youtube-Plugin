@@ -422,3 +422,54 @@ Startskript: `Run-Baseline.ps1 -Fixture <ny-fixture> -SourceBoundaries` og
 EmbyFixture og `Closure/Fixture/Fixture.csproj` før ny kjøring. Kopier aldri
 en ny DLL inn i en aktiv fixture. `Record-SourceEvidence.py` verifiserer den
 avgrensede delmatrisen og markerer fortsatt D som åpent.
+
+## Windows: avledede overføringer under mottrykk, 2026-10-27
+
+Kandidat `B062F2669845175DB1C68174A4294CD1FDD2199DD6BD7B82C896414BCA493642`
+er prøvd med faktisk native dynamisk MPEG4/AAC, universal PCM/WAV og både
+adaptive og legacy HLS. [Samlet delbevis](WINDOWS-DERIVED-BACKPRESSURE-EVIDENCE.json)
+bevarer de opprinnelige resultatene, kilde-/DLL-hashene og avgrensningen av
+hvilke delprøver som består. [227 komponentkontroller](WINDOWS-DERIVED-STORE-REGRESSION-EVIDENCE.json)
+består på samme kandidat. Ingen nye TODO/D-punkter er krysset av.
+
+Stor dynamisk respons feilet tidligere etter 64 KiB–18 MiB, selv med gyldig
+eier, kilde, lease og ferdig konvertering. Global native kildeversjon var
+endret av andre metadataoppdateringer. Frame.Allowed revaliderer nå den
+konkrete kilden, eieren og leasen mot en stabil native versjon og uendret
+myndighetsinnhold, fremfor å forkaste enhver global versjonsendring. Den
+begrensede revalideringssløyfen venter høyst 250 ms på en rolig native versjon;
+dette er ikke en generell timeout på underliggende native I/O.
+
+Windows 06 leverte og dekodet hele den dynamiske responsen på 75 098 424 bytes
+etter en faktisk metadataendring i en annen kilde under overføringen. Fremmed
+bruker og servernøkkel ble avvist. Den observerte leseren stoppet før EOF ved
+ekte TCP-mottrykk; RST frigjorde konvertering og kilde. B beholdt eksakte bytes,
+vanlig bibliotek beholdt eksakte bytes, og B kunne lagre profil mens A ikke
+leste. Hele 06-matrisen var likevel **ikke bestått**: den etterfølgende WAV-
+responsen på 2,3 MB var mindre enn testens opprinnelige størrelsesgrense.
+Bare den komplette dynamiske delprøven brukes som positivt bevis fra 06.
+
+Windows 08 består alle 33 kontroller for universal audio og de to HLS-
+variantene. En ekte 60-sekunders lydkilde ga 11 522 126 WAV-bytes; native HLS
+ga segmenter på 9 650 040 bytes. Mottatte bytes ble både probet og dekodet.
+Alle tre transportene hadde målt leserstopp før EOF med Ready-utdata, beholdt
+B-/offentlig kontroll og håndterte klientavbrudd. HLS-referansene kunne brukes
+på nytt av eieren etter avbruddet. Størrelse alene teller ikke som mottrykk.
+
+Windows 09 og 10 består tolv kontroller hver for profilsletting under aktiv
+henholdsvis HLS- og dynamisk overføring. Bare den allerede autoriserte,
+eksakte native byteprefiksen ble mottatt; overføringen sluttet før EOF, nye
+private forespørsler ble avvist, og B/offentlig kontroll fortsatte å virke.
+Alle fire bevarte testmiljøer har Purged-bindinger uten gjenstående avledede
+kataloger samt bekreftet opprydding av testbrukere, biblioteker og server.
+Den eksisterende serveren på 8096 ble ikke endret.
+
+Testens administrator og eier bruker forskjellige native enhets-ID-er.
+Forsøk 04/05 gjenbrukte samme ID og kunne selv ugyldiggjøre eiersesjonen ved
+administrativ polling; de brukes ikke som bevis for en produksjonsfeil.
+Forsøk 01–03 og 07 beholdes også separat. Nye testdata ligger under de
+avgrensede `d-closure-derived-20261027-*`-røttene på D:.
+
+D2 og D6 forblir åpne: dette er Windows-bevis for endelige filbaserte native
+transportforløp. Linux-mottrykk for avledede transporter, hele provider-/I/O-
+matrisen, øvrige kilde-/parentracer og resten av D må fortsatt fullføres.
