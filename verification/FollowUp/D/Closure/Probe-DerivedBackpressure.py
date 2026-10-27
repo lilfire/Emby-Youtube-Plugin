@@ -10,9 +10,16 @@ linux=bool(a.container); port=18182 if linux else 18180
 assert not a.revoke_only or a.transport and len(a.transport)==1
 storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 if linux:
-    assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and a.container.startswith('codex-emby-d-derived-')
+    assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
+        or fixture.parent==storage and fixture.name.startswith('d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-derived-')
     inspection=json.loads(subprocess.check_output(['docker','inspect',a.container],text=True))[0]
-    assert inspection['State']['Running'] and inspection['Config']['Image']=='emby/embyserver:4.10.1.0'
+    assert inspection['State']['Running'] and inspection['Config']['Image'] in ('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0')
+    image_details=json.loads(subprocess.check_output(['docker','image','inspect',inspection['Image']],text=True))[0]
+    image_proof=None
+    if inspection['Config']['Image']=='codex-emby-d-verified:4.10.1.0':
+        image_proof=json.loads((storage/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
+        assert image_proof['Completed'] and image_proof['RegistryIndex']=='sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2'
+        assert image_details['RootFS']['Layers']==image_proof['ExpectedDiffIDs']
     assert inspection['HostConfig']['PortBindings']['18180/tcp']==[{'HostIp':'127.0.0.1','HostPort':'18182'}]
     assert any(m['Destination']=='/config' and pathlib.Path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
     assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs'] and asset.parent==fixture/'d-assets'
@@ -32,6 +39,7 @@ admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['To
 paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-WindowsDerived.ps1']
 if linux: paths += [root/'verification/FollowUp/D/Closure'/name for name in ('Run-LinuxDerived.ps1','Prepare-Linux.py','Linux-Clients.py')]
+if linux and image_proof: paths.append(root/'verification/FollowUp/D/Closure/Repack-NativeImage.py')
 def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
 def digest(data): return hashlib.sha256(data).hexdigest().upper()
 before=hashes(); rows=[]; users={}; published={}; sockets=[]; cleanup={}; diagnostics=None; completed=False
@@ -40,6 +48,7 @@ def persist():
     plugin=fixture/('plugins' if linux else 'data/plugins')
     output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform='Linux' if linux else 'Windows',Asset=proof,SourceSHA256=before,SourcesUnchanged=hashes()==before,
         PluginSHA256=digest((plugin/'Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((plugin/'FollowUpBFixture.dll').read_bytes()),
+        NativeImage=dict(ImageId=inspection['Image'],RequestedImage=inspection['Config']['Image'],RepackProof=image_proof) if linux else None,
         Transports=a.transport or ['dynamic','universal','adaptive','legacy'],RevocationOnly=a.revoke_only,Observations=rows,Cleanup=cleanup,Diagnostics=diagnostics),indent=2)+'\n')
 atexit.register(persist)
 def request(path,token=admin,method='GET',body=None,trace=None,device=None):

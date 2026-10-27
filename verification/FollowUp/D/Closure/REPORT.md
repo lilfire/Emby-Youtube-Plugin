@@ -523,3 +523,67 @@ byggservere ble stoppet for å redusere ressursbruken. Dette beviser ikke
 en bestemt rotårsak til Docker-feilen. Andre apper, volumer og server
 på 8096 ble ikke endret. D1, D2 og D6 er fortsatt åpne for sine bredere
 rute-/provider-/plattformkrav; D5 er fortsatt eneste helt lukkede D-punkt.
+
+## Utstedte HLS-referanser: faktiske HEAD-bytes, 2026-10-27
+
+[149 native observasjoner](WINDOWS-HLS-HEAD-OPTIONS-EVIDENCE.json) består på
+samme produksjonskandidat som HEAD/OPTIONS-matrisen ovenfor. Dette utvider
+beviset til adaptive og legacy video-/audio-HLS: seks mottatte segmenter er
+probet og dekodet, 64 HEAD/OPTIONS-kontroller dekker utstedte barnehenvisninger
+for fire aktører, og 24 GET/HEAD/OPTIONS-kontroller avviser gamle referanser
+etter faktisk profilsletting. B beholder eksakte private bytes, og vanlig
+bibliotek beholder eksakte bytes etter slettingen. Private video-/live-ledgere
+er Purged, avledede kataloger er borte, og testserveren er stoppet.
+
+HEAD leses nå direkte fra TCP til EOF med en begrenset kroppsfanger: vanlige
+HTTP-klientbiblioteker ville skjult en eventuell ugyldig HEAD-kropp. De tre
+deklarerte hls1-segment-HEAD-svarene har eksakt segmentlengde og ingen bytes
+etter headerne. Fremmede/anonyme/servernøkkel-HEAD-svar har ingen mediaheadere
+eller wire-kropp. Native legacy-/variant-ruter har ikke deklarert HEAD i
+denne builden; deres 404/405 teller bare som sikker native metodehåndtering,
+ikke som positiv HEAD-støtte. OPTIONS-svarene er tomme.
+
+Forsøk 06 feilet med FfRunException under native HLS-produksjon og inneholder
+OutOfMemoryException i serverloggen; det brukes ikke som støttebevis. 07
+består den isolerte HLS-matrisen, og 08 gjentar den med direkte TCP-måling av
+HEAD. Oppsettet bruker native EncodingThreadCount=2, lest tilbake etter lagring,
+og gjentar ikke den separate 13-ruters matrisen i samme ressursbegrensede prosess.
+Ingen produksjonskode er endret i denne utvidelsen. Øvrige alternative
+innganger, full provider-/I/O-matrise og resterende D-krav er fortsatt åpne.
+
+## Linux-imaget: bevart feil og ny snapshotkjede
+
+Etter at ledig commit-minne økte, lyktes Docker-importen av det verifiserte
+arkivet. [Importresultatet](LINUX-IMAGE-IMPORT-EVIDENCE.json) bevarer også den
+etterfølgende feilen: rootfs-metadatadigester stemte, men den installerte
+`/bin/[` var 0 bytes mot 1 239 304 bytes i det verifiserte leverandørlaget.
+`mkdir` feilet derfor med exec format error. Native02 startet serveren, men
+opprettet ingen testbrukere/biblioteker og kjørte ingen transportprobe.
+Containeren var stoppet og tom før den og det ubrukte testimaget ble fjernet;
+vertsdata og diagnostikk er bevart. En ny vanlig pull beholdt utility-feilen.
+Rootfs-metadatadigester alene brukes derfor ikke som bevis for korrekte
+installerte filer.
+
+`Repack-NativeImage.py` verifiserer de originale registry-/diff-digestene og
+legger 10 KiB nullpadding etter den første tarfilen. Den kontrollerer at hele
+den originale filen er en identisk prefiks og at tillegget bare består av
+nuller. Dette endrer snapshotkjeden uten å endre noen leverandørfil eller
+filmetadata. Testtaggen er `codex-emby-d-verified:4.10.1.0`, ikke den ordinære
+release-taggen. [Ny utpakkingskontroll](LINUX-FRESH-UNPACK-EVIDENCE.json) viser
+at seks installerte BusyBox-verktøy nå har eksakt SHA-256 fra den originale
+registry-filen, og `/bin/true` kjører. Dette er image-/oppsettbevis, ikke en
+påstand om bestått transportmatrise eller en fastslått årsak til den gamle
+snapshotfeilen.
+
+Linux-testene godtar denne særskilte testtaggen bare med kontrollert repack-
+bevis og eksakt forventet rootfs-kjede. Nye fixture-røtter er avgrenset til
+`D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019/d-closure-linux-derived-20261027-*`
+for å bevare plass på C:. Native03 kjører nå den fulle avledede matrisen;
+den komplette dynamiske responsen er mottatt, men sluttresultat, opprydding
+og Linux-tilbakekalling må verifiseres før native transportbevis registreres.
+Kjøringen er fortsatt aktiv mens et Docker exec-kall for ledgerobservasjon
+venter. Native HTTP svarer fortsatt; ingen ny kjøring er startet på grunnlag
+av ventetiden. Docker top/stats-observatører som også ventet, er kansellert
+uten å stoppe transportproben eller serveren. Dette er ikke en bestått Linux-
+matrise. `NativeImage` i probeutdata registrerer faktisk image-ID/testtagg;
+den eldre `preparation.json` oppgir foreløpig den nominelle vendor-basen.

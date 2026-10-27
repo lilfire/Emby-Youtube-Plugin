@@ -1,5 +1,5 @@
 """Observe native transport boundaries on an actual Publisher-generated source."""
-import argparse, concurrent.futures, hashlib, http.client, json, os, pathlib, subprocess, time, urllib.error, urllib.parse, urllib.request
+import argparse, concurrent.futures, hashlib, http.client, json, os, pathlib, socket, subprocess, time, urllib.error, urllib.parse, urllib.request
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser()
@@ -14,7 +14,9 @@ p.add_argument('--hls-chain', action='store_true')
 p.add_argument('--other-hls', action='store_true')
 p.add_argument('--metadata-transports', action='store_true')
 p.add_argument('--verb-matrix', action='store_true')
+p.add_argument('--hls-verbs-only', action='store_true')
 a = p.parse_args()
+assert not a.hls_verbs_only or a.hls_chain and a.verb_matrix and not a.source_boundaries
 fixture = a.fixture.resolve(strict=True)
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
@@ -55,6 +57,27 @@ def file_exists(path):
         return result.returncode == 0
     return pathlib.Path(path).exists()
 
+def head_wire(path,headers):
+    # urllib deliberately hides any illegal HEAD body. Observe the actual TCP
+    # response through EOF, with a bounded body capture, instead.
+    with socket.create_connection(('127.0.0.1',a.port),timeout=15) as connection:
+        lines=['HEAD /emby/'+path+' HTTP/1.1','Host: 127.0.0.1:'+str(a.port),'Connection: close']
+        assert all('\r' not in value and '\n' not in value for pair in headers.items() for value in pair)
+        connection.sendall(('\r\n'.join(lines+[key+': '+value for key,value in headers.items()])+'\r\n\r\n').encode())
+        response=bytearray()
+        while b'\r\n\r\n' not in response:
+            part=connection.recv(4096); assert part,'Native HEAD closed without headers'
+            response.extend(part); assert len(response)<65536
+        raw,payload=response.split(b'\r\n\r\n',1)
+        lines=raw.decode('iso-8859-1').split('\r\n'); status=int(lines[0].split()[1])
+        actual={key.strip():value.strip() for key,value in (line.split(':',1) for line in lines[1:] if ':' in line)}
+        while len(payload)<65536:
+            try: part=connection.recv(min(4096,65536-len(payload)))
+            except ConnectionResetError: break
+            if not part: break
+            payload.extend(part)
+        return status,bytes(payload),actual
+
 def request(path, token=admin, method='GET', body=None, headers=None):
     h = {'X-Emby-Token': token} if token else {}
     if headers: h.update(headers)
@@ -62,6 +85,9 @@ def request(path, token=admin, method='GET', body=None, headers=None):
     data = json.dumps(body).encode() if body is not None else None
     if data is not None: h['Content-Type'] = 'application/json'
     try:
+        if method=='HEAD' and a.verb_matrix:
+            status,payload,response_headers=head_wire(path,h)
+            return status,payload,None,response_headers
         try:
             response = urllib.request.urlopen(urllib.request.Request(base+path, data=data, headers=h, method=method), timeout=15)
         except urllib.error.HTTPError as error: response = error
@@ -108,6 +134,28 @@ def check(label, passed, **details):
     rows.append(dict(Label=label, Pass=bool(passed), **details))
     if not passed: raise AssertionError(label)
 
+def hls_verbs(target,kind,depth,segment_length=None):
+    # Only hls1 segment HEAD is declared by this native build. Legacy segment
+    # and variant-playlist HEAD may return the native method-not-allowed result.
+    declared_head='/hls1/' in urllib.parse.urlsplit(base+target).path
+    for verb in ('HEAD','OPTIONS'):
+        for actor in ('a','b','anonymous','serverkey'):
+            token=users[actor]['Token'] if actor in users else admin if actor=='serverkey' else None
+            status,payload,_,headers=request(target,token,method=verb)
+            entity=[key for key in headers if key.lower() in ('etag','last-modified','content-range','content-disposition','accept-ranges','location','content-location')]
+            mime=next((value.split(';')[0].lower() for key,value in headers.items() if key.lower()=='content-type'),'')
+            media=mime.startswith(('video/','audio/')) or mime in ('application/vnd.apple.mpegurl','application/x-mpegurl')
+            length=next((value for key,value in headers.items() if key.lower()=='content-length'),None)
+            if verb=='OPTIONS': passed=status in (200,204,401,403,404,405) and not payload and not entity and not media
+            elif actor!='a': passed=status in ((401,403,404) if declared_head else (401,403,404,405)) and not payload and not entity and not media
+            elif declared_head:
+                passed=status==200 and not payload and segment_length is not None and int(length or -1)==segment_length
+            else: passed=status in (200,404,405) and not payload
+            check('Issued HLS verb preserves authority and native HEAD semantics',passed,Transport=kind,Depth=depth,
+                TargetClass='Segment' if segment_length is not None else 'Playlist',DeclaredHEAD=declared_head,
+                Verb=verb,Actor=actor,Status=status,Bytes=len(payload),ContentLength=length,ExpectedSegmentLength=segment_length,
+                EntityHeaders=entity,MediaContentType=media,NativeGate=call('FollowUpB/LiveGate') if not passed else None)
+
 def hls_chain(path, depth=0, kind='Adaptive'):
     assert depth < 4
     status, payload, _, _ = request(path, users['a']['Token'])
@@ -135,6 +183,7 @@ def hls_chain(path, depth=0, kind='Adaptive'):
                 and not content.startswith(b'#EXTM3U') and not any(k.lower() in ('etag','content-range','last-modified') for k in headers), Status=denied)
         if urllib.parse.urlsplit(url).path.endswith('.m3u8'):
             hls_chain(target, depth+1, kind)
+            if a.verb_matrix: hls_verbs(target,kind,depth)
         else:
             received, content, _, _ = request(target, users['a']['Token'])
             decoded = decode_transport(content, 'hls-'+str(len(rows))) if received == 200 else None
@@ -142,6 +191,7 @@ def hls_chain(path, depth=0, kind='Adaptive'):
             check('Owner receives and decodes actual native HLS segment', received == 200 and decoded is not None and decoded['Decoded'],
                 Status=received, DecodedResponse=decoded, NativeGate=gate,
                 ServiceGate=call('PersonalChannelsFixture/ProductionServiceGate'), Transport=kind)
+            if a.verb_matrix: hls_verbs(target,kind,depth,len(content))
             stripped = re.sub(r'([?&])PersonalHlsReference=[^&]*', r'\1', target).rstrip('?&')
             denied, content, _, _ = request(stripped, users['a']['Token'])
             check('Raw HLS segment reference requires its issued generation binding', denied in (401,403,404), Status=denied)
@@ -176,6 +226,10 @@ try:
     assert call('PersonalChannelsFixture/ProductionServiceGate')['Installed']
     software = call('FollowUpB/SoftwareFixture', method='POST', body={})
     assert software['NativeSoftwareCapabilitiesReady'] and software['NativeSoftwareCodecsReady']
+    if a.hls_verbs_only:
+        encoding=call('System/Configuration/encoding'); encoding['EncodingThreadCount']=2
+        call('System/Configuration/encoding',method='POST',body=encoding)
+        check('Native HLS fixture uses two encoding threads',call('System/Configuration/encoding')['EncodingThreadCount']==2)
     if a.describe_results: assert call('FollowUpD/DescribeTransports', method='POST', body={})['Installed']
     for owner in ('a', 'b'):
         user = next(x for x in state['Users'] if x['Owner'] == owner)
@@ -213,6 +267,7 @@ try:
             'Videos/{id}/hls/missing/output_0.ts?PlaySessionId=00000000000000000000000000000001']
     if a.metadata_transports: templates += ['Items/{id}/Download']
     if a.verb_matrix: templates += ['Audio/{id}/universal.mp3?AudioCodec=mp3']
+    if a.hls_verbs_only: templates=[]
     for template in templates:
         path = template.replace('{id}', published['a']['VideoId']).replace('{user}', users['a']['Id'])
         for actor in ('a', 'b', 'anonymous', 'serverkey'):
@@ -231,7 +286,7 @@ try:
     for owner in ('a', 'b'):
         status, payload, _, _ = request('Videos/'+published[owner]['VideoId']+'/stream.mp4?Static=true', users[owner]['Token'])
         assert status == 200 and digest(payload) == users[owner]['Hash'], 'Owner baseline bytes missing'
-    if a.verb_matrix:
+    if a.verb_matrix and not a.hls_verbs_only:
         check('All GET alternative-entry negatives deny private bytes, references and validators',
             all(row['ForeignIsolation'] for row in rows if 'ForeignIsolation' in row and row['Actor']!='a'))
         public_id=str(next(value for value in state['Libraries'] if value['Owner']=='a')['VideoId'])
@@ -297,6 +352,25 @@ try:
         if a.other_hls:
             hls_chain('Videos/'+published['a']['VideoId']+'/live.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts', kind='LiveLegacyVideo')
             hls_chain('Audio/'+published['a']['VideoId']+'/live.m3u8?AudioCodec=aac&SegmentContainer=ts', kind='LiveLegacyAudio')
+        if a.verb_matrix:
+            profile=call('YouTubePlugin/MyProfile',users['a']['Token'])
+            deleted=call('YouTubePlugin/MyProfile/Delete',users['a']['Token'],'POST',{'ExpectedRevision':profile['Revision']})
+            check('Profile deletion completes after issued HLS verb matrix',deleted['State']=='Deleted')
+            for reference in hls_references:
+                for verb in ('GET','HEAD','OPTIONS'):
+                    status,payload,_,headers=request(reference,users['a']['Token'],method=verb)
+                    entity=[key for key in headers if key.lower() in ('etag','last-modified','content-range','content-disposition','accept-ranges','location','content-location')]
+                    mime=next((value.split(';')[0].lower() for key,value in headers.items() if key.lower()=='content-type'),'')
+                    media=mime.startswith(('video/','audio/')) or mime in ('application/vnd.apple.mpegurl','application/x-mpegurl')
+                    allowed=(200,204,401,403,404,405) if verb=='OPTIONS' else (401,403,404,405) if verb=='HEAD' and '/hls1/' not in reference else (401,403,404)
+                    check('Old issued HLS verb reveals no media or validators after deletion',status in allowed and not entity and not media
+                        and not payload.startswith(b'#EXTM3U') and (not payload if verb in ('HEAD','OPTIONS') else True),Verb=verb,Status=status,Bytes=len(payload),EntityHeaders=entity)
+            owner_bytes('b')
+            public_id=str(next(value for value in state['Libraries'] if value['Owner']=='a')['VideoId'])
+            public_path='Videos/'+public_id+'/stream.mp4?Static=true'
+            status,payload,_,_=request(public_path,users['b']['Token'])
+            public_source=next(value for value in state['Libraries'] if value['Owner']=='a')['Folder'].rstrip('/')+'/PrivateNativeVideo_a_client.mp4'
+            check('Ordinary native source stays exact after HLS owner deletion',status==200 and digest(payload)==digest(file_read(public_source)),Status=status)
     if a.source_boundaries:
         source = published['a']['VideoPath']
         backup = file_read(source)
@@ -455,7 +529,7 @@ finally:
             if owner in published: cleanup[owner+'PrivateSourceAbsentBeforeServerStop'] = not file_exists(published[owner]['VideoPath'])
         except Exception: cleanup[owner+'Retired'] = False
     installed = fixture/('plugins' if a.platform == 'Linux' else 'data/plugins')/'Emby.YouTubePlugin.dll'
-    output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, MetadataTransports=a.metadata_transports, VerbMatrix=a.verb_matrix, ProductionPublisher=True, Platform=a.platform,
+    output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, MetadataTransports=a.metadata_transports, VerbMatrix=a.verb_matrix, HlsVerbsOnly=a.hls_verbs_only, ProductionPublisher=True, Platform=a.platform,
         EmbyVersion='4.10.1.0', InstalledPluginSHA256=digest(installed.read_bytes()),
         Observations=rows, Cleanup=cleanup, CandidateBuild=build, FixtureSourceSHA256=fixture_sources, TransportDescriptions=descriptions,
         TestFixtureDLLSHA256=test_fixture_sha, HarnessSHA256=harness_sha,

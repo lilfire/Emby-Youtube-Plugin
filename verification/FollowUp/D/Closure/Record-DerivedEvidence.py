@@ -10,7 +10,8 @@ for supplied in a.fixture:
     fixture=supplied.resolve(strict=True)
     source=fixture/'derived-backpressure.json'; result=json.loads(source.read_text(encoding='utf-8-sig'))
     linux=result['Platform']=='Linux'; platforms.add(result['Platform'])
-    assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and fixture.name.startswith('linux-source-derived-')) if linux else (fixture.parent==storage and fixture.name.startswith('d-closure-derived-20261027-'))
+    assert ((fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and fixture.name.startswith('linux-source-derived-'))
+        or fixture.parent==storage and fixture.name.startswith('d-closure-linux-derived-20261027-')) if linux else (fixture.parent==storage and fixture.name.startswith('d-closure-derived-20261027-'))
     assert result['SourcesUnchanged'] and all(result['Cleanup'].values()) and all(result['NativeCleanup'].values())
     assert result['Cleanup']['AllLiveBindingsPurged'] and result['NativeCleanup']['ServerStopped']
     if linux:

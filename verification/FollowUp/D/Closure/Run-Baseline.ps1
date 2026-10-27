@@ -1,4 +1,4 @@
-param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-baseline-001',[switch]$SourceBoundaries,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,[switch]$VerbMatrix)
+param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-baseline-001',[switch]$SourceBoundaries,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,[switch]$VerbMatrix,[switch]$HlsVerbsOnly)
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $destination=if([IO.Path]::IsPathRooted($Fixture)){[IO.Path]::GetFullPath($Fixture)}else{[IO.Path]::GetFullPath((Join-Path $repo $Fixture))}
@@ -17,6 +17,7 @@ try{
     if($OtherHls){$arguments+='--other-hls'}
     if($MetadataTransports){$arguments+='--metadata-transports'}
     if($VerbMatrix){$arguments+='--verb-matrix'}
+    if($HlsVerbsOnly){$arguments+='--hls-verbs-only'}
     & python @arguments
     if($LASTEXITCODE -ne 0){throw 'D baseline collection failed'}
 }finally{

@@ -6,7 +6,9 @@ p = argparse.ArgumentParser()
 p.add_argument('--baseline', type=pathlib.Path, required=True)
 p.add_argument('--destination', type=pathlib.Path, required=True)
 a = p.parse_args(); baseline = a.baseline.resolve(strict=True); destination = a.destination.resolve()
-assert destination.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and not destination.exists()
+external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+assert (destination.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
+    or destination.parent==external and destination.name.startswith('d-closure-linux-derived-20261027-')) and not destination.exists()
 for ancestor in destination.parents:
     assert not ancestor.is_symlink() and not (hasattr(ancestor, 'is_junction') and ancestor.is_junction())
 for name in ('config', 'data'):
