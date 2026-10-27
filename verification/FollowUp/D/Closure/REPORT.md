@@ -608,9 +608,9 @@ eight-second observation deadline. Each observation is written atomically;
 Completed remains false until scenario and cleanup verification finishes.
 An interrupted checkpoint is never accepted as a passing matrix.
 
-Native07 uses a fresh fixture with these tools. Terminal results and native
-cleanup must be verified before recording positive Linux transport evidence.
-D5 remains the only closed D item; six remain open.
+Native07 completed with 45 passing observations and verified native cleanup.
+See the finite-derived abort evidence below. D5 remains the only closed D
+item; six remain open.
 
 [Native03 cleanup evidence](LINUX-NATIVE03-CLEANUP-EVIDENCE.json) verifies
 14 retained export files and all three native cleanup conditions before
@@ -643,5 +643,45 @@ sidecar remained in the immutable publication directory. Outer native
 fixture cleanup completed all six conditions. The baseline retains this
 failure explicitly. The probe now removes only its exact synthetic files
 before retirement and requires owner original/public bytes as positive
-controls, plus rejection of every unattested private-root sidecar. A fix
-will be applied after the in-flight Linux source-stability test terminates.
+controls, plus rejection of every unattested private-root sidecar. The
+subsequent canonical-path fix and its limits are recorded below.
+
+## Linux finite derived abort matrix completed
+
+[45 native observations](LINUX-DERIVED-ABORT-EVIDENCE.json) pass on the
+2B819B57 candidate: dynamic MPEG4/AAC, universal audio, adaptive and legacy
+HLS responses are actually decoded. Exact native readers plateau with
+Ready bindings before EOF under TCP backpressure. Finite writers release
+after reset; issued HLS references can be retried. B/public bytes and B
+profile mutation continue to work. All 14 bindings are Purged with their
+directories absent; all 16 tmpfs export files are hash-verified. Native
+users/libraries are removed and the container is stopped. Linux derived
+profile-revocation cases remain open, as do the broader D6 IO requirements.
+This candidate predates the raw-file fix below.
+
+## Canonical raw-file route bound to attested original
+
+The 18E90466 candidate verifies the actual native GetFile handler contract
+and guards its raw filesystem-path Id before native execution. Protected
+publication roots, internal caches, attested derived assets and registered
+private native items cannot pass through the unauthorised native file
+handler. An exact attested original requires an active authenticated owner,
+source membership and generation. It uses the existing frozen snapshot,
+per-block authority checks and writer cleanup; it does not retain the owner
+mutation lock while sending the body. An arbitrary private-root sidecar
+cannot establish trust merely by existing. Subtitle/image delivery through
+the registered recipe-bound endpoints remains separate.
+
+[12 actual Windows controls](WINDOWS-RAW-FILE-EVIDENCE.json) pass: exact owner
+original bytes, seven private denials without entity headers, and four
+unchanged public raw-file controls. The one video binding is Purged with
+its directory absent; both publications retire and all six native cleanup
+conditions pass. [227 component checks](WINDOWS-RAW-FILE-STORE-REGRESSION-EVIDENCE.json)
+pass on the same DLL. The new native probe removes only its exact synthetic
+sidecars before publication retirement.
+
+This closes the reproduced canonical-path disclosure, not all of D1.
+Linux raw-file support, Windows path aliases, raw-route verb/metadata and
+active revocation coverage still require verification. Existing broader
+route/provider/race/IO/client/build requirements are retained. No main merge
+or production deployment has been performed.

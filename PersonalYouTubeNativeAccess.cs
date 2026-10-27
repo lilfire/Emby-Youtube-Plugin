@@ -68,6 +68,8 @@ internal sealed partial class PersonalYouTubeNativeAccess
         return item == null ? _journal.DecideAbsentReference(reference) : DecideItem(item, authenticatedUser);
     }
     internal bool ReferenceExists(string reference) => Resolve(reference) != null;
+    internal string FileReference(string path)
+        => PersonalYouTubeItemListGate.NativeRead(() => _library.FindIdByPath(path, false)).ToString(CultureInfo.InvariantCulture);
     internal long ResolveInternalId(string reference) => Resolve(reference)?.InternalId ?? 0;
     private BaseItem? Resolve(string reference)
     {

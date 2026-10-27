@@ -1,0 +1,1369 @@
+{
+  "Completed": true,
+  "DClosed": false,
+  "Scope": "Linux four finite derived transports: decoded responses, actual TCP reader plateau and abort, B/public controls. Profile-revocation runs and wider D requirements remain open.",
+  "Fixture": "d-closure-linux-derived-20261027-native07",
+  "SourceResultSHA256": "40C49CA51C36E7753B392A102E36C5AF0E31B67DF5C4CCA8A453A5D825E9FCB6",
+  "VerifiedExportFiles": 16,
+  "VerifiedPurgedBindings": 14,
+  "Evidence": {
+    "Completed": true,
+    "DClosed": false,
+    "Platform": "Linux",
+    "Asset": {
+      "Completed": true,
+      "Bytes": 126122531,
+      "SHA256": "004E635B812A57F18EFA19BE7952DC05EEE42B4D4E85BFF9EAC2579D64BACB3A",
+      "DecodeExit": 0,
+      "Streams": [
+        {
+          "Type": "video",
+          "Codec": "h264"
+        },
+        {
+          "Type": "audio",
+          "Codec": "aac"
+        }
+      ],
+      "Duration": "60.000000",
+      "GeneratorSHA256": "B074B1F2263B383F35D298B60B91D189B57F2C4C6BB6BD1126EA6EF470C42175",
+      "FFmpegSHA256": "AF394D32F0DA8FB3EA3BA102D8EE87B7BFA1710499FEFC48C5A589A296ABA6A2"
+    },
+    "SourceSHA256": {
+      "AssemblyInfo.cs": "CD275ECB688B85FFAF2B7F48D6A97626EA910EEF4744911585F6214ED2EE6B23",
+      "ChannelContentFlags.cs": "36587DF3B17843C97D76FEDAAB31D39EEFBA3CC451732ECAC0700189E5BC2089",
+      "DashboardYouTubePlayerInterceptor.cs": "FFBA62F86731E34B149E97755BFC9CF6E65DD6583C0F3D48B14368D417CE7874",
+      "EmbeddedDependencyLoader.cs": "55FE26EDF12749B090CCCBF708EE49BCF098EEA166E410A364AB163514EF8147",
+      "FolderIcons.cs": "EF5B23D3128AA407AA4E6886C3D852FEECB29C1C3D4FB52CEB03C7E2C8BC427A",
+      "GuideImageService.cs": "6B9AA2C93BB9A774CD0B189A16E4EDA4962EC8EAA8836DA07C73E45AD9403B90",
+      "PersonalYouTubeAssetAttestations.cs": "34265D37A031CD51E7A3421B049A122D7E9E9C26B41266FA6EF14161CE4D8F7F",
+      "PersonalYouTubeAssetSourceGate.cs": "26E0F967BD8FBD5587F5A97EF4414BC912E4263E0FB7CBA4970D855C962E4BF1",
+      "PersonalYouTubeCatalog.cs": "00BF2F745704BB81DF84C0519F21E258957D172C6BFAD9C0D060F4ED10364D68",
+      "PersonalYouTubeDirectoryIdentity.cs": "3D18ADE70A4640AF92F6278926817596BF9FE0C2589EDBE3FB9A371C77ED8119",
+      "PersonalYouTubeDiscoveryContract.cs": "28E6D1CD950B6A1E7D618F17FEB893BF1754CA95B542FC939EFF65F754BB50C2",
+      "PersonalYouTubeDiscoveryQueryGate.cs": "62B1BA3053AEAF5C204638218F3243CBA6DE2DCC37B5E62F47D7F1A3D84402EB",
+      "PersonalYouTubeEventForwarders.cs": "4145F21E0E23E7F8F56ECC5DAAEF9A953C1C6564196E13CD51B6CE16428ABA20",
+      "PersonalYouTubeEventGate.cs": "5C1371708ECC61ABB501C0AFAD229DA59914E8884FBB83F9E52E906558AE95EA",
+      "PersonalYouTubeEventRecipients.cs": "608740A9162A7C3E7D80154594B4C3E7834B29C7FB3317C7D03D4D26E3FB1C9A",
+      "PersonalYouTubeEventTransport.cs": "39ED7781484CCEB981DF17D3BC1A881382374918447B1A4F722940D7598B5D86",
+      "PersonalYouTubeFileTransport.cs": "7FE40C17D30DE059AD16119137299ABB638D7E02778A353A80F8AD359B0940C4",
+      "PersonalYouTubeFolderDiscoveryGate.cs": "631004905B48C7508387EC3BAEFC3643405EF1596582FBFD839FC27A48EE847A",
+      "PersonalYouTubeGlobalOutputGate.cs": "94F6C1FCE65B3860DA3576310F4817E6FF9C10EDE94C00CF5BB9F45A65BDCA95",
+      "PersonalYouTubeHlsTransport.cs": "59018841FD1022DCB53C1C383BC4E3548E9CEA2E7F5B6507F9CA0C15C06F62E8",
+      "PersonalYouTubeInitialRefresh.cs": "6248114E4573AC7526D49465AC6B9DF0AF8E017DE5A660E15FD3A1B9F1F75ED4",
+      "PersonalYouTubeItemListGate.cs": "F1E96CBC4F67BCC6E96E4F78B0048DE27E3C558A5A72D542BFFC85458F4AF41E",
+      "PersonalYouTubeItemListGate.Device.cs": "A984D429FD8C211D7ACE65B3B5C11EE01CFF7A421FF530392838F2F4A39A35B2",
+      "PersonalYouTubeJobRuntime.cs": "5A89CC626BAAF800D20807E7B0492F9988F0A02C39EE0A2CD45187B707F66B30",
+      "PersonalYouTubeJobs.cs": "00C517F856D91CCA3E357DEEF2B090493040E9048673C49D1FC0E84D442C22C8",
+      "PersonalYouTubeLegacyPlaylists.cs": "86ADC4F9DE37A0A8CDA1F44D2771D29838931350171D17108CB67391AE44ECF5",
+      "PersonalYouTubeLifecycle.cs": "444F62592A4D7C2430066CC315E303BADC91567059A90E26A9AFDF7DFBD98120",
+      "PersonalYouTubeLiveConversion.cs": "D200E97758BEE5A9DEAB09FFEBDE374633CAE1CD80E1CFCBBBC3EE59AB4C58A7",
+      "PersonalYouTubeLiveGate.cs": "88FDB34EDF903AD2F8EB7B4030FBAB42F0EEB48871F37D8BB8F1D28872378E65",
+      "PersonalYouTubeLiveHistory.cs": "1B422B2F194913EC101190E79E4B77B30EE6EB4B2FB11B8D519FDBF991AD6160",
+      "PersonalYouTubeLiveHttp.cs": "B214881E39C99B9532B5A955683FC3F2FBDD953966DB5A813584065782D4372F",
+      "PersonalYouTubeLiveProviders.cs": "173CCDDDB7668D54D733305998D81005B48A4F84C7E046D8002A1B58EA7734E5",
+      "PersonalYouTubeLiveRead.cs": "142CA0E94579CDED14067536B55FA176EB4E74F2D3C05C7F46A8C10CD641B328",
+      "PersonalYouTubeLiveState.cs": "73870F99ECEA92967455F0AD43F179352501BD96CDA8D0CB5AF43798F2131A8B",
+      "PersonalYouTubeNativeAccess.cs": "D2319FDD7F23DC021BBE6E7A859981F26E76E4B9144CFA9BE08166747B9AA619",
+      "PersonalYouTubeNativeBindings.cs": "2AA14B7D7418C582B53818C2732B1AA9B5951B52E93792DAF3A620E378F6E673",
+      "PersonalYouTubeNativeContractHash.cs": "2619B3FC76E7E72B95C80B77926D64FD0029122AC313F520260F78A0571259A1",
+      "PersonalYouTubeNativeCreation.cs": "1DA760338E0DB6D1E43739428719685B9D98CF6751795FE1B273A0C30AC66DC6",
+      "PersonalYouTubeNativeCreationHook.cs": "FBB03D6662009AD594363D8C2A6AC5B0CB03319CCBE465AF1D3C932F40B2E42B",
+      "PersonalYouTubeNativePublisher.cs": "4CE5254A47FAF8542F041A418A3FDBC1252325A620246D91567462513E9AC5AE",
+      "PersonalYouTubeNativeSourceBarrier.cs": "FA8920703FF8D3117BD11C67DD80B6A7081AF99271A0C53CC3E7D4D380D3F4A1",
+      "PersonalYouTubeNativeSourceInventory.cs": "03AC65A539D6C8DAAE2FFEF6E8AE6DA81F0F5D5723FF14F2DC2B9C7CFC2986D6",
+      "PersonalYouTubeOutboundPayload.cs": "397BD0A0B5949B3BD5A9BBFC139D16C2915EDF3B5A807769993B401DEF845CE6",
+      "PersonalYouTubePlaylistGate.cs": "924564E073F69CC332B1A69F39AFD11C9FFBCF4EAA89A12C27F53396BD9B8B50",
+      "PersonalYouTubePrivateScopes.cs": "3B354BF05D7E4F31E46E068A760C1A5054F022818D060CCB954A9740CECD72E0",
+      "PersonalYouTubePublicationJournal.cs": "668FBAF315032A6F22FBEAA713940C6E84A46D6A126F10D3B9DFB8C19A3DF304",
+      "PersonalYouTubeQueryCoverage.cs": "52C9A9391A84D759E84CFC6A013918DEDCD3D13C6DD8BF29EE3A2F3C787D7858",
+      "PersonalYouTubeRefreshGate.cs": "E6D88E6CE8725CEBEDED3E19C7CE1ABA9B82C6C3C6746050F127A509797986A1",
+      "PersonalYouTubeService.cs": "92967C6DE7B1F4B5A7B17E306CDA19E26B016252E3249751238C7E2D2E98DFF5",
+      "PersonalYouTubeServiceReferenceGate.cs": "E2E1BA501BB3DCE16E07EEC38A75E05B53AE9A63AA81202263D40470A5E3F53D",
+      "PersonalYouTubeSessionGate.cs": "18931E95F52F3855C09C5AD77B097E15A4A42DDAFBE79F56F0D67ED2B0878F41",
+      "PersonalYouTubeSessionPayloadTypes.cs": "78F47ABFABE3698B2BAC9576DE121DD51A354B41D0A5426F8DA59CC30A5AEC5E",
+      "PersonalYouTubeSessionSnapshot.cs": "717A3CA0000564D50D2A4B6877DE1A99BCEC20DFF8CF4A818C6486368DE25A62",
+      "PersonalYouTubeSourceAttestations.cs": "9DB4C266B563721F88AC60D09265956CE76CED3F64589DED9C63CAB7751B382D",
+      "PersonalYouTubeSourceAuthorityStamp.cs": "58293E5C0E9031DDDA210C277F7C12559CFD2609F4D40CADE2FA9BA3DAD75051",
+      "PersonalYouTubeStaticSourceGate.cs": "F3B4C1EDADEDD26F018DDB5E09D79DF3ED58F8050EBE1CE84FF9821200300A34",
+      "PersonalYouTubeStorageBudget.cs": "225DAF8B95F29EC45C41799DE57627D76A3952D6519FA86F6E0BE82E9D947047",
+      "PersonalYouTubeStore.cs": "2A4B7B575555EDAACFAE2A0C6D72C22BAFB17F7AF712E263AA4BA08D266B5640",
+      "PersonalYouTubeSyncEvents.cs": "24C6E01EC4649F49013D703022717E4CC0BA908B74AEA9667AD419CAEBA57A33",
+      "PersonalYouTubeSyncGate.cs": "F98779972EC61E31577545374984EF4ECB5642A63118B06FFEA6AFB7D3FBDC5F",
+      "PersonalYouTubeSyncHttp.cs": "31D716932E75AC2F58E93B7EA3E1CA9CF1B79BB6ED57CA305E3FAACD2924C759",
+      "PersonalYouTubeSyncInput.cs": "E4594CF2A685D14AC93D40DFAEB2DA684DD5D8BF16F3C0C226EB63C4F23D6676",
+      "PersonalYouTubeSyncLedger.cs": "960B475FFDDDBAF5C27141525A34F09CB93038B4CACA342B6D556D05FF8FFE6F",
+      "PersonalYouTubeSyncNative.cs": "2721DC7E38A35966984AE8CC3BC1EAE6A49B95E2D0AF9473E2AEE794886C31A9",
+      "PersonalYouTubeSyncProviders.cs": "A2EC174EB6143F95996F5BBD1EAF01CBD4C05941E02BAE440BD1F6564803B254",
+      "PersonalYouTubeTransferLease.cs": "3099A3C4982D207F4E4E3DCDF8F0DE1CD29AD483A271977416FEC1C889452636",
+      "PersonalYouTubeUnsupportedReferences.cs": "E628E4EE8FB975E5688C88F0218A3B063AD1001357B176A72921B09426125D7D",
+      "PersonalYouTubeVideoBuffer.cs": "6F7C1C11C08CF799DECDA713B687F4CEC6F6F8E845ACD6DAD3926FBE7D5F25EA",
+      "PersonalYouTubeVideoSource.cs": "46107E088037ABD103B7AA2568866CD0778699255A1AB098E9918DAE24A006FC",
+      "PlaybackIntentInterceptor.cs": "24B8884E09E3914AC96A7D9E2DA276B3D7AEBA15FD61802647170AD353EC4E2B",
+      "Plugin.cs": "080CEE92D1F641C9B2D3DE5F2DC6E0251463C875A22DA744E190CF5A199E8E4F",
+      "PluginConfiguration.cs": "A7D38A7298A7126E84ED342661FDB9E8E3665BE028FFB6F98F0E1B3D1812EC24",
+      "PluginEntryPoint.cs": "D9C0D76B255622C30EC6C750492D22CBB8CC90D719264CF1BCE20E066B335373",
+      "PluginFileLog.cs": "195C6F599488D025E1FA18A231578B32DD70E2EA56C279718F16A9D8E56F5588",
+      "QuotaTracker.cs": "EB452F51C0391B7774B63408035900D80DE682A0C19C23969B2B6F636B7275CF",
+      "YouTubeApi.cs": "45561307EAAED6577DF534C7EC5FCD7779777C3968B5DDA7C37C9DAB3673FC93",
+      "YouTubeCaptionMetadata.cs": "40954C5870454BBA5E5A8F4C0638E3B2E7BF1AA105A3D47F90039471D845C88A",
+      "YouTubeCaptionOffGuard.cs": "7E3D366C2D355B24A54E39D5C1B1E6399E11E42811D5B812270C0AB0B0C00945",
+      "YouTubeChannel.Aggregates.cs": "57FB9E45284B2E4FFE14C9C78F6E8EE12C3F6DE35672C0FF625247DF01CFD2F2",
+      "YouTubeChannel.cs": "3C4EA4489BA355E48833BDE2E198FFFC869138C1F8C59823A490A5F79B61A9FB",
+      "YouTubeChannel.Enrichment.cs": "F37AB58E4AD789BF93955C69F62391C61FA3EC21740A2EC2537074DEBC825DD2",
+      "YouTubeChannel.Folders.cs": "734A188DEE55CB775EC5E9461D89BF12447964479B75DAE75FA903FB82B59FDA",
+      "YouTubeChannel.Live.cs": "FE644F73752BA9B8AC704709F78626304179A8283DA395055A9817A1C7878D15",
+      "YouTubeChannel.Mapping.cs": "ABFC5D18C377C87CC5DF6B7BCCF015118F3DA3B0E55056D0567EF759785F39BB",
+      "YouTubeChannel.MediaFolders.cs": "6B09C61752F12CDD85DF3677081DFF202EDA00A1F3117A77309BFDA241A3CF3E",
+      "YouTubeChannel.Shorts.cs": "DC5989AC5D375F7C6E98AB242CF640DC52AAB036A0E89B15EB6072A22DDC1B27",
+      "YouTubeChannel.State.cs": "3ACD5D02605B3FC1C5D6793FF4F4C41083EABB18F7B93663F0898F36D163BDDA",
+      "YouTubeConfigSaveService.cs": "C7F0D272D5E258C1CF90171F6F61400BC050DD74944065AD07255B4450A69649",
+      "YouTubeEpisodeMetadataProvider.cs": "9B08F218A65AE9882B603AB14F2D32508573A7E938C28A2D9BF4CC8BA14D5AE0",
+      "YouTubeExternalId.cs": "E5B57A1F00F7C0AC5DF99962680E2647C497DAA9B1C200A0315FB4AE8ED0CA17",
+      "YouTubeFolderWatchStateSynchronizer.cs": "BC8E5C4D864460A262B4A10BEA80A22A77816FD585CD0D0AC7A6538ACFD56F7A",
+      "YouTubeHomeSectionManager.cs": "DD0FF8EEB9D6060EF7EC64EC69474F571D48129A7CBE5F98881A54E3F2056F53",
+      "YouTubeHttpClientFactory.cs": "2FCA0C92D1099239AE78976BC65DCCC3071960A3F4A659AE6EF7F3C585042CD9",
+      "YouTubeImageProvider.cs": "EFEA503EDEDBEC34DFE90035A92B9600768ABEB9E989C79D79D0FBA6C773401C",
+      "YouTubeSessionCommandRouter.cs": "2F7BAD0D1E36808D97CF73A8CA6A9A7D41CE440C75CD0BB9CF1C402905C2A9A0",
+      "YouTubeSortNameRepairer.cs": "2F070B171227B91A6625E36AFCC5664F434DB28A092811D6EC3855A9C530079C",
+      "Emby.YouTubePlugin.csproj": "AAC88B531F9073F64838D9E1E0919EEC947D26F936D534C3CA4A290F933565A7",
+      "verification/FollowUp/D/Closure/Fixture/DerivedProgress.cs": "DBE20AB342A6B07290B9EA6E78BDB714237897B8AC0B25CEED76B20D7763B8CF",
+      "verification/FollowUp/D/Closure/Fixture/OwnerWait.cs": "606FEED9E9E6F4491350A3E15B90460476249C5A9102BD3BB97CCB3EB00830B8",
+      "verification/FollowUp/D/Closure/Fixture/RefreshRuntime.cs": "225222FE7EF050D325F2FBE60BECDD0453D416BAEBE97CB32B6961E4B8FFBD78",
+      "verification/FollowUp/D/Closure/Fixture/SourceBoundary.cs": "A5C6B9CF6E3AD140BA1F0C97C26CC33B898596CB236349F82EAA53DF474E9EE4",
+      "verification/FollowUp/D/Closure/Fixture/TransferProgress.cs": "556916E876D4252560340FA55F7F5168DC4C09F8F32C20C3CDC83F81297C608F",
+      "verification/FollowUp/D/Closure/Fixture/TransportDescription.cs": "F11064AAFABA9345F660D36B4F964E0105612D39F2F7CC90C5DE29E15F0D4CDE",
+      "verification/FollowUp/B/Fixture/ActivityPause.cs": "6D318E2EB1443FF62A5CE2CC20D3818F5C6E23D74D80807BDC5ED1456F53808D",
+      "verification/FollowUp/B/Fixture/FollowUpBFixture.cs": "54293BC364D4ED8FE79B62740D263377B505CCF4A2DC45E1D9BC2FE45EFE9333",
+      "verification/FollowUp/B/Fixture/LateQueueControls.cs": "1044B56010865DB6A29F56D8CDE4236531F7566560B502285091597702971609",
+      "verification/FollowUp/B/Fixture/LiveControls.cs": "FD54C8A6E5D069252DC9FE45FA664ACAFB3851DBD6437D6659C9A1CEF56E6BE3",
+      "verification/FollowUp/B/Fixture/LivePause.cs": "ED274847C6BDBC86CD85126C97A3B98C31DCC07766887BBEC4B88BDBF12C36A7",
+      "verification/FollowUp/B/Fixture/ProviderControls.cs": "7C5991D328BBAB95FFE804C19EC004943C3EC284A97DE30B0BA642FEEDF80C8F",
+      "verification/FollowUp/B/Fixture/PushTransportControls.cs": "9AC69D990B4777569C5A402C2B0C53C3B638FFEE9B724AB505A6B62C8BA885F6",
+      "verification/FollowUp/B/Fixture/ReadyControls.cs": "CEB209B9EC8C053F39E7350B640F3624559F86723FDECD162ED2BFA23D0E0705",
+      "verification/FollowUp/B/Fixture/SoftwareFixture.cs": "DC91AA6935CF8D8AED81997FEF7021A1419A194BFBCD7E2936E1BA27D11531EA",
+      "verification/FollowUp/D/Closure/Probe-DerivedBackpressure.py": "3654BF94A08EEB146234F8B3496F9BF1551B58A01173AA5FE8D085AA30E31CDE",
+      "verification/FollowUp/D/Closure/Run-WindowsDerived.ps1": "2AB08A39A3B2B53BF27274D63E0B4C6159B2E64D9F76F3890AF00BE1B5CDE7FD",
+      "verification/FollowUp/D/Closure/Run-LinuxDerived.ps1": "9524C34DF05BD3DA3CD326FE58402E63C607C7D18EE8F52BFEDEE12F33281308",
+      "verification/FollowUp/D/Closure/Prepare-Linux.py": "8A07B6AF2FFF70CCE817256F3CD719D3BE7E98D6CF5BFEC34359E9BC68678B98",
+      "verification/FollowUp/D/Closure/Linux-Clients.py": "20814C6D40D9D73C8CB69470FF66A58104762238EDB85F2B0FA8DBE3672C9090",
+      "verification/FollowUp/D/Closure/docker_control.py": "10643810D7F1E1142933EB73956F00FD27CE9590EA5D99E4611C6E9AE5D262F0",
+      "verification/FollowUp/D/Closure/bin/native-docker-control.json": "B6258F554AE4FCB25C424F153A2D482D48371E1E79C6712BBFC70EEE8EC38F63",
+      "verification/FollowUp/D/Closure/Repack-NativeImage.py": "B9543F25F9E41079087D4849763A488EAF05F0DFB445421A552A2CE56A0D86BC"
+    },
+    "SourcesUnchanged": true,
+    "PluginSHA256": "2B819B5736AFD2B4D020C7E6A9D8290A20A15EFE306DEA012B7636CF7D3D1D51",
+    "FixtureSHA256": "EAC4CA1A332E1AE0DF2C0E1C8993C38006BC733D62F9BC5C960258A2D37EE92F",
+    "NativeImage": {
+      "ImageId": "sha256:9fcd299fca3a45aa00fb4de00f61c648a898721e8b3713d8866d68331c4e1482",
+      "RequestedImage": "codex-emby-d-verified:4.10.1.0",
+      "RepackProof": {
+        "Completed": true,
+        "NativeTransportClaim": false,
+        "Tag": "codex-emby-d-verified:4.10.1.0",
+        "Archive": "D:\\CodexFixtures\\Emby-Youtube-Plugin-B-20261019\\d-linux-image-20261027-01\\emby-4.10.1.0-fresh-unpack.tar",
+        "RegistryIndex": "sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2",
+        "Change": "10240 trailing zero bytes appended to the base tar; all vendor file contents and metadata unchanged",
+        "OriginalBaseDiffID": "sha256:0f8918d0fe4f272ce8acece89916a9ba0b240584d3c1dd1943f343f69b0d0ffb",
+        "FreshBaseDiffID": "sha256:f2ef120465323ece17985dd3333b121422b52a7c3d11d877fa0aeb85289c3661",
+        "ExpectedDiffIDs": [
+          "sha256:f2ef120465323ece17985dd3333b121422b52a7c3d11d877fa0aeb85289c3661",
+          "sha256:9c37c85c57c0680ccfdfff83dbd78b5dfcf2e4b87bb9459e714cd7bc27f82eba",
+          "sha256:a11f6ee9f9e6548b26c6862e360ac4f6cbb954ba967297aa2512ae4a98979fbe",
+          "sha256:b75c45498e453d824f05a49eb9488724e44ac578cdb3e9282a6c401d9459e4c5",
+          "sha256:a047cf1584876e4bd99b1fae0ec70cbed9034531d77e947e6fcce628be7329b5",
+          "sha256:4ba3d81c114f3ea7809dd910a9a50c7f20df3aa933072264525d438095e6e2a0"
+        ]
+      }
+    },
+    "DockerControl": {
+      "WindowsCLI": "D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019/d-linux-image-20261027-01/cli/usr/bin/docker",
+      "LinuxCLI": "/mnt/host/d/CodexFixtures/Emby-Youtube-Plugin-B-20261019/d-linux-image-20261027-01/cli/usr/bin/docker",
+      "CLISHA256": "6C066CF4C3FE6D7475FEF6D708D5DAA83BFA16EEED77C901EF6DE1046684F741",
+      "DaemonPID": 170,
+      "Scope": "Existing local Docker engine; task-local control only",
+      "Source": "Installed Docker Desktop docker-wsl-cli.iso, usr/bin/docker"
+    },
+    "PlateauObservationDeadlineSeconds": 60,
+    "Transports": [
+      "dynamic",
+      "universal",
+      "adaptive",
+      "legacy"
+    ],
+    "RevocationOnly": false,
+    "Observations": [
+      {
+        "Check": "Unrelated native metadata changes during the active derived body",
+        "Passed": true
+      },
+      {
+        "Check": "Large owner body remains valid after unrelated native mutation",
+        "Passed": true,
+        "MutationObserved": true,
+        "Status": 200,
+        "Bytes": 75876595,
+        "Gate": {
+          "Installed": true,
+          "Error": "",
+          "Discovered": 0,
+          "Opened": 0,
+          "Closed": 0,
+          "Denied": 0,
+          "Reads": 1,
+          "ActiveConsumers": 1,
+          "Recovered": 0,
+          "LastFailure": ""
+        }
+      },
+      {
+        "Check": "Owner receives complete native derived output",
+        "Passed": true,
+        "Transport": "dynamic",
+        "Bytes": 75876595
+      },
+      {
+        "Check": "Actual owner derived response decodes",
+        "Passed": true,
+        "Transport": "dynamic",
+        "Decoded": {
+          "Artifact": "received-derived/dynamic.bin",
+          "Bytes": 75876595,
+          "SHA256": "2AD3CF53067CDEA550EAE7A3C91F584180EAE193A162D79D64223554ADE9139B",
+          "ProbeExit": 0,
+          "DecodeExit": 0,
+          "Streams": [
+            {
+              "Type": "video",
+              "Codec": "mpeg4"
+            },
+            {
+              "Type": "audio",
+              "Codec": "aac"
+            }
+          ]
+        }
+      },
+      {
+        "Check": "Derived output denies another actor",
+        "Passed": true,
+        "Transport": "dynamic",
+        "Actor": "foreign"
+      },
+      {
+        "Check": "Derived output denies another actor",
+        "Passed": true,
+        "Transport": "dynamic",
+        "Actor": "serverkey"
+      },
+      {
+        "Check": "Derived native body is large enough for TCP backpressure",
+        "Passed": true,
+        "Transport": "dynamic",
+        "Status": 200,
+        "Length": 75876595
+      },
+      {
+        "Check": "Actual derived reader stalls with Ready output before EOF",
+        "Passed": true,
+        "Transport": "dynamic",
+        "Position": 5963776,
+        "Length": 75876595,
+        "Mode": "FileBytes",
+        "Samples": [
+          {
+            "ElapsedSeconds": 1.591164999999819,
+            "Position": 851968,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 1.909598800000822,
+            "Position": 1048576,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 2.2152823000014905,
+            "Position": 1245184,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 2.559096500001033,
+            "Position": 1441792,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 2.8853147999998328,
+            "Position": 1572864,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 3.1914014000012685,
+            "Position": 1769472,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 3.5220889000011084,
+            "Position": 1966080,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 3.859441600001446,
+            "Position": 2162688,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 4.16456079999989,
+            "Position": 2293760,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 4.469449000000168,
+            "Position": 2490368,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 4.792383699999846,
+            "Position": 2686976,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 5.09787260000121,
+            "Position": 2883584,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 5.428175900000497,
+            "Position": 3014656,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 5.75993390000076,
+            "Position": 3211264,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 6.065302300001349,
+            "Position": 3342336,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 6.388670899999852,
+            "Position": 3538944,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 6.715506800001094,
+            "Position": 3735552,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 7.021103300001414,
+            "Position": 3866624,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 7.325954800000545,
+            "Position": 4063232,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 7.632946700001412,
+            "Position": 4194304,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 7.958546600000773,
+            "Position": 4390912,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 8.264629799999966,
+            "Position": 4521984,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 8.569968200001313,
+            "Position": 4718592,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 8.90037520000078,
+            "Position": 4915200,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 9.259388899999976,
+            "Position": 5046272,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 9.580919699999868,
+            "Position": 5242880,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 9.907209400000283,
+            "Position": 5439488,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 10.212531099999978,
+            "Position": 5636096,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 10.518131100001483,
+            "Position": 5767168,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 10.823727099999815,
+            "Position": 5963776,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 11.146886300000915,
+            "Position": 5963776,
+            "Length": 75876595
+          },
+          {
+            "ElapsedSeconds": 11.473251299999902,
+            "Position": 5963776,
+            "Length": 75876595
+          }
+        ]
+      },
+      {
+        "Check": "B retains exact private bytes during derived IO",
+        "Passed": true,
+        "Transport": "dynamic"
+      },
+      {
+        "Check": "Ordinary source retains exact bytes during derived IO",
+        "Passed": true,
+        "Transport": "dynamic"
+      },
+      {
+        "Check": "B profile saves during unread derived body",
+        "Passed": true,
+        "Transport": "dynamic",
+        "ElapsedSeconds": 0.028669999999692664
+      },
+      {
+        "Check": "Aborted finite derived writer releases conversion and source",
+        "Passed": true,
+        "Transport": "dynamic",
+        "ElapsedSeconds": 3.2059597999996186
+      },
+      {
+        "Check": "Owner receives complete native derived output",
+        "Passed": true,
+        "Transport": "universal",
+        "Bytes": 11522126
+      },
+      {
+        "Check": "Actual owner derived response decodes",
+        "Passed": true,
+        "Transport": "universal",
+        "Decoded": {
+          "Artifact": "received-derived/universal.bin",
+          "Bytes": 11522126,
+          "SHA256": "0BBC1A09E2330E2409EA0F0E560BEAFF2AA39ADA31D881126DA38C8958AC8B2E",
+          "ProbeExit": 0,
+          "DecodeExit": 0,
+          "Streams": [
+            {
+              "Type": "audio",
+              "Codec": "pcm_s16le"
+            }
+          ]
+        }
+      },
+      {
+        "Check": "Derived output denies another actor",
+        "Passed": true,
+        "Transport": "universal",
+        "Actor": "foreign"
+      },
+      {
+        "Check": "Derived output denies another actor",
+        "Passed": true,
+        "Transport": "universal",
+        "Actor": "serverkey"
+      },
+      {
+        "Check": "Derived native body is large enough for TCP backpressure",
+        "Passed": true,
+        "Transport": "universal",
+        "Status": 200,
+        "Length": 11522126
+      },
+      {
+        "Check": "Actual derived reader stalls with Ready output before EOF",
+        "Passed": true,
+        "Transport": "universal",
+        "Position": 5701632,
+        "Length": 11522126,
+        "Mode": "FileBytes",
+        "Samples": [
+          {
+            "ElapsedSeconds": 3.7995958999999857,
+            "Position": 1638400,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 4.109403400001611,
+            "Position": 1703936,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 4.444081200001165,
+            "Position": 1769472,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 4.766277300001093,
+            "Position": 1966080,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 5.090296200000012,
+            "Position": 2097152,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 5.4444078000015,
+            "Position": 2228224,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 5.749385400000392,
+            "Position": 2293760,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 6.05443760000162,
+            "Position": 2490368,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 6.3772923000015,
+            "Position": 2686976,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 6.68458930000088,
+            "Position": 2818048,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 7.0475596000014775,
+            "Position": 2949120,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 7.357397600000695,
+            "Position": 3014656,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 7.6824044000004506,
+            "Position": 3211264,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 8.039341600000625,
+            "Position": 3407872,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 8.361811900000248,
+            "Position": 3604480,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 8.673081700000694,
+            "Position": 3735552,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 8.990449300001274,
+            "Position": 3801088,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 9.307171100001142,
+            "Position": 3932160,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 9.63202900000033,
+            "Position": 4128768,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 9.958338400001594,
+            "Position": 4325376,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 10.267598600001293,
+            "Position": 4456448,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 10.578185200000007,
+            "Position": 4521984,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 10.90342899999996,
+            "Position": 4718592,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 11.208573100000649,
+            "Position": 4915200,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 11.54166830000031,
+            "Position": 5111808,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 11.849768400001267,
+            "Position": 5177344,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 12.160627000001114,
+            "Position": 5308416,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 12.466905400000542,
+            "Position": 5373952,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 12.793145100000402,
+            "Position": 5570560,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 13.098960799999986,
+            "Position": 5701632,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 13.404545000001235,
+            "Position": 5701632,
+            "Length": 11522126
+          },
+          {
+            "ElapsedSeconds": 13.723744800001441,
+            "Position": 5701632,
+            "Length": 11522126
+          }
+        ]
+      },
+      {
+        "Check": "B retains exact private bytes during derived IO",
+        "Passed": true,
+        "Transport": "universal"
+      },
+      {
+        "Check": "Ordinary source retains exact bytes during derived IO",
+        "Passed": true,
+        "Transport": "universal"
+      },
+      {
+        "Check": "B profile saves during unread derived body",
+        "Passed": true,
+        "Transport": "universal",
+        "ElapsedSeconds": 0.016609099999186583
+      },
+      {
+        "Check": "Aborted finite derived writer releases conversion and source",
+        "Passed": true,
+        "Transport": "universal",
+        "ElapsedSeconds": 0.9157856999991054
+      },
+      {
+        "Check": "Owner receives complete native derived output",
+        "Passed": true,
+        "Transport": "adaptive",
+        "Bytes": 9650040
+      },
+      {
+        "Check": "Actual owner derived response decodes",
+        "Passed": true,
+        "Transport": "adaptive",
+        "Decoded": {
+          "Artifact": "received-derived/adaptive.bin",
+          "Bytes": 9650040,
+          "SHA256": "3814C59DAE15930C59AD3913988E059EEE240E48168756364D6D30100F92C216",
+          "ProbeExit": 0,
+          "DecodeExit": 0,
+          "Streams": [
+            {
+              "Type": "video",
+              "Codec": "h264"
+            },
+            {
+              "Type": "audio",
+              "Codec": "aac"
+            }
+          ]
+        }
+      },
+      {
+        "Check": "Derived output denies another actor",
+        "Passed": true,
+        "Transport": "adaptive",
+        "Actor": "foreign"
+      },
+      {
+        "Check": "Derived output denies another actor",
+        "Passed": true,
+        "Transport": "adaptive",
+        "Actor": "serverkey"
+      },
+      {
+        "Check": "Derived native body is large enough for TCP backpressure",
+        "Passed": true,
+        "Transport": "adaptive",
+        "Status": 200,
+        "Length": 9650040
+      },
+      {
+        "Check": "Actual derived reader stalls with Ready output before EOF",
+        "Passed": true,
+        "Transport": "adaptive",
+        "Position": 5636096,
+        "Length": 9650040,
+        "Mode": "HlsBytes",
+        "Samples": [
+          {
+            "ElapsedSeconds": 2.544680899998639,
+            "Position": 851968,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 2.872541499998988,
+            "Position": 983040,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 3.2158038999987184,
+            "Position": 1114112,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 3.539509399999588,
+            "Position": 1310720,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 3.844475699999748,
+            "Position": 1376256,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 4.1522663999985525,
+            "Position": 1507328,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 4.458732499999314,
+            "Position": 1638400,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 4.763217799998529,
+            "Position": 1769472,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 5.068246699998781,
+            "Position": 1966080,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 5.417198499999358,
+            "Position": 2097152,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 5.7240487999988545,
+            "Position": 2293760,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 6.030429299999014,
+            "Position": 2490368,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 6.359417299998313,
+            "Position": 2621440,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 6.663930399998208,
+            "Position": 2818048,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 6.974380499999825,
+            "Position": 2949120,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 7.279559499998868,
+            "Position": 3145728,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 7.585523499999908,
+            "Position": 3342336,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 7.910258199999589,
+            "Position": 3538944,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 8.252413799998976,
+            "Position": 3735552,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 8.576423999998951,
+            "Position": 3932160,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 8.882389199998215,
+            "Position": 4128768,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 9.189605599998686,
+            "Position": 4259840,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 9.496104699999705,
+            "Position": 4390912,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 9.801349899998968,
+            "Position": 4587520,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 10.127157199998692,
+            "Position": 4718592,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 10.432127399999445,
+            "Position": 4980736,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 10.737427599999137,
+            "Position": 5111808,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 11.043987499999275,
+            "Position": 5308416,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 11.349487799998315,
+            "Position": 5505024,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 11.67671849999897,
+            "Position": 5636096,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 11.999359699999331,
+            "Position": 5636096,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 12.323089499999696,
+            "Position": 5636096,
+            "Length": 9650040
+          }
+        ]
+      },
+      {
+        "Check": "B retains exact private bytes during derived IO",
+        "Passed": true,
+        "Transport": "adaptive"
+      },
+      {
+        "Check": "Ordinary source retains exact bytes during derived IO",
+        "Passed": true,
+        "Transport": "adaptive"
+      },
+      {
+        "Check": "B profile saves during unread derived body",
+        "Passed": true,
+        "Transport": "adaptive",
+        "ElapsedSeconds": 0.004901100001006853
+      },
+      {
+        "Check": "Owner can retry HLS reference after client abort",
+        "Passed": true,
+        "Transport": "adaptive",
+        "Bytes": 9650040
+      },
+      {
+        "Check": "Actual owner derived response decodes",
+        "Passed": true,
+        "Transport": "adaptive-retry",
+        "Decoded": {
+          "Artifact": "received-derived/adaptive-retry.bin",
+          "Bytes": 9650040,
+          "SHA256": "3814C59DAE15930C59AD3913988E059EEE240E48168756364D6D30100F92C216",
+          "ProbeExit": 0,
+          "DecodeExit": 0,
+          "Streams": [
+            {
+              "Type": "video",
+              "Codec": "h264"
+            },
+            {
+              "Type": "audio",
+              "Codec": "aac"
+            }
+          ]
+        }
+      },
+      {
+        "Check": "Owner receives complete native derived output",
+        "Passed": true,
+        "Transport": "legacy",
+        "Bytes": 9650040
+      },
+      {
+        "Check": "Actual owner derived response decodes",
+        "Passed": true,
+        "Transport": "legacy",
+        "Decoded": {
+          "Artifact": "received-derived/legacy.bin",
+          "Bytes": 9650040,
+          "SHA256": "3814C59DAE15930C59AD3913988E059EEE240E48168756364D6D30100F92C216",
+          "ProbeExit": 0,
+          "DecodeExit": 0,
+          "Streams": [
+            {
+              "Type": "video",
+              "Codec": "h264"
+            },
+            {
+              "Type": "audio",
+              "Codec": "aac"
+            }
+          ]
+        }
+      },
+      {
+        "Check": "Derived output denies another actor",
+        "Passed": true,
+        "Transport": "legacy",
+        "Actor": "foreign"
+      },
+      {
+        "Check": "Derived output denies another actor",
+        "Passed": true,
+        "Transport": "legacy",
+        "Actor": "serverkey"
+      },
+      {
+        "Check": "Derived native body is large enough for TCP backpressure",
+        "Passed": true,
+        "Transport": "legacy",
+        "Status": 200,
+        "Length": 9650040
+      },
+      {
+        "Check": "Actual derived reader stalls with Ready output before EOF",
+        "Passed": true,
+        "Transport": "legacy",
+        "Position": 5636096,
+        "Length": 9650040,
+        "Mode": "HlsCachedBytes",
+        "Samples": [
+          {
+            "ElapsedSeconds": 0.33560810000017227,
+            "Position": 196608,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 0.6639546000005794,
+            "Position": 393216,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 1.0235515000003943,
+            "Position": 524288,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 1.3431820000005246,
+            "Position": 655360,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 1.6517832000008639,
+            "Position": 851968,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 1.9579623000008723,
+            "Position": 1048576,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 2.2630871000001207,
+            "Position": 1179648,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 2.5683176000002277,
+            "Position": 1310720,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 2.8728854000000865,
+            "Position": 1507328,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 3.19958620000034,
+            "Position": 1703936,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 3.524711000000025,
+            "Position": 1900544,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 3.8319900000005873,
+            "Position": 2162688,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 4.136689499999193,
+            "Position": 2293760,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 4.456159499999558,
+            "Position": 2490368,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 4.780322500000693,
+            "Position": 2752512,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 5.105913499999588,
+            "Position": 2949120,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 5.410904300000766,
+            "Position": 3080192,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 5.726612399999794,
+            "Position": 3342336,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 6.031847800000833,
+            "Position": 3538944,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 6.36018569999942,
+            "Position": 3670016,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 6.66576139999961,
+            "Position": 3932160,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 6.995601799999349,
+            "Position": 4063232,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 7.300449099999241,
+            "Position": 4259840,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 7.6208932000008645,
+            "Position": 4521984,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 7.9255558000004385,
+            "Position": 4718592,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 8.250048800000513,
+            "Position": 4915200,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 8.574998600000981,
+            "Position": 5177344,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 8.879876599999989,
+            "Position": 5373952,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 9.196043199999622,
+            "Position": 5570560,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 9.519399700000577,
+            "Position": 5636096,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 9.826750399999582,
+            "Position": 5636096,
+            "Length": 9650040
+          },
+          {
+            "ElapsedSeconds": 10.15251999999964,
+            "Position": 5636096,
+            "Length": 9650040
+          }
+        ]
+      },
+      {
+        "Check": "B retains exact private bytes during derived IO",
+        "Passed": true,
+        "Transport": "legacy"
+      },
+      {
+        "Check": "Ordinary source retains exact bytes during derived IO",
+        "Passed": true,
+        "Transport": "legacy"
+      },
+      {
+        "Check": "B profile saves during unread derived body",
+        "Passed": true,
+        "Transport": "legacy",
+        "ElapsedSeconds": 0.0042257000004610745
+      },
+      {
+        "Check": "Owner can retry HLS reference after client abort",
+        "Passed": true,
+        "Transport": "legacy",
+        "Bytes": 9650040
+      },
+      {
+        "Check": "Actual owner derived response decodes",
+        "Passed": true,
+        "Transport": "legacy-retry",
+        "Decoded": {
+          "Artifact": "received-derived/legacy-retry.bin",
+          "Bytes": 9650040,
+          "SHA256": "3814C59DAE15930C59AD3913988E059EEE240E48168756364D6D30100F92C216",
+          "ProbeExit": 0,
+          "DecodeExit": 0,
+          "Streams": [
+            {
+              "Type": "video",
+              "Codec": "h264"
+            },
+            {
+              "Type": "audio",
+              "Codec": "aac"
+            }
+          ]
+        }
+      },
+      {
+        "Check": "Production and fixture sources remain stable",
+        "Passed": true
+      }
+    ],
+    "Cleanup": {
+      "aRetired": true,
+      "bRetired": true,
+      "AllLiveBindingsPurged": true
+    },
+    "Diagnostics": {
+      "Installed": true,
+      "SourceId": 8889,
+      "Failures": [
+        {
+          "Position": 75876595,
+          "Mode": "FileBytes",
+          "RequestCancelled": true,
+          "FrameAllowed": true,
+          "CredentialCurrent": true,
+          "LeaseClosed": false,
+          "LeaseCurrent": true,
+          "ConversionReady": true,
+          "ConversionCurrent": false,
+          "ConversionCancelled": true,
+          "OutputEpoch": 232,
+          "CurrentEpoch": 232,
+          "AuthorityMatches": true
+        },
+        {
+          "Position": 11522126,
+          "Mode": "FileBytes",
+          "RequestCancelled": true,
+          "FrameAllowed": true,
+          "CredentialCurrent": true,
+          "LeaseClosed": false,
+          "LeaseCurrent": true,
+          "ConversionReady": true,
+          "ConversionCurrent": false,
+          "ConversionCancelled": true,
+          "OutputEpoch": 232,
+          "CurrentEpoch": 232,
+          "AuthorityMatches": true
+        },
+        {
+          "Position": 9650040,
+          "Mode": "HlsBytes",
+          "RequestCancelled": true,
+          "FrameAllowed": true,
+          "CredentialCurrent": true,
+          "LeaseClosed": false,
+          "LeaseCurrent": true,
+          "ConversionReady": true,
+          "ConversionCurrent": false,
+          "ConversionCancelled": true,
+          "OutputEpoch": 232,
+          "CurrentEpoch": 232,
+          "AuthorityMatches": true
+        },
+        {
+          "Position": 9650040,
+          "Mode": "HlsBytes",
+          "RequestCancelled": true,
+          "FrameAllowed": true,
+          "CredentialCurrent": true,
+          "LeaseClosed": false,
+          "LeaseCurrent": true,
+          "ConversionReady": true,
+          "ConversionCurrent": false,
+          "ConversionCancelled": true,
+          "OutputEpoch": 232,
+          "CurrentEpoch": 232,
+          "AuthorityMatches": true
+        }
+      ],
+      "Readers": [
+        {
+          "Trace": "e25c38def4f245a08e5787b75c2e66ec",
+          "BindingId": 2,
+          "LeaseId": 1,
+          "Mode": "FileBytes",
+          "Output": "/config/private-live/2/2/output.mp4"
+        },
+        {
+          "Trace": "b993ace20d244b289f9fbfc7f7d55498",
+          "BindingId": 4,
+          "LeaseId": 3,
+          "Mode": "FileBytes",
+          "Output": "/config/private-live/4/4/output.mp4"
+        },
+        {
+          "Trace": "9d686cab3b8a4c32980fc6e4a2251009",
+          "BindingId": 6,
+          "LeaseId": 5,
+          "Mode": "FileBytes",
+          "Output": "/config/private-live/6/6/output.wav"
+        },
+        {
+          "Trace": "2ceb6ecd3df74db7b983596f53db136d",
+          "BindingId": 8,
+          "LeaseId": 7,
+          "Mode": "FileBytes",
+          "Output": "/config/private-live/8/8/output.wav"
+        },
+        {
+          "Trace": "a86c7082c9774f4f9976b00ffae31861",
+          "BindingId": 10,
+          "LeaseId": 9,
+          "Mode": "HlsBytes",
+          "Output": "/config/private-live/10/10/output_0.ts"
+        },
+        {
+          "Trace": "adfefa0714414a81a35ca1f7cb83df90",
+          "BindingId": 11,
+          "LeaseId": 9,
+          "Mode": "HlsBytes",
+          "Output": "/config/private-live/11/11/output_0.ts"
+        },
+        {
+          "Trace": "89082fa5548c4a1baa53fd499d3782d9",
+          "BindingId": 12,
+          "LeaseId": 9,
+          "Mode": "HlsBytes",
+          "Output": "/config/private-live/12/12/output_0.ts"
+        },
+        {
+          "Trace": "8b5b89fc387a46f6ac15ad89a2c9a135",
+          "BindingId": 14,
+          "LeaseId": 13,
+          "Mode": "HlsCachedBytes",
+          "Output": "/config/private-live/14/14/output_0.ts"
+        },
+        {
+          "Trace": "61a885bd54844b7896704aeec189ba5b",
+          "BindingId": 14,
+          "LeaseId": 13,
+          "Mode": "HlsCachedBytes",
+          "Output": "/config/private-live/14/14/output_0.ts"
+        },
+        {
+          "Trace": "aad2125765024351865b63d92bbc9958",
+          "BindingId": 14,
+          "LeaseId": 13,
+          "Mode": "HlsCachedBytes",
+          "Output": "/config/private-live/14/14/output_0.ts"
+        }
+      ]
+    },
+    "NativeCleanup": {
+      "LibrariesGone": true,
+      "UsersGone": true,
+      "ServerStopped": true
+    }
+  }
+}

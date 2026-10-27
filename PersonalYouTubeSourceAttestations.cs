@@ -54,6 +54,12 @@ internal sealed class PersonalYouTubeSourceAttestations
         return document;
     }
     internal Entry? Find(long sourceId) { lock (_gate) return Load().Entries.SingleOrDefault(entry => entry.SourceId == sourceId); }
+    internal Entry? FindPath(string path)
+    {
+        var canonical = System.IO.Path.GetFullPath(path);
+        lock (_gate) return Load().Entries.SingleOrDefault(entry =>
+            string.Equals(System.IO.Path.GetFullPath(entry.Path), canonical, Comparison));
+    }
     internal void Register(IEnumerable<Entry> entries)
     {
         var additions = entries.ToArray();
