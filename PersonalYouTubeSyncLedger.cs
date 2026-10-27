@@ -18,6 +18,9 @@ internal sealed class PersonalYouTubeSyncLedger
     private const string OwnershipFile = ".private-youtube-sync-owner";
     private sealed record Document(int Version, Entry[] Entries);
     private static readonly ConcurrentDictionary<string, object> Gates = new(Comparer);
+    private static long _windowsReplaceRetries, _windowsReplaceTimeouts;
+    internal static long WindowsReplaceRetries => Interlocked.Read(ref _windowsReplaceRetries);
+    internal static long WindowsReplaceTimeouts => Interlocked.Read(ref _windowsReplaceTimeouts);
     private static StringComparer Comparer => OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
     private static StringComparison Comparison => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
     private readonly string _root, _path, _marker, _syncRoot;
@@ -109,7 +112,30 @@ internal sealed class PersonalYouTubeSyncLedger
     private static void Replace(string path, byte[] bytes)
     {
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try { DurableWrite(temporary, bytes); File.Move(temporary, path, true); }
+        try
+        {
+            DurableWrite(temporary, bytes);
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                NoLinks(path); NoLinks(temporary);
+                try { File.Move(temporary, path, true); break; }
+                catch (Exception error) when (OperatingSystem.IsWindows()
+                    && error is IOException or UnauthorizedAccessException
+                    && (error.HResult & 0xffff) is 5 or 32 or 33
+                    && File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReadOnly) == 0)
+                {
+                    // Windows can report ACCESS_DENIED as well as a sharing
+                    // violation when a short read handle denies replacement.
+                    // Keep the verified temporary and retry the same rename;
+                    // never delete the destination or relax file permissions.
+                    if (waited.Elapsed >= TimeSpan.FromSeconds(1))
+                    { Interlocked.Increment(ref _windowsReplaceTimeouts); throw; }
+                    Interlocked.Increment(ref _windowsReplaceRetries);
+                    Thread.Sleep(10);
+                }
+            }
+        }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
     internal Entry[] Read() { lock (_gate) return Load().Entries; }

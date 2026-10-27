@@ -32,6 +32,7 @@ internal static class DTransferProgress
     private static readonly object Gate = new();
     private static readonly List<Seen> Readers = new();
     private static Type? LeaseType;
+    private static Type? LedgerType;
     private static string Directory = "";
     private static Guid Owner;
     private static long Source;
@@ -42,6 +43,7 @@ internal static class DTransferProgress
         {
             if (Installed) throw new InvalidOperationException("Observe one source per disposable fixture.");
             Directory = directory; Owner = owner; Source = id; LeaseType = lease;
+            LedgerType = source.Assembly.GetType("Emby.YouTubePlugin.PersonalYouTubeSyncLedger", true)!;
             var assembly = AppDomain.CurrentDomain.GetAssemblies().Single(value => value.GetName().Name == "0Harmony");
             var harmony = assembly.GetType("HarmonyLib.Harmony", true)!;
             var methodType = assembly.GetType("HarmonyLib.HarmonyMethod", true)!;
@@ -74,6 +76,8 @@ internal static class DTransferProgress
         {
             var lease = LeaseType?.GetMethod("Snapshot", Any)!.Invoke(null, new object[] { Directory, Owner });
             return new { Installed, SourceId = Source, Held = lease != null && (bool)Property(lease, "Held"), Waiting = lease == null ? 0 : (int)Property(lease, "Waiting"),
+                WindowsReplaceRetries = LedgerType == null ? 0 : (long)LedgerType.GetProperty("WindowsReplaceRetries", Any)!.GetValue(null)!,
+                WindowsReplaceTimeouts = LedgerType == null ? 0 : (long)LedgerType.GetProperty("WindowsReplaceTimeouts", Any)!.GetValue(null)!,
                 Readers = Readers.Select(seen => {
                     var alive = seen.Reader.TryGetTarget(out var reader);
                     return new { BindingId = seen.Binding, Length = seen.Length, Alive = alive,

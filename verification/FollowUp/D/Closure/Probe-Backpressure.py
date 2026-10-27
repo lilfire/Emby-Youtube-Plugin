@@ -4,24 +4,32 @@ Real native publication of synthetic buffered MP4; no reader/access replacement.
 """
 import argparse, atexit, concurrent.futures, hashlib, json, os, pathlib, socket, struct, subprocess, threading, time, urllib.error, urllib.request
 root=pathlib.Path(__file__).resolve().parents[4]
-p=argparse.ArgumentParser(); p.add_argument('--fixture',type=pathlib.Path,required=True); p.add_argument('--container',required=True)
+p=argparse.ArgumentParser(); p.add_argument('--fixture',type=pathlib.Path,required=True); p.add_argument('--container')
+p.add_argument('--platform',choices=('Linux','Windows'),default='Linux')
 p.add_argument('--load-seconds',type=int,default=300)
 a=p.parse_args(); fixture=a.fixture.resolve(strict=True)
-assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and a.container.startswith('codex-emby-d-source-') and 0<=a.load_seconds<=600
+linux=a.platform=='Linux'
+external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+external_owned=fixture.parent==external and fixture.name.startswith('d-closure-pressure-20261027-') and fixture.name.removeprefix('d-closure-pressure-20261027-').isdigit()
+assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or external_owned) and 0<=a.load_seconds<=600
+if linux: assert a.container and a.container.startswith('codex-emby-d-source-')
 output=fixture/'backpressure.json'; assert not output.exists()
 admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
-state=json.loads((fixture/'client-state.json').read_text()); assert pathlib.Path(state['FixtureRoot']).resolve()==fixture
-base='http://127.0.0.1:18182/emby/'; size=64*1024*1024
+state=json.loads((fixture/'client-state.json').read_text(encoding='utf-8-sig')); assert pathlib.Path(state['FixtureRoot']).resolve()==fixture
+port=18182 if linux else 18180
+base=f'http://127.0.0.1:{port}/emby/'; size=64*1024*1024
+plugins=fixture/('plugins' if linux else 'data/plugins')
+personal=fixture/'data/data/youtube-personal'
 paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
-paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-LinuxBackpressure.ps1']
+paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-LinuxBackpressure.ps1',root/'verification/FollowUp/D/Closure/Run-WindowsBackpressure.ps1']
 def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
-before=hashes(); rows=[]; users={}; published={}; sockets=[]; completed=False; cleanup={}; load={}; lock=threading.Lock()
+before=hashes(); rows=[]; users={}; published={}; sockets=[]; completed=False; cleanup={}; load={}; replacement_stats={}; lock=threading.Lock()
 def digest(data): return hashlib.sha256(data).hexdigest().upper()
 def persist():
-    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform='Linux',SourceBytes=size,RequestedLoadSeconds=a.load_seconds,
+    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform=a.platform,SourceBytes=size,RequestedLoadSeconds=a.load_seconds,
         RealTCP=True,ReaderObservationOnly=True,FixtureBufferedSource=True,SourceSHA256=before,SourcesUnchanged=before==hashes(),
-        PluginSHA256=digest((fixture/'plugins/Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((fixture/'plugins/FollowUpBFixture.dll').read_bytes()),
-        Published={owner:value['VideoId'] for owner,value in published.items()},Observations=rows,Load=load,Cleanup=cleanup),indent=2)+'\n')
+        PluginSHA256=digest((plugins/'Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((plugins/'FollowUpBFixture.dll').read_bytes()),
+        Published={owner:value['VideoId'] for owner,value in published.items()},Observations=rows,Load=load,Cleanup=cleanup,ReplacementStats=replacement_stats),indent=2)+'\n')
 atexit.register(persist)
 def request(path,token=admin,method='GET',body=None,headers=None):
     h={'X-Emby-Token':token,'Content-Type':'application/json','Authorization':'MediaBrowser Client="D pressure",Device="Isolated",DeviceId="d-pressure",Version="1"'}
@@ -41,7 +49,24 @@ def check(name,passed,**details):
     with lock: rows.append(dict(Check=name,Passed=bool(passed),**details))
     assert passed,name
 def docker(*args): return subprocess.check_output(['docker',*args],stderr=subprocess.PIPE)
-def ledger(): return json.loads(docker('exec',a.container,'cat','/config/data/youtube-personal/video-provenance/sync-provenance.json'))['Entries']
+def windows_read_shared(path):
+    # Observe a complete old/new file without denying the server's atomic
+    # replacement, unlike the CRT's ordinary read sharing on Windows.
+    import ctypes, msvcrt
+    kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+    create=kernel.CreateFileW; create.argtypes=[ctypes.c_wchar_p,ctypes.c_uint32,ctypes.c_uint32,ctypes.c_void_p,ctypes.c_uint32,ctypes.c_uint32,ctypes.c_void_p]; create.restype=ctypes.c_void_p
+    deadline=time.monotonic()+1
+    while True:
+        handle=create(str(path),0x80000000,7,None,3,0x80,None)
+        if handle!=ctypes.c_void_p(-1).value:
+            descriptor=msvcrt.open_osfhandle(handle,os.O_RDONLY|os.O_BINARY)
+            with os.fdopen(descriptor,'rb') as stream: return stream.read()
+        error=ctypes.get_last_error()
+        if error not in (2,5,32,33) or time.monotonic()>=deadline: raise ctypes.WinError(error)
+        time.sleep(.01)
+def ledger():
+    data=docker('exec',a.container,'cat','/config/data/youtube-personal/video-provenance/sync-provenance.json') if linux else windows_read_shared(personal/'video-provenance/sync-provenance.json')
+    return json.loads(data)['Entries']
 def progress(): return call('FollowUpD/TransferProgress')
 def active(bindings):
     states={entry['Identity']['JobItemId']:entry['State'] for entry in ledger() if entry['Identity']['JobItemId'] in bindings}
@@ -64,16 +89,17 @@ def open_transfer(kind='video',stable=True):
     known={entry['Identity']['JobItemId'] for entry in ledger()} if (fixture/'pressure-ready.marker').exists() else set()
     route=('Videos/'+published['a']['VideoId']+'/stream.mp4?Static=true' if kind=='video' else
         'Audio/'+published['a']['VideoId']+'/stream.mp4?Static=true' if kind=='audio' else 'Items/'+published['a']['VideoId']+'/Download')
-    sock=socket.socket(); sock.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,4096); sock.settimeout(15); sock.connect(('127.0.0.1',18182))
+    sock=socket.socket(); sock.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,4096); sock.settimeout(15); sock.connect(('127.0.0.1',port))
     with lock: sockets.append(sock)
-    wire=('GET /emby/'+route+' HTTP/1.1\r\nHost: 127.0.0.1:18182\r\nX-Emby-Token: '+users['a']['Token']+'\r\nConnection: close\r\n\r\n').encode()
+    wire=('GET /emby/'+route+f' HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nX-Emby-Token: '+users['a']['Token']+'\r\nConnection: close\r\n\r\n').encode()
     sock.sendall(wire); header=bytearray()
     while not header.endswith(b'\r\n\r\n'):
         value=sock.recv(1); assert value,'Native closed before headers'; header.extend(value); assert len(header)<16384
     lines=header.decode('iso-8859-1').split('\r\n'); fields=dict(line.split(': ',1) for line in lines[1:] if ': ' in line)
     assert lines[0].split()[1]=='200' and int(fields['Content-Length'])==size,'Native owner response contract'
     prefix=bytearray()
-    while len(prefix)<128: prefix.extend(sock.recv(128-len(prefix)))
+    while len(prefix)<128:
+        part=sock.recv(128-len(prefix)); assert part,'Native closed before original prefix'; prefix.extend(part)
     with large_source.open('rb') as expected: assert prefix==expected.read(128),'Native original prefix mismatch'
     deadline=time.monotonic()+8; previous=None; equal=0
     while time.monotonic()<deadline:
@@ -93,7 +119,7 @@ def open_transfer(kind='video',stable=True):
     raise AssertionError('Native backpressure plateau deadline')
 def control(label):
     status,payload,_,_=request('Videos/'+published['b']['VideoId']+'/stream.mp4?Static=true',users['b']['Token'])
-    check('Private B remains exact during native backpressure',status==200 and digest(payload)==b_hash,Stage=label)
+    check('Private B remains exact during native backpressure',status==200 and digest(payload)==b_hash,Stage=label,Status=status,Bytes=len(payload))
     status,payload,_,_=request('Videos/'+ordinary+'/stream.mp4?Static=true',users['b']['Token'])
     check('Ordinary native source remains exact during backpressure',status==200 and digest(payload)==public_hash,Stage=label)
     profile=call('YouTubePlugin/MyProfile',users['b']['Token']); started=time.monotonic()
@@ -124,7 +150,9 @@ def fresh(label):
 try:
     call('PersonalChannelsFixture/ProductionServiceGate',method='POST',body={'DisableExperimentalGuard':True}); call('FollowUpB/SoftwareFixture',method='POST',body={})
     scratch=fixture/'d-pressure'; scratch.mkdir(); large_source=scratch/'PrivateNativeVideo_a_large.mp4'
-    seed=fixture/'d-native-media/a/PrivateNativeVideo_a_client.mp4'; large_source.write_bytes(seed.read_bytes())
+    source_paths={owner:(fixture/('d-native-media/'+owner)/('PrivateNativeVideo_'+owner+'_client.mp4') if linux else
+        pathlib.Path(next(value for value in state['Libraries'] if value['Owner']==owner)['Folder'])/('PrivateNativeVideo_'+owner+'_client.mp4')) for owner in ('a','b')}
+    seed=source_paths['a']; large_source.write_bytes(seed.read_bytes())
     with large_source.open('r+b') as stream: stream.truncate(size)
     for owner in ('a','b'):
         user=next(value for value in state['Users'] if value['Owner']==owner)
@@ -132,10 +160,10 @@ try:
         policy=call('Users/'+user['UserId'])['Policy']; policy['EnableAllFolders']=True; policy['EnableContentDownloading']=True
         call('Users/'+user['UserId']+'/Policy',method='POST',body=policy)
         call('YouTubePlugin/MyProfile',users[owner]['Token'],'POST',{'ExpectedRevision':0,'Channels':['UC'+owner*22]})
-        source='/config/d-pressure/'+large_source.name if owner=='a' else '/config/d-native-media/b/PrivateNativeVideo_b_client.mp4'
+        source=('/config/d-pressure/'+large_source.name if owner=='a' else '/config/d-native-media/b/PrivateNativeVideo_b_client.mp4') if linux else str(large_source if owner=='a' else source_paths['b'])
         published[owner]=call('FollowUpB/Publish',method='POST',body={'OwnerUserId':user['UserId'],'Source':source,'VideoId':'DPress'+owner.upper()+'0001'})
         assert published[owner]['ContentProofRecorded']
-    b_hash=digest((fixture/'d-native-media/b/PrivateNativeVideo_b_client.mp4').read_bytes())
+    b_hash=digest(source_paths['b'].read_bytes())
     ordinary=str(next(value for value in state['Libraries'] if value['Owner']=='a')['VideoId']); public_hash=digest(seed.read_bytes())
     call('FollowUpD/TransferProgress',method='POST',body={'ItemId':int(published['a']['VideoId'])})
     for kind,reset in [('video',False),('audio',True),('download',True)]:
@@ -185,9 +213,10 @@ finally:
         if profile['State']!='Deleted': call('YouTubePlugin/MyProfile/Delete',users[owner]['Token'],'POST',{'ExpectedRevision':profile['Revision']})
         if owner in published:
             call('FollowUpB/Retire',method='POST',body={'OwnerUserId':users[owner]['Id']}); cleanup[owner+'Retired']=True
-            absent=subprocess.run(['docker','exec',a.container,'test','-e',published[owner]['VideoPath']],stdout=subprocess.DEVNULL).returncode
+            absent=subprocess.run(['docker','exec',a.container,'test','-e',published[owner]['VideoPath']],stdout=subprocess.DEVNULL).returncode if linux else int(not pathlib.Path(published[owner]['VideoPath']).exists())
             assert absent in (0,1); cleanup[owner+'PrivateSourceAbsentBeforeStop']=absent==1
     if published:
         entries=ledger(); cleanup['AllVideoBindingsPurged']=all(entry['State']=='Purged' for entry in entries)
+        snapshot=progress(); replacement_stats={name:snapshot[name] for name in ('WindowsReplaceRetries','WindowsReplaceTimeouts')}
     if scenario: check('Production and harness remain stable',hashes()==before)
     completed=scenario and all(cleanup.values())

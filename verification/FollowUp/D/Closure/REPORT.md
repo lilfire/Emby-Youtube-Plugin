@@ -365,7 +365,54 @@ gir B positiv kontroll igjen. Ingen produksjonsregel er svekket for å gjøre
 testen grønn. Dette er komponentbevis; D4s native racer, berørte samlinger
 og full recovery er fortsatt åpne.
 
-Binær- og serverdata ligger under `Closure/bin/`; rå auth-/profildata er ikke
+### Windows-mottrykk og kortvarige filkonflikter
+
+Kandidat `E6414005A4B531EFDA1A5689DB8887ABE1722EB86097B1EE844A4BC8FC6A9187`
+består [320 Windows-kontroller](WINDOWS-NATIVE-BACKPRESSURE-EVIDENCE.json)
+og [320 Linux-regresjonskontroller](LINUX-SHARING-BACKPRESSURE-REGRESSION-EVIDENCE.json).
+Windows gjennomfører 122 avbrutte overføringer på 301,2 sekunder; Linux
+gjennomfører 146 på 304,3 sekunder. Begge prøver faktisk 64 MiB-mottrykk på
+video/audio/download, fortsatt Ready-binding, shutdown/reset, konto-/token-/
+profiltilbakekalling, eksakte B-/offentlige bytes og uavhengig B-profilskriving.
+Alle 229 Windows-bindinger og alle Linux-bindinger blir Purged; eide
+kataloger og publiserte private originaler er borte før native sluttstopp.
+
+Windows-prøven avdekket en faktisk tilgjengelighetsfeil: et kortvarig
+lesehåndtak uten DELETE-sharing kan gi ACCESS_DENIED (Win32 5) ved bytte av
+proveniensfilen. Native forsøk 03 etterlot blant annet en Purging-post etter
+fjernet katalog og en Preparing-post uten ferdig katalogidentitet; B-kontrollen
+feilet. En separat komponentprøve reproduserte feilen deterministisk.
+
+SyncLedger prøver nå det samme kontrollerte filbyttet igjen i maksimalt ett
+sekund for aktuelle Windows access-/sharing-/lock-konflikter. Det verifiserte
+temporærinnholdet beholdes; målet slettes ikke først og rettigheter endres
+ikke. Lenker kontrolleres på nytt før hvert forsøk, og skrivebeskyttede mål
+avvises uten retry. Varige konflikter feiler fortsatt. Dette gir ingen ny
+crash-atomisitetsgaranti for paret av data- og integritetsfil.
+
+Den beståtte native Windows-kjøringen håndterte 27 slike konflikter, uten
+retry-timeout. [57 provenienskontroller](WINDOWS-LEDGER-SHARING-EVIDENCE.json)
+dekker både den tidligere feilende leselåsen, kortvarig lås som frigjøres,
+varig lås som stanser ved ettsekundsgrensen, uendret skrivebeskyttelse og de
+tidligere innholds-/eierskaps-/katalogprøvene. Den brede
+[227-kontrollers komponentregresjonen](WINDOWS-SHARING-STORE-REGRESSION-EVIDENCE.json)
+består også på samme kandidat.
+
+Testobserveren bruker nå Windows-håndtak med READ/WRITE/DELETE-sharing og
+en begrenset leseretry ved selve atomiske navnebyttet. Det hindrer at en
+veloppdragen statusleser blokkerer produsenten; den separate komponentprøven
+beholder bevisst et blokkerende håndtak for å prøve produksjonsrettelsen.
+Windows-forsøk 01–04 beholdes som feilede/korte forsøk, ikke som sluttbevis.
+05 er bestått. Ny Windows-testrot ligger på D: fordi C: har lite ledig plass;
+kun det eksplisitte `d-closure-pressure-20261027-<nummer>`-området godtas.
+Eksisterende `native-main-live-002` og port 8096 er ikke endret.
+
+D6 forblir åpen for dynamiske/HLS-/provider-avbrudd og øvrige native låse-/
+I/O-grenser. D5 er fortsatt eneste helt lukkede TODO/D-punkt.
+
+Binær- og serverdata ligger under `Closure/bin/` og nye Windows-prøver under
+`D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019/d-closure-pressure-20261027-*`;
+rå auth-/profildata er ikke
 lagt i Git. Alle bygg og avhengigheter bruker denne worktreens egne bin/obj.
 Windows-port er 18180/18181, Linux-port 18182. Serveren som allerede finnes på
 8096 er urørt. Main og Lilflix er ikke endret av dette pågående D-arbeidet.

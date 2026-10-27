@@ -48,6 +48,41 @@ try
     Check("Intent survives restart before output or native job lookup", new PersonalYouTubeSyncLedger(personal, sync).Find(201) is { State: "Preparing" });
     var aOutput = Produce(aEntry, "converted A bytes"); ledger.Attest(201, new[] { (aOutput, false) });
     Check("Attested output survives native job removal without lookup", new PersonalYouTubeSyncLedger(personal, sync).Find(201) is { State: "Ready" });
+    if (OperatingSystem.IsWindows())
+    {
+        var path = Path.Combine(personal, "sync-provenance.json");
+        var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var replacing = Task.Run(() => ledger.Revoke(_ => false));
+        try
+        {
+            await Task.Delay(100);
+            if (replacing.Exception?.GetBaseException() is Exception failure)
+                Console.WriteLine(JsonSerializer.Serialize(new { Type = failure.GetType().Name, SharingError = failure.HResult & 0xffff }));
+            Check("A short-lived external read lock does not abort provenance replacement", !replacing.IsCompleted);
+        }
+        finally { held.Dispose(); }
+        await replacing.WaitAsync(TimeSpan.FromSeconds(3));
+        Check("Provenance remains readable and Ready after read lock release", ledger.Find(201) is { State: "Ready" });
+        Check("Windows replacement retried the observed read conflict", PersonalYouTubeSyncLedger.WindowsReplaceRetries > 0);
+        using (var persistent = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
+            try { await Task.Run(() => ledger.Revoke(_ => false)).WaitAsync(TimeSpan.FromSeconds(3)); Check("Persistent read conflict must fail", false); }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            { Check("Persistent read conflict stops at the one-second retry bound", elapsed.Elapsed >= TimeSpan.FromMilliseconds(900) && elapsed.Elapsed < TimeSpan.FromSeconds(2)); }
+        }
+        Check("A timed-out replacement leaves the prior provenance consistent", ledger.Find(201) is { State: "Ready" }
+            && PersonalYouTubeSyncLedger.WindowsReplaceTimeouts == 1);
+        File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
+        try
+        {
+            var retries = PersonalYouTubeSyncLedger.WindowsReplaceRetries;
+            try { ledger.Revoke(_ => false); Check("Read-only provenance must fail", false); }
+            catch (UnauthorizedAccessException)
+            { Check("Read-only provenance is neither retried nor made writable", PersonalYouTubeSyncLedger.WindowsReplaceRetries == retries && (File.GetAttributes(path) & FileAttributes.ReadOnly) != 0); }
+        }
+        finally { File.SetAttributes(path, File.GetAttributes(path) & ~FileAttributes.ReadOnly); }
+    }
     Denies("Foreign owner cannot open private output", () => ledger.OpenVerified(201, aOutput, id => id.Owner == ownerB));
     using (var stream = ledger.OpenVerified(201, aOutput, id => id.Owner == ownerA && id.Generation == a.Generation))
         Check("Owner reads attested converted bytes", new StreamReader(stream).ReadToEnd() == "converted A bytes");

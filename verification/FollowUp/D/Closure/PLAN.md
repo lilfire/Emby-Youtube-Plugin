@@ -148,3 +148,18 @@ testen er tilpasset den eksisterende fail-closed klassifikasjonskontrakten.
 Native D4-recovery er fortsatt uavklart. Neste D6-arbeid er tilsvarende
 Windows-mottrykk og dynamiske/HLS-/providerforløp, samt øvrige låse-/I/O-
 grenser. D5 er fortsatt eneste helt lukkede TODO/D-punkt.
+
+## Windows-mottrykk og proveniensbytte
+
+E6414005-kandidaten består 320 Windows-kontroller med 122 avbrudd på fem
+minutter og 320 Linux-regresjonskontroller med 146 avbrudd. En reprodusert
+Windows-leselås kunne tidligere avbryte proveniensbytte og ramme B. Samme
+filbytte prøves nå igjen i maksimalt ett sekund ved aktuelle Windows-konflikter,
+uten sletting av målet eller endring av rettigheter. Native kjøring håndterer
+27 konflikter uten timeout; 57 proveniens- og 227 øvrige komponentkontroller
+består. Se WINDOWS-NATIVE-BACKPRESSURE-, WINDOWS-LEDGER-SHARING- og
+LINUX-SHARING-BACKPRESSURE-REGRESSION-EVIDENCE.json.
+
+Windows-data bruker en eksplisitt ny undermappe på D: for å spare C:-plass.
+Originale server-/bevisdata beholdes. Neste D6-arbeid er dynamiske/HLS-/
+providerforløp og øvrige native I/O-grenser; D6 krysses fortsatt ikke av.
