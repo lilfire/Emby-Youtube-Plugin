@@ -40,7 +40,12 @@ internal sealed class PersonalYouTubeVideoBuffer
         try
         {
             var start = new ProcessStartInfo(_downloader) {
-                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = stage,
+                // Windows CreateProcess rejects a current directory beyond
+                // MAX_PATH, even when the downloader supports long output
+                // filenames. The owner/generation/task staging hierarchy can
+                // cross that limit. Outputs remain absolute and task-owned;
+                // use the existing private root only as the process cwd.
+                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = _directory,
                 RedirectStandardOutput = true, RedirectStandardError = true
             };
             if(OperatingSystem.IsLinux())

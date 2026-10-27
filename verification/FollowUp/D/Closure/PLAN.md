@@ -85,3 +85,19 @@ er deaktivert for verifiserte private kilder, og snapshotet eier alle åpne
 lesehåndtak til native skriving er ferdig eller avvist. Se de to
 `METADATA-SNAPSHOT-EVIDENCE`-filene. Full VideoBuffer/refresh-kjede og alle
 øvrige krav i de sju punktene beholdes uendret.
+
+## Ekte refresh under aktiv publisering
+
+21 Windows-kontroller på 97895EF3-kandidaten bruker virkelig JobRuntime,
+SaveForRefresh, yt-dlp/VideoBuffer og NativePublisher. Bare katalog-HTTP er
+kontrollert. Kanal- og nøkkelbytte skjer etter opprettet Preparing-rot og
+avbryter hver sin faktiske jobb; siste generasjon, B og vanlig bibliotek
+virker. Digesten fra buffer stemmer med publisert original og attest.
+Alle fem native røtter og private filer er ryddet; journalhistorikken beholdes.
+En Windows CreateProcess-feil ved lang staging-cwd er rettet og prøvd i samme
+løp. Se WINDOWS-REAL-REFRESH-EVIDENCE.json og Run-Refresh.ps1.
+
+Neste krav i denne delen er virkelig Linux-refresh og tilbakekalling av
+avledede transportreferanser gjennom full publisering. D1–D7 forblir åpne;
+aktive kilde-/parent-/bibliotekracer, feilisolasjon, låse-/TCP-/belastnings-
+grenser, klient/range/codec/build-matrisen må fortsatt fullføres.

@@ -1,0 +1,158 @@
+"""Actual JobRuntime/VideoBuffer publication; controlled catalog HTTP only."""
+import argparse, atexit, hashlib, json, pathlib, time, urllib.error, urllib.request
+
+root = pathlib.Path(__file__).resolve().parents[4]
+p = argparse.ArgumentParser()
+p.add_argument('--fixture', type=pathlib.Path, required=True)
+a = p.parse_args()
+fixture = a.fixture.resolve(strict=True)
+assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
+output = fixture/'refresh-runtime.json'
+assert not output.exists()
+state = json.loads((root/'verification/PersonalChannels/bin/native-client-state.json').read_text(encoding='utf-8-sig'))
+assert pathlib.Path(state['FixtureRoot']).resolve() == fixture
+admin = json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
+base = 'http://127.0.0.1:18180/emby/'
+users = {}; rows = []; started = False; finished = False; scenario_done = False; snapshot = None
+source_paths = list(root.glob('*.cs')) + list(root.glob('*.csproj'))
+source_paths += list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))
+source_paths += list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
+source_paths += [path for path in (root/'RuntimeAdapters').rglob('*') if path.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(path.relative_to(root).parts)]
+source_paths += [pathlib.Path(__file__).resolve(), root/'verification/FollowUp/D/Closure/Run-Refresh.ps1']
+def hashes(): return {str(path.relative_to(root)).replace('\\','/'):hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in source_paths}
+before = hashes()
+def persist():
+    output.write_text(json.dumps(dict(Completed=finished,DClosed=False,CatalogHTTPControlled=True,ActualDownloader=True,
+        SourceSHA256=before,SourcesUnchanged=before == hashes(),
+        PluginSHA256=hashlib.sha256((fixture/'data/plugins/Emby.YouTubePlugin.dll').read_bytes()).hexdigest().upper(),
+        FixtureSHA256=hashlib.sha256((fixture/'data/plugins/FollowUpBFixture.dll').read_bytes()).hexdigest().upper(),
+        Observations=rows, Runtime=snapshot),indent=2)+'\n')
+atexit.register(persist)
+
+def request(path, token=admin, method='GET', body=None):
+    headers = {'X-Emby-Token': token, 'Authorization': 'MediaBrowser Client="D runtime",Device="Isolated",DeviceId="d-runtime",Version="1"'}
+    data = json.dumps(body).encode() if body is not None else None
+    if data is not None: headers['Content-Type'] = 'application/json'
+    try: response = urllib.request.urlopen(urllib.request.Request(base+path, data=data, headers=headers, method=method), timeout=15)
+    except urllib.error.HTTPError as error: response = error
+    with response:
+        payload = response.read()
+        try: result = json.loads(payload)
+        except (ValueError, UnicodeDecodeError): result = None
+        return response.status, payload, result
+
+def call(path, token=admin, method='GET', body=None):
+    status, _, result = request(path, token, method, body)
+    assert status in (200,204), 'HTTP '+str(status)+' '+path.split('?')[0]
+    return result
+
+def check(name, passed, **details):
+    rows.append(dict(Check=name, Passed=bool(passed), **details))
+    assert passed, name
+
+def runtime(action, **args): return call('FollowUpD/RefreshRuntime', method='POST', body=dict(Action=action, **args))
+
+def wait_job(owner, target='Ready'):
+    deadline = time.monotonic()+240
+    while time.monotonic() < deadline:
+        view = call('YouTubePlugin/MyJob', users[owner]['Token'])
+        if view['State'] == target: return view
+        assert view['State'] not in ('Failed','Cancelled'), 'Production job '+view['State']+' '+str(view.get('ErrorCode'))
+        time.sleep(.2)
+    raise AssertionError('Production job deadline')
+
+def boundary():
+    deadline = time.monotonic()+240
+    while time.monotonic() < deadline:
+        value = call('FollowUpD/RefreshRuntime')
+        if value['Active'] and value['Reached']:
+            assert not value['TimedOut']
+            return value
+        assert not value['TimedOut'], 'Publisher timing boundary expired'
+        time.sleep(.15)
+    raise AssertionError('Publisher boundary deadline')
+
+def save(owner, channel, key=None):
+    profile = call('YouTubePlugin/MyProfile', users[owner]['Token'])
+    body = dict(ExpectedRevision=profile['Revision'], Channels=['UC'+channel*22])
+    if key is not None: body['ApiKey'] = key
+    return call('YouTubePlugin/MyProfile', users[owner]['Token'], 'POST', body)
+
+def item(owner, job):
+    items = call('Users/'+users[owner]['Id']+'/Items?ParentId='+str(job['LibraryId'])+'&Recursive=true&IncludeItemTypes=Video', users[owner]['Token'])['Items']
+    assert len(items) == 1
+    return str(items[0]['Id'])
+
+def media(owner, source): return request('Videos/'+source+'/stream.mp4?Static=true', users[owner]['Token'])
+
+try:
+    call('PersonalChannelsFixture/ProductionServiceGate', method='POST', body={'DisableExperimentalGuard': True})
+    call('FollowUpB/SoftwareFixture', method='POST', body={})
+    for owner in ('a','b'):
+        user = next(value for value in state['Users'] if value['Owner'] == owner)
+        login = call('Users/AuthenticateByName', method='POST', body={'Username':user['Name'], 'Pw':''})
+        users[owner] = dict(Id=user['UserId'], Token=login['AccessToken'])
+        policy = call('Users/'+user['UserId'])['Policy']; policy['EnableAllFolders'] = True; policy['EnableContentDownloading'] = True
+        call('Users/'+user['UserId']+'/Policy', method='POST', body=policy)
+    runtime('Start', Downloader='C:/git/Emby-Youtube-Plugin/verification/PersonalChannels/bin/media-tools/yt-dlp.exe',
+        Ffmpeg=str(fixture/'server/system/ffmpeg.exe'), Node='C:/Program Files/nodejs/node.exe')
+    started = True
+    save('a','a','d-runtime-synthetic-key-one'); initial_a = item('a',wait_job('a'))
+    save('b','b','d-runtime-synthetic-key-b'); initial_b = item('b',wait_job('b'))
+    status, content, _ = media('a',initial_a); hash_a = hashlib.sha256(content).hexdigest().upper()
+    check('Actual runtime publishes owner A playable original', status == 200 and len(content)>1024, Bytes=len(content), SHA256=hash_a)
+    status, content_b, _ = media('b',initial_b)
+    check('Actual runtime publishes independent owner B', status == 200 and len(content_b)>1024)
+    ordinary = str(next(value for value in state['Libraries'] if value['Owner'] == 'a')['VideoId'])
+    status, ordinary_bytes, _ = media('b',ordinary)
+    check('Ordinary native source plays before publication churn', status == 200 and len(ordinary_bytes)>1024)
+    proof = runtime('Inspect', ItemId=int(initial_a))
+    check('Actual published original matches VideoBuffer digest and publisher attestation', proof['SHA256'] == proof['ActualSHA256'] == hash_a)
+    runtime('Arm', OwnerUserId=users['a']['Id'])
+    second = save('a','a'); paused = boundary()
+    check('Actual publisher receives downloaded buffers and native preparing root', len(paused['Publications']) == 3
+        and all(buffer['SHA256'] == buffer['ActualSHA256'] for publication in paused['Publications'] for buffer in publication['Buffers']))
+    third = save('a','c')
+    check('Channel change rotates generation during actual publication and retains key', third['GenerationId'] != second['GenerationId']
+        and third['KeyRevision'] == second['KeyRevision'] and third['HasApiKey'])
+    check('Retired original denies owner immediately during channel change', media('a',initial_a)[0] in (401,403,404))
+    check('B remains playable while A publication is paused', media('b',initial_b)[1] == content_b)
+    check('Ordinary source remains playable while A publication is paused', media('b',ordinary)[1] == ordinary_bytes)
+    runtime('Release', Rearm=True); paused = boundary()
+    fourth = save('a','c','d-runtime-synthetic-key-three')
+    check('Key change rotates generation during actual publication', fourth['GenerationId'] != third['GenerationId']
+        and fourth['KeyRevision'] > third['KeyRevision'])
+    runtime('Release'); final_a = item('a',wait_job('a'))
+    status, content, _ = media('a',final_a)
+    check('Latest generation remains playable after both interrupted publications', status == 200 and len(content)>1024)
+    check('Old original remains denied after final publication', media('a',initial_a)[0] in (401,403,404))
+    check('B remains playable after A publication churn', media('b',initial_b)[1] == content_b)
+    check('Ordinary source remains playable after A publication churn', media('b',ordinary)[1] == ordinary_bytes)
+    check('Foreign B cannot read latest A original', media('b',final_a)[0] in (401,403,404))
+    snapshot = call('FollowUpD/RefreshRuntime')
+    check('Five genuine buffer-to-publisher invocations observed', len(snapshot['Publications']) == 5
+        and all(buffer['SHA256'] == buffer['ActualSHA256'] for publication in snapshot['Publications'] for buffer in publication['Buffers']))
+    check('Actual first buffer digest equals published original', snapshot['Publications'][0]['Buffers'][0]['SHA256'] == proof['SHA256'])
+    scenario_done = True
+finally:
+    if started:
+        runtime('Release')
+        if snapshot is None: snapshot = call('FollowUpD/RefreshRuntime')
+        for owner in users:
+            profile = call('YouTubePlugin/MyProfile', users[owner]['Token'])
+            if profile['Revision']:
+                call('YouTubePlugin/MyProfile/Delete', users[owner]['Token'], 'POST', {'ExpectedRevision':profile['Revision']})
+                wait_job(owner,'Deleted')
+        runtime('Stop')
+        if scenario_done:
+            personal = fixture/'data/data/youtube-personal'
+            journal = json.loads((personal/'publication-journal.json').read_text())
+            check('Actual lifecycle preserves all five publication tombstones after deletion', len(journal['Entries']) == 5
+                and sum(entry['State'] == 'Preparing' for entry in journal['Entries']) == 2)
+            check('Actual lifecycle removes private media and buffer files', not any((personal/'media').rglob('*.mp4')) and not any((personal/'buffer').rglob('*.mp4')))
+            native = call('Library/VirtualFolders/Query')['Items']
+            roots = {str(publication['RootId']) for publication in snapshot['Publications']}
+            check('Actual lifecycle removes all five native preparing or active roots', not roots.intersection(str(folder['ItemId']) for folder in native))
+    after = hashes()
+    if scenario_done: check('Production and harness sources remained stable throughout runtime verification', before == after)
+    finished = scenario_done

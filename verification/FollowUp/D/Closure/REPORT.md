@@ -190,6 +190,41 @@ Ingen TODO/D-punkter er krysset av.
 Samme kandidat består også [100 native encoding-/revokeringskontroller](WINDOWS-METADATA-ENCODING-REGRESSION-EVIDENCE.json)
 med fem live-poster Purged og bekreftet native sluttopprydding.
 
+### Virkelig refresh med endring under publisering
+
+Kandidat `97895EF34D188906013A1826B083DB5ED88B1B014350AA6B7064A1C1CC23FFB5`
+har [21 verifiserte Windows-kontroller](WINDOWS-REAL-REFRESH-EVIDENCE.json)
+fra `bin/win-refresh-006`. Faktisk `PersonalYouTubeJobRuntime` håndterer
+MyProfile/SaveForRefresh, ekte yt-dlp/Node/FFmpeg-nedlasting, VideoBuffer og
+NativePublisher. Katalogens HTTP-svar er kontrollert; testen dokumenterer
+ikke et ekte Google Data API-kall eller samsvar med en ekstern kanaleier.
+
+Fem faktiske buffer-til-publisher-kall omfatter første A/B-publisering og
+tre nye A-generasjoner. To A-jobber stoppes med en timing-prefix etter
+opprettet native Preparing-rot, før publisher tar eierlåsen. Kanalendring
+beholder nøkkelrevisjonen; neste nøkkelendring øker den. Begge endringene
+roterer generasjon og avbryter den foregående jobben. Gammel statisk
+original avvises straks og etter ny Ready, ny original spiller, fremmed B
+avvises, og B samt vanlig native bibliotekinnhold spiller underveis.
+Bufferdigest, faktisk fil og publisherens originalattest stemmer overens.
+
+Den virkelige kjeden avdekket også en Windows-feil: CreateProcess avviste
+en 265 tegn lang staging-arbeidskatalog (Win32 267). VideoBuffer starter nå
+prosessen fra den private rotkatalogen. Absolutte utfilnavn, eier-/generasjons-
+og oppgaveisolasjon er beholdt. Den beståtte kjøringen bruker denne lange
+staging-hierarkien og verifiserer produksjons- og harnesshasher før/etter.
+
+Etter profilsletting er alle fem native røtter og private medie-/bufferfiler
+borte. Fem journalposter beholdes som sperrehistorikk, inkludert to Preparing-
+poster; dette er tilsiktet lifecycle-semantikk. Begge profiler er Deleted uten
+lagret nøkkel, og native sluttopprydding består. `win-refresh-001..005`
+beholdes som ufullførte/feilede forsøk og brukes ikke som bestått bevis.
+
+D3/D5 er fortsatt åpne: virkelig Linux-publisering, gamle avledede transport-
+referanser gjennom full refresh og øvrige samtidighets-/F/G-grenser gjenstår.
+Ny kandidat har denne målrettede kjøringen; tidligere brede transportmatriser
+gjelder de oppgitte tidligere kandidatene. Ingen TODO/D-punkter er krysset av.
+
 Binær- og serverdata ligger under `Closure/bin/`; rå auth-/profildata er ikke
 lagt i Git. Alle bygg og avhengigheter bruker denne worktreens egne bin/obj.
 Windows-port er 18180/18181, Linux-port 18182. Serveren som allerede finnes på
