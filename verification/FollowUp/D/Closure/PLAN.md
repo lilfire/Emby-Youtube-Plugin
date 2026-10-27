@@ -133,3 +133,18 @@ flere samtidige avbrudd og belastning med fungerende B/offentlig kontroll.
 Andre monitor-/kilde-/diskgrenser må også avgrenses. D6 krysses ikke av.
 Den brede komponentpakken stoppet i en eldre journalforventning etter
 141 kontroller; D4 må avklare testkontrakt og faktisk fallback-isolasjon.
+
+## Native mottrykk og belastning
+
+320 Linux-kontroller i LINUX-NATIVE-BACKPRESSURE-EVIDENCE.json bruker ekte
+64 MiB native statiske video-/audio-/download-bodyer. Leserposisjon må stå
+stille før EOF med fortsatt Ready-binding mens klienten ikke leser. Ekte
+shutdown/reset, deaktivering, tokenrevokering og profilsletting prøves med
+fungerende B og byte-identisk vanlig innhold. To klienter gjennomfører 146
+avbrudd i 303,7 sekunder. Alle kilder og bindinger er ryddet og eksportert.
+
+Hele komponentpakken består nå 227 kontroller etter at den gamle journal-
+testen er tilpasset den eksisterende fail-closed klassifikasjonskontrakten.
+Native D4-recovery er fortsatt uavklart. Neste D6-arbeid er tilsvarende
+Windows-mottrykk og dynamiske/HLS-/providerforløp, samt øvrige låse-/I/O-
+grenser. D5 er fortsatt eneste helt lukkede TODO/D-punkt.

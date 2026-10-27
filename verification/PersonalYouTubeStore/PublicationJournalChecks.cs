@@ -103,16 +103,24 @@ internal static class PublicationJournalChecks
         check("B remains allowed after A lifecycle", journal.DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")) == Access.Allowed);
         var persisted = File.ReadAllText(journalPath);
         File.Delete(journalPath);
-        Denied<InvalidDataException>("Missing required journal blocks registered refresh", () => journal.DeniedRegisteredIds(a));
-        Denied<InvalidDataException>("Missing required journal never falls back to public", () => new PersonalYouTubePublicationJournal(root).DecideItem(unknown, Array.Empty<NativeItem>(), a, Path.Combine(root, "public", "video.mp4")));
+        // Read failures now use the complete independent classification to
+        // quarantine known/private-path sources, while ordinary classification
+        // remains Unknown. This fallback must never reconstruct owner access.
+        var missingDenied = journal.DeniedRegisteredIds(a);
+        check("Missing required journal quarantines A and B registered private identities", new[] { ra.InternalId, va.InternalId, rb.InternalId, vb.InternalId }.All(missingDenied.Contains));
+        check("Missing required journal denies a known private B source", new PersonalYouTubePublicationJournal(root).DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")) == Access.Denied);
+        check("Missing required journal denies an unregistered private-path source", journal.DecideItem(unknown, Array.Empty<NativeItem>(), a, Path.Combine(root, "media", "unreserved", "video.mp4")) == Access.Denied);
+        check("Missing required journal preserves ordinary Unknown classification without granting owner access", journal.DecideItem(unknown, Array.Empty<NativeItem>(), a, Path.Combine(root, "public", "video.mp4")) == Access.Unknown);
         Denied<InvalidDataException>("Missing journal cannot silently recreate reservations", () => journal.Begin(recreated));
         File.WriteAllText(journalPath, persisted);
         File.Delete(marker);
         Denied<InvalidDataException>("Missing publication marker rejects existing journal", () => journal.Begin(recreated));
         File.WriteAllBytes(marker, new byte[] { 1 });
         File.WriteAllText(journalPath, "{");
-        Denied<InvalidDataException>("Corrupt journal blocks registered refresh", () => journal.DeniedRegisteredIds(b));
-        Denied<InvalidDataException>("Corrupt publication journal cannot permit known private data", () => journal.DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")));
+        var corruptDenied = journal.DeniedRegisteredIds(b);
+        check("Corrupt shared journal quarantines registered private identities for both owners", new[] { ra.InternalId, va.InternalId, rb.InternalId, vb.InternalId }.All(corruptDenied.Contains));
+        check("Corrupt publication journal cannot permit known private data", journal.DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")) == Access.Denied);
+        check("Corrupt publication journal preserves ordinary classification without granting private access", journal.DecideItem(unknown, Array.Empty<NativeItem>(), b, Path.Combine(root, "public", "video.mp4")) == Access.Unknown);
         File.WriteAllText(journalPath, persisted);
         check("Journal recovery preserves old denial and B positive control", new PersonalYouTubePublicationJournal(root).DecideItem(va, new[] { ra }, a, Path.Combine(pathA, "video.mp4")) == Access.Denied && journal.DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")) == Access.Allowed);
         check("Publication journal leaves no temporary files", !Directory.EnumerateFiles(root, "*.tmp").Any());

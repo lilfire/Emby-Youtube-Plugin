@@ -1,0 +1,193 @@
+"""Actual native TCP media backpressure, abort, revocation and bounded load.
+
+Real native publication of synthetic buffered MP4; no reader/access replacement.
+"""
+import argparse, atexit, concurrent.futures, hashlib, json, os, pathlib, socket, struct, subprocess, threading, time, urllib.error, urllib.request
+root=pathlib.Path(__file__).resolve().parents[4]
+p=argparse.ArgumentParser(); p.add_argument('--fixture',type=pathlib.Path,required=True); p.add_argument('--container',required=True)
+p.add_argument('--load-seconds',type=int,default=300)
+a=p.parse_args(); fixture=a.fixture.resolve(strict=True)
+assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and a.container.startswith('codex-emby-d-source-') and 0<=a.load_seconds<=600
+output=fixture/'backpressure.json'; assert not output.exists()
+admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
+state=json.loads((fixture/'client-state.json').read_text()); assert pathlib.Path(state['FixtureRoot']).resolve()==fixture
+base='http://127.0.0.1:18182/emby/'; size=64*1024*1024
+paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
+paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-LinuxBackpressure.ps1']
+def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
+before=hashes(); rows=[]; users={}; published={}; sockets=[]; completed=False; cleanup={}; load={}; lock=threading.Lock()
+def digest(data): return hashlib.sha256(data).hexdigest().upper()
+def persist():
+    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform='Linux',SourceBytes=size,RequestedLoadSeconds=a.load_seconds,
+        RealTCP=True,ReaderObservationOnly=True,FixtureBufferedSource=True,SourceSHA256=before,SourcesUnchanged=before==hashes(),
+        PluginSHA256=digest((fixture/'plugins/Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((fixture/'plugins/FollowUpBFixture.dll').read_bytes()),
+        Published={owner:value['VideoId'] for owner,value in published.items()},Observations=rows,Load=load,Cleanup=cleanup),indent=2)+'\n')
+atexit.register(persist)
+def request(path,token=admin,method='GET',body=None,headers=None):
+    h={'X-Emby-Token':token,'Content-Type':'application/json','Authorization':'MediaBrowser Client="D pressure",Device="Isolated",DeviceId="d-pressure",Version="1"'}
+    if headers: h.update(headers)
+    data=json.dumps(body).encode() if body is not None else None
+    try: response=urllib.request.urlopen(urllib.request.Request(base+path,data=data,headers=h,method=method),timeout=20)
+    except urllib.error.HTTPError as error: response=error
+    with response:
+        payload=response.read()
+        try: value=json.loads(payload)
+        except (ValueError,UnicodeDecodeError): value=None
+        return response.status,payload,value,dict(response.headers)
+def call(path,token=admin,method='GET',body=None):
+    status,_,value,_=request(path,token,method,body); assert status in (200,204),'HTTP '+str(status)+' '+path.split('?')[0]
+    return value
+def check(name,passed,**details):
+    with lock: rows.append(dict(Check=name,Passed=bool(passed),**details))
+    assert passed,name
+def docker(*args): return subprocess.check_output(['docker',*args],stderr=subprocess.PIPE)
+def ledger(): return json.loads(docker('exec',a.container,'cat','/config/data/youtube-personal/video-provenance/sync-provenance.json'))['Entries']
+def progress(): return call('FollowUpD/TransferProgress')
+def active(bindings):
+    states={entry['Identity']['JobItemId']:entry['State'] for entry in ledger() if entry['Identity']['JobItemId'] in bindings}
+    assert len(states)==len(bindings) and all(value=='Ready' for value in states.values()),'Native body already ended before client action'
+    return states
+def close(sock,reset=False):
+    if reset: sock.setsockopt(socket.SOL_SOCKET,socket.SO_LINGER,struct.pack('HH' if os.name=='nt' else 'ii',1,0))
+    else:
+        try: sock.shutdown(socket.SHUT_RDWR)
+        except OSError: pass
+    sock.close()
+def purged(bindings):
+    deadline=time.monotonic()+10
+    while time.monotonic()<deadline:
+        entries={entry['Identity']['JobItemId']:entry for entry in ledger()}
+        if all(binding in entries and entries[binding]['State']=='Purged' for binding in bindings): return True
+        time.sleep(.05)
+    return False
+def open_transfer(kind='video',stable=True):
+    known={entry['Identity']['JobItemId'] for entry in ledger()} if (fixture/'pressure-ready.marker').exists() else set()
+    route=('Videos/'+published['a']['VideoId']+'/stream.mp4?Static=true' if kind=='video' else
+        'Audio/'+published['a']['VideoId']+'/stream.mp4?Static=true' if kind=='audio' else 'Items/'+published['a']['VideoId']+'/Download')
+    sock=socket.socket(); sock.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,4096); sock.settimeout(15); sock.connect(('127.0.0.1',18182))
+    with lock: sockets.append(sock)
+    wire=('GET /emby/'+route+' HTTP/1.1\r\nHost: 127.0.0.1:18182\r\nX-Emby-Token: '+users['a']['Token']+'\r\nConnection: close\r\n\r\n').encode()
+    sock.sendall(wire); header=bytearray()
+    while not header.endswith(b'\r\n\r\n'):
+        value=sock.recv(1); assert value,'Native closed before headers'; header.extend(value); assert len(header)<16384
+    lines=header.decode('iso-8859-1').split('\r\n'); fields=dict(line.split(': ',1) for line in lines[1:] if ': ' in line)
+    assert lines[0].split()[1]=='200' and int(fields['Content-Length'])==size,'Native owner response contract'
+    prefix=bytearray()
+    while len(prefix)<128: prefix.extend(sock.recv(128-len(prefix)))
+    with large_source.open('rb') as expected: assert prefix==expected.read(128),'Native original prefix mismatch'
+    deadline=time.monotonic()+8; previous=None; equal=0
+    while time.monotonic()<deadline:
+        snap=progress(); selected=[row for row in snap['Readers'] if row['BindingId'] not in known and row['Position'] is not None and row['Position']>=128]
+        assert not snap['Held'] and snap['Waiting']==0,'Body retained owner gate'
+        if selected:
+            positions={row['BindingId']:row['Position'] for row in selected}
+            if not stable or positions==previous: equal+=1
+            else: equal=0
+            previous=positions
+            if not stable or equal>=2:
+                assert all(128<=value<size for value in positions.values()),'Native completed unread source'
+                active(positions)
+                (fixture/'pressure-ready.marker').touch()
+                return sock,prefix,positions
+        time.sleep(.3)
+    raise AssertionError('Native backpressure plateau deadline')
+def control(label):
+    status,payload,_,_=request('Videos/'+published['b']['VideoId']+'/stream.mp4?Static=true',users['b']['Token'])
+    check('Private B remains exact during native backpressure',status==200 and digest(payload)==b_hash,Stage=label)
+    status,payload,_,_=request('Videos/'+ordinary+'/stream.mp4?Static=true',users['b']['Token'])
+    check('Ordinary native source remains exact during backpressure',status==200 and digest(payload)==public_hash,Stage=label)
+    profile=call('YouTubePlugin/MyProfile',users['b']['Token']); started=time.monotonic()
+    saved=call('YouTubePlugin/MyProfile',users['b']['Token'],'POST',{'ExpectedRevision':profile['Revision'],'Channels':profile['Channels']})
+    check('B profile persists without waiting for unread A',saved['Revision']==profile['Revision']+1 and time.monotonic()-started<3,Stage=label,ElapsedSeconds=time.monotonic()-started)
+def revoked(label,mutate):
+    sock,prefix,positions=open_transfer(); check('Actual unread native body reaches backpressure',True,Stage=label,ReadPositions=positions,NativeStates=active(positions))
+    control(label); active(positions); started=time.monotonic(); mutate(); elapsed=time.monotonic()-started
+    check('Authority mutation completes while A client is unread',elapsed<3,Stage=label,ElapsedSeconds=elapsed)
+    cutoff=progress(); limit=max(row['Position'] or 0 for row in cutoff['Readers'] if row['BindingId'] in positions)+65536
+    received=bytearray(prefix); sock.settimeout(8)
+    try:
+        while True:
+            try: part=sock.recv(65536)
+            except ConnectionResetError: break
+            if not part: break
+            received.extend(part); assert len(received)<=size
+    finally: close(sock)
+    with large_source.open('rb') as expected: same=received==expected.read(len(received))
+    check('Revoked native body ends at authorized buffered prefix',same and 128<=len(received)<=limit and len(received)<size,Stage=label,ReceivedBytes=len(received),ReadBound=limit,SHA256=digest(received))
+    folder=fixture/'received-backpressure'; folder.mkdir(exist_ok=True); artifact=folder/(label+'.bin'); artifact.write_bytes(received)
+    check('Revoked native writer releases frozen source',purged(positions),Stage=label,Artifact=artifact.relative_to(fixture).as_posix())
+def fresh(label):
+    status,payload,_,headers=request('Videos/'+published['a']['VideoId']+'/stream.mp4?Static=true',users['a']['Token'],headers={'Range':'bytes=0-1048575'})
+    with large_source.open('rb') as expected: same=payload==expected.read(1048576)
+    check('Restored owner receives exact native range',status==206 and same and len(payload)==1048576,Stage=label,
+        Status=status,Bytes=len(payload),ContentRange=next((value for name,value in headers.items() if name.lower()=='content-range'),None))
+try:
+    call('PersonalChannelsFixture/ProductionServiceGate',method='POST',body={'DisableExperimentalGuard':True}); call('FollowUpB/SoftwareFixture',method='POST',body={})
+    scratch=fixture/'d-pressure'; scratch.mkdir(); large_source=scratch/'PrivateNativeVideo_a_large.mp4'
+    seed=fixture/'d-native-media/a/PrivateNativeVideo_a_client.mp4'; large_source.write_bytes(seed.read_bytes())
+    with large_source.open('r+b') as stream: stream.truncate(size)
+    for owner in ('a','b'):
+        user=next(value for value in state['Users'] if value['Owner']==owner)
+        login=call('Users/AuthenticateByName',method='POST',body={'Username':user['Name'],'Pw':''}); users[owner]=dict(Id=user['UserId'],Token=login['AccessToken'],Name=user['Name'])
+        policy=call('Users/'+user['UserId'])['Policy']; policy['EnableAllFolders']=True; policy['EnableContentDownloading']=True
+        call('Users/'+user['UserId']+'/Policy',method='POST',body=policy)
+        call('YouTubePlugin/MyProfile',users[owner]['Token'],'POST',{'ExpectedRevision':0,'Channels':['UC'+owner*22]})
+        source='/config/d-pressure/'+large_source.name if owner=='a' else '/config/d-native-media/b/PrivateNativeVideo_b_client.mp4'
+        published[owner]=call('FollowUpB/Publish',method='POST',body={'OwnerUserId':user['UserId'],'Source':source,'VideoId':'DPress'+owner.upper()+'0001'})
+        assert published[owner]['ContentProofRecorded']
+    b_hash=digest((fixture/'d-native-media/b/PrivateNativeVideo_b_client.mp4').read_bytes())
+    ordinary=str(next(value for value in state['Libraries'] if value['Owner']=='a')['VideoId']); public_hash=digest(seed.read_bytes())
+    call('FollowUpD/TransferProgress',method='POST',body={'ItemId':int(published['a']['VideoId'])})
+    for kind,reset in [('video',False),('audio',True),('download',True)]:
+        sock,prefix,positions=open_transfer(kind); check('Unread native transport demonstrably stalls before EOF',True,Transport=kind,ReadPositions=positions,NativeStates=active(positions))
+        control(kind); active(positions); started=time.monotonic(); close(sock,reset)
+        check('Actual native client abort releases every source binding',purged(positions),Transport=kind,Action='Reset' if reset else 'Shutdown',ElapsedSeconds=time.monotonic()-started)
+    policy=call('Users/'+users['a']['Id'])['Policy']
+    def disable():
+        policy['IsDisabled']=True; call('Users/'+users['a']['Id']+'/Policy',method='POST',body=policy)
+        assert call('Users/'+users['a']['Id'])['Policy']['IsDisabled']
+    revoked('Disabled',disable)
+    policy['IsDisabled']=False; call('Users/'+users['a']['Id']+'/Policy',method='POST',body=policy)
+    login=call('Users/AuthenticateByName',method='POST',body={'Username':users['a']['Name'],'Pw':''}); users['a']['Token']=login['AccessToken']; fresh('Reenabled')
+    revoked('Credential',lambda:call('FollowUpB/RevokeReceiverCredential',users['a']['Token'],'POST',{}))
+    login=call('Users/AuthenticateByName',method='POST',body={'Username':users['a']['Name'],'Pw':''}); users['a']['Token']=login['AccessToken']; fresh('NewCredential')
+    started=time.monotonic(); counts=[0,0]; stop=threading.Event(); checkpoints=[]
+    def worker(index):
+        while not stop.is_set() and time.monotonic()-started<a.load_seconds:
+            sock,prefix,positions=open_transfer(stable=False); time.sleep(.15); close(sock,counts[index]%2==0)
+            assert purged(positions),'Load source cleanup deadline'; counts[index]+=1
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        tasks=[pool.submit(worker,index) for index in (0,1)]
+        while any(not task.done() for task in tasks):
+            if any(task.done() and task.exception() is not None for task in tasks): stop.set(); break
+            control('Load'); time.sleep(3)
+            point=dict(ElapsedSeconds=time.monotonic()-started,Cycles=list(counts)); checkpoints.append(point)
+            (fixture/'backpressure-progress.json').write_text(json.dumps(point)+'\n')
+        for task in tasks: task.result()
+    load=dict(ElapsedSeconds=time.monotonic()-started,Workers=2,Cycles=counts,Checkpoints=checkpoints)
+    if a.load_seconds: check('Native parallel abort workload completes without source leaks',all(count>0 for count in counts),Load=load)
+    def delete():
+        profile=call('YouTubePlugin/MyProfile',users['a']['Token']); call('YouTubePlugin/MyProfile/Delete',users['a']['Token'],'POST',{'ExpectedRevision':profile['Revision']})
+    revoked('Deleted',delete); control('AfterDelete')
+    check('New request to deleted original is denied',request('Videos/'+published['a']['VideoId']+'/stream.mp4?Static=true',users['a']['Token'])[0] in (401,403,404))
+    completed=True
+finally:
+    scenario=completed; completed=False
+    for sock in sockets:
+        try: close(sock,True)
+        except OSError: pass
+    if 'a' in users:
+        policy=call('Users/'+users['a']['Id'])['Policy']
+        if policy['IsDisabled']: policy['IsDisabled']=False; call('Users/'+users['a']['Id']+'/Policy',method='POST',body=policy)
+    for owner in users:
+        login=call('Users/AuthenticateByName',method='POST',body={'Username':users[owner]['Name'],'Pw':''}); users[owner]['Token']=login['AccessToken']
+        profile=call('YouTubePlugin/MyProfile',users[owner]['Token'])
+        if profile['State']!='Deleted': call('YouTubePlugin/MyProfile/Delete',users[owner]['Token'],'POST',{'ExpectedRevision':profile['Revision']})
+        if owner in published:
+            call('FollowUpB/Retire',method='POST',body={'OwnerUserId':users[owner]['Id']}); cleanup[owner+'Retired']=True
+            absent=subprocess.run(['docker','exec',a.container,'test','-e',published[owner]['VideoPath']],stdout=subprocess.DEVNULL).returncode
+            assert absent in (0,1); cleanup[owner+'PrivateSourceAbsentBeforeStop']=absent==1
+    if published:
+        entries=ledger(); cleanup['AllVideoBindingsPurged']=all(entry['State']=='Purged' for entry in entries)
+    if scenario: check('Production and harness remain stable',hashes()==before)
+    completed=scenario and all(cleanup.values())

@@ -296,16 +296,74 @@ Samme kandidat består [105 Linux-regresjonskontroller](LINUX-OWNER-WAIT-REFRESH
 for hele den ekte refresh-/transportkjeden fra D5. Begge nye containere er
 stoppet og fjernet etter bevart/verifisert tmpfs-eksport og native opprydding.
 
-Den brede PersonalYouTubeStore-komponentpakken er ikke grønn: den stoppet
+Den første brede PersonalYouTubeStore-komponentkjøringen stoppet
 etter 141 kontroller i PublicationJournalChecks, som forventer unntak fra
 DeniedRegisteredIds ved manglende journal. Gjeldende, uendrede journalmodul
 bruker en fallback-snapshot/klassifikasjon i dette tilfellet. Råresultatet er
-bevart i `bin/lease-broad-suite-before.json`; forventning og faktisk
-feilisolasjon må avklares under D4. Pakken brukes ikke som bestått bevis.
+bevart i `bin/lease-broad-suite-before.json` og brukes ikke som bestått bevis.
+Testkontrakten er avklart i den senere komponentregresjonen nedenfor;
+faktisk native feilisolasjon/recovery hører fortsatt til D4.
 
 D6 forblir åpen for virkelig native body-mottrykk, andre avbruddsforløp,
 langvarig belastning og øvrige låse-/kilde-/I/O-grenser. D5 er fortsatt det
 eneste helt lukkede TODO/D-punktet.
+
+### D6: faktisk TCP-mottrykk og fem minutters native belastning
+
+Kandidat `9D9E7D521B34E8E050E5CF346742CCE095590A4A16549977A7E3B0F44EF476A4`
+består [320 Linux-kontroller](LINUX-NATIVE-BACKPRESSURE-EVIDENCE.json) i
+`bin/linux-source-pressure04`. Produksjonskildene er uendret fra forrige
+eierkø-kandidat; DLL-hashen følger dette bygget. Publiseringen bruker faktisk
+NativePublisher med en syntetisk buffer, ikke ekte YouTube-nedlasting i denne
+matrisen. Originalen er en gyldig syntetisk MP4 med nullpadding til 64 MiB.
+Originalattest, frysing, native fabrikk/skriver og TCP-overføring er ekte.
+
+En observer uten pause-/resultaterstatning leser produksjonsleserens faktiske
+byteposisjon. Klienten leser bare headere og 128 kontrollerte bytes før den
+slutter å lese. Stabil ufullført posisjon og fortsatt Ready-binding bekrefter
+mottrykk. Video, audio og nedlastings-API prøves med faktisk socket-shutdown
+eller reset. Alle tre frigjør bindingene på omtrent 0,10–0,12 sekunder.
+
+Deaktivering, tokenrevokering og profilsletting prøves mens en body er
+ufullført og klienten ikke leser. Endringene fullfører på 13–44 ms i denne
+kjøringen. Når klienten deretter leser videre, avsluttes bodyen etter en
+byte-identisk originalprefix, under målt leseposisjon pluss én 64 KiB-blokk.
+Semantikken er tilbakekalling ved neste kontrollerte lesing: allerede
+godkjente/leste bytes i native-/nettverksbuffere kan fortsatt tømmes ut.
+Den opprinnelige 200/Content-Length-headeren var sendt før tilbakekalling og
+kan ikke trekkes tilbake. Nye kall etter sletting avvises. Ny innlogging etter
+reaktivering og tokenrevokering gir igjen eksakt 1 MiB native 206-range.
+
+To parallelle klienter avbryter 73 overføringer hver i 303,7 sekunder.
+Underveis er private B-svar og vanlig bibliotekinnhold byte-identiske, og B
+kan lagre profil uten å vente på A. Alle 253 frosne bindinger blir Purged,
+deres kataloger er borte, og begge publiserte private originaler er fjernet
+før serverstopp.
+Tmpfs-eksport, kilde-/DLL-hasher og native sluttopprydding er verifisert.
+Alle fire task-eide pressure-containere er stoppet og fjernet etter bevart
+eksport. Volumer og andre tjenester er ikke endret.
+
+`pressure01` stoppet i kontrollen etter reaktivering; `pressure02` er en kort
+gjennomkjøring uten belastning. `pressure03` fullførte 150 avbrudd, men er
+erstattet som sluttbevis av `pressure04`, som også krever fortsatt Ready-
+binding før klienthandling. De eldre råresultatene beholdes under bin.
+Denne matrisen er avgrenset til native statiske video-/audio-/download-bodyer.
+Windows-mottrykk, dynamisk/HLS/provider-avbrudd og andre native låse-/I/O-
+grenser gjenstår. D6 er fortsatt åpen.
+
+### Komponentregresjon og journalens sperrekontrakt
+
+Hele [Windows-komponentpakken består 227 kontroller](WINDOWS-STORE-COMPONENT-REGRESSION-EVIDENCE.json),
+inkludert den virkelige 30-sekunders eierkøen. Den eldre journaltesten krevde
+unntak, men produksjonskoden har allerede en uavhengig klassifikasjon som
+fallback. Testen kontrollerer nå den faktiske kontrakten: manglende/korrupt
+felles journal sperrer registrerte private identiteter for både A og B,
+sperrer ukjente kilder under privat mediarot, og lar vanlig kildeklassifikasjon
+være Unknown uten å gi privat eiertillatelse. Oppretting kan ikke rekonstruere
+en manglende journal. Matchende gjenoppretting beholder gammel A-sperre og
+gir B positiv kontroll igjen. Ingen produksjonsregel er svekket for å gjøre
+testen grønn. Dette er komponentbevis; D4s native racer, berørte samlinger
+og full recovery er fortsatt åpne.
 
 Binær- og serverdata ligger under `Closure/bin/`; rå auth-/profildata er ikke
 lagt i Git. Alle bygg og avhengigheter bruker denne worktreens egne bin/obj.
