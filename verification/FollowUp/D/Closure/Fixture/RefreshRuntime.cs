@@ -29,8 +29,12 @@ public sealed partial class FixtureService
     public async Task<object> Post(DRefreshRuntimeRequest request)
     {
         // This fixture must never take over a normally configured server runtime.
-        if (!Path.GetFullPath(_paths.DataPath).Contains("Closure" + Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Owned D fixture required.");
+        var ownedWindows = OperatingSystem.IsWindows() && Path.GetFullPath(_paths.DataPath).Contains(
+            "Closure" + Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        var ownedLinux = OperatingSystem.IsLinux() && Path.GetFullPath(_paths.DataPath) == "/config/data"
+            && File.Exists("/config/data/followup-d-refresh.fixture")
+            && File.ReadAllText("/config/data/followup-d-refresh.fixture") == "isolated-d-refresh\n";
+        if (!ownedWindows && !ownedLinux) throw new InvalidOperationException("Owned D fixture required.");
         if (request.Action == "Inspect")
         {
             var item = _library.GetItemById(request.ItemId) ?? throw new ArgumentException("Published source required.");

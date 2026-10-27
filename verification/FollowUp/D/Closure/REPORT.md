@@ -225,6 +225,40 @@ referanser gjennom full refresh og øvrige samtidighets-/F/G-grenser gjenstår.
 Ny kandidat har denne målrettede kjøringen; tidligere brede transportmatriser
 gjelder de oppgitte tidligere kandidatene. Ingen TODO/D-punkter er krysset av.
 
+### D5: full refresh med avledede transporter på Windows og Linux
+
+Kandidat `781F94211673CF6E7EEF6B5BAD4A49DD871EA58C6F61A7AC1FB9DA865473E33A`
+består [105 Windows-kontroller](WINDOWS-REAL-REFRESH-TRANSPORT-EVIDENCE.json)
+og [105 Linux-kontroller](LINUX-REAL-REFRESH-TRANSPORT-EVIDENCE.json).
+Fem virkelige VideoBuffer/NativePublisher-kall gjentas på hver plattform,
+med separate kanal- og nøkkelendringer under faktisk Publishing etter at
+native Preparing-rot og journal er opprettet. Katalog-HTTP er kontrollert;
+nedlasting, profil-API, kryptering, scheduler, publisering og FFmpeg er ekte.
+
+Både første og siste generasjon leverer faktisk mottatt og dekodet dynamisk
+MPEG4/AAC, universal MP3, master-/live-video-HLS og audio-HLS. Samme gamle
+kilde-/variant-/segmentreferanser prøves etter kanalbytte, nøkkelbytte og ny
+Ready. Alle avvises uten private entityheadere. Kanalbytte beholder nøkkel-
+revisjonen, nøkkelbytte øker den, og hver faktisk publisher-buffer har samme
+digest som sitt åpne filinnhold. Publisert første original stemmer også med
+publisherens attest. B og vanlig native innhold spiller mens A er pauset og
+etter siste publisering. Native fremmedtilgang til siste A-original avvises.
+
+Linux bruker eksisterende hashkontrollerte yt-dlp/Node/FFmpeg/ffprobe-verktøy
+fra J-fixturen. Wrapperne angir imagets loader/biblioteksti; de erstatter ikke
+nedlasting eller mediebytes. Originaler og privat tilstand er på ekte tmpfs;
+tilstanden eksporteres via den kjørende containerens mount før stopp og
+filhashene verifiseres etterpå. Det er ingen ny crash-durabilitetspåstand.
+Begge kjøringer fjerner alle fem native røtter og private media-/bufferfiler,
+beholder journalhistorikk og består native sluttopprydding. Linux-containeren
+er fjernet etter kontroll av identitet, avsluttet status og bevart eksport.
+
+Dette lukker D5s konkrete SaveForRefresh-/publiseringskrav. Egne F/G-krav
+til forsinket katalog, kontoendringer, kvote, feilfaser og restore er fortsatt
+selvstendige. D1–D4 og D6–D7 forblir åpne: full rute-/provider-/optionsmatrise,
+aktive kilde-/parent-/bibliotekracer og feilisolasjon, låse-/TCP-/belastnings-
+grenser og faktiske klienter/ranges/codecs/flere builds gjenstår.
+
 Binær- og serverdata ligger under `Closure/bin/`; rå auth-/profildata er ikke
 lagt i Git. Alle bygg og avhengigheter bruker denne worktreens egne bin/obj.
 Windows-port er 18180/18181, Linux-port 18182. Serveren som allerede finnes på

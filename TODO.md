@@ -187,9 +187,16 @@ flyttet til rapporten; påviste avvik og resterende støttebevis holder D åpent
   blokkerte overwrite etter åpnet leser og skriverkontroll; dette er ikke
   flerplattformbevis. Felles korrupt bindingsfil blokkerer også B; E må avklare
   gjenoppretting og hvordan berørte samlinger avgrenses.
-- [ ] Prøv kanal-/nøkkelendring via virkelig SaveForRefresh/NativePublisher
+- [x] Prøv kanal-/nøkkelendring via virkelig SaveForRefresh/NativePublisher
   og aktiv publisering sammen med F/G. MyProfile Save i Draft med direkte
   fixture-registrering beholder gammel transport; det er ikke full publiseringskjede.
+  Lukket 2026-10-27: [Windows](verification/FollowUp/D/Closure/WINDOWS-REAL-REFRESH-TRANSPORT-EVIDENCE.json)
+  og [Linux](verification/FollowUp/D/Closure/LINUX-REAL-REFRESH-TRANSPORT-EVIDENCE.json),
+  105 kontroller hver. Ekte JobRuntime/VideoBuffer/NativePublisher, separate
+  kanal- og nøkkelendringer etter opprettet Preparing-rot, fungerende ny
+  generasjon, B og vanlig bibliotek. Gamle dynamiske/audio-/HLS-referanser
+  avvises etter begge endringer og etter ny Ready. Katalog-HTTP er kontrollert;
+  nedlasting, native publisering, transkoding og mottatte mediebytes er ekte.
 - [ ] Definer maksimal låseventetid og kansellering. Godkjent overføring
   fullfører før profilsletting; ett ekte avbrudd under 64 MiB TCP-mottrykk
   frigir låsen og lagrer slettingen. Wait har ingen timeout, og heng/andre

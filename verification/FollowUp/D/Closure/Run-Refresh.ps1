@@ -1,4 +1,4 @@
-param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-refresh-001')
+param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-refresh-001',[switch]$Derived)
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $destination=[IO.Path]::GetFullPath((Join-Path $repo $Fixture))
@@ -12,7 +12,9 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixture/bin/Release/net6.0/Foll
 $start=Join-Path $repo 'verification/PersonalChannels/Start-NativeClientFixture.ps1'
 try {
     & $start|Out-Null
-    & python (Join-Path $PSScriptRoot 'Probe-Refresh.py') --fixture $destination
+    $probeArgs=@((Join-Path $PSScriptRoot 'Probe-Refresh.py'),'--fixture',$destination)
+    if($Derived){$probeArgs+='--derived'}
+    & python @probeArgs
     if($LASTEXITCODE -ne 0){throw 'D runtime refresh verification failed'}
 } finally {
     & $start -Stop|Out-Null

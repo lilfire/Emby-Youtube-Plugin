@@ -101,3 +101,19 @@ Neste krav i denne delen er virkelig Linux-refresh og tilbakekalling av
 avledede transportreferanser gjennom full publisering. D1–D7 forblir åpne;
 aktive kilde-/parent-/bibliotekracer, feilisolasjon, låse-/TCP-/belastnings-
 grenser, klient/range/codec/build-matrisen må fortsatt fullføres.
+
+## D5 verifisert på begge plattformer
+
+Kandidat 781F9421 har 105 kontroller på Windows og 105 på Linux i
+WINDOWS-REAL-REFRESH-TRANSPORT-EVIDENCE.json og
+LINUX-REAL-REFRESH-TRANSPORT-EVIDENCE.json. Hele den virkelige refresh-kjeden
+gjentas, med mottatt/dekodet dynamisk MPEG4/AAC, universal MP3, master-/live-
+video-HLS og audio-HLS før og etter generasjonsbyttene. Samme utstedte
+referanser avvises uten private entityheadere etter kanalbytte, nøkkelbytte
+og siste Ready. Ekte B og vanlig native bibliotek virker underveis.
+
+D5s konkrete publiseringskrav er dermed lukket i TODO. Dette lukker ikke
+F/Gs egne krav til konto-/providerfeil, backup, kvote eller andre jobbgrenser.
+De seks andre D-punktene forblir åpne, med uendret opprinnelig omfang.
+Linux-verktøy er eksisterende hashkontrollerte binærfiler med nødvendige
+loader-wrappere i testroten; ingen verktøy-/encoder-erstatning brukes.

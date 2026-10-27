@@ -1,35 +1,48 @@
 """Actual JobRuntime/VideoBuffer publication; controlled catalog HTTP only."""
-import argparse, atexit, hashlib, json, pathlib, time, urllib.error, urllib.request
+import argparse, atexit, hashlib, json, pathlib, re, subprocess, time, urllib.error, urllib.parse, urllib.request
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser()
 p.add_argument('--fixture', type=pathlib.Path, required=True)
+p.add_argument('--platform', choices=('Windows','Linux'), default='Windows')
+p.add_argument('--container')
+p.add_argument('--derived', action='store_true')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
 assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
 output = fixture/'refresh-runtime.json'
 assert not output.exists()
-state = json.loads((root/'verification/PersonalChannels/bin/native-client-state.json').read_text(encoding='utf-8-sig'))
+linux = a.platform == 'Linux'
+if linux: assert a.container and a.container.startswith('codex-emby-d-source-')
+state_path = fixture/'client-state.json' if linux else root/'verification/PersonalChannels/bin/native-client-state.json'
+state = json.loads(state_path.read_text(encoding='utf-8-sig'))
 assert pathlib.Path(state['FixtureRoot']).resolve() == fixture
 admin = json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
-base = 'http://127.0.0.1:18180/emby/'
+base = 'http://127.0.0.1:'+('18182' if linux else '18180')+'/emby/'
+plugin_dir = fixture/('plugins' if linux else 'data/plugins')
+private_root = '/config/data/youtube-personal' if linux else str(fixture/'data/data/youtube-personal')
 users = {}; rows = []; started = False; finished = False; scenario_done = False; snapshot = None
 source_paths = list(root.glob('*.cs')) + list(root.glob('*.csproj'))
 source_paths += list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))
 source_paths += list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 source_paths += [path for path in (root/'RuntimeAdapters').rglob('*') if path.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(path.relative_to(root).parts)]
-source_paths += [pathlib.Path(__file__).resolve(), root/'verification/FollowUp/D/Closure/Run-Refresh.ps1']
+source_paths += [pathlib.Path(__file__).resolve(), root/'verification/FollowUp/D/Closure/Run-Refresh.ps1', root/'verification/FollowUp/D/Closure/Run-LinuxRefresh.ps1']
 def hashes(): return {str(path.relative_to(root)).replace('\\','/'):hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in source_paths}
 before = hashes()
 def persist():
     output.write_text(json.dumps(dict(Completed=finished,DClosed=False,CatalogHTTPControlled=True,ActualDownloader=True,
         SourceSHA256=before,SourcesUnchanged=before == hashes(),
-        PluginSHA256=hashlib.sha256((fixture/'data/plugins/Emby.YouTubePlugin.dll').read_bytes()).hexdigest().upper(),
-        FixtureSHA256=hashlib.sha256((fixture/'data/plugins/FollowUpBFixture.dll').read_bytes()).hexdigest().upper(),
+        Platform=a.platform,Derived=a.derived,
+        PluginSHA256=hashlib.sha256((plugin_dir/'Emby.YouTubePlugin.dll').read_bytes()).hexdigest().upper(),
+        FixtureSHA256=hashlib.sha256((plugin_dir/'FollowUpBFixture.dll').read_bytes()).hexdigest().upper(),
         Observations=rows, Runtime=snapshot),indent=2)+'\n')
 atexit.register(persist)
 
 def request(path, token=admin, method='GET', body=None):
+    status, payload, result, _ = request_full(path, token, method, body)
+    return status, payload, result
+
+def request_full(path, token=admin, method='GET', body=None):
     headers = {'X-Emby-Token': token, 'Authorization': 'MediaBrowser Client="D runtime",Device="Isolated",DeviceId="d-runtime",Version="1"'}
     data = json.dumps(body).encode() if body is not None else None
     if data is not None: headers['Content-Type'] = 'application/json'
@@ -39,7 +52,7 @@ def request(path, token=admin, method='GET', body=None):
         payload = response.read()
         try: result = json.loads(payload)
         except (ValueError, UnicodeDecodeError): result = None
-        return response.status, payload, result
+        return response.status, payload, result, dict(response.headers)
 
 def call(path, token=admin, method='GET', body=None):
     status, _, result = request(path, token, method, body)
@@ -85,6 +98,69 @@ def item(owner, job):
 
 def media(owner, source): return request('Videos/'+source+'/stream.mp4?Static=true', users[owner]['Token'])
 
+def docker(*args): return subprocess.check_output(['docker', *args], stderr=subprocess.PIPE)
+
+def private_json(name):
+    if linux: return json.loads(docker('exec',a.container,'cat',private_root+'/'+name))
+    return json.loads((pathlib.Path(private_root)/name).read_text())
+
+def private_media_absent():
+    if linux:
+        return not docker('exec',a.container,'find',private_root+'/media',private_root+'/buffer','-type','f','-name','*.mp4').strip()
+    return not any((pathlib.Path(private_root)/'media').rglob('*.mp4')) and not any((pathlib.Path(private_root)/'buffer').rglob('*.mp4'))
+
+def decode(payload, label):
+    folder = fixture/'received-refresh'; folder.mkdir(exist_ok=True)
+    path = folder/(label+'.bin'); path.write_bytes(payload)
+    if linux:
+        native = '/config/received-refresh/'+path.name
+        probe = ['docker','exec',a.container,'/bin/ffprobe']; decoder = ['docker','exec',a.container,'/bin/ffmpeg']
+    else:
+        native = str(path); probe = [str(fixture/'server/system/ffprobe.exe')]; decoder = [str(fixture/'server/system/ffmpeg.exe')]
+    metadata = subprocess.run(probe+['-v','error','-show_streams','-of','json',native],capture_output=True,timeout=20)
+    played = subprocess.run(decoder+['-v','error','-i',native,'-f','null','-'],capture_output=True,timeout=20)
+    streams = json.loads(metadata.stdout).get('streams',[]) if metadata.returncode == 0 else []
+    result = dict(Artifact=path.relative_to(fixture).as_posix(),SHA256=hashlib.sha256(payload).hexdigest().upper(),Bytes=len(payload),
+        ProbeExit=metadata.returncode,DecodeExit=played.returncode,Streams=[dict(Type=s.get('codec_type'),Codec=s.get('codec_name')) for s in streams])
+    check('Actual received derived media decodes', bool(streams) and played.returncode == metadata.returncode == 0, Label=label,Decoded=result)
+
+def collect_hls(path, label, references, depth=0):
+    assert depth < 4
+    status,payload,_ = request(path,users['a']['Token'])
+    check('Actual runtime owner receives HLS manifest',status == 200 and payload.startswith(b'#EXTM3U'),Label=label,Depth=depth)
+    found = []
+    for line in payload.decode().splitlines():
+        if line and not line.startswith('#'): found.append(line)
+        found += re.findall(r'URI="([^"]+)"',line)
+    check('Actual runtime HLS manifest binds its references',bool(found) and all('PersonalHlsReference=' in value for value in found),Label=label,Depth=depth)
+    for index,value in enumerate(found[:2]):
+        url = urllib.parse.urljoin(base+path,value); assert url.startswith(base)
+        target = url[len(base):]; references.append(target)
+        if urllib.parse.urlsplit(url).path.endswith('.m3u8'):
+            collect_hls(target,label+'-'+str(index),references,depth+1)
+        else:
+            status,payload,_ = request(target,users['a']['Token'])
+            check('Actual runtime owner receives issued HLS segment',status == 200,Label=label,Depth=depth)
+            decode(payload,label+'-'+str(depth)+'-'+str(index))
+
+def retired(references, stage):
+    for index,path in enumerate(references):
+        status,payload,_,headers = request_full(path,users['a']['Token'])
+        check('Full refresh retires issued derived reference',status in (401,403,404) and not payload.startswith(b'#EXTM3U')
+            and not any(name.lower() in ('etag','last-modified','content-range','content-disposition') for name in headers),
+            Stage=stage,Index=index,Status=status,ReferenceSHA256=hashlib.sha256(path.encode()).hexdigest().upper())
+
+def derived(source,label,references):
+    for route,kind in [('Videos/'+source+'/stream.mp4?Static=false&VideoCodec=mpeg4&AudioCodec=aac&VideoBitrate=2000000&AudioBitrate=128000','dynamic'),
+        ('Audio/'+source+'/universal?Container=mp3&AudioCodec=mp3','universal')]:
+        status,payload,_ = request(route,users['a']['Token']); references.append(route)
+        check('Actual runtime owner receives derived file',status == 200,Label=label+'-'+kind)
+        decode(payload,label+'-'+kind)
+    for route,kind in [('Videos/'+source+'/master.m3u8?VideoCodec=h264&AudioCodec=aac','master'),
+        ('Videos/'+source+'/live.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts','live'),
+        ('Audio/'+source+'/master.m3u8?AudioCodec=aac','audio')]:
+        references.append(route); collect_hls(route,label+'-'+kind,references)
+
 try:
     call('PersonalChannelsFixture/ProductionServiceGate', method='POST', body={'DisableExperimentalGuard': True})
     call('FollowUpB/SoftwareFixture', method='POST', body={})
@@ -94,8 +170,9 @@ try:
         users[owner] = dict(Id=user['UserId'], Token=login['AccessToken'])
         policy = call('Users/'+user['UserId'])['Policy']; policy['EnableAllFolders'] = True; policy['EnableContentDownloading'] = True
         call('Users/'+user['UserId']+'/Policy', method='POST', body=policy)
-    runtime('Start', Downloader='C:/git/Emby-Youtube-Plugin/verification/PersonalChannels/bin/media-tools/yt-dlp.exe',
-        Ffmpeg=str(fixture/'server/system/ffmpeg.exe'), Node='C:/Program Files/nodejs/node.exe')
+    runtime('Start', Downloader='/config/personal-tools/yt-dlp' if linux else 'C:/git/Emby-Youtube-Plugin/verification/PersonalChannels/bin/media-tools/yt-dlp.exe',
+        Ffmpeg='/config/personal-tools/ffmpeg' if linux else str(fixture/'server/system/ffmpeg.exe'),
+        Node='/config/personal-tools/node' if linux else 'C:/Program Files/nodejs/node.exe')
     started = True
     save('a','a','d-runtime-synthetic-key-one'); initial_a = item('a',wait_job('a'))
     save('b','b','d-runtime-synthetic-key-b'); initial_b = item('b',wait_job('b'))
@@ -108,6 +185,8 @@ try:
     check('Ordinary native source plays before publication churn', status == 200 and len(ordinary_bytes)>1024)
     proof = runtime('Inspect', ItemId=int(initial_a))
     check('Actual published original matches VideoBuffer digest and publisher attestation', proof['SHA256'] == proof['ActualSHA256'] == hash_a)
+    old_references = []
+    if a.derived: derived(initial_a,'initial',old_references)
     runtime('Arm', OwnerUserId=users['a']['Id'])
     second = save('a','a'); paused = boundary()
     check('Actual publisher receives downloaded buffers and native preparing root', len(paused['Publications']) == 3
@@ -118,10 +197,12 @@ try:
     check('Retired original denies owner immediately during channel change', media('a',initial_a)[0] in (401,403,404))
     check('B remains playable while A publication is paused', media('b',initial_b)[1] == content_b)
     check('Ordinary source remains playable while A publication is paused', media('b',ordinary)[1] == ordinary_bytes)
+    if a.derived: retired(old_references,'ChannelChanged')
     runtime('Release', Rearm=True); paused = boundary()
     fourth = save('a','c','d-runtime-synthetic-key-three')
     check('Key change rotates generation during actual publication', fourth['GenerationId'] != third['GenerationId']
         and fourth['KeyRevision'] > third['KeyRevision'])
+    if a.derived: retired(old_references,'KeyChanged')
     runtime('Release'); final_a = item('a',wait_job('a'))
     status, content, _ = media('a',final_a)
     check('Latest generation remains playable after both interrupted publications', status == 200 and len(content)>1024)
@@ -129,6 +210,9 @@ try:
     check('B remains playable after A publication churn', media('b',initial_b)[1] == content_b)
     check('Ordinary source remains playable after A publication churn', media('b',ordinary)[1] == ordinary_bytes)
     check('Foreign B cannot read latest A original', media('b',final_a)[0] in (401,403,404))
+    if a.derived:
+        retired(old_references,'FinalReady')
+        derived(final_a,'final',[])
     snapshot = call('FollowUpD/RefreshRuntime')
     check('Five genuine buffer-to-publisher invocations observed', len(snapshot['Publications']) == 5
         and all(buffer['SHA256'] == buffer['ActualSHA256'] for publication in snapshot['Publications'] for buffer in publication['Buffers']))
@@ -145,11 +229,10 @@ finally:
                 wait_job(owner,'Deleted')
         runtime('Stop')
         if scenario_done:
-            personal = fixture/'data/data/youtube-personal'
-            journal = json.loads((personal/'publication-journal.json').read_text())
+            journal = private_json('publication-journal.json')
             check('Actual lifecycle preserves all five publication tombstones after deletion', len(journal['Entries']) == 5
                 and sum(entry['State'] == 'Preparing' for entry in journal['Entries']) == 2)
-            check('Actual lifecycle removes private media and buffer files', not any((personal/'media').rglob('*.mp4')) and not any((personal/'buffer').rglob('*.mp4')))
+            check('Actual lifecycle removes private media and buffer files', private_media_absent())
             native = call('Library/VirtualFolders/Query')['Items']
             roots = {str(publication['RootId']) for publication in snapshot['Publications']}
             check('Actual lifecycle removes all five native preparing or active roots', not roots.intersection(str(folder['ItemId']) for folder in native))
