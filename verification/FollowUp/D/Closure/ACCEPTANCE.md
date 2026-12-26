@@ -12,7 +12,7 @@ lukkede punkt. Produksjonsinstallasjon på Lilflix inngår ikke.
 | D4 | 204 kontroller per plattform: native Path/Parent/hel bibliotekflytting, gyldige aktive journalendringer, hardlink/inode etter minst 64 KiB, tvungen native identitetssletting og ny generasjon, tre skadede dokumenter gjennom seks omstarter; eksakt A/B/offentlig kontroll og opprydding | Samlet sluttregresjon med D3s rename/symlink-matrise på slutt-DLL. Recovery-kontrakten er dokumentert i RECOVERY-CONTRACT.md |
 | D5 | Ekte JobRuntime/SaveForRefresh/VideoBuffer/NativePublisher, kanal-/nøkkelbytte i aktiv publisering, gamle referanser avvist og ny eiertransport; Windows/Linux | Lukket. Behold regresjon på slutt-DLL |
 | D6 | 30 sekunders eierkø, kansellering og historiske native TCP-/femminutters belastningsmatriser; utvidede avledede transportprøver | Full gjeldende statisk/dynamisk/HLS/provider-matrise, aktive encoder-/stop-racer, øvrige monitor-/I/O-grenser og sluttkandidatens belastning |
-| D7 | To faktiske native builds på samme DLL: 235 Windows 4.10.1.0, 239 Linux 4.10.1.0 og 239 Linux 4.10.0.40; mottatt/dekodet media og full runtime-aliasaudit på andre build | Suffix/multiple ranges med presise bytes/headere, flere codecs, faktisk klientavspilling og samlet sluttregresjon. Buildkravet har positivt runtime-bevis |
+| D7 | To faktiske native builds på samme DLL; mottatt/dekodet media og full runtime-aliasaudit. Suffix-/multiple-range-rettelse har 254 kontroller på Windows og begge Linux-buildene, med 224 bevarte responser per kjøring | Flere codecs, faktisk klientavspilling og samlet sluttregresjon. Build- og de dokumenterte range-kravene har positivt runtime-bevis; se RANGE-CONTRACT.md |
 
 ## Verifiserte kandidater etter gjenopptakelse
 
@@ -33,6 +33,9 @@ lukkede punkt. Produksjonsinstallasjon på Lilflix inngår ikke.
   restart-/identitetsmatrise har også bestått 204/204 på denne kandidaten.
   GOAL-NATIVE-COMPATIBILITY-REGRESSION-20261226.json kobler alle fem
   matriser til samme DLL og samme produksjonskilder.
+- `CA5237EA...`: retter feil suffix-fortolkning for frosne private originaler.
+  254 range-kontroller på Windows og begge Linux-buildene; 235 Windows-
+  transport-/metadata-/HLS-regresjoner. Se RANGE-CONTRACT.md.
 
 GOAL-*-STORE-RECOVERY-bevisene kontrollerer også at native plugin-DLL-er
 forblir byte-identiske gjennom kjøringen. Fixture-only SoftwareFixture
@@ -48,7 +51,7 @@ bevart og regnes ikke som godkjenning.
    sluttregresjon, inkludert eksplisitt ny generasjon ved native identitetstap.
 2. Fullfør D1/D2-rutekart og transport-/provider-/encoder-stop-matrisen.
 3. Utvid D6 med den ferdige transportkoden; verifiser kø-/I/O-grenser og last.
-4. Fullfør D7s klient-/range-/codec-prøver. Andre Linux-build 4.10.0.40
+4. Fullfør D7s klient-/codec-prøver og videre range-grenser. Andre Linux-build 4.10.0.40
    har nå positiv native transport og full runtime-kontroll av 72 eksakt
    bundne aliaser. Se NATIVE-COMPATIBILITY.md, offline-audit av 715/715
    produksjonskontrakter og bevis for hele den pinnede Sync-assemblyen.

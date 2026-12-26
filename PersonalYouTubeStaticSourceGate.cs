@@ -10,7 +10,7 @@ namespace Emby.YouTubePlugin;
 
 // Audited local static video factory only. Dynamic/live factories require
 // separate provenance; no universal source/transport guarantee.
-internal static class PersonalYouTubeStaticSourceGate
+internal static partial class PersonalYouTubeStaticSourceGate
 {
     private const string Owner = "emby.youtubeplugin.personal-static-source";
     internal interface IFileSnapshot : IDisposable
@@ -46,6 +46,8 @@ internal static class PersonalYouTubeStaticSourceGate
         internal Func<long, long, CancellationToken, Task<StreamHandler>>? Reader, BoundFactory;
         internal Stream? OpenedStream;
         internal IFileSnapshot? Snapshot;
+        internal string? OriginalRange;
+        internal bool RangeRewritten;
         internal volatile bool Registered;
         internal Proof(Scope scope, StaticFileResultOptions options, string path) { Scope = scope; Options = options; Path = path; }
     }
@@ -223,7 +225,10 @@ internal static class PersonalYouTubeStaticSourceGate
             stage = "CoreReaderDelegate";
             proof.Reader = (Func<long, long, CancellationToken, Task<StreamHandler>>)Delegate.CreateDelegate(typeof(Func<long, long, CancellationToken, Task<StreamHandler>>), readerTarget, original.Method);
             proof.BoundFactory = (offset, count, token) => Read(proof, offset, count, token);
-            file.ContentFactory = proof.BoundFactory; __state = proof; return true;
+            file.ContentFactory = proof.BoundFactory;
+            __state = proof;
+            NormalizeFrozenRange(proof);
+            return true;
         }
         catch (Exception error) { Volatile.Write(ref LastFailure, stage + ":" + error.GetType().Name); Fail(scope); __result = Task.FromException<object>(Missing()); return false; }
     }
@@ -281,6 +286,7 @@ internal static class PersonalYouTubeStaticSourceGate
             return result;
         }
         catch (Exception) { Fail(proof.Scope, result); throw Missing(); }
+        finally { RestoreRange(proof); }
     }
     internal static Func<bool> ProtectResult(Scope scope, object result)
     {
@@ -297,6 +303,7 @@ internal static class PersonalYouTubeStaticSourceGate
     private static Exception? FactoryFailed(Exception? __exception, object? __state)
     {
         if (__exception == null || __state is not Proof proof) return __exception;
+        RestoreRange(proof);
         Fail(proof.Scope); return Missing();
     }
 }

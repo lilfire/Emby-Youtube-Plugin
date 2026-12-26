@@ -1,4 +1,4 @@
-param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-baseline-001',[switch]$SourceBoundaries,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,[switch]$VerbMatrix,[switch]$HlsVerbsOnly)
+param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-baseline-001',[switch]$SourceBoundaries,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,[switch]$VerbMatrix,[switch]$HlsVerbsOnly,[switch]$RangeMatrix)
 $ErrorActionPreference='Stop'
 if($HlsChain -or $OtherHls -or $MetadataTransports){$DescribeResults=$true}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
@@ -6,7 +6,7 @@ $destination=if([IO.Path]::IsPathRooted($Fixture)){[IO.Path]::GetFullPath($Fixtu
 $env:PERSONAL_YOUTUBE_TEST_ROOT=$destination;$env:PERSONAL_YOUTUBE_TEST_PORT='18180';$env:PERSONAL_YOUTUBE_TEST_HEAP_LIMIT='0x18000000'
 $native=Join-Path $destination 'transport-baseline.json'
 if(Test-Path $native){throw 'Preserve previous baseline'}
-$fixtureDll=if($SourceBoundaries -or $DescribeResults){Join-Path $PSScriptRoot 'Fixture/bin/Release/net6.0/FollowUpBFixture.dll'}else{Join-Path $repo 'verification/FollowUp/B/Fixture/bin/Release/net6.0/FollowUpBFixture.dll'}
+$fixtureDll=if($SourceBoundaries -or $DescribeResults -or $RangeMatrix){Join-Path $PSScriptRoot 'Fixture/bin/Release/net6.0/FollowUpBFixture.dll'}else{Join-Path $repo 'verification/FollowUp/B/Fixture/bin/Release/net6.0/FollowUpBFixture.dll'}
 Copy-Item -LiteralPath $fixtureDll -Destination (Join-Path $destination 'data/plugins/FollowUpBFixture.dll')
 $start=Join-Path $repo 'verification/PersonalChannels/Start-NativeClientFixture.ps1'
 try{
@@ -19,6 +19,7 @@ try{
     if($MetadataTransports){$arguments+='--metadata-transports'}
     if($VerbMatrix){$arguments+='--verb-matrix'}
     if($HlsVerbsOnly){$arguments+='--hls-verbs-only'}
+    if($RangeMatrix){$arguments+='--range-matrix'}
     & python @arguments
     if($LASTEXITCODE -ne 0){throw 'D baseline collection failed'}
 }finally{

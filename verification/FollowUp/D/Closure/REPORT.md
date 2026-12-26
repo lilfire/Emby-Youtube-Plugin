@@ -997,3 +997,22 @@ Se NATIVE-COMPATIBILITY.md og NATIVE-4100040-SYNC-MANAGED-SECTIONS-AUDIT.
 Buildkravet har dermed faktisk positivt runtime-bevis. Det er ikke full
 D7-godkjenning: suffix/multiple ranges, flere codecs, faktiske klienter og
 samlet sluttregresjon gjenstår sammen med øvrige åpne D1–D7-krav.
+
+## Suffix-rettelse og konkrete range-bevis, 2026-12-26
+
+Native FileWriter ga to første bytes for bytes=-1 på begge plattformer.
+Dette er nå rettet for verifiserte frosne originaler: eksplisitte offsets
+beregnes fra snapshotets lengde før native factory fanger Range. Native
+conditional-/If-Range-logikk og tilbakekallbar I/O beholdes, og den interne
+headeroversettelsen tilbakeføres i både success-/feilforløp. Den native
+single-part-politikken for flere områder dokumenteres eksplisitt.
+
+Kandidat CA5237EA3D600A24C4675CD8CD185BA64E42BF0FB4ADCCF88CD1348CBEB5521C
+har 254 kontroller på Windows 4.10.1.0, Linux 4.10.1.0 og Linux 4.10.0.40.
+Åtte tilfeller på sju innganger og fire aktører gir 224 bevarte range-
+responser per kjøring. NativePublishers bevarte originalattest binder
+uavhengig bytekontroll til den publiserte originalen. Begge feilende
+baseliner er bevart. Windows har også 235 beståtte metadata-/original-/HLS-
+regresjoner på samme DLL. Se RANGE-CONTRACT.md og GOAL-*-RANGES-bevisene.
+Hele D7 og D er fortsatt åpne; faktisk klientavspilling, flere codecs og
+øvrige D1–D7-krav videreføres.

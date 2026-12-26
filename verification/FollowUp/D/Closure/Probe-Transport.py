@@ -17,6 +17,7 @@ p.add_argument('--other-hls', action='store_true')
 p.add_argument('--metadata-transports', action='store_true')
 p.add_argument('--verb-matrix', action='store_true')
 p.add_argument('--hls-verbs-only', action='store_true')
+p.add_argument('--range-matrix', action='store_true')
 a = p.parse_args()
 assert not a.hls_chain or a.describe_results, 'HLS acceptance requires decoding received native media'
 assert not a.hls_verbs_only or a.hls_chain and a.verb_matrix and not a.source_boundaries
@@ -267,7 +268,7 @@ try:
             headers={'Authorization': 'MediaBrowser Client="D native transport",Device="Isolated",DeviceId="d-native-'+owner+'",Version="1"'})
         users[owner] = dict(Id=user['UserId'], Token=login['AccessToken'])
         policy = call('Users/'+user['UserId'])['Policy']; policy['EnableAllFolders'] = True
-        if a.metadata_transports: policy['EnableContentDownloading'] = True
+        if a.metadata_transports or a.range_matrix: policy['EnableContentDownloading'] = True
         call('Users/'+user['UserId']+'/Policy', method='POST', body=policy)
         call('YouTubePlugin/MyProfile', users[owner]['Token'], 'POST', {'ExpectedRevision': 0, 'Channels': ['UC'+'a'*22]})
         library = next(x for x in state['Libraries'] if x['Owner'] == owner)
@@ -298,6 +299,10 @@ try:
     if a.metadata_transports: templates += ['Items/{id}/Download']
     if a.verb_matrix: templates += ['Audio/{id}/universal.mp3?AudioCodec=mp3']
     if a.hls_verbs_only: templates=[]
+    if a.range_matrix:
+        assert not (a.hls_chain or a.other_hls or a.metadata_transports or a.verb_matrix or a.source_boundaries)
+        templates = [family+'/{id}/'+ending for family in ('Videos','Audio')
+            for ending in ('stream.mp4?Static=true','stream?Static=true','original')] + ['Items/{id}/Download']
     for template in templates:
         path = template.replace('{id}', published['a']['VideoId']).replace('{user}', users['a']['Id'])
         for actor in ('a', 'b', 'anonymous', 'serverkey'):
@@ -316,6 +321,44 @@ try:
     for owner in ('a', 'b'):
         status, payload, _, _ = request('Videos/'+published[owner]['VideoId']+'/stream.mp4?Static=true', users[owner]['Token'])
         assert status == 200 and digest(payload) == users[owner]['Hash'], 'Owner baseline bytes missing'
+    if a.range_matrix:
+        expected = file_read(published['a']['VideoPath'])
+        length = len(expected)
+        assert length > 4096
+        cases = [('SuffixOne','bytes=-1',length-1,length-1),
+            ('SuffixSeventeen','bytes=-17',length-17,length-1),
+            ('Suffix4096','bytes=-4096',length-4096,length-1),
+            ('SuffixBeyondLength','bytes=-'+str(length+4096),0,length-1),
+            ('MultipleDisjoint','bytes=0-15,32-47',0,15),
+            ('MultipleReversed','bytes=32-47,0-15',32,47),
+            ('MultipleSuffixFirst','bytes=-17,0-15',length-17,length-1),
+            ('OpenEnded','bytes=32-',32,length-1)]
+        entity_names = {'etag','last-modified','content-range','content-disposition','accept-ranges'}
+        artifacts = fixture/'received-ranges'; artifacts.mkdir(exist_ok=False)
+        for template in templates:
+            route = template.replace('{id}',published['a']['VideoId'])
+            for label, header, start, end in cases:
+                for actor in ('a','b','anonymous','serverkey'):
+                    token = users[actor]['Token'] if actor in users else admin if actor == 'serverkey' else None
+                    status,payload,_,headers = request(route,token,headers={'Range':header})
+                    visible = {k.lower():v for k,v in headers.items() if k.lower() in entity_names | {'content-length','content-type'}}
+                    artifact = artifacts/(str(len(rows))+'.bin'); artifact.write_bytes(payload)
+                    passed = (status == 206 and payload == expected[start:end+1]
+                        and visible.get('content-range') == 'bytes '+str(start)+'-'+str(end)+'/'+str(length)
+                        and visible.get('content-length') == str(end-start+1)
+                        and visible.get('accept-ranges') == 'bytes') if actor == 'a' else (
+                        status in (401,403,404) and not any(k in entity_names for k in visible)
+                        and not (len(payload) >= 8 and payload[4:8] == b'ftyp'))
+                    check('Native byte range '+label,passed,Route=template,Actor=actor,RequestedRange=header,
+                        Status=status,Bytes=len(payload),Headers=visible,ExpectedStart=start,ExpectedEnd=end,
+                        SourceBytes=length,ReceivedSHA256=digest(payload),ExpectedSHA256=digest(expected[start:end+1]),
+                        ReceivedArtifact=artifact.relative_to(fixture).as_posix(),
+                        MultiplePolicy='First requested satisfiable range' if label.startswith('Multiple') else None)
+        owner_bytes('b')
+        library = next(value for value in state['Libraries'] if value['Owner']=='a')
+        public_source = library['Folder'].rstrip('/\\')+'/PrivateNativeVideo_a_client.mp4'
+        status,payload,_,_ = request('Videos/'+str(library['VideoId'])+'/stream.mp4?Static=true',users['b']['Token'])
+        check('Ordinary native public source remains exact after ranges',status == 200 and digest(payload) == digest(file_read(public_source)))
     if a.verb_matrix and not a.hls_verbs_only:
         check('All GET alternative-entry negatives deny private bytes, references and validators',
             all(row['ForeignIsolation'] for row in rows if 'ForeignIsolation' in row and row['Actor']!='a'))
@@ -563,7 +606,7 @@ finally:
         except Exception: cleanup[owner+'Retired'] = False
     installed = fixture/('plugins' if a.platform == 'Linux' else 'data/plugins')/'Emby.YouTubePlugin.dll'
     output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, MetadataTransports=a.metadata_transports, VerbMatrix=a.verb_matrix, HlsVerbsOnly=a.hls_verbs_only, ProductionPublisher=True, Platform=a.platform,
-        EmbyVersion=native_version, ExpectedEmbyVersion=expected_version, NativeContractAudit=contract_audit,
+        EmbyVersion=native_version, ExpectedEmbyVersion=expected_version, NativeContractAudit=contract_audit, RangeMatrix=a.range_matrix,
         InstalledPluginSHA256=digest(installed.read_bytes()),
         Observations=rows, Cleanup=cleanup, CandidateBuild=build, FixtureSourceSHA256=fixture_sources, TransportDescriptions=descriptions,
         TestFixtureDLLSHA256=test_fixture_sha, HarnessSHA256=harness_sha,

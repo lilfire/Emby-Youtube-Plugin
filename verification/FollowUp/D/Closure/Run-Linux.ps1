@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Suffix,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,
+param([Parameter(Mandatory=$true)][string]$Suffix,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,[switch]$RangeMatrix,
     [ValidateSet('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0','emby/embyserver@sha256:3aafff933d3f28d23ed0bc201022abe71c0aa80deb17177566c726b9bbc686c6')][string]$Image='codex-emby-d-verified:4.10.1.0')
 $ErrorActionPreference='Stop'
 if($HlsChain -or $OtherHls -or $MetadataTransports){$DescribeResults=$true}
@@ -18,7 +18,8 @@ try{
     try{
         & python (Join-Path $PSScriptRoot 'Linux-Clients.py') --fixture $destination --container $container
         if($LASTEXITCODE -ne 0){throw 'Linux native clients failed to start'}
-        $probeArguments=@((Join-Path $PSScriptRoot 'Probe-Transport.py'),'--fixture',$destination,'--container',$container,'--port','18182','--platform','Linux','--source-boundaries','--output',$output)
+        $probeArguments=@((Join-Path $PSScriptRoot 'Probe-Transport.py'),'--fixture',$destination,'--container',$container,'--port','18182','--platform','Linux','--output',$output)
+        if($RangeMatrix){$probeArguments+='--range-matrix'}else{$probeArguments+='--source-boundaries'}
         if($DescribeResults){$probeArguments+='--describe-results'}
         if($HlsChain){$probeArguments+='--hls-chain'}
         if($OtherHls){$probeArguments+='--other-hls'}
