@@ -46,7 +46,7 @@ if ($Stop) {
     if($state.FixtureRoot -and [IO.Path]::GetFullPath($state.FixtureRoot) -ne [IO.Path]::GetFullPath($root)){throw 'Cleanup journal belongs to a different fixture'}
     $live=Get-Process EmbyServer -ErrorAction SilentlyContinue|Where-Object{$_.Path -eq (Join-Path $root 'server/system/EmbyServer.exe')}
     if ($live) {WaitServer;& $control -Stop}
-    foreach ($path in @($fixture,$guardFile,$tokenLedger,($tokenLedger+'.tmp'),$nativeLedger,($nativeLedger+'.tmp'),(Join-Path $root 'data/data/personal-channels-fixture.json.production-bindings-mode'))) {
+    foreach ($path in @($fixture,$guardFile,$tokenLedger,($tokenLedger+'.tmp'),$nativeLedger,($nativeLedger+'.tmp'),(Join-Path $root 'data/data/personal-channels-fixture.json.production-bindings-mode'),(Join-Path $root 'data/data/personal-channels-fixture.json.production-service-only'))) {
         $target=[IO.Path]::GetFullPath($path)
         if (-not $target.StartsWith($root+[IO.Path]::DirectorySeparatorChar)) {throw 'Unsafe client plugin cleanup'}
         Remove-Item -LiteralPath $target -ErrorAction SilentlyContinue

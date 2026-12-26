@@ -1,5 +1,5 @@
 param([Parameter(Mandatory=$true)][ValidatePattern('\A[a-z0-9-]{3,20}\z')][string]$Suffix,
-    [ValidateSet('Windows','Linux')][string]$Platform='Windows')
+    [ValidateSet('Windows','Linux')][string]$Platform='Windows',[switch]$RestartChecks)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
 $repo=$DRepository
@@ -40,7 +40,9 @@ if($linux){
     $start=Join-Path $repo 'verification/PersonalChannels/Start-NativeClientFixture.ps1'
     try{
         & $start|Out-Null
-        & python $probe --fixture $destination
+        $probeArgs=@($probe,'--fixture',$destination)
+        if($RestartChecks){$probeArgs+='--restart-checks'}
+        & python @probeArgs
         if($LASTEXITCODE -ne 0){throw 'Native race Windows probe failed'}
     }finally{
         & $start -Stop|Out-Null

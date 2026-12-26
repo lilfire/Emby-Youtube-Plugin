@@ -16,6 +16,8 @@ internal static class SoftwareFixture
     private static Type? HarmonyType;
     private static MethodInfo? NativeExecute;
     private static long Skipped;
+    private static long UpdatesSkipped;
+    private static readonly List<MethodInfo> UpdateMethods = new();
     private static bool Configured;
     private static string Error = "";
     private static readonly SemaphoreSlim Initialization = new(1, 1);
@@ -38,6 +40,23 @@ internal static class SoftwareFixture
             var patch = Activator.CreateInstance(harmony.GetType("HarmonyLib.HarmonyMethod", true)!, typeof(SoftwareFixture).GetMethod(nameof(BeforeExecute), All)!)!;
             HarmonyType.GetMethods().Single(m => m.Name == "Patch" && m.GetParameters().Length == 5)
                 .Invoke(Activator.CreateInstance(HarmonyType, Owner), new object?[] { NativeExecute, patch, null, null, null });
+            // Pin the disposable server's native dependencies across restart.
+            // EnableAutoUpdate=false does not stop PluginUpdateTask. Updating
+            // DLNA on disk mid-run changes the audited native contract at boot.
+            foreach (var contract in new[] {
+                (Name: "PluginUpdateTask", Hash: "A5EBF0EBF520CECB53D2A67202366BEDF21237D334996DEF453DB398ABB023E0"),
+                (Name: "SystemUpdateTask", Hash: "D5EEB7D573BD1530FAF555B6CF206BB74DA006ED14C036CF2603BB83F3CFBDAA") })
+            {
+                var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(
+                    "Emby.Server.Implementations.ScheduledTasks." + contract.Name)).Single(t => t != null)!;
+                var execute = type.GetMethods(All).Single(m => m.Name == "Execute" && m.GetParameters().Length == 3);
+                if (execute.ReturnType != typeof(Task) || Convert.ToHexString(SHA256.HashData(execute.GetMethodBody()!.GetILAsByteArray()!)) != contract.Hash)
+                    throw new InvalidOperationException("Unsupported native fixture update task.");
+                var updatePatch = Activator.CreateInstance(harmony.GetType("HarmonyLib.HarmonyMethod", true)!, typeof(SoftwareFixture).GetMethod(nameof(BeforeUpdate), All)!)!;
+                HarmonyType.GetMethods().Single(m => m.Name == "Patch" && m.GetParameters().Length == 5)
+                    .Invoke(Activator.CreateInstance(HarmonyType, Owner), new object?[] { execute, updatePatch, null, null, null });
+                UpdateMethods.Add(execute);
+            }
         }
         catch (Exception error) { Error = error.GetBaseException().GetType().Name; }
     }
@@ -47,6 +66,12 @@ internal static class SoftwareFixture
         __result = InitializeSoftware(__instance.GetType().GetField("ffmpegManager", All)!.GetValue(__instance)!,
             __instance.GetType().GetField("codecManager", All)!.GetValue(__instance)!,
             __instance.GetType().GetField("appHost", All)!.GetValue(__instance)!);
+        return false;
+    }
+    private static bool BeforeUpdate(ref Task __result)
+    {
+        Interlocked.Increment(ref UpdatesSkipped);
+        __result = Task.CompletedTask;
         return false;
     }
     internal static async Task InitializeSoftware(object manager, object codecs, object host)
@@ -86,7 +111,14 @@ internal static class SoftwareFixture
         var installed = info?.GetType().GetField("Prefixes")!.GetValue(info) is System.Collections.IEnumerable entries
             && entries.Cast<object>().Any(p => (string?)p.GetType().GetField("owner")!.GetValue(p) == Owner
                 && (MethodInfo?)p.GetType().GetProperty("PatchMethod")!.GetValue(p) == typeof(SoftwareFixture).GetMethod(nameof(BeforeExecute), All));
-        return new { Configured, Installed = installed, Error, HardwareExecutionsSkipped = Interlocked.Read(ref Skipped),
+        var updatesPinned = UpdateMethods.Count == 2 && UpdateMethods.All(method => {
+            var updateInfo = HarmonyType!.GetMethod("GetPatchInfo")!.Invoke(null, new object[] { method });
+            return updateInfo?.GetType().GetField("Prefixes")!.GetValue(updateInfo) is System.Collections.IEnumerable prefixes
+                && prefixes.Cast<object>().Any(p => (string?)p.GetType().GetField("owner")!.GetValue(p) == Owner
+                    && (MethodInfo?)p.GetType().GetProperty("PatchMethod")!.GetValue(p) == typeof(SoftwareFixture).GetMethod(nameof(BeforeUpdate), All));
+        });
+        return new { Configured, Installed = installed && updatesPinned, Error, HardwareExecutionsSkipped = Interlocked.Read(ref Skipped),
+            NativeUpdateTasksPinned = updatesPinned, NativeUpdatesSkipped = Interlocked.Read(ref UpdatesSkipped),
             NativeSoftwareCapabilitiesReady = Manager?.GetType().GetProperty("FfmpegCapabilities", All)?.GetValue(Manager) != null,
             NativeSoftwareCodecsReady = CodecsReady };
     }

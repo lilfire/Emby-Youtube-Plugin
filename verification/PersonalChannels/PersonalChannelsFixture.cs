@@ -26,7 +26,9 @@ public sealed class FixturePlugin : BasePlugin<BasePluginConfiguration>
     public FixturePlugin(IApplicationPaths paths, IXmlSerializer serializer, IHttpServer http) : base(paths, serializer)
     {
         StatePath = Path.Combine(paths.DataPath, "personal-channels-fixture.json");
-        PrivacyGuard.Prepare(http, File.Exists(StatePath + ".guard.json"));
+        var productionOnly = File.Exists(StatePath + ".production-service-only")
+            && File.ReadAllText(StatePath + ".production-service-only") == "production-service-only\n";
+        PrivacyGuard.Prepare(http, File.Exists(StatePath + ".guard.json") && !productionOnly);
     }
     public override string Name => "Personal Channels Fixture";
     public override Guid Id => Guid.Parse("fd19a58d-b512-4f93-84c0-d019f555819a");
@@ -91,6 +93,12 @@ public sealed class EntryPoint : IServerEntryPoint
         { _manager = manager; _http = http; _authorization = authorization; _library = library; _users = users; _sessions = sessions; }
     public void Run()
     {
+        if (File.Exists(FixturePlugin.StatePath + ".production-service-only")
+            && File.ReadAllText(FixturePlugin.StatePath + ".production-service-only") == "production-service-only\n")
+        {
+            PrivacyGuard.DisableForProductionServiceVerification();
+            return;
+        }
         if (File.Exists(FixturePlugin.StatePath + ".delay")) Thread.Sleep(4000);
         if (File.Exists(FixturePlugin.StatePath + ".guard.json"))
         {

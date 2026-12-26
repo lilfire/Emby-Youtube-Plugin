@@ -15,6 +15,9 @@ internal static class PrivacyGuard
     {
         lock (Sync)
         {
+            // A native restart must not silently reactivate the prototype
+            // before the production plugin installs/verifies its boundaries.
+            File.WriteAllText(FixturePlugin.StatePath + ".production-service-only", "production-service-only\n");
             Enabled = false; Ready = true;
             // The production Sync contract rejects competing native patches.
             // Disabled experimental observers must be removed, not merely

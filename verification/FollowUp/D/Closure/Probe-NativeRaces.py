@@ -1,6 +1,6 @@
 """Actual native mutations and store failures with production transport guards installed."""
 import argparse, concurrent.futures, hashlib, http.client, json, pathlib, subprocess, time
-import urllib.error, urllib.parse, urllib.request
+import urllib.error, urllib.parse, urllib.request, uuid
 from docker_control import command as docker_command, host_path
 
 root = pathlib.Path(__file__).resolve().parents[4]
@@ -8,6 +8,8 @@ p = argparse.ArgumentParser()
 p.add_argument('--fixture', type=pathlib.Path, required=True)
 p.add_argument('--platform', choices=('Windows', 'Linux'), default='Windows')
 p.add_argument('--container')
+p.add_argument('--restart-checks', action='store_true')
+p.add_argument('--private-volume')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
 storage = pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
@@ -18,6 +20,10 @@ if linux:
     inspection = json.loads(subprocess.check_output(docker_command(['inspect', a.container]), text=True, timeout=20))[0]
     assert inspection['State']['Running'] and any(m['Destination'] == '/config' and host_path(m['Source']).resolve() == fixture for m in inspection['Mounts'])
     assert inspection['HostConfig']['PortBindings']['18180/tcp'] == [{'HostIp': '127.0.0.1', 'HostPort': '18182'}]
+    if a.restart_checks:
+        assert a.private_volume and a.private_volume.startswith('codex-emby-d-private-')
+        assert any(m['Type'] == 'volume' and m['Name'] == a.private_volume
+            and m['Destination'] == '/config/data/youtube-personal' for m in inspection['Mounts'])
 state_file = fixture/'client-state.json' if linux else root/'verification/PersonalChannels/bin/native-client-state.json'
 state = json.loads(state_file.read_text(encoding='utf-8-sig'))
 assert pathlib.Path(state['FixtureRoot']).resolve() == fixture
@@ -30,18 +36,28 @@ assert not output.exists(), 'Preserve previous evidence'
 candidate = json.loads((root/'verification/FollowUp/B/bin/candidate-build.json').read_text())
 def digest(data): return hashlib.sha256(data).hexdigest().upper()
 assert digest((plugins/'Emby.YouTubePlugin.dll').read_bytes()) == candidate['PluginSHA256']
-paths = list(root.glob('*.cs')) + list(root.glob('*.csproj')) + [pathlib.Path(__file__).resolve()]
-paths += list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))
-paths += [root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py', 'Locations.ps1')]
+paths = [root/path for path in candidate['SourceSHA256']] + [pathlib.Path(__file__).resolve()]
+for folder in ('verification/FollowUp/D/Closure/Fixture', 'verification/FollowUp/B/Fixture', 'verification/PersonalChannels', 'verification/EmbyFixture'):
+    paths += list((root/folder).glob('*.cs')) + list((root/folder).glob('*.csproj'))
+paths += [root/'verification/PersonalChannels/Start-NativeClientFixture.ps1', root/'verification/EmbyFixture/Start-IsolatedServer.ps1']
+paths += [root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py', 'Locations.ps1',
+    'Linux-Clients.py', 'Run-NativeRaces.ps1', 'Run-NativeRecovery.ps1', 'NativeRecoveryControl.py')]
 def sources(): return {path.relative_to(root).as_posix(): digest(path.read_bytes()) for path in paths}
 before = sources()
+def plugin_hashes(): return {path.name: digest(path.read_bytes()) for path in sorted(plugins.glob('*.dll'))}
+native_plugins = plugin_hashes()
 rows, users, published, cleanup, saved = [], {}, {}, {}, {}
+diagnostics = []
+republications = 0
 completed, failure, mutated = False, None, False
 
 def persist():
     result = dict(Completed=completed, DClosed=False, Platform=a.platform, EmbyVersion='4.10.1.0',
         PluginSHA256=candidate['PluginSHA256'], FixtureSHA256=digest((plugins/'FollowUpBFixture.dll').read_bytes()),
-        SourceSHA256=before, SourcesUnchanged=before == sources(), Observations=rows, Cleanup=cleanup, FailureType=failure,
+        SourceSHA256=before, SourcesUnchanged=before == sources(), Observations=rows, Diagnostics=diagnostics,
+        WholeConfiguredLibraryMove=True, Republications=republications, Cleanup=cleanup, FailureType=failure,
+        NativeRestartChecks=a.restart_checks, PersistentPrivateVolume=a.private_volume,
+        NativePluginFilesSHA256=native_plugins, NativePluginFilesUnchanged=native_plugins == plugin_hashes(),
         Scope='Native source/path/parent mutation, later reads and publication/binding store failure; partial D4 evidence')
     temporary = output.with_suffix('.json.tmp')
     temporary.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
@@ -110,14 +126,61 @@ def denial(label, owner='a', token=None, prepared=False):
 def mutation(action):
     global mutated
     value = call('FollowUpD/NativeSourceMutation', method='POST', body=dict(Action=action,
-        ItemId=int(published['a']['VideoId']), ForeignItemId=int(published['b']['VideoId'])))
+        ItemId=int(published['a']['VideoId']), ForeignItemId=int(published['b']['VideoId']), RootId=int(published['a']['RootId'])))
     mutated = action != 'Restore'
     check('Native metadata '+action+' is saved and read back', value.get('Restored', value.get('Mutated')))
 
 def release(): call('FollowUpD/SourceBoundary', method='POST', body={'Release': True})
 
+def recover_moved_library():
+    global republications
+    old = published['a']
+    diagnostics.append(call('FollowUpD/NativeSourceMutation', method='POST', body=dict(Action='Inspect',
+        ItemId=int(old['VideoId']), RootId=int(old['RootId']))))
+    # Restoring native path options alone need not restore the original native
+    # location graph. Retire through the real profile/lifecycle, then publish
+    # a new generation; never edit ownership tombstones to revive an old ID.
+    view = call('YouTubePlugin/MyProfile', users['a']['Token'])
+    deleted = call('YouTubePlugin/MyProfile/Delete', users['a']['Token'], 'POST', {'ExpectedRevision': view['Revision']})
+    call('FollowUpB/Retire', method='POST', body={'OwnerUserId': users['a']['Id']})
+    fresh = call('YouTubePlugin/MyProfile', users['a']['Token'], 'POST', {'ExpectedRevision': deleted['Revision'], 'Channels': ['UC'+'a'*22]})
+    check('Explicit owner recovery creates a new generation after library move', uuid.UUID(fresh['GenerationId']).hex != old['Generation'])
+    entry = next(value for value in state['Libraries'] if value['Owner'] == 'a')
+    republications += 1
+    published['a'] = call('FollowUpB/Publish', method='POST', body=dict(OwnerUserId=users['a']['Id'],
+        Source=entry['Folder'].rstrip('/\\')+'/PrivateNativeVideo_a_client.mp4', VideoId='DRepubA'+str(republications).zfill(4)))
+    check('Native recovery publishes a fresh attested original', published['a']['ContentProofRecorded']
+        and published['a']['VideoId'] != old['VideoId'] and published['a']['RootId'] != old['RootId']
+        and published['a']['Generation'] == uuid.UUID(fresh['GenerationId']).hex)
+    status, content, _, headers = request('Videos/'+old['VideoId']+'/stream.mp4?Static=true', users['a']['Token'])
+    check('Retired pre-move reference stays denied after owner recovery', status in (401,403,404)
+        and not (len(content) >= 8 and content[4:8] == b'ftyp')
+        and not any(k.lower() in ('etag','content-range','last-modified') for k in headers), Status=status)
+
+def native_restart(label):
+    from NativeRecoveryControl import restart
+    def inspect():
+        return json.loads(subprocess.check_output(docker_command(['inspect', a.container]), text=True, timeout=20))[0]
+    def ready():
+        info = call('System/Info/Public')
+        if info['Version'] != '4.10.1.0' or info['ServerName'] != 'Isolated Watch State Test': return False
+        # Check startup before any fixture installation/disable action. A
+        # later repair must not conceal a competing experimental startup hook.
+        guard = call('PersonalChannelsFixture/Guard')
+        service = call('PersonalChannelsFixture/ProductionServiceGate')
+        state = dict(Stage='NativeRestartReadiness', PrototypeEnabled=guard['Enabled'],
+            ServiceInstalled=service['Installed'], ServiceError=service['Error'])
+        if not diagnostics or diagnostics[-1] != state:
+            diagnostics.append(state); persist()
+        return not guard['Enabled'] and service['Installed']
+    proof = restart(fixture, linux, a.container, docker_command, inspect, ready)
+    check(label, proof['NativeProcessReplaced'], Restart=proof)
+
 try:
     call('PersonalChannelsFixture/ProductionServiceGate', method='POST', body={'DisableExperimentalGuard': True})
+    software = call('FollowUpB/SoftwareFixture', method='POST', body={})
+    check('Owned fixture pins actual native plugin and system update tasks', software['Installed']
+        and software['NativeUpdateTasksPinned'] and software['NativeUpdatesSkipped'] >= 2)
     for owner in ('a', 'b'):
         account = next(value for value in state['Users'] if value['Owner'] == owner)
         # Login establishes exactly the same per-owner device used by requests.
@@ -135,7 +198,7 @@ try:
     journal = json.loads(read(journal_path))
     check('Both native publications have active journal entries', len(journal['Entries']) == 2 and all(e['State'] == 'Active' for e in journal['Entries']))
     public()
-    for action in ('Path', 'VideoParent', 'PhysicalParent'):
+    for action in ('Path', 'VideoParent', 'PhysicalParent', 'LibrarySource'):
         try:
             mutation(action)
             denial(action+' denies old A source to owner')
@@ -143,9 +206,10 @@ try:
             positive('b'); public()
         finally:
             if mutated: mutation('Restore')
+        if action == 'LibrarySource': recover_moved_library()
         positive('a'); positive('b')
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        for action in ('Path', 'VideoParent', 'PhysicalParent'):
+        for action in ('Path', 'VideoParent', 'PhysicalParent', 'LibrarySource'):
             call('FollowUpD/SourceBoundary', method='POST', body={'ItemId': int(published['a']['VideoId']), 'Phase': 'BeforeRead'})
             pending = pool.submit(original, 'a')
             try:
@@ -163,15 +227,21 @@ try:
                 release()
                 if mutated: mutation('Restore')
                 pending.result(timeout=20)
+            if action == 'LibrarySource': recover_moved_library()
             positive('a'); positive('b'); public()
     for name in ('native-reference-bindings.json', 'publication-journal.json', 'original-content-attestations.json'):
         path = personal+'/'+name; saved[path] = read(path)
         try:
             write(path, b'{invalid-d-owned-document')
+            if a.restart_checks:
+                native_restart(name+' corrupt document survives actual native restart')
+                check(name+' remains corrupt after native restart', read(path) == b'{invalid-d-owned-document')
             denial(name+' corruption denies A'); denial(name+' corruption denies B', owner='b'); public()
         finally:
             write(path, saved.pop(path))
+        if a.restart_checks: native_restart(name+' exact store restore survives actual native restart')
         positive('a'); positive('b'); public()
+    check('Native dependency DLLs remain byte-identical throughout the matrix', native_plugins == plugin_hashes())
     completed = True
 except BaseException as error:
     failure = type(error).__name__

@@ -5,6 +5,7 @@ støtteavgrensning. Arbeidet skjer på `d-closure-20261026`, fra main `e716ea1`.
 Krav og beviskrav står i [PLAN.md](PLAN.md).
 
 **Aktivt mål 2026-12-26:** Hele D1–D7 skal fullføres uten redusert omfang.
+Gjeldende krav-/beviskobling og neste kjøringer står i [ACCEPTANCE.md](ACCEPTANCE.md).
 Nye native kjøringer på produksjons-DLL `9DACE051...` har nå 235/239
 original-/metadata-/HLS-observasjoner, 105/105 full-refresh-kontroller og
 72/72 native metadata-/store-feilkontroller på Windows/Linux. Se
@@ -889,3 +890,51 @@ bevart. Startskriptene aktiverer nå dekoding automatisk for HLS-matrisene,
 og proben avviser en HLS-godkjenning uten denne kontrollen. Nye goal02-røtter
 består hele kontrollen. To innledende bygg av mutasjonsmodulen manglet SDK-
 namespace/cast; de feilet ved kompilering og ble aldri installert.
+
+## Hel bibliotekflytting og native lagergjenoppretting
+
+Produksjons-DLL
+`C0F1119D623F1515CEFE0012208DF2F7E8BD212C947BA4E7734FB6240CD342B8`
+har 94 beståtte kontroller per plattform for hel fysisk katalogflytting og
+utskifting av alle konfigurerte bibliotekskilder. Se
+[Windows](GOAL-WINDOWS-WHOLE-LIBRARY-20261226-EVIDENCE.json) og
+[Linux](GOAL-LINUX-WHOLE-LIBRARY-20261226-EVIDENCE.json).
+Emby fjerner gamle native elementer når kilden fjernes. Å flytte filene og
+stiinnstillingene tilbake er derfor ikke tilstrekkelig gjenoppretting.
+Prøven bruker faktisk profilsletting/livssyklus og ny publisering med en ny
+generasjon, rot og video-ID. Nye eierreferanser virker; gamle forblir avvist.
+B og offentlig kontroll virker under den separate A-flyttingen og recovery.
+Eksakte kilder for disse kjøringene er bevart i LibraryMoveInputs-20261226.
+
+[Windows lager-/restartmatrise](GOAL-WINDOWS-STORE-RECOVERY-20261226-EVIDENCE.json)
+og [Linux](GOAL-LINUX-STORE-RECOVERY-20261226-EVIDENCE.json) har 105 beståtte
+kontroller hver. Tre lagringsfiler skades hver for seg; den faktiske native
+prosessen startes på nytt med feilen bevart; begge private eiere avvises,
+og offentlig innhold virker. Eksakt bevarte filbytes gjenopprettes før en
+ny faktisk restart, og begge eieres eksakte originaler virker igjen.
+Hver matrise registrerer seks prosessbytter og terminal opprydding.
+Linux bruker et eget persistent volume over hele container-restartkjeden;
+terminaltilstand eksporteres og filhasher kontrolleres før serveren stoppes.
+
+Dette gjelder en global karantene ved skadet globalt lager. Det er ikke
+per-samling-feilisolasjon. Et A-bibliotek som bevisst konfigureres over B sine
+faktiske filer gjør dessuten kilden delt/konfliktfylt og sperrer begge. Den
+prøven er bevart separat under Failures/LibraryOverlap-20261226, og brukes
+ikke som en kontroll med en uavhengig B-kilde.
+
+Native testavhengigheter må holdes faste. Emby kjører PluginUpdateTask selv
+om EnableAutoUpdate=false og hentet nyere DLNA før restart. Den markerte
+SoftwareFixture undertrykker nå de eksakt auditerte PluginUpdateTask- og
+SystemUpdateTask-metodene i testserveren. Produksjonskode og normalt
+installerte servere endres ikke. Alle native plugin-DLL-er i restartmatrisen
+er hashet før/etter og er uendret. Prototypevaktens production-only-valg er
+også gjort varig gjennom både fixture-konstruktør og fixture-entrypoint.
+Windows-kontroll bruker en lokal stderr-fil, slik at en arvet pipe i den
+langvarige native prosessen ikke kan holde Python-kontrollen hengende.
+
+Tidligere feilede bootstrap-/oppdateringskjøringer er bevart; deres resultater
+er ikke godkjenningsbevis. Native kontraktaudit er utvidet til unntaksregioner
+og valgfritt komplett metodeinventar. En andre native build er hentet og
+undersøkt offline, men er foreløpig ikke tillatt som støttet runtime.
+Neste åpne D4-arbeid er journalendringer, hardlinks og endringer etter faktisk
+body-framdrift; øvrige D-punkter følger ACCEPTANCE.md. D er ikke lukket.

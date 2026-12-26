@@ -5,6 +5,7 @@ from docker_control import command as docker_command, host_path
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser(); p.add_argument('--fixture', type=pathlib.Path, required=True)
 p.add_argument('--container', required=True); p.add_argument('--stop', action='store_true')
+p.add_argument('--private-volume')
 a = p.parse_args(); fixture = a.fixture.resolve(strict=True)
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
@@ -12,7 +13,13 @@ assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
 inspection = json.loads(subprocess.check_output(docker_command(['inspect', a.container]), text=True,timeout=20))[0]
 assert inspection['HostConfig']['PortBindings']['18180/tcp'] == [{'HostIp':'127.0.0.1', 'HostPort':'18182'}]
 assert any(m['Destination'] == '/config' and host_path(m['Source']).resolve() == fixture for m in inspection['Mounts'])
-assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs']
+if a.private_volume:
+    import re
+    assert re.fullmatch(r'codex-emby-d-private-[a-z0-9-]{3,20}', a.private_volume)
+    assert any(m['Type'] == 'volume' and m['Name'] == a.private_volume
+        and m['Destination'] == '/config/data/youtube-personal' for m in inspection['Mounts'])
+else:
+    assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs']
 token = json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
 state_path = fixture/'client-state.json'
 state = json.loads(state_path.read_text()) if state_path.exists() else dict(FixtureRoot=str(fixture), Users=[], Libraries=[])
@@ -88,7 +95,7 @@ else:
             snapshot = fixture/'terminal-private'
             assert not snapshot.exists(), 'Preserve previous private-state export'
             filesystem = subprocess.check_output(docker_command(['exec', a.container, 'stat', '-f', '-c', '%T', '/config/data/youtube-personal']), text=True,timeout=20).strip()
-            assert filesystem == 'tmpfs'
+            assert filesystem in ('ext2/ext3', 'ext4', 'xfs') if a.private_volume else filesystem == 'tmpfs'
             # Read through the running process mount namespace. Docker's archive
             # API can expose the covered bind-directory instead of tmpfs contents.
             data = subprocess.check_output(docker_command(['exec', a.container, 'tar', '-cf', '-', '-C', '/config/data/youtube-personal', '.']),timeout=120)
@@ -105,7 +112,8 @@ else:
                         content = archive.extractfile(member).read(); target.write_bytes(content)
                         exported[member.name] = hashlib.sha256(content).hexdigest().upper()
             assert exported, 'Native private-state export must contain actual records'
-            (fixture/'private-export.json').write_text(json.dumps(dict(Filesystem=filesystem, FilesSHA256=exported), indent=2)+'\n')
+            (fixture/'private-export.json').write_text(json.dumps(dict(Filesystem=filesystem, FilesSHA256=exported,
+                PersistentPrivateVolume=a.private_volume), indent=2)+'\n')
         finally:
             docker('stop', '-t', '10', a.container)
             cleanup['ServerStopped'] = subprocess.check_output(docker_command(['inspect', a.container, '--format', '{{.State.Running}}']), text=True,timeout=20).strip() == 'false'
