@@ -100,7 +100,7 @@ internal static class PersonalYouTubeNativeSourceBarrier
                     && method.Name is "SaveItems" or "DeleteItems" or "UpdateValuesIfNeeded" or "SaveImages" or "DeleteObsoleteCollectionFolderAncestorIds" or "UpdatePeople"
                         or "SetItemExtradata" or "ClearItemExtradata").ToArray();
                 phase = "RepositoryContract";
-                var hashes = methods.Select(method => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!))).ToHashSet();
+                var hashes = methods.Select(method => PersonalYouTubeNativeContractHash.Canonical(method)).ToHashSet();
                 if (methods.Length != Contracts.Count || methods.Any(method => method.ReturnType != typeof(void))
                     || !(hashes.SetEquals(Contracts) || hashes.SetEquals(LinuxContracts))) return Fail(phase);
                 // Cover native library/path configuration BEFORE it changes
@@ -109,12 +109,12 @@ internal static class PersonalYouTubeNativeSourceBarrier
                     && method.Name is "AddVirtualFolder" or "AddMediaPaths" or "AddMediaPathInternal" or "UpdateMediaPath" or "RemoveVirtualFolder" or "RemoveMediaPath" or "AddBackMediaPathToAllCollectionFolders").ToArray();
                 phase = "LibraryContract";
                 if (structure.Length != LibraryContracts.Count || structure.Any(method => typeof(Task).IsAssignableFrom(method.ReturnType))
-                    || !structure.Select(method => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!))).ToHashSet().SetEquals(LibraryContracts)) return Fail(phase);
+                    || !structure.Select(method => PersonalYouTubeNativeContractHash.Canonical(method)).ToHashSet().SetEquals(LibraryContracts)) return Fail(phase);
                 var folderType = typeof(MediaBrowser.Controller.Entities.CollectionFolder);
                 var folderMethods = folderType.GetMethods(flags).Where(method => method.DeclaringType == folderType && method.Name is "UpdateLibraryOptions" or "SaveLibraryOptions").ToArray();
                 phase = "FolderContract";
                 if (folderMethods.Length != FolderContracts.Count || folderMethods.Any(method => method.ReturnType != typeof(void))
-                    || !folderMethods.Select(method => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!))).ToHashSet().SetEquals(FolderContracts)) return Fail(phase);
+                    || !folderMethods.Select(method => PersonalYouTubeNativeContractHash.Canonical(method)).ToHashSet().SetEquals(FolderContracts)) return Fail(phase);
                 methods = methods.Concat(structure).Concat(folderMethods).ToArray();
                 string Prefix(MethodInfo method) => method.IsStatic || method.DeclaringType == folderType ? nameof(BeforeStaticMutation) : nameof(BeforeMutation);
                 phase = "PatchInstall";

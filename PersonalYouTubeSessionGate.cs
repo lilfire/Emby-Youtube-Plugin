@@ -91,14 +91,14 @@ internal static class PersonalYouTubeSessionGate
             foreach (var contract in contracts)
             {
                 var method = service.GetMethods(All).Single(m => m.Name == "Get" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType.Name == contract.Key);
-                if (Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!)) != contract.Value) throw Missing();
+                if (PersonalYouTubeNativeContractHash.Canonical(method) != contract.Value) throw Missing();
                 var patch = Activator.CreateInstance(harmonyAssembly.GetType("HarmonyLib.HarmonyMethod", true)!, callback)!;
                 _harmony.GetMethods().Single(m => m.Name == "Patch" && m.GetParameters().Length == 5)
                     .Invoke(harmony, new object?[] { method, null, null, patch, null });
                 Hooks.Add((method, callback, "Transpilers"));
             }
             var stop = _sessions.GetType().GetMethods(All).Single(method => method.Name == "OnPlaybackStopped" && method.ReturnType == typeof(bool));
-            if (Convert.ToHexString(SHA256.HashData(stop.GetMethodBody()!.GetILAsByteArray()!))
+            if (PersonalYouTubeNativeContractHash.Canonical(stop)
                 != "462F0E232B72E29D7A3A024B445AD7D54A489B6042D6AC9726CFF01862B58B5A") throw Missing();
             var stopCallback = typeof(PersonalYouTubeSessionGate).GetMethod(nameof(BeforeStoppedUserData), All)!;
             var stopPatch = Activator.CreateInstance(harmonyAssembly.GetType("HarmonyLib.HarmonyMethod", true)!, stopCallback)!;

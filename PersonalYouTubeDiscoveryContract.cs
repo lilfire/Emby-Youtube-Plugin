@@ -9,7 +9,7 @@ internal static class PersonalYouTubeDiscoveryContract
 {
     internal static void Verify(Assembly api)
     {
-        string Hash(MethodBase method) => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!));
+        string Hash(MethodBase method) => PersonalYouTubeNativeContractHash.Canonical(method);
         const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         IEnumerable<Type> Tree(Type type) => new[] { type }.Concat(type.GetNestedTypes(flags).SelectMany(Tree));
         var movies = api.GetType("Emby.Api.Movies.MoviesService", true)!;

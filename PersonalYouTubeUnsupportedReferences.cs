@@ -50,7 +50,7 @@ internal static partial class PersonalYouTubeServiceReferenceGate
                     "Emby.Api.UserLibrary.DeleteHomeSections"=>"F1A93BC35301D0EF3ADFBFE9E9740E05419064CC0B79F383D0360723696E3756",
                     _=>"BE95C7D0337B6C95219E86BEE60AB3C5C4938DC472E1274C65BCC53F5960DE14"
                 };
-                if(method.ReturnType!=typeof(void)||Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!))!=expected)throw new InvalidDataException("Unsupported settings mutation handler.");
+                if(method.ReturnType!=typeof(void)||PersonalYouTubeNativeContractHash.Canonical(method)!=expected)throw new InvalidDataException("Unsupported settings mutation handler.");
             }
             RemainingReferences.Add(dto,properties);
         }

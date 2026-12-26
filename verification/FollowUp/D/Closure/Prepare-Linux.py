@@ -1,12 +1,13 @@
 """Prepare fresh D-owned Linux data; private originals live on Linux tmpfs."""
 import argparse, hashlib, ipaddress, json, pathlib, shutil, subprocess, xml.etree.ElementTree as ET
 from docker_control import command as docker_command
+from NativeVersions import IMAGES, version_for_image
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser()
 p.add_argument('--baseline', type=pathlib.Path, required=True)
 p.add_argument('--destination', type=pathlib.Path, required=True)
-p.add_argument('--image',choices=('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0'),default='emby/embyserver:4.10.1.0')
+p.add_argument('--image',choices=tuple(IMAGES),default='emby/embyserver:4.10.1.0')
 a = p.parse_args(); baseline = a.baseline.resolve(strict=True); destination = a.destination.resolve()
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 assert (destination.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
@@ -42,7 +43,7 @@ tree.write(path, encoding='utf-8', xml_declaration=True)
 for path in (destination/'config').rglob('*.xml'):
     data = path.read_text(encoding='utf-8-sig').replace(str(baseline/'data'), '/config').replace(str(baseline), '/fixture')
     path.write_text(data, encoding='utf-8')
-proof = dict(Image=a.image, PrivateOriginalsFilesystem='Linux tmpfs; terminal private state exported before stop; no crash-durability claim',
+proof = dict(Image=a.image, EmbyVersion=version_for_image(a.image), PrivateOriginalsFilesystem='Linux tmpfs; terminal private state exported before stop; no crash-durability claim',
     BaselineReadOnly=True, PluginSHA256=hashlib.sha256((destination/'plugins/Emby.YouTubePlugin.dll').read_bytes()).hexdigest().upper())
 (destination/'preparation.json').write_text(json.dumps(proof, indent=2)+'\n')
 print('Prepared fresh D Linux fixture; private originals require owned tmpfs.')

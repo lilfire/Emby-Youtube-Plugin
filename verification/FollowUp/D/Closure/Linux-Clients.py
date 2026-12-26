@@ -1,6 +1,7 @@
 """Native Linux client libraries/users; no replacement transport or access logic."""
 import argparse, hashlib, io, json, pathlib, subprocess, tarfile, time, urllib.error, urllib.request
 from docker_control import command as docker_command, host_path
+from NativeVersions import version_for_image
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser(); p.add_argument('--fixture', type=pathlib.Path, required=True)
@@ -11,6 +12,9 @@ external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
     or fixture.parent==external and fixture.name.startswith('d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-')
 inspection = json.loads(subprocess.check_output(docker_command(['inspect', a.container]), text=True,timeout=20))[0]
+expected_version = version_for_image(inspection['Config']['Image'])
+preparation = json.loads((fixture/'preparation.json').read_text())
+assert preparation['Image'] == inspection['Config']['Image']
 assert inspection['HostConfig']['PortBindings']['18180/tcp'] == [{'HostIp':'127.0.0.1', 'HostPort':'18182'}]
 assert any(m['Destination'] == '/config' and host_path(m['Source']).resolve() == fixture for m in inspection['Mounts'])
 if a.private_volume:
@@ -41,7 +45,7 @@ if not a.stop:
     while True:
         try:
             info = call('System/Info/Public')
-            assert info['Version'] == '4.10.1.0' and info['ServerName'] == 'Isolated Watch State Test'
+            assert info['Version'] == expected_version and info['ServerName'] == 'Isolated Watch State Test'
             call('PersonalChannelsFixture/ProductionServiceGate', 'POST', {'DisableExperimentalGuard': True})
             if call('PersonalChannelsFixture/ProductionServiceGate')['Installed']: break
         except Exception: pass

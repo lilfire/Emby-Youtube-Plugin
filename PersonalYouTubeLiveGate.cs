@@ -14,7 +14,7 @@ internal static partial class PersonalYouTubeLiveGate
     private static readonly object Installation = new();
     private static MethodInfo? DynamicSources, ProviderLookup, NativeClose, NativeOpen;
     private static Type Native(string name) => AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType(name)).Single(type => type != null)!;
-    private static string Hash(MethodInfo method) => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!));
+    private static string Hash(MethodInfo method) => PersonalYouTubeNativeContractHash.Canonical(method);
     internal static void Install(ILibraryManager library, IAuthorizationContext authorization, string directory, IHttpResultFactory results)
     {
         lock (Installation)

@@ -49,8 +49,8 @@ internal static partial class PersonalYouTubeServiceReferenceGate
         var service = assembly.GetType("Emby.Server.MediaEncoding.Api.Progressive.VideoService", true)!;
         var method = service.GetMethod("Get", new[] { dto });
         if (dto.GetProperty("Id")?.PropertyType != typeof(string) || method?.ReturnType != typeof(Task<object>)
-            || method.GetMethodBody()?.GetILAsByteArray() is not byte[] body
-            || Convert.ToHexString(SHA256.HashData(body)) != "E44E79FCB4D6DFE8A713627B913B8B96DEC1C742EF7253B4AAC17AC384F40F64")
+            || method.GetMethodBody()?.GetILAsByteArray() is not byte[]
+            || PersonalYouTubeNativeContractHash.Canonical(method) != "E44E79FCB4D6DFE8A713627B913B8B96DEC1C742EF7253B4AAC17AC384F40F64")
             throw new InvalidDataException("Unsupported raw-file contract.");
     }
 

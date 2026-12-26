@@ -22,7 +22,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
     {
         try
         {
-            string Hash(MethodInfo method) => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!));
+            string Hash(MethodInfo method) => PersonalYouTubeNativeContractHash.Canonical(method);
             var progressive = AppDomain.CurrentDomain.GetAssemblies().Select(assembly => assembly.GetType("Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService"))
                 .Single(type => type != null)!;
             var process = progressive.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)

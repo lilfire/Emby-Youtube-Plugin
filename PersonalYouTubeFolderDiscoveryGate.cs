@@ -25,7 +25,7 @@ internal static partial class PersonalYouTubeItemListGate
     {
         var api=subjects.Keys.First().Assembly;
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
-        string Hash(MethodInfo m)=>Convert.ToHexString(SHA256.HashData(m.GetMethodBody()!.GetILAsByteArray()!));
+        string Hash(MethodInfo m)=>PersonalYouTubeNativeContractHash.Canonical(m);
         var expected=new Dictionary<string,(string Service,string Hash,string? Subject)> {
             ["Emby.Api.UserLibrary.GetHomeSections"]=("Emby.Api.UserLibrary.ContentService","DF8DC97BEEDD93F75ABA7CDC81DB2B6EDFB3666B5BC94094A5B11B5DE9EEC793","UserId"),
             ["Emby.Api.Library.GetMediaFolders"]=("Emby.Api.Library.LibraryService","CB7C6A48A880E4686EC74379269726FCFBFE23E43E9DF71D39E9F8D53D3093C7",null),

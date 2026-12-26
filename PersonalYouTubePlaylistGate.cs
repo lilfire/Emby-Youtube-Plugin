@@ -68,7 +68,7 @@ internal static class PersonalYouTubePlaylistGate
     }
 
     internal static bool IsTarget(Type type) => type.FullName is "Emby.Api.CreatePlaylist" or "Emby.Api.AddToPlaylist" or "Emby.Api.GetAddToPlaylistInfo";
-    private static string Hash(MethodInfo method) => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!));
+    private static string Hash(MethodInfo method) => PersonalYouTubeNativeContractHash.Canonical(method);
     private static ResourceNotFoundException Denied() => new("Item not found.");
     private static TimeSpan Remaining(long started)
     {

@@ -1,10 +1,66 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+
 namespace Emby.YouTubePlugin;
 
 // Linux 4.10.1.0 uses different metadata tokens in these six method bodies.
 // Resolved instructions, locals, and exception regions were compared against
 // the Windows contracts. Accept only those audited byte hashes on Linux.
-internal static class PersonalYouTubeNativeContractHash
+internal static partial class PersonalYouTubeNativeContractHash
 {
+    private sealed record PinnedAssembly(bool Verified);
+    private static readonly ConditionalWeakTable<Assembly, PinnedAssembly> PinnedAssemblies = new();
+
+    // Only normalize an audited metadata-token change in one exact Linux
+    // assembly and complete method signature. Unknown builds retain their
+    // actual hash and are rejected by the existing structural/body guards.
+    internal static string Canonical(MethodBase method)
+    {
+        var bytes = method.GetMethodBody()?.GetILAsByteArray()
+            ?? throw new InvalidDataException("Native method body unavailable.");
+        var actual = Convert.ToHexString(SHA256.HashData(bytes));
+        if (!OperatingSystem.IsLinux()) return actual;
+        var assembly = method.Module.Assembly;
+        if (!PinnedAssemblies.GetValue(assembly, VerifyPinnedAssembly).Verified) return actual;
+        var key = Signature(method);
+        return AuditedLinuxAliases.TryGetValue(key, out var contract) && contract.Actual == actual ? contract.Canonical : actual;
+    }
+
+    internal static string Signature(MethodBase method)
+    {
+        var declaring = method.DeclaringType!;
+        if (declaring.IsGenericType) declaring = declaring.GetGenericTypeDefinition();
+        var returns = method is MethodInfo info ? TypeSignature(info.ReturnType) : "System.Void";
+        return method.Module.Assembly.GetName().Name + ".dll|" + returns + " " + declaring.FullName!.Replace('+', '/')
+            + "::" + method.Name + "(" + string.Join(",", method.GetParameters().Select(p => TypeSignature(p.ParameterType))) + ")";
+    }
+
+    private static PinnedAssembly VerifyPinnedAssembly(Assembly assembly)
+    {
+        try
+        {
+            var name = assembly.GetName().Name + ".dll";
+            if (!AuditedLinuxAssemblies.TryGetValue(name, out var expected)) return new(false);
+            using var stream = File.OpenRead(assembly.Location);
+            using var sha = SHA256.Create();
+            return new(Convert.ToHexString(sha.ComputeHash(stream)) == expected);
+        }
+        catch (Exception) { return new(false); }
+    }
+
+    private static string TypeSignature(Type type)
+    {
+        if (type.IsByRef) return TypeSignature(type.GetElementType()!) + "&";
+        if (type.IsPointer) return TypeSignature(type.GetElementType()!) + "*";
+        if (type.IsArray) return TypeSignature(type.GetElementType()!) + "[" + new string(',', type.GetArrayRank()-1) + "]";
+        if (type.IsGenericParameter) return type.Name;
+        if (type.IsGenericType && !type.IsGenericTypeDefinition)
+            return type.GetGenericTypeDefinition().FullName!.Replace('+', '/') + "<"
+                + string.Join(",", type.GetGenericArguments().Select(TypeSignature)) + ">";
+        return type.FullName!.Replace('+', '/');
+    }
+
     internal static bool Matches(string actual, string windows)
     {
         if (actual == windows) return true;

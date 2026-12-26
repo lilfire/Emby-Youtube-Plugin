@@ -70,8 +70,8 @@ internal static partial class PersonalYouTubeServiceReferenceGate
                 var method = controller.GetMethod("Execute", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
                     null, new[] { server.GetType(), typeof(object), typeof(IRequest), typeof(Type) }, null);
                 if (server.GetType().FullName != "Emby.Server.Implementations.HttpServer.HttpListenerHost"
-                    || method?.ReturnType != typeof(Task<object>) || method.GetMethodBody()?.GetILAsByteArray() is not byte[] bytes
-                    || Convert.ToHexString(SHA256.HashData(bytes)) != "8BA7FF537CD85A04E017952B69ED59468D65F557CCC3D62ACB14CBE24EF4F2CA")
+                    || method?.ReturnType != typeof(Task<object>) || method.GetMethodBody()?.GetILAsByteArray() is not byte[]
+                    || PersonalYouTubeNativeContractHash.Canonical(method) != "8BA7FF537CD85A04E017952B69ED59468D65F557CCC3D62ACB14CBE24EF4F2CA")
                     return _state = new(false, "UnsupportedServiceContract", 0, 0, 0);
                 if (!PersonalYouTubeNativeAccess.StaticVideoSourceContractVerified())
                     return _state = new(false, "UnsupportedVideoSourceContract", 0, 0, 0);
@@ -96,14 +96,14 @@ internal static partial class PersonalYouTubeServiceReferenceGate
                         var native = dto.Assembly.GetType("Emby.Api.UserLibrary.UserLibraryService", true)!.GetMethod("Post", new[] { dto })!;
                         if(!id.CanWrite || dto.GetProperty("UserId")?.PropertyType != typeof(string) || dto.GetProperty("UserId")?.CanWrite != true
                             || dto.GetProperty("WasSearched")?.PropertyType != typeof(bool) || native.ReturnType != typeof(void)
-                            || Convert.ToHexString(SHA256.HashData(native.GetMethodBody()!.GetILAsByteArray()!)) != "DB1EC783D88823724C2D93D300DEFB0C40E76C107749F9CF1DC10E81478D4AF3")
+                            || PersonalYouTubeNativeContractHash.Canonical(native) != "DB1EC783D88823724C2D93D300DEFB0C40E76C107749F9CF1DC10E81478D4AF3")
                             return _state = new(false, "UnsupportedSearchReportDto", 0, 0, 0);
                     }
                     if(name == "Emby.Server.MediaEncoding.Api.UpdateUserData")
                     {
                         var native = dto.Assembly.GetType("Emby.Server.MediaEncoding.Api.PlaystateService", true)!.GetMethod("Post", new[] { dto })!;
                         if(dto.GetProperty("UserId")?.PropertyType != typeof(string) || native.ReturnType != typeof(void)
-                            || Convert.ToHexString(SHA256.HashData(native.GetMethodBody()!.GetILAsByteArray()!)) != "4125023F4E13D0805D20F0DB56567B920889850F900FDFA5EAAD7FEA9F68B6B4")
+                            || PersonalYouTubeNativeContractHash.Canonical(native) != "4125023F4E13D0805D20F0DB56567B920889850F900FDFA5EAAD7FEA9F68B6B4")
                             return _state = new(false, "UnsupportedUserDataDto", 0, 0, 0);
                     }
                     if(field == "Name" && name != "Emby.Api.Images.GetItemByNameImage" && (dto.GetProperty("UserId")?.PropertyType != typeof(Guid)

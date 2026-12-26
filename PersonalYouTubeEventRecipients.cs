@@ -117,7 +117,7 @@ internal static partial class PersonalYouTubeEventGate
     {
         void Hook(MethodInfo method, string hash, string callback, string kind)
         {
-            if (Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!)) != hash)
+            if (PersonalYouTubeNativeContractHash.Canonical(method) != hash)
                 throw new InvalidOperationException("Unsupported receiver enrollment contract.");
             var handler = typeof(PersonalYouTubeEventGate).GetMethod(callback, All)!;
             var patch = Activator.CreateInstance(harmonyAssembly.GetType("HarmonyLib.HarmonyMethod", true)!, handler)!;

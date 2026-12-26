@@ -974,3 +974,26 @@ oppløste instrukser, locals, exception regions og deklarerte typestrukturer;
 72 trenger assembly-/signaturbundne bytehashaliaser. 19 andre endrede
 metoder er identifisert. Dette er offline sammenligning, ikke runtime-støtte
 eller D7-godkjenning. Se NATIVE-4100040-COMPATIBILITY-AUDIT-20261226.json.
+
+## Andre native build prøvd, 2026-12-26
+
+Kandidat 9FB951671264B78BEB20B2E0E52C028FEC409DF43A2F094C22B0A2E0BA1911B4
+har 235 transportkontroller på Windows 4.10.1.0 og 239 på både Linux
+4.10.1.0 og 4.10.0.40. Alle tre kjører samme produksjons-DLL og har mottatt,
+dekodet media, eier-/fremmed-/anonym-/servernøkkelkontroller, HLS-referansers
+tilbakekalling og terminal opprydding. Se GOAL-*-NATIVE-ALIAS-FINAL og
+GOAL-LINUX-4100040-AUDIT-BOUND-20261226-EVIDENCE.json.
+
+72 IL-aliaser gjelder bare Linux, eksakte DLL-filhasher og komplette native
+metodesignaturer. Alle er kontrollert i den faktiske 4.10.0.40-prosessen og
+uavhengig mot offline-auditens forventede signaturer/hashes. Ukjente bygg
+beholder sin faktiske hash og eksisterende vakter avviser dem. Den separate
+Sync-assemblykontrollen avviste første oppstart; feilen er bevart. Hele
+Sync-modulens administrerte seksjoner er deretter sammenlignet etter
+eksplisitt og dokumentert versjonsnormalisering før en eksakt Linux-filpin
+ble lagt til. Ingen normalisering brukes på produksjonens hele-filkontroll.
+Se NATIVE-COMPATIBILITY.md og NATIVE-4100040-SYNC-MANAGED-SECTIONS-AUDIT.
+
+Buildkravet har dermed faktisk positivt runtime-bevis. Det er ikke full
+D7-godkjenning: suffix/multiple ranges, flere codecs, faktiske klienter og
+samlet sluttregresjon gjenstår sammen med øvrige åpne D1–D7-krav.

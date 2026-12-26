@@ -13,7 +13,7 @@ internal static partial class PersonalYouTubeItemListGate
     private static Func<bool> InstallQueryDiscovery(object harmony,Type harmonyType,Type methodType,MethodInfo patch,Dictionary<Type,PropertyInfo?> subjects)
     {
         var api=subjects.Keys.First().Assembly;
-        string Hash(MethodInfo method)=>Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!));
+        string Hash(MethodInfo method)=>PersonalYouTubeNativeContractHash.Canonical(method);
         var handlerHashes=new Dictionary<string,string> {
             ["GetContainers"]="EDDE9D3480F818F2536C7B08915CE964EDF8D59F89953111841F213059D044B6",
             ["GetItemTypes"]="77601FFC2A337655D02C9BEB7CE0D5178145DCF7393A358E19748EE2B4118472",

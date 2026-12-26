@@ -28,8 +28,8 @@ internal static class PersonalYouTubeNativeCreationHook
             return _state;
         }
     }
-    private static bool HasBody(MethodInfo method, string expected) => method.GetMethodBody()?.GetILAsByteArray() is byte[] bytes
-        && Convert.ToHexString(SHA256.HashData(bytes)) == expected;
+    private static bool HasBody(MethodInfo method, string expected) => method.GetMethodBody()?.GetILAsByteArray() is byte[]
+        && PersonalYouTubeNativeContractHash.Canonical(method) == expected;
     internal static State Install(ILibraryManager library)
     {
         lock (Gate)

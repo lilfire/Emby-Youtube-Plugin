@@ -1,0 +1,64 @@
+{
+  "Completed": true,
+  "SameNormalizedManagedModule": false,
+  "Baseline": {
+    "File": "Emby.Server.Sync.dll",
+    "InputSHA256": "9868510824784509FCE4DA2E8061C00F39AB8E4C0C0A5EA35330ED1A284B79BA",
+    "NormalizedManagedModuleSHA256": "C2FD92EEB0C202F982C52EC8CFD2A1D0E2CB05C29D40FF8E7188801BB189E97C",
+    "Ignored": [
+      {
+        "Kind": "ModuleMvid",
+        "Name": "Emby.Server.Sync.dll",
+        "Value": "b42b0ce8-bced-4b79-a680-a59cdfe5b7cd"
+      },
+      {
+        "Kind": "AssemblyVersion",
+        "Name": "Emby.Server.Sync",
+        "Value": "4.10.1.0"
+      },
+      {
+        "Kind": "VersionAttribute",
+        "Name": "System.Reflection.AssemblyFileVersionAttribute",
+        "Value": "4.10.1.0"
+      },
+      {
+        "Kind": "VersionAttribute",
+        "Name": "System.Reflection.AssemblyInformationalVersionAttribute",
+        "Value": "4.10.1.0\u002Bac2d75c0da35a6a11306c80ae815ac82f11ddfa7"
+      }
+    ]
+  },
+  "Candidate": {
+    "File": "Emby.Server.Sync.dll",
+    "InputSHA256": "0897503C8F4C670D2369E666850B82382AB2F7B77C6B38DD1D314CA40F3E5D30",
+    "NormalizedManagedModuleSHA256": "28B4DBD200400E68A40AA3DCD3A033570BC618BB4154A103702EC8A6EF741048",
+    "Ignored": [
+      {
+        "Kind": "ModuleMvid",
+        "Name": "Emby.Server.Sync.dll",
+        "Value": "5c60e8c2-da8a-420e-82b5-0a3db8cf2cdb"
+      },
+      {
+        "Kind": "AssemblyVersion",
+        "Name": "Emby.Server.Sync",
+        "Value": "4.10.0.40"
+      },
+      {
+        "Kind": "VersionAttribute",
+        "Name": "System.Reflection.AssemblyFileVersionAttribute",
+        "Value": "4.10.0.40"
+      },
+      {
+        "Kind": "VersionAttribute",
+        "Name": "System.Reflection.AssemblyInformationalVersionAttribute",
+        "Value": "4.10.0.40\u002Bbf1633f565bc934c2c476c769ac77c84067073c1"
+      }
+    ]
+  },
+  "Limitations": [
+    "Cecil re-emits managed metadata, method bodies and managed resources; native ReadyToRun/debug/PE layout is not compared.",
+    "Only module MVID, assembly version, file/informational version attributes and emitted PE timestamp are normalized.",
+    "References, type/method/field flags, constants, attributes and managed resources remain part of the normalized module.",
+    "Exact candidate file pin and actual native runtime regressions are still required."
+  ]
+}

@@ -69,7 +69,7 @@ internal static partial class PersonalYouTubeEventGate
                 .Single(t => t != null)!;
             var wrapper = native.GetMethods(All).Single(method => method.Name == "SendMessageToSession" && method.GetParameters().Length == 5);
             _dispatch = wrapper;
-            if (Convert.ToHexString(SHA256.HashData(wrapper.GetMethodBody()!.GetILAsByteArray()!))
+            if (PersonalYouTubeNativeContractHash.Canonical(wrapper)
                     != "526B73583C497A63B1EA86510D33E015B2854E739994F0F14746695240192A3D")
                 throw new InvalidOperationException("Unsupported session dispatch.");
             var assembly = EmbeddedDependencyLoader.LoadHarmonyAssembly()!;
@@ -103,7 +103,7 @@ internal static partial class PersonalYouTubeEventGate
             }
             var socket = native.Assembly.GetType("Emby.Server.Implementations.HttpServer.WebSocketConnection", true)!;
             var textSend = socket.GetMethod("SendAsync", All, null, new[] { typeof(ReadOnlyMemory<char>), typeof(CancellationToken) }, null)!;
-            if (!PersonalYouTubeNativeContractHash.Matches(Convert.ToHexString(SHA256.HashData(textSend.GetMethodBody()!.GetILAsByteArray()!)),
+            if (!PersonalYouTubeNativeContractHash.Matches(PersonalYouTubeNativeContractHash.Canonical(textSend),
                 "8EA06EC56793CADC8BE51ED038A0C894ABF332BB5F357A9624FA7B90D49CA774"))
                 throw new InvalidOperationException("Unsupported WebSocket transport.");
             Hook(textSend, nameof(BeforeSocketText));

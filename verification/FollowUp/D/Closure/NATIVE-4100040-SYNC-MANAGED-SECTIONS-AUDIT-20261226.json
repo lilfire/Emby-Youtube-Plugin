@@ -1,0 +1,129 @@
+{
+  "Completed": true,
+  "SameNormalizedManagedModule": true,
+  "Baseline": {
+    "File": "Emby.Server.Sync.dll",
+    "InputSHA256": "9868510824784509FCE4DA2E8061C00F39AB8E4C0C0A5EA35330ED1A284B79BA",
+    "NormalizedManagedModuleSHA256": "48507D5A69CFA5E38BD3B61603815B52DF86155093B1E853B7AF8797C814BFED",
+    "Ignored": [
+      {
+        "Kind": "ModuleMvid",
+        "Name": "Emby.Server.Sync.dll",
+        "Value": "b42b0ce8-bced-4b79-a680-a59cdfe5b7cd"
+      },
+      {
+        "Kind": "AssemblyVersion",
+        "Name": "Emby.Server.Sync",
+        "Value": "4.10.1.0"
+      },
+      {
+        "Kind": "NativeReferenceVersion",
+        "Name": "MediaBrowser.Controller",
+        "Value": "4.10.1.0"
+      },
+      {
+        "Kind": "NativeReferenceVersion",
+        "Name": "MediaBrowser.Model",
+        "Value": "4.10.1.0"
+      },
+      {
+        "Kind": "NativeReferenceVersion",
+        "Name": "MediaBrowser.Common",
+        "Value": "4.10.1.0"
+      },
+      {
+        "Kind": "NativeReferenceVersion",
+        "Name": "Emby.Sqlite",
+        "Value": "4.10.1.0"
+      },
+      {
+        "Kind": "VersionAttribute",
+        "Name": "System.Reflection.AssemblyFileVersionAttribute",
+        "Value": "4.10.1.0"
+      },
+      {
+        "Kind": "VersionAttribute",
+        "Name": "System.Reflection.AssemblyInformationalVersionAttribute",
+        "Value": "4.10.1.0\u002Bac2d75c0da35a6a11306c80ae815ac82f11ddfa7"
+      }
+    ],
+    "AssemblyReferences": [
+      "System.Runtime, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "MediaBrowser.Controller, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "MediaBrowser.Model, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "System.Collections, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "MediaBrowser.Common, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "System.Threading, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "System.Linq, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "Emby.Sqlite, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "SQLitePCL.pretty, Version=1.2.2.0, Culture=neutral, PublicKeyToken=null",
+      "System.Memory, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51"
+    ]
+  },
+  "Candidate": {
+    "File": "Emby.Server.Sync.dll",
+    "InputSHA256": "0897503C8F4C670D2369E666850B82382AB2F7B77C6B38DD1D314CA40F3E5D30",
+    "NormalizedManagedModuleSHA256": "48507D5A69CFA5E38BD3B61603815B52DF86155093B1E853B7AF8797C814BFED",
+    "Ignored": [
+      {
+        "Kind": "ModuleMvid",
+        "Name": "Emby.Server.Sync.dll",
+        "Value": "5c60e8c2-da8a-420e-82b5-0a3db8cf2cdb"
+      },
+      {
+        "Kind": "AssemblyVersion",
+        "Name": "Emby.Server.Sync",
+        "Value": "4.10.0.40"
+      },
+      {
+        "Kind": "NativeReferenceVersion",
+        "Name": "MediaBrowser.Controller",
+        "Value": "4.10.0.40"
+      },
+      {
+        "Kind": "NativeReferenceVersion",
+        "Name": "MediaBrowser.Model",
+        "Value": "4.10.0.40"
+      },
+      {
+        "Kind": "NativeReferenceVersion",
+        "Name": "MediaBrowser.Common",
+        "Value": "4.10.0.40"
+      },
+      {
+        "Kind": "NativeReferenceVersion",
+        "Name": "Emby.Sqlite",
+        "Value": "4.10.0.40"
+      },
+      {
+        "Kind": "VersionAttribute",
+        "Name": "System.Reflection.AssemblyFileVersionAttribute",
+        "Value": "4.10.0.40"
+      },
+      {
+        "Kind": "VersionAttribute",
+        "Name": "System.Reflection.AssemblyInformationalVersionAttribute",
+        "Value": "4.10.0.40\u002Bbf1633f565bc934c2c476c769ac77c84067073c1"
+      }
+    ],
+    "AssemblyReferences": [
+      "System.Runtime, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "MediaBrowser.Controller, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "MediaBrowser.Model, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "System.Collections, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "MediaBrowser.Common, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "System.Threading, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "System.Linq, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a",
+      "Emby.Sqlite, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null",
+      "SQLitePCL.pretty, Version=1.2.2.0, Culture=neutral, PublicKeyToken=null",
+      "System.Memory, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51"
+    ]
+  },
+  "Limitations": [
+    "Cecil re-emits managed metadata, method bodies and managed resources; native ReadyToRun/debug/PE layout is not compared.",
+    "Module MVID, assembly version, file/informational version attributes and four explicitly named native reference versions are normalized.",
+    "PE headers and unmanaged .rsrc version resources are excluded; all other emitted sections including managed resources are compared.",
+    "Reference identities apart from those four versions, type/method/field flags, constants and other attributes remain in the comparison.",
+    "Exact candidate file pin and actual native runtime regressions are still required."
+  ]
+}

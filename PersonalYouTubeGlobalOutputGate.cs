@@ -73,7 +73,7 @@ internal static class PersonalYouTubeGlobalOutputGate
             Type Native(string name) => AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(name)).Single(t => t != null)!;
             void Hook(MethodInfo native, string hash, string callback, string kind)
             {
-                if (Convert.ToHexString(SHA256.HashData(native.GetMethodBody()!.GetILAsByteArray()!)) != hash) throw Missing();
+                if (PersonalYouTubeNativeContractHash.Canonical(native) != hash) throw Missing();
                 var method = typeof(PersonalYouTubeGlobalOutputGate).GetMethod(callback, All)!;
                 var patch = Activator.CreateInstance(assembly.GetType("HarmonyLib.HarmonyMethod", true)!, method)!;
                 var args = new object?[] { native, null, null, null, null };
@@ -102,7 +102,7 @@ internal static class PersonalYouTubeGlobalOutputGate
             adapter.GetField("GlobalRedirect")!.SetValue(null, (Func<MethodInfo, MethodInfo?>)RedirectNotification);
             var queue = Native("Emby.Notifications.NotificationQueueManager").GetNestedTypes(All).Single(type => type.Name.StartsWith("<StartProcessingQueue>", StringComparison.Ordinal));
             var move = queue.GetMethod("MoveNext", All)!;
-            if (Convert.ToHexString(SHA256.HashData(move.GetMethodBody()!.GetILAsByteArray()!))
+            if (PersonalYouTubeNativeContractHash.Canonical(move)
                 != "81C4EDF75A65C0B48E439B7A1E68EC7684E98E74C48A9E9770A204E56BB6C4C6") throw Missing();
             var transpiler = adapter.GetMethod("Transpile")!;
             var queuePatch = Activator.CreateInstance(assembly.GetType("HarmonyLib.HarmonyMethod", true)!, transpiler)!;

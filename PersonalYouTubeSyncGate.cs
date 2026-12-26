@@ -149,9 +149,16 @@ internal static partial class PersonalYouTubeSyncGate
                 // repository SQL, expansion, providers and service handlers.
                 using (var input = File.OpenRead(_assembly.Location))
                 using (var sha = SHA256.Create())
-                    if (Convert.ToHexString(sha.ComputeHash(input)) is not ("8656B3BA3F1003303BF1A9DAB71227785CC235E5D4A6FD768EF8EB9161AD8E8D"
-                        or "9868510824784509FCE4DA2E8061C00F39AB8E4C0C0A5EA35330ED1A284B79BA"))
+                {
+                    var hash = Convert.ToHexString(sha.ComputeHash(input));
+                    // Linux 4.10.0.40 has the same audited managed Sync module
+                    // after explicit version/MVID normalization. Retain an
+                    // exact whole-file pin; method aliases alone are insufficient.
+                    if (hash is not ("8656B3BA3F1003303BF1A9DAB71227785CC235E5D4A6FD768EF8EB9161AD8E8D"
+                        or "9868510824784509FCE4DA2E8061C00F39AB8E4C0C0A5EA35330ED1A284B79BA")
+                        && !(OperatingSystem.IsLinux() && hash == "0897503C8F4C670D2369E666850B82382AB2F7B77C6B38DD1D314CA40F3E5D30"))
                         throw new InvalidDataException("Unsupported native Sync assembly.");
+                }
                 var harmonyAssembly = EmbeddedDependencyLoader.LoadHarmonyAssembly()!;
                 _harmony = harmonyAssembly.GetType("HarmonyLib.Harmony", true)!;
                 var methodType = harmonyAssembly.GetType("HarmonyLib.HarmonyMethod", true)!;
@@ -195,7 +202,7 @@ internal static partial class PersonalYouTubeSyncGate
                 foreach (var sourceContract in sourceContracts)
                 {
                     var method = mediaSources.GetMethods(All).Single(m => m.Name == "GetPlayackMediaSources" && m.GetParameters().Length == sourceContract.Key);
-                    if (Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!)) != sourceContract.Value)
+                    if (PersonalYouTubeNativeContractHash.Canonical(method) != sourceContract.Value)
                         throw new InvalidDataException("Unsupported native encoder source resolver.");
                     Hook(method, nameof(BeforeEncoderSources));
                 }

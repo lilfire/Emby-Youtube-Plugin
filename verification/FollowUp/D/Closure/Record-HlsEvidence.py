@@ -10,6 +10,26 @@ assert not a.output.exists(), 'Preserve previous evidence'
 native = fixture/'transport-baseline.json'
 result = json.loads(native.read_text(encoding='utf-8-sig'))
 assert result['Completed'] and not result['DClosed'] and result['ArtifactMatched'] and result['HarnessStable']
+version = result['EmbyVersion']
+assert version in ('4.10.1.0', '4.10.0.40')
+if version == '4.10.0.40':
+    from NativeVersions import OLD_IMAGE
+    assert result['ExpectedEmbyVersion'] == version and result['Platform'] == 'Linux'
+    assert result['NativeImage']['RequestedImage'] == OLD_IMAGE
+    audit = result['NativeContractAudit']
+    assert audit['AssemblyPinsMatched'] and audit['AllAliasesMatched'] and audit['ExpectedMethods'] == audit['FoundMethods'] == 72
+    assert len(audit['Methods']) == 72 and all(row['Found'] and row['Matched']
+        and row['ActualSHA256'] == row['ExpectedActualSHA256']
+        and row['CanonicalSHA256'] == row['ExpectedCanonicalSHA256'] for row in audit['Methods'])
+    reference = json.loads((pathlib.Path(__file__).resolve().parent/'NATIVE-4100040-COMPATIBILITY-AUDIT-20261226.json').read_text())
+    contracts = {row['Assembly']+'|'+row['Method']: row for row in reference['Contracts']
+        if row['BaselineSHA256'] != row['CandidateSHA256']}
+    assert {row['Signature'] for row in audit['Methods']} == contracts.keys()
+    assert audit['Assemblies'] == {name: reference['CandidateAssemblySHA256'][name]
+        for name in {row['Assembly'] for row in contracts.values()}}
+    for row in audit['Methods']:
+        contract = contracts[row['Signature']]
+        assert row['ActualSHA256'] == contract['CandidateSHA256'] and row['CanonicalSHA256'] == contract['BaselineSHA256']
 linux = result['Platform'] == 'Linux'
 other = result.get('OtherHls', False)
 metadata = result.get('MetadataTransports', False)
@@ -93,7 +113,7 @@ for kind, count in [('video',(62 if linux else 59) if metadata else 28 if linux 
 result.update(StageOnly=True, ValidatedObservations=len(observations), TerminalLedgers=ledgers,
     SameLengthContentReplacementVerified=bool(same_length),
     NativeResultSHA256=hashlib.sha256(native.read_bytes()).hexdigest().upper(),
-    Scope=result['Platform']+' 4.10.1.0: '+str(len(routes)//4)+' routes/four actors; decoded native progressive/universal/adaptive HLS'+('/live+legacy HLS; controlled absent subtitles' if other else '')+'; static source boundaries; HLS reference credential/profile revocation.',
+    Scope=result['Platform']+' '+version+': '+str(len(routes)//4)+' routes/four actors; decoded native progressive/universal/adaptive HLS'+('/live+legacy HLS; controlled absent subtitles' if other else '')+'; static source boundaries; HLS reference credential/profile revocation.',
     MetadataSnapshotControls=40 if metadata else 0,
     Remaining=['Full route/verb/options and provider inventory', 'Conversion I/O race/revocation/load across Windows/Linux',
         'Publication/journal/recovery and full original-content completion audit',

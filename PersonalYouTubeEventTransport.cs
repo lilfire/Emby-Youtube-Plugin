@@ -96,7 +96,7 @@ internal static partial class PersonalYouTubeEventGate
             ["FirebaseSessionController"] = ("67FEF1390FEA9FEB1B22358B324904D0552363F3BBE0286439E8CE7AEBA84CF3", "4265753F0663D91502B21A64BF446BD95CD57262F8F1A16F960A4BF8F345FC8B"),
             ["RokuSessionController"] = ("DA972E3F25154220B7527320AC8CF6F96A14D70C0FD3DCBF05F802A40177066C", "4C1971D7D5B5831417B9349F83674254209CD0AED557438651A3DE6F323BBE63"),
             ["WnsSessionController"] = ("C1E82AFAB6C9FFB1BFD1165AC1337CFF968CD979CEE475798AEA22BBC6949CD9", "3CCD6E654E019EA9FB41AEB55DAA3CA2517016ACB1AA59A74E577682C5FB9B40") };
-        string Hash(MethodInfo method) => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!));
+        string Hash(MethodInfo method) => PersonalYouTubeNativeContractHash.Canonical(method);
         foreach (var contract in contracts)
         {
             var type = nativeAssembly.GetType("Emby.Server.Implementations.Session." + contract.Key, true)!;

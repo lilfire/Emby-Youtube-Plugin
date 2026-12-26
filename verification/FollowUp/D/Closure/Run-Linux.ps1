@@ -1,5 +1,5 @@
 param([Parameter(Mandatory=$true)][string]$Suffix,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,
-    [ValidateSet('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0')][string]$Image='codex-emby-d-verified:4.10.1.0')
+    [ValidateSet('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0','emby/embyserver@sha256:3aafff933d3f28d23ed0bc201022abe71c0aa80deb17177566c726b9bbc686c6')][string]$Image='codex-emby-d-verified:4.10.1.0')
 $ErrorActionPreference='Stop'
 if($HlsChain -or $OtherHls -or $MetadataTransports){$DescribeResults=$true}
 if($Suffix -notmatch '\A[a-z0-9-]{3,20}\z'){throw 'Safe unique suffix required'}

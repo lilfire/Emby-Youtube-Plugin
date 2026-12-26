@@ -161,7 +161,7 @@ internal static partial class PersonalYouTubeItemListGate
                 _nativeHeaders = _nativeResponse?.FieldType.GetProperty("Headers");
                 _clearNativeHeaders = _nativeHeaders?.PropertyType.GetInterfaces()
                     .Single(type => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ICollection<>)).GetMethod("Clear");
-                string Hash(MethodInfo method) => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!));
+                string Hash(MethodInfo method) => PersonalYouTubeNativeContractHash.Canonical(method);
                 var expected = new HashSet<string> {
                     "D71774B7167ACDE9957CEBE9B50E8C5698A03BB8E5E2DD857EB5FAF8CB7CF8C9",
                     "698C33DC52F00396870987F62F4FE854751A45094395D1015FE8D0A43E7A75BE",

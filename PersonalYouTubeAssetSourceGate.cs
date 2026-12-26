@@ -138,7 +138,7 @@ internal static class PersonalYouTubeAssetSourceGate
                 Interlocked.Read(ref SubtitleRecipes), Interlocked.Read(ref Attested), Interlocked.Read(ref Regenerated), Interlocked.Read(ref VerifiedReads), Interlocked.Read(ref Revoked), valid ? 1 : 0, Volatile.Read(ref LastFailure));
         }
     }
-    private static string Hash(MethodInfo method) => Convert.ToHexString(SHA256.HashData(method.GetMethodBody()!.GetILAsByteArray()!));
+    private static string Hash(MethodInfo method) => PersonalYouTubeNativeContractHash.Canonical(method);
     internal static State Install()
     {
         lock (Gate)

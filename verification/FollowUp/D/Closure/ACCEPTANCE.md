@@ -12,7 +12,7 @@ lukkede punkt. Produksjonsinstallasjon på Lilflix inngår ikke.
 | D4 | 204 kontroller per plattform: native Path/Parent/hel bibliotekflytting, gyldige aktive journalendringer, hardlink/inode etter minst 64 KiB, tvungen native identitetssletting og ny generasjon, tre skadede dokumenter gjennom seks omstarter; eksakt A/B/offentlig kontroll og opprydding | Samlet sluttregresjon med D3s rename/symlink-matrise på slutt-DLL. Recovery-kontrakten er dokumentert i RECOVERY-CONTRACT.md |
 | D5 | Ekte JobRuntime/SaveForRefresh/VideoBuffer/NativePublisher, kanal-/nøkkelbytte i aktiv publisering, gamle referanser avvist og ny eiertransport; Windows/Linux | Lukket. Behold regresjon på slutt-DLL |
 | D6 | 30 sekunders eierkø, kansellering og historiske native TCP-/femminutters belastningsmatriser; utvidede avledede transportprøver | Full gjeldende statisk/dynamisk/HLS/provider-matrise, aktive encoder-/stop-racer, øvrige monitor-/I/O-grenser og sluttkandidatens belastning |
-| D7 | Historiske konkrete byte-range-/codec-observasjoner; fungerende mottatt/dekodet media | Suffix/multiple ranges med presise bytes/headere, flere codecs, faktisk klientavspilling og minst to native Emby-builds |
+| D7 | To faktiske native builds på samme DLL: 235 Windows 4.10.1.0, 239 Linux 4.10.1.0 og 239 Linux 4.10.0.40; mottatt/dekodet media og full runtime-aliasaudit på andre build | Suffix/multiple ranges med presise bytes/headere, flere codecs, faktisk klientavspilling og samlet sluttregresjon. Buildkravet har positivt runtime-bevis |
 
 ## Verifiserte kandidater etter gjenopptakelse
 
@@ -24,9 +24,15 @@ lukkede punkt. Produksjonsinstallasjon på Lilflix inngår ikke.
 - `C9073F26...`: 179/179 senere-I/O, 188/188 kombinert med restart og
   204/204 utvidet med tvungen native identitetssletting og ny publisering.
   De kombinerte prøvene bevarer mottatte body-bytes for uavhengig kontroll.
-- Produksjonskildene er uendret mellom disse byggene; ulik commit-identitet
+- Produksjonskildene er uendret mellom de tre ovenstående byggene; ulik commit-identitet
   inngår i DLL-ens byggmetadata. Dette er ikke én uendret DLL på tvers av alle
   historiske kjøringer. En samlet sluttkandidat skal fortsatt prøves.
+- `9FB95167...`: native kompatibilitetsendring med eksakte assembly- og
+  metodesignaturpinner. 235/239 transportkontroller på 4.10.1.0 Windows/Linux
+  og 239 på Linux 4.10.0.40. Alle tre matriser bruker samme DLL. D4s
+  restart-/identitetsmatrise har også bestått 204/204 på denne kandidaten.
+  GOAL-NATIVE-COMPATIBILITY-REGRESSION-20261226.json kobler alle fem
+  matriser til samme DLL og samme produksjonskilder.
 
 GOAL-*-STORE-RECOVERY-bevisene kontrollerer også at native plugin-DLL-er
 forblir byte-identiske gjennom kjøringen. Fixture-only SoftwareFixture
@@ -42,13 +48,12 @@ bevart og regnes ikke som godkjenning.
    sluttregresjon, inkludert eksplisitt ny generasjon ved native identitetstap.
 2. Fullfør D1/D2-rutekart og transport-/provider-/encoder-stop-matrisen.
 3. Utvid D6 med den ferdige transportkoden; verifiser kø-/I/O-grenser og last.
-4. Fullfør D7. Pinner for den andre Linux-builden 4.10.0.40 er hentet.
-   En full offline audit verifiserer 715/715 valgte produksjonskontrakter:
-   identiske oppløste instruksjoner, lokale variabler, unntaksregioner og
-   deklarerte typestrukturer. 72 har forskjellige IL-bytehasher; eventuelle
-   aliaser må bindes til eksakt assembly-filhash og full metodesignatur.
-   19 andre endrede metoder krever vurdering og runtime-regresjon. Dette
-   er ikke en runtime-støttegodkjenning.
+4. Fullfør D7s klient-/range-/codec-prøver. Andre Linux-build 4.10.0.40
+   har nå positiv native transport og full runtime-kontroll av 72 eksakt
+   bundne aliaser. Se NATIVE-COMPATIBILITY.md, offline-audit av 715/715
+   produksjonskontrakter og bevis for hele den pinnede Sync-assemblyen.
+   Forskjellige øvrige metoder og utestede flyter gir fortsatt ikke generell
+   godkjenning av alle serverfunksjoner.
 5. Bygg og prøv én samlet kandidat, oppdater TODO/rapport/manifest, integrer
    lokalt på main og kjør nødvendige regresjoner. Ikke installer på Lilflix.
 
@@ -60,3 +65,5 @@ Ti avsluttede egenopprettede Windows-kjøringer er flyttet fra D: til
 Disse arkivene bevarer også rå, lokale testdata og skal ikke committes.
 Restore til den opprinnelige D:-banen kreves før et gammelt path-bundet
 fixture-resultat kan kjøres gjennom sin opprinnelige recorder igjen.
+Ytterligere tre avsluttede senere-I/O-kjøringer er flyttet samme sted med
+egen `relocation-later-io-20261226.json`, innholdshash og filantall før/etter.

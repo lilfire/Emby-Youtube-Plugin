@@ -1,6 +1,7 @@
 """Observe native transport boundaries on an actual Publisher-generated source."""
 import argparse, concurrent.futures, hashlib, http.client, json, os, pathlib, socket, subprocess, time, urllib.error, urllib.parse, urllib.request
 from docker_control import command as docker_command, host_path
+from NativeVersions import OLD_IMAGE, version_for_image
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser()
@@ -40,18 +41,25 @@ test_fixture_path = plugin_path.with_name('FollowUpBFixture.dll')
 test_fixture_sha = hashlib.sha256(test_fixture_path.read_bytes()).hexdigest().upper()
 base = f'http://127.0.0.1:{a.port}/emby/'
 users = {}; published = {}; rows = []; cleanup = {}; completed = False; scratch = []; hls_references = []; metadata_tags = {}
+expected_version = '4.10.1.0'
+native_version = None
+contract_audit = None
 if a.platform == 'Linux':
     assert a.container and a.container.startswith('codex-emby-d-')
     inspection=json.loads(subprocess.check_output(docker_command(['inspect',a.container]),text=True,timeout=20))[0]
     assert inspection['State']['Running'] and any(m['Destination']=='/config' and host_path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
     assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs']
+    expected_version = version_for_image(inspection['Config']['Image'])
     image_proof=None
     if inspection['Config']['Image']=='codex-emby-d-verified:4.10.1.0':
         image_proof=json.loads((external/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
         image=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
         assert image_proof['Completed'] and image['RootFS']['Layers']==image_proof['ExpectedDiffIDs']
+    elif inspection['Config']['Image'] == OLD_IMAGE:
+        image=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
+        assert OLD_IMAGE in image['RepoDigests']
 control_sources=[root/'verification/FollowUp/D/Closure'/name for name in
-    ('docker_control.py','Prepare-Linux.py','Linux-Clients.py','Run-Linux.ps1','Locations.ps1')] if a.platform=='Linux' else [
+    ('docker_control.py','Prepare-Linux.py','Linux-Clients.py','Run-Linux.ps1','Locations.ps1','NativeVersions.py')] if a.platform=='Linux' else [
     root/'verification/FollowUp/D/Closure/Run-Baseline.ps1']
 control_hashes={path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in control_sources}
 
@@ -237,10 +245,17 @@ def denied_or_aborted(status, payload):
         and not (len(payload) >= 8 and payload[4:8] == b'ftyp') and b'PrivateNativeVideo_' not in payload
 
 try:
+    native_info = call('System/Info/Public')
+    native_version = native_info['Version']
+    assert native_version == expected_version and native_info['ServerName'] == 'Isolated Watch State Test'
     call('PersonalChannelsFixture/ProductionServiceGate', method='POST', body={'DisableExperimentalGuard': True})
     assert call('PersonalChannelsFixture/ProductionServiceGate')['Installed']
     software = call('FollowUpB/SoftwareFixture', method='POST', body={})
     assert software['NativeSoftwareCapabilitiesReady'] and software['NativeSoftwareCodecsReady']
+    if native_version == '4.10.0.40':
+        contract_audit = call('FollowUpD/NativeContractAudit')
+        assert contract_audit['AssemblyPinsMatched'] and contract_audit['AllAliasesMatched']
+        assert contract_audit['ExpectedMethods'] == contract_audit['FoundMethods'] == 72
     if a.hls_verbs_only:
         encoding=call('System/Configuration/encoding'); encoding['EncodingThreadCount']=2
         call('System/Configuration/encoding',method='POST',body=encoding)
@@ -548,7 +563,8 @@ finally:
         except Exception: cleanup[owner+'Retired'] = False
     installed = fixture/('plugins' if a.platform == 'Linux' else 'data/plugins')/'Emby.YouTubePlugin.dll'
     output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, MetadataTransports=a.metadata_transports, VerbMatrix=a.verb_matrix, HlsVerbsOnly=a.hls_verbs_only, ProductionPublisher=True, Platform=a.platform,
-        EmbyVersion='4.10.1.0', InstalledPluginSHA256=digest(installed.read_bytes()),
+        EmbyVersion=native_version, ExpectedEmbyVersion=expected_version, NativeContractAudit=contract_audit,
+        InstalledPluginSHA256=digest(installed.read_bytes()),
         Observations=rows, Cleanup=cleanup, CandidateBuild=build, FixtureSourceSHA256=fixture_sources, TransportDescriptions=descriptions,
         TestFixtureDLLSHA256=test_fixture_sha, HarnessSHA256=harness_sha,
         NativeImage=dict(ImageId=inspection['Image'],RequestedImage=inspection['Config']['Image'],RepackProof=image_proof) if a.platform=='Linux' else None,
