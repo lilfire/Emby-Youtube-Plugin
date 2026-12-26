@@ -199,34 +199,34 @@ avbrudd/last og klient/range/codec/build. D5 forblir eneste helt lukkede punkt.
 ## Senere original-I/O og native identitetstap, 2026-12-26
 
 Kandidat C9073F2649B1FEC34222D8B1524758A2F1B012E9A3B717034D762479E92E0EA2
-har best?tt 179 senere-I/O-kontroller, 188 kombinert med restart og
+har bestått 179 senere-I/O-kontroller, 188 kombinert med restart og
 204 kombinert med tvungen native identitetssletting per plattform.
 Se GOAL-*-LATER-IO, GOAL-*-D4-COMBINED og GOAL-*-D4-NATIVE-RETIREMENT.
 Dette er overlappende matriser, ikke like mange nye krav. To forskjellige
-2-MiB MP4-originaler gir reell body-framdrift f?r Path/Parent/bibliotek-,
+2-MiB MP4-originaler gir reell body-framdrift før Path/Parent/bibliotek-,
 journal- og hardlink-mutasjoner. Mottatte byteartefakter i de kombinerte
-pr?vene er uavhengig kontrollert mot A-originalens prefiks. B og ordin?rt
+prøvene er uavhengig kontrollert mot A-originalens prefiks. B og ordinært
 innhold virker gjennom gyldige, isolerte A-endringer.
 
-En bevart Linux-feil avdekket native sletting f?r testens sluttopprydding.
+En bevart Linux-feil avdekket native sletting før testens sluttopprydding.
 Den nye testen fremtvinger ekte native skanning mens originalfilen er
 midlertidig flyttet. Filrestore alene gjenoppliver ikke gammel ID. Faktisk
 profil/livssyklus og NativePublisher oppretter ny generasjon/rot/video; ny
 eiertransport virker, gammel referanse forblir avvist. Eksisterende IDs
 med feilende eierkontroll retries ikke. Se RECOVERY-CONTRACT.md og bevarte
 Failures/Ext4HardlinkRestore-20261226. En ugyldig Preparing-testpost er
-ogs? bevart separat og brukes ikke som godkjenningsbevis.
+også bevart separat og brukes ikke som godkjenningsbevis.
 
 Begge 204-matrisene har seks native prosessbytter, fast plugininventar,
 verifisert terminalopprydding og stoppet testserver. Linux beholder samme
 private persistent volume gjennom restartene og hashet terminaleksport.
-Produksjonskildene er uendret fra foreg?ende kandidat; ingen produksjons-
-installasjon er utf?rt. D4 beholdes i samlet sluttregresjon p? slutt-DLL,
-sammen med D3s tidligere rename/symlink-kontroller. Hele D er fortsatt ?pent.
+Produksjonskildene er uendret fra foregående kandidat; ingen produksjons-
+installasjon er utført. D4 beholdes i samlet sluttregresjon på slutt-DLL,
+sammen med D3s tidligere rename/symlink-kontroller. Hele D er fortsatt åpent.
 
 Andre-build-auditen er utvidet fra transportutvalget til alle native
 Emby/MediaBrowser-metoder. 715/715 valgte produksjonskontrakter har like
-oppl?ste instrukser, locals, exception regions og deklarerte typestrukturer;
+oppløste instrukser, locals, exception regions og deklarerte typestrukturer;
 72 trenger assembly-/signaturbundne bytehashaliaser. 19 andre endrede
-metoder er identifisert. Dette er offline sammenligning, ikke runtime-st?tte
+metoder er identifisert. Dette er offline sammenligning, ikke runtime-støtte
 eller D7-godkjenning. Se NATIVE-4100040-COMPATIBILITY-AUDIT-20261226.json.
