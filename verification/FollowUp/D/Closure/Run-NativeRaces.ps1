@@ -1,9 +1,10 @@
 param([Parameter(Mandatory=$true)][ValidatePattern('\A[a-z0-9-]{3,20}\z')][string]$Suffix,
-    [ValidateSet('Windows','Linux')][string]$Platform='Windows',[switch]$RestartChecks)
+    [ValidateSet('Windows','Linux')][string]$Platform='Windows',[switch]$RestartChecks,[switch]$ExtendedIO)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
 $repo=$DRepository
 $linux=$Platform -eq 'Linux'
+if($linux -and $RestartChecks){throw 'Persistent Linux restart checks require Run-NativeRecovery.ps1'}
 $prefix=if($linux){'d-closure-linux-derived-20261027-'}else{'d-closure-verbs-20261027-'}
 $destination=Join-Path 'D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019' ($prefix+$Suffix)
 $native=Join-Path $destination 'native-races.json'
@@ -19,7 +20,9 @@ if($linux){
     try{
         & python $start --fixture $destination --container $container
         if($LASTEXITCODE -ne 0){throw 'Native race Linux clients failed'}
-        & python $probe --fixture $destination --platform Linux --container $container
+        $probeArgs=@($probe,'--fixture',$destination,'--platform','Linux','--container',$container)
+        if($ExtendedIO){$probeArgs+='--extended-io'}
+        & python @probeArgs
         if($LASTEXITCODE -ne 0){throw 'Native race Linux probe failed'}
     }finally{
         & python $start --fixture $destination --container $container --stop
@@ -42,6 +45,7 @@ if($linux){
         & $start|Out-Null
         $probeArgs=@($probe,'--fixture',$destination)
         if($RestartChecks){$probeArgs+='--restart-checks'}
+        if($ExtendedIO){$probeArgs+='--extended-io'}
         & python @probeArgs
         if($LASTEXITCODE -ne 0){throw 'Native race Windows probe failed'}
     }finally{

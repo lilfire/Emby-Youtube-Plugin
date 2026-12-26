@@ -37,10 +37,10 @@ internal static class DSourceBoundary
     private static readonly ManualResetEventSlim Signal = new(false);
     private static bool Installed, Armed, Reached, Active, TimedOut;
     private static string Phase = "", SourcePath = "";
-    private static long SourceId;
+    private static long SourceId, ReadPosition;
     internal static object Arm(long sourceId, string path, string phase, Type source, Type input)
     {
-        if (phase is not ("BeforeFreeze" or "AfterFreeze" or "BeforeRead")) throw new ArgumentException("Unknown timing boundary.");
+        if (phase is not ("BeforeFreeze" or "AfterFreeze" or "BeforeRead" or "AfterSomeBytes")) throw new ArgumentException("Unknown timing boundary.");
         lock (Gate)
         {
             if (Armed || Active) throw new InvalidOperationException("Timing boundary already active.");
@@ -60,6 +60,7 @@ internal static class DSourceBoundary
                 Installed = true;
             }
             SourceId = sourceId; SourcePath = Path.GetFullPath(path); Phase = phase;
+            ReadPosition = 0;
             Armed = true; Reached = Active = TimedOut = false; Signal.Reset();
             return Snapshot();
         }
@@ -68,14 +69,20 @@ internal static class DSourceBoundary
     private static void AfterCreate(string __0) { if (Phase == "AfterFreeze" && Path.GetFullPath(__0) == SourcePath) Pause(); }
     private static void BeforeRead(object __instance)
     {
-        if (Phase != "BeforeRead") return;
+        if (Phase is not ("BeforeRead" or "AfterSomeBytes")) return;
         var type = __instance.GetType();
+        var position = (long)type.GetField("_position", Any)!.GetValue(__instance)!;
+        if (Phase == "AfterSomeBytes" && position < 65536) return;
         var root = type.GetField("_root", Any)!.GetValue(__instance)!;
         var ledger = root.GetType().GetField("Ledger", Any)!.GetValue(root)!;
         var id = type.GetField("_id", Any)!.GetValue(__instance)!;
         var entry = ledger.GetType().GetMethod("Find", Any)!.Invoke(ledger, new[] { id });
         var identity = entry?.GetType().GetProperty("Identity")!.GetValue(entry);
-        if (identity != null && (long)identity.GetType().GetProperty("SourceId")!.GetValue(identity)! == SourceId) Pause();
+        if (identity != null && (long)identity.GetType().GetProperty("SourceId")!.GetValue(identity)! == SourceId)
+        {
+            lock (Gate) { if (Armed && !Reached) ReadPosition = position; }
+            Pause();
+        }
     }
     private static void Pause()
     {
@@ -84,5 +91,5 @@ internal static class DSourceBoundary
         lock (Gate) { TimedOut = !released; Armed = Active = false; }
     }
     internal static object Release() { lock (Gate) { Signal.Set(); Armed = false; return Snapshot(); } }
-    internal static object Snapshot() { lock (Gate) return new { Installed, Armed, Reached, Active, TimedOut, Phase, SourceId }; }
+    internal static object Snapshot() { lock (Gate) return new { Installed, Armed, Reached, Active, TimedOut, Phase, SourceId, ReadPosition }; }
 }

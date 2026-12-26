@@ -21,6 +21,9 @@ lukkede punkt. Produksjonsinstallasjon på Lilflix inngår ikke.
 - `C0F1119D...`: 94/94 hel-biblioteksmutasjon og eiergjenoppretting;
   105/105 lagerfeil og faktisk native restart. Seks omstarter per plattform.
   Linux bruker et eget vedvarende Docker-volume, ikke tmpfs, i restartmatrisen.
+- `C9073F26...`: 179/179 senere-I/O, 188/188 kombinert med restart og
+  204/204 utvidet med tvungen native identitetssletting og ny publisering.
+  De kombinerte pr?vene bevarer mottatte body-bytes for uavhengig kontroll.
 - Produksjonskildene er uendret mellom disse byggene; ulik commit-identitet
   inngår i DLL-ens byggmetadata. Dette er ikke én uendret DLL på tvers av alle
   historiske kjøringer. En samlet sluttkandidat skal fortsatt prøves.
@@ -35,8 +38,8 @@ bevart og regnes ikke som godkjenning.
 
 ## Neste kjøringer
 
-1. Utvid NativeSourceMutation/SourceBoundary og Probe-NativeRaces med gyldige
-   A-journalendringer, hardlinks og pause etter minst 64 KiB faktisk lesing.
+1. Behold den dokumenterte D4-matrisen og RECOVERY-CONTRACT.md i samlet
+   sluttregresjon, inkludert eksplisitt ny generasjon ved native identitetstap.
 2. Fullfør D1/D2-rutekart og transport-/provider-/encoder-stop-matrisen.
 3. Utvid D6 med den ferdige transportkoden; verifiser kø-/I/O-grenser og last.
 4. Fullfør D7. Pinner for den andre Linux-builden 4.10.0.40 er hentet.

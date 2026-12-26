@@ -1,9 +1,9 @@
 param([Parameter(Mandatory=$true)][ValidatePattern('\A[a-z0-9-]{3,20}\z')][string]$Suffix,
-    [ValidateSet('Windows','Linux')][string]$Platform='Windows')
+    [ValidateSet('Windows','Linux')][string]$Platform='Windows',[switch]$ExtendedIO)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
 if($Platform -eq 'Windows'){
-    & (Join-Path $PSScriptRoot 'Run-NativeRaces.ps1') -Suffix $Suffix -Platform Windows -RestartChecks
+    & (Join-Path $PSScriptRoot 'Run-NativeRaces.ps1') -Suffix $Suffix -Platform Windows -RestartChecks -ExtendedIO:$ExtendedIO
     exit $LASTEXITCODE
 }
 $destination=Join-Path 'D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019' ('d-closure-linux-derived-20261027-'+$Suffix)
@@ -24,7 +24,10 @@ $clients=Join-Path $PSScriptRoot 'Linux-Clients.py'
 try{
     & python $clients --fixture $destination --container $container --private-volume $volume
     if($LASTEXITCODE -ne 0){throw 'Native recovery clients failed'}
-    & python (Join-Path $PSScriptRoot 'Probe-NativeRaces.py') --fixture $destination --platform Linux --container $container --restart-checks --private-volume $volume
+    $probeArgs=@((Join-Path $PSScriptRoot 'Probe-NativeRaces.py'),'--fixture',$destination,'--platform','Linux',
+        '--container',$container,'--restart-checks','--private-volume',$volume)
+    if($ExtendedIO){$probeArgs+='--extended-io'}
+    & python @probeArgs
     if($LASTEXITCODE -ne 0){throw 'Native recovery probe failed'}
 }finally{
     & python $clients --fixture $destination --container $container --private-volume $volume --stop

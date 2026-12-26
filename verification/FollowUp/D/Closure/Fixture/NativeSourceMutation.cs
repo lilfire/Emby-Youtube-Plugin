@@ -37,9 +37,14 @@ public sealed partial class FixtureService
                 if (owner?.Name != "native-privacy-fixture-a") throw new ArgumentException("Synthetic A only.");
                 var inspectedItem = _library.GetItemById(request.ItemId);
                 var access = Create(Production("PersonalYouTubeNativeAccess"), Personal, _library);
+                var profile = Call(Create(Production("PersonalYouTubeStore"), Personal), "Read", owner.Id)!;
+                var configured = _library.GetVirtualFolders().SingleOrDefault(root => root.ItemId == request.RootId.ToString());
                 return new { ItemPresent = inspectedItem != null, ItemGuidMatches = inspectedItem?.Id == (Guid)Get(inspectedProof, "SourceGuid")!,
                     AttestedFilePresent = File.Exists((string)Get(inspectedProof, "Path")!), PathMatches = inspectedItem?.Path == (string)Get(inspectedProof, "Path")!,
                     ParentPresent = inspectedItem != null && _library.GetItemById(inspectedItem.ParentId) != null,
+                    NativePath = inspectedItem?.Path, AttestedPath = Get(inspectedProof, "Path"), ParentId = inspectedItem?.ParentId,
+                    ConfiguredLocations = configured?.Locations ?? Array.Empty<string>(),
+                    ProfileGenerationMatches = (Guid)Get(profile, "GenerationId")! == (Guid)Get(inspectedProof, "Generation")!,
                     CollectionRoots = inspectedItem == null ? Array.Empty<long>() : _library.GetCollectionFolders(inspectedItem).Select(root => root.InternalId).ToArray(),
                     ExpectedRoot = request.RootId, Decision = Call(access, "DecideReference", request.ItemId.ToString(), owner)?.ToString() };
             }
@@ -88,17 +93,40 @@ public sealed partial class FixtureService
                 || _users.GetUserById((Guid)Get(proof, "Owner")!)?.Name != "native-privacy-fixture-a"
                 || _users.GetUserById((Guid)Get(other, "Owner")!)?.Name != "native-privacy-fixture-b")
                 throw new ArgumentException("Attested synthetic A and B sources only.");
-            if (request.Action == "LibrarySource")
+            CollectionFolder PublishedRoot()
             {
-                var root = _library.GetItemById(request.RootId) as CollectionFolder ?? throw new ArgumentException("Published collection root required.");
-                // Emby's physical parent chain does not necessarily include
-                // its virtual collection root. Verify the published root's
-                // independent ownership/generation binding instead.
-                var binding = Call(Create(Production("PersonalYouTubeNativeBindings"), Personal), "Find", root.InternalId.ToString());
+                var collection = _library.GetItemById(request.RootId) as CollectionFolder
+                    ?? throw new ArgumentException("Published collection root required.");
+                var binding = Call(Create(Production("PersonalYouTubeNativeBindings"), Personal), "Find", collection.InternalId.ToString());
                 if (binding == null || (Guid)Get(binding, "OwnerUserId")! != (Guid)Get(proof, "Owner")!
                     || (Guid)Get(binding, "CollectionId")! != (Guid)Get(proof, "Collection")!
                     || (Guid)Get(binding, "GenerationId")! != (Guid)Get(proof, "Generation")!
-                    || (Guid)Get(binding, "ItemId")! != root.Id) throw new ArgumentException("Published A library only.");
+                    || (Guid)Get(binding, "ItemId")! != collection.Id) throw new ArgumentException("Published A library only.");
+                return collection;
+            }
+            if (request.Action == "RescanMissingSource")
+            {
+                var collection = PublishedRoot();
+                var locations = _library.GetVirtualFolders().Single(value => value.ItemId == collection.InternalId.ToString()).Locations;
+                if (locations.Length != 1 || Path.GetDirectoryName(item.Path) != locations[0]
+                    || File.Exists(item.Path) || !File.Exists(item.Path + ".d-link-original"))
+                    throw new ArgumentException("Exact temporarily moved synthetic original required.");
+                using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+                var refresh = new MetadataRefreshOptions(_files) { MetadataRefreshMode = MetadataRefreshMode.FullRefresh };
+                collection.RefreshMetadata(refresh, cancel.Token).GetAwaiter().GetResult();
+                collection.ValidateChildren(new Progress<double>(), cancel.Token, refresh, true).GetAwaiter().GetResult();
+                var physical = _library.GetItemList(new InternalItemsQuery { AncestorIds = new[] { collection.InternalId }, Recursive = true })
+                    .OfType<Folder>().Where(folder => folder.Path == locations[0]).ToArray();
+                foreach (var folder in physical) folder.ValidateChildren(new Progress<double>(), cancel.Token, refresh, true).GetAwaiter().GetResult();
+                return new { NativeRescanCompleted = true, OriginalItemAbsent = _library.GetItemById(request.ItemId) == null,
+                    OriginalFileStillBackedUp = File.Exists(item.Path + ".d-link-original") };
+            }
+            if (request.Action == "LibrarySource")
+            {
+                var root = PublishedRoot();
+                // Emby's physical parent chain does not necessarily include
+                // its virtual collection root. Verify the published root's
+                // independent ownership/generation binding instead.
                 var oldPaths = _library.GetVirtualFolders().Single(value => value.ItemId == root.InternalId.ToString()).Locations.ToArray();
                 if (oldPaths.Length != 1 || Path.GetDirectoryName(item.Path) != oldPaths[0])
                     throw new ArgumentException("Exact synthetic A source location required.");
