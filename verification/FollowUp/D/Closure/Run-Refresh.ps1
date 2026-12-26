@@ -1,12 +1,16 @@
 param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-refresh-001',[switch]$Derived)
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
-$destination=[IO.Path]::GetFullPath((Join-Path $repo $Fixture))
-if(-not $destination.StartsWith((Join-Path $PSScriptRoot 'bin')+[IO.Path]::DirectorySeparatorChar)){throw 'Owned D fixture required'}
+$destination=if([IO.Path]::IsPathRooted($Fixture)){[IO.Path]::GetFullPath($Fixture)}else{[IO.Path]::GetFullPath((Join-Path $repo $Fixture))}
+$storage='D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019'
+$external=[IO.Path]::GetFullPath($storage)
+if(-not $destination.StartsWith((Join-Path $PSScriptRoot 'bin')+[IO.Path]::DirectorySeparatorChar) -and
+    -not ((Split-Path $destination -Parent) -eq $external -and (Split-Path $destination -Leaf) -match '\Ad-closure-refresh-20261027-[a-z0-9-]+\z')){throw 'Owned D fixture required'}
 if(Test-Path (Join-Path $destination 'refresh-runtime.json')){throw 'Preserve previous evidence'}
 $env:PERSONAL_YOUTUBE_TEST_ROOT=$destination
 $env:PERSONAL_YOUTUBE_TEST_PORT='18180'
 $env:PERSONAL_YOUTUBE_TEST_HEAP_LIMIT='0x18000000'
+[IO.File]::WriteAllText((Join-Path $destination 'data/data/followup-d-refresh.fixture'),"isolated-d-refresh`n")
 Copy-Item -LiteralPath (Join-Path $repo 'bin/Release/net6.0/Emby.YouTubePlugin.dll') -Destination (Join-Path $destination 'data/plugins/Emby.YouTubePlugin.dll')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Fixture/bin/Release/net6.0/FollowUpBFixture.dll') -Destination (Join-Path $destination 'data/plugins/FollowUpBFixture.dll')
 $start=Join-Path $repo 'verification/PersonalChannels/Start-NativeClientFixture.ps1'

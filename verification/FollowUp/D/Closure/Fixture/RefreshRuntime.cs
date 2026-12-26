@@ -31,6 +31,17 @@ public sealed partial class FixtureService
         // This fixture must never take over a normally configured server runtime.
         var ownedWindows = OperatingSystem.IsWindows() && Path.GetFullPath(_paths.DataPath).Contains(
             "Closure" + Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        if (OperatingSystem.IsWindows() && !ownedWindows)
+        {
+            var data = Path.GetFullPath(_paths.DataPath);
+            var fixture = Path.GetDirectoryName(Path.GetDirectoryName(data)!);
+            var storage = Path.GetFullPath("D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019");
+            var marker = Path.Combine(data, "followup-d-refresh.fixture");
+            ownedWindows = fixture != null && string.Equals(Path.GetDirectoryName(fixture), storage, StringComparison.OrdinalIgnoreCase)
+                && System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(fixture), "\\Ad-closure-refresh-20261027-[a-z0-9-]+\\z")
+                && string.Equals(data, Path.Combine(fixture, "data", "data"), StringComparison.OrdinalIgnoreCase)
+                && File.Exists(marker) && File.ReadAllText(marker) == "isolated-d-refresh\n";
+        }
         var ownedLinux = OperatingSystem.IsLinux() && Path.GetFullPath(_paths.DataPath) == "/config/data"
             && File.Exists("/config/data/followup-d-refresh.fixture")
             && File.ReadAllText("/config/data/followup-d-refresh.fixture") == "isolated-d-refresh\n";

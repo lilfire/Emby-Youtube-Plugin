@@ -4,6 +4,7 @@ import argparse, hashlib, json, pathlib
 p = argparse.ArgumentParser()
 p.add_argument('--fixture', type=pathlib.Path, required=True)
 p.add_argument('--output', type=pathlib.Path, required=True)
+p.add_argument('--require-same-length',action='store_true')
 a = p.parse_args(); fixture = a.fixture.resolve(strict=True)
 assert not a.output.exists(), 'Preserve previous evidence'
 native = fixture/'transport-baseline.json'
@@ -17,8 +18,17 @@ assert result['Platform'] in ('Windows','Linux') and result['SourceBoundaries']
 assert all(value is True for value in result['Cleanup'].values())
 assert all(value is True for value in result['NativeCleanup'].values())
 observations = result['Observations']; routes = [r for r in observations if 'Route' in r and 'Actor' in r]
+same_length=[r for r in observations if r.get('Label')=='Foreign replacement has the exact A length but different content']
+if a.require_same_length: assert len(same_length)==1
+if same_length:
+    assert len(same_length)==1 and same_length[0]['Pass'] and same_length[0]['OriginalLength']==same_length[0]['ReplacementLength']>0
+    assert same_length[0]['AttestedSHA256']!=same_length[0]['ReplacementSHA256']
+root=pathlib.Path(__file__).resolve().parents[4]
+assert all(hashlib.sha256((root/k).read_bytes()).hexdigest().upper()==v for k,v in result['CandidateBuild']['SourceSHA256'].items())
+assert result.get('ControlSourcesStable',True)
+assert all(hashlib.sha256((root/k).read_bytes()).hexdigest().upper()==v for k,v in result.get('ControlSourceSHA256',{}).items())
 assert len(routes) == (72 if metadata else 68 if other else 48)
-assert len(observations) == ((238 if linux else 234) if metadata else (194 if linux else 190) if other else (124 if linux else 120))
+assert len(observations) == (((238 if linux else 234) if metadata else (194 if linux else 190) if other else (124 if linux else 120))+len(same_length))
 assert all(r['ForeignIsolation'] for r in routes if r['Actor'] != 'a')
 for row in routes:
     if row['Actor'] == 'a':
@@ -67,7 +77,11 @@ if metadata:
         assert sum(r.get('Label') == label and r['Pass'] for r in observations) == count
 ledgers = {}
 private = fixture/'terminal-private' if linux else fixture/'data/data/youtube-personal'
-if linux: assert json.loads((fixture/'private-export.json').read_text())['Filesystem'] == 'tmpfs'
+if linux:
+    export=json.loads((fixture/'private-export.json').read_text()); assert export['Filesystem']=='tmpfs' and export['FilesSHA256']
+    for name,value in export['FilesSHA256'].items():
+        file=(private/name).resolve(strict=True)
+        assert file.is_relative_to(private) and hashlib.sha256(file.read_bytes()).hexdigest().upper()==value
 for kind, count in [('video',(62 if linux else 59) if metadata else 28 if linux else 25),('live',23 if other else 13)]:
     path = private/f'{kind}-provenance/sync-provenance.json'
     entries = json.loads(path.read_text())['Entries']
@@ -77,11 +91,12 @@ for kind, count in [('video',(62 if linux else 59) if metadata else 28 if linux 
         assert directory.is_relative_to(fixture) and not directory.exists()
     ledgers[kind] = dict(Purged=len(entries), SHA256=hashlib.sha256(path.read_bytes()).hexdigest().upper())
 result.update(StageOnly=True, ValidatedObservations=len(observations), TerminalLedgers=ledgers,
+    SameLengthContentReplacementVerified=bool(same_length),
     NativeResultSHA256=hashlib.sha256(native.read_bytes()).hexdigest().upper(),
     Scope=result['Platform']+' 4.10.1.0: '+str(len(routes)//4)+' routes/four actors; decoded native progressive/universal/adaptive HLS'+('/live+legacy HLS; controlled absent subtitles' if other else '')+'; static source boundaries; HLS reference credential/profile revocation.',
     MetadataSnapshotControls=40 if metadata else 0,
-    Remaining=['Encoding-stop ownership, fMP4 and full route/verb/options inventory', 'Conversion I/O race/revocation/load across Windows/Linux',
-        'Real VideoBuffer/full refresh, publication/journal/recovery matrices' if metadata else 'HEAD/conditional/download original trust, publication/journal/recovery matrices',
-        'Bounded cancellation/load, client/range/codec/build compatibility', 'All seven TODO/D requirements remain open'])
+    Remaining=['Full route/verb/options and provider inventory', 'Conversion I/O race/revocation/load across Windows/Linux',
+        'Publication/journal/recovery and full original-content completion audit',
+        'Bounded cancellation/load, client/range/codec/build compatibility', 'This matrix alone does not close any TODO/D requirement'])
 a.output.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
 print('Recorded',len(observations),'verified observations; D remains open.')

@@ -7,7 +7,9 @@ p.add_argument('--fixture', type=pathlib.Path, required=True)
 p.add_argument('--output', type=pathlib.Path, required=True)
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
-assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and not a.output.exists()
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
+assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or fixture.parent==storage
+    and fixture.name.startswith(('d-closure-refresh-20261027-','d-closure-linux-derived-20261027-'))) and not a.output.exists()
 result = json.loads((fixture/'refresh-runtime.json').read_text(encoding='utf-8-sig'))
 assert result['Completed'] and not result['DClosed'] and result['SourcesUnchanged']
 assert result['CatalogHTTPControlled'] and result['ActualDownloader']

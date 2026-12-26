@@ -1,5 +1,6 @@
 """Actual JobRuntime/VideoBuffer publication; controlled catalog HTTP only."""
 import argparse, atexit, hashlib, json, pathlib, re, subprocess, time, urllib.error, urllib.parse, urllib.request
+from docker_control import command as docker_command, host_path
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser()
@@ -9,15 +10,24 @@ p.add_argument('--container')
 p.add_argument('--derived', action='store_true')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
-assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
+assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or fixture.parent==storage and fixture.name.startswith(('d-closure-refresh-20261027-','d-closure-linux-derived-20261027-'))
 output = fixture/'refresh-runtime.json'
 assert not output.exists()
 linux = a.platform == 'Linux'
-if linux: assert a.container and a.container.startswith('codex-emby-d-source-')
+if linux:
+    assert a.container and a.container.startswith('codex-emby-d-source-')
+    inspection=json.loads(subprocess.check_output(docker_command(['inspect',a.container]),text=True,timeout=20))[0]
+    assert inspection['State']['Running'] and inspection['Config']['Image']=='codex-emby-d-verified:4.10.1.0'
+    assert any(m['Destination']=='/config' and host_path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
+    image=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
+    image_proof=json.loads((storage/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
+    assert image_proof['Completed'] and image['RootFS']['Layers']==image_proof['ExpectedDiffIDs']
 state_path = fixture/'client-state.json' if linux else root/'verification/PersonalChannels/bin/native-client-state.json'
 state = json.loads(state_path.read_text(encoding='utf-8-sig'))
 assert pathlib.Path(state['FixtureRoot']).resolve() == fixture
 admin = json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
+devices={admin:'d-runtime-admin'}
 base = 'http://127.0.0.1:'+('18182' if linux else '18180')+'/emby/'
 plugin_dir = fixture/('plugins' if linux else 'data/plugins')
 private_root = '/config/data/youtube-personal' if linux else str(fixture/'data/data/youtube-personal')
@@ -27,23 +37,28 @@ source_paths += list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs
 source_paths += list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 source_paths += [path for path in (root/'RuntimeAdapters').rglob('*') if path.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(path.relative_to(root).parts)]
 source_paths += [pathlib.Path(__file__).resolve(), root/'verification/FollowUp/D/Closure/Run-Refresh.ps1', root/'verification/FollowUp/D/Closure/Run-LinuxRefresh.ps1']
+if linux: source_paths += [root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py','Linux-Clients.py','Prepare-Linux.py')]
 def hashes(): return {str(path.relative_to(root)).replace('\\','/'):hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in source_paths}
 before = hashes()
 def persist():
-    output.write_text(json.dumps(dict(Completed=finished,DClosed=False,CatalogHTTPControlled=True,ActualDownloader=True,
+    temporary=output.with_suffix('.json.tmp')
+    temporary.write_text(json.dumps(dict(Completed=finished,DClosed=False,CatalogHTTPControlled=True,ActualDownloader=True,
         SourceSHA256=before,SourcesUnchanged=before == hashes(),
         Platform=a.platform,Derived=a.derived,
+        NativeImage=dict(ImageId=inspection['Image'],RepackProof=image_proof) if linux else None,
         PluginSHA256=hashlib.sha256((plugin_dir/'Emby.YouTubePlugin.dll').read_bytes()).hexdigest().upper(),
         FixtureSHA256=hashlib.sha256((plugin_dir/'FollowUpBFixture.dll').read_bytes()).hexdigest().upper(),
         Observations=rows, Runtime=snapshot),indent=2)+'\n')
+    temporary.replace(output)
 atexit.register(persist)
 
-def request(path, token=admin, method='GET', body=None):
-    status, payload, result, _ = request_full(path, token, method, body)
+def request(path, token=admin, method='GET', body=None,device=None):
+    status, payload, result, _ = request_full(path, token, method, body,device)
     return status, payload, result
 
-def request_full(path, token=admin, method='GET', body=None):
-    headers = {'X-Emby-Token': token, 'Authorization': 'MediaBrowser Client="D runtime",Device="Isolated",DeviceId="d-runtime",Version="1"'}
+def request_full(path, token=admin, method='GET', body=None,device=None):
+    device=device or devices[token]
+    headers = {'X-Emby-Token': token, 'Authorization': 'MediaBrowser Client="D runtime",Device="Isolated",DeviceId="'+device+'",Version="1"'}
     data = json.dumps(body).encode() if body is not None else None
     if data is not None: headers['Content-Type'] = 'application/json'
     try: response = urllib.request.urlopen(urllib.request.Request(base+path, data=data, headers=headers, method=method), timeout=15)
@@ -54,13 +69,14 @@ def request_full(path, token=admin, method='GET', body=None):
         except (ValueError, UnicodeDecodeError): result = None
         return response.status, payload, result, dict(response.headers)
 
-def call(path, token=admin, method='GET', body=None):
-    status, _, result = request(path, token, method, body)
+def call(path, token=admin, method='GET', body=None,device=None):
+    status, _, result = request(path, token, method, body,device)
     assert status in (200,204), 'HTTP '+str(status)+' '+path.split('?')[0]
     return result
 
 def check(name, passed, **details):
     rows.append(dict(Check=name, Passed=bool(passed), **details))
+    persist()
     assert passed, name
 
 def runtime(action, **args): return call('FollowUpD/RefreshRuntime', method='POST', body=dict(Action=action, **args))
@@ -98,7 +114,7 @@ def item(owner, job):
 
 def media(owner, source): return request('Videos/'+source+'/stream.mp4?Static=true', users[owner]['Token'])
 
-def docker(*args): return subprocess.check_output(['docker', *args], stderr=subprocess.PIPE)
+def docker(*args): return subprocess.check_output(docker_command(args), stderr=subprocess.PIPE,timeout=60)
 
 def private_json(name):
     if linux: return json.loads(docker('exec',a.container,'cat',private_root+'/'+name))
@@ -114,7 +130,7 @@ def decode(payload, label):
     path = folder/(label+'.bin'); path.write_bytes(payload)
     if linux:
         native = '/config/received-refresh/'+path.name
-        probe = ['docker','exec',a.container,'/bin/ffprobe']; decoder = ['docker','exec',a.container,'/bin/ffmpeg']
+        probe = docker_command(['exec',a.container,'/bin/ffprobe']); decoder = docker_command(['exec',a.container,'/bin/ffmpeg'])
     else:
         native = str(path); probe = [str(fixture/'server/system/ffprobe.exe')]; decoder = [str(fixture/'server/system/ffmpeg.exe')]
     metadata = subprocess.run(probe+['-v','error','-show_streams','-of','json',native],capture_output=True,timeout=20)
@@ -166,7 +182,8 @@ try:
     call('FollowUpB/SoftwareFixture', method='POST', body={})
     for owner in ('a','b'):
         user = next(value for value in state['Users'] if value['Owner'] == owner)
-        login = call('Users/AuthenticateByName', method='POST', body={'Username':user['Name'], 'Pw':''})
+        login = call('Users/AuthenticateByName', method='POST', body={'Username':user['Name'], 'Pw':''},device='d-runtime-'+owner)
+        devices[login['AccessToken']]='d-runtime-'+owner
         users[owner] = dict(Id=user['UserId'], Token=login['AccessToken'])
         policy = call('Users/'+user['UserId'])['Policy']; policy['EnableAllFolders'] = True; policy['EnableContentDownloading'] = True
         call('Users/'+user['UserId']+'/Policy', method='POST', body=policy)

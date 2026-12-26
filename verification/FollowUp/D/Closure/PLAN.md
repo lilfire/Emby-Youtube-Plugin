@@ -4,7 +4,8 @@ Mål: utføre og lukke alle sju punkter i TODO/D. Ingen av punktene kan
 erstattes av en erklæring om manglende støtte eller bare negative svar.
 
 Arbeidsgren `d-closure-20261026`, egen worktree
-`C:/git/.codex-worktrees/emby-D-closure-20261026`. Bygg/obj og fixture-data
+`G:/git/.codex-worktrees/emby-D-closure-20261026` (Git-pekerne reparert
+2026-12-26 etter flytting fra C:). Bygg/obj og fixture-data
 isoleres i denne worktreen. Eksisterende server på port 8096 skal ikke endres.
 Windows-testport 18180/18181, Linux-testport 18182. Produksjonsinstallasjon
 inngår ikke i denne oppgaven.
@@ -163,3 +164,18 @@ LINUX-SHARING-BACKPRESSURE-REGRESSION-EVIDENCE.json.
 Windows-data bruker en eksplisitt ny undermappe på D: for å spare C:-plass.
 Originale server-/bevisdata beholdes. Neste D6-arbeid er dynamiske/HLS-/
 providerforløp og øvrige native I/O-grenser; D6 krysses fortsatt ikke av.
+
+## Gjenopptakelse 2026-12-26
+
+Fire tidligere ucommittede resultatfiler er gjenskapt identisk fra bevarte
+fixture-data: 235/239 original-/metadata-/HLS-observasjoner og 105/105
+full-refresh-observasjoner. Det ble ikke kjørt nye native matriser.
+Seneste produksjons-DLL er `1AD839CF...`; D5 er eneste helt lukkede punkt.
+Se [rapportens etterkontroll](REPORT.md) og
+[manifestet](STATUS-REVIEW-20261226.json) for hasher og fixture-versjoner.
+
+Før nye kjøringer må verktøy-/baselinebanene i Run-LinuxRefresh flyttes fra
+gamle C:-baner til tilgjengelige G:-baner, og Docker-kontroll/daemon og nye
+isolerte fixture-røtter må valideres. Endrede skript krever nye kildehasher;
+historiske bevis beholdes med sine opprinnelige hasher. Deretter fullføres
+D1–D4 og D6–D7 innenfor de opprinnelige kravene i tabellen over.

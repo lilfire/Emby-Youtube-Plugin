@@ -4,9 +4,14 @@ Målet er hele TODO/D. Dette er en delstatus, ikke en lukking eller en endret
 støtteavgrensning. Arbeidet skjer på `d-closure-20261026`, fra main `e716ea1`.
 Krav og beviskrav står i [PLAN.md](PLAN.md).
 
-Seneste verifiserte kandidat er `B7ECE06E...`: Windows 234, Linux 238 og
-100 native encoding-/revokeringskontroller. Se «Originalsnapshot for metadata
-og nedlasting» nedenfor. Ingen av de sju TODO/D-punktene er fullt lukket.
+Status gjennomgått 2026-12-26: Seneste kandidat i de fire ucommittede
+resultatfilene er `1AD839CFB17B16043589E898C440702A1FCC221E4455174CC27C3F77765B9AED`.
+Original-/metadata-/HLS-matrisen har 235 Windows- og 239 Linux-observasjoner;
+full refresh har 105 på hver plattform. Alle fire resultatfiler er gjenskapt
+identisk fra bevarte fixture-data med de eksisterende kontrollskriptene.
+Dette er etterkontroll av historiske kjøringer, ikke nye native kjøringer.
+**D5 er lukket; D1–D4 og D6–D7 er fortsatt åpne.** Se slutten av rapporten
+og [etterkontrollmanifestet](STATUS-REVIEW-20261226.json).
 
 ## Nåværende verifiserte del
 
@@ -763,14 +768,70 @@ implementation. Production and fixture builds succeed without warnings.
 The broad startup/session-collision races, other providers and Linux stop
 matrix still require verification; this does not close D1 or D6.
 
-## Stronger current original-content race regression in progress
+## Stronger current original-content race regression — completed evidence
 
-The next fresh Windows/Linux transport matrices use same-length foreign
+The completed Windows/Linux transport matrices use same-length foreign
 replacement bytes and restore the original timestamps before request and
 at BeforeFreeze/AfterFreeze. Linux also atomically replaces the original
-inode after freeze and tests a symlink to B. Native body/metadata, B/public
-controls and cleanup are still required. Linux control now uses the verified
+inode after freeze and tests a symlink to B. Recorded native body/metadata,
+B/public controls and cleanup pass. Linux control uses the verified
 local Docker CLI and image snapshot chain, and the fixture is on D:.
 Windows fixture: d-closure-verbs-20261027-09. Linux fixture:
-d-closure-linux-derived-20261027-source09. Both are still in progress here;
-no positive result or D3 closure is inferred before terminal evidence.
+d-closure-linux-derived-20261027-source09. The terminal files now record
+235/239 passing observations and completed cleanup. The 2026-12-26 offline
+review reproduced both saved evidence files exactly; D3 is not closed by
+these matrices alone. See the review below for fixture-version limits.
+
+## Etterkontroll og gjenopptakelse 2026-12-26
+
+Git-pekerne mellom hovedrepoet og D-worktreen er reparert med
+`git worktree repair` og lest tilbake. Aktiv worktree er nå
+`G:/git/.codex-worktrees/emby-D-closure-20261026`; grenen er
+`d-closure-20261026`, HEAD `cd376a4`, 17 commits foran lokal main `e716ea1`.
+Ingen merge, commit eller produksjonsinstallasjon er utført i etterkontrollen.
+
+| Bevisfil | Observasjoner | Etterkontroll |
+|---|---:|---|
+| [WINDOWS-SAME-LENGTH-SOURCE-EVIDENCE.json](WINDOWS-SAME-LENGTH-SOURCE-EVIDENCE.json) | 235 | Record-HlsEvidence med --require-same-length; identisk resultat |
+| [LINUX-SAME-LENGTH-SOURCE-EVIDENCE.json](LINUX-SAME-LENGTH-SOURCE-EVIDENCE.json) | 239 | Samme kontroll; identisk resultat |
+| [WINDOWS-CURRENT-REAL-REFRESH-EVIDENCE.json](WINDOWS-CURRENT-REAL-REFRESH-EVIDENCE.json) | 105 | Record-RefreshEvidence; identisk resultat |
+| [LINUX-CURRENT-REAL-REFRESH-EVIDENCE.json](LINUX-CURRENT-REAL-REFRESH-EVIDENCE.json) | 105 | Samme kontroll; identisk resultat |
+
+684 observasjoner er gjentatte kontroller, ikke 684 unike sikkerhetskrav.
+Kontrollskriptene ble kjørt med nye midlertidige utdata; originale resultater
+og fixture-data er bevart. Produksjonskildehashene stemmer med worktreen.
+De bevarte produksjons- og fixture-DLL-ene stemmer med registrerte hasher.
+Linux-eksportenes filhasher, terminale journaler, dekodede refresh-medier og
+registrerte oppryddingsvilkår ble kontrollert av de eksisterende skriptene.
+Det ble ikke startet servere, containere eller nye bygg i denne gjennomgangen.
+
+### Gjennomgang av de seks ucommittede kilde-/skriptendringene
+
+Endringene gjelder testoppsettet, ikke nye produksjonsrettelser: en avgrenset
+Windows-fixture på D: med navne-/markørkontroll; støtte for samme testrot i
+probe, recorder og startskript; separate klientenheter for administrator/A/B;
+atomisk lagring av løpende resultater; kontrollert Docker-klient og imagekjede;
+og sterkere kontroll av like lange innholdsbytter og Linux-eksporthasher.
+Tre Python-filer og to PowerShell-filer består syntakskontroll. C#-endringen
+er lest gjennom; ingen ny kompilering eller native prøve er utført nå.
+
+To forhold må beholdes eksplisitt:
+
+- Original-/filbyttematrisene registrerer `RefreshRuntime.cs` fra HEAD
+  `cd376a4`, SHA256 `225222FE7EF050D325F2FBE60BECDD0453D416BAEBE97CB32B6961E4B8FFBD78`.
+  Denne ene fixture-kilden avviker fra dagens ucommittede fil. De øvrige
+  15 fixture-kildene stemmer. De gamle fixture-DLL-ene er bevart og matcher
+  bevisene. Refresh-matrisene registrerer derimot dagens endrede fixture og
+  har samsvar for alle sine kildehasher. Matrisene bruker samme produksjons-DLL,
+  men skal ikke omtales som én uendret fixture-kandidat.
+- `Run-LinuxRefresh.ps1` peker fortsatt til verktøy og baseline under
+  `C:/git/Emby-Youtube-Plugin`; disse to stiene finnes ikke etter flyttingen.
+  Tilsvarende mapper finnes under G:. Historisk Docker-kontroll har også
+  en lagret daemon-PID som må valideres på nytt før bruk. Git-reparasjonen
+  gjør ikke dette testoppsettet klart til ny kjøring. Skriptene er bevart
+  uendret for å beholde kildehashene i de eksisterende bevisene.
+
+Neste arbeid er å gjøre testoppsettet klart for nye isolerte kjøringer,
+deretter fullføre rutekart/verb/providers, original-/journal-/recovery- og
+feilisolasjonskrav, resterende avbrudd/last og klient/range/codec/build-matrisen.
+Ingen flere D-punkter krysses av på grunnlag av denne etterkontrollen.
