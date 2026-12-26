@@ -1,16 +1,17 @@
 param([Parameter(Mandatory=$true)][string]$Suffix,[switch]$Derived)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Locations.ps1')
 if($Suffix -notmatch '\A[a-z0-9-]{3,20}\z'){throw 'Safe unique suffix required'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $destination=Join-Path 'D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019' "d-closure-linux-derived-20261027-$Suffix"
 $container="codex-emby-d-source-$Suffix"
 $output=Join-Path $destination 'refresh-runtime.json'
-$tools='C:/git/Emby-Youtube-Plugin/verification/FollowUp/J/bin/tools'
+$tools=$DSharedLinuxTools
 $manifest=Get-Content (Join-Path $tools 'tools.json') -Raw|ConvertFrom-Json
 foreach($tool in @('yt-dlp','node','ffmpeg','ffprobe')){
     if((Get-FileHash -LiteralPath (Join-Path $tools $tool)).Hash -ne $manifest.$tool.SHA256){throw 'Cached tool integrity mismatch'}
 }
-& python (Join-Path $PSScriptRoot 'Prepare-Linux.py') --baseline C:/git/Emby-Youtube-Plugin/verification/WatchState/bin/emby-isolated --destination $destination --image codex-emby-d-verified:4.10.1.0
+& python (Join-Path $PSScriptRoot 'Prepare-Linux.py') --baseline $DSharedBaseline --destination $destination --image codex-emby-d-verified:4.10.1.0
 if($LASTEXITCODE -ne 0){throw 'D Linux preparation failed'}
 [IO.File]::WriteAllText((Join-Path $destination 'data/followup-d-refresh.fixture'),"isolated-d-refresh`n")
 $toolWrappers=Join-Path $destination 'personal-tools'

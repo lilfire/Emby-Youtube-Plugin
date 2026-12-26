@@ -1,8 +1,9 @@
 param([Parameter(Mandatory=$true)][ValidatePattern('\A[0-9]{2}\z')][string]$Suffix)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Locations.ps1')
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $destination=Join-Path 'D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019' "d-closure-stop-20261027-$Suffix"
-& python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline C:/git/Emby-Youtube-Plugin/verification/WatchState/bin/emby-isolated --destination $destination --port 18180 --disable-hardware-detection
+& python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline $DSharedBaseline --destination $destination --port 18180 --disable-hardware-detection
 if($LASTEXITCODE -ne 0){throw 'D encoder-stop preparation failed'}
 $env:PERSONAL_YOUTUBE_TEST_ROOT=$destination; $env:PERSONAL_YOUTUBE_TEST_PORT='18180'; $env:PERSONAL_YOUTUBE_TEST_HEAP_LIMIT='0x18000000'
 $proof=@{

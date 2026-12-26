@@ -17,6 +17,7 @@ p.add_argument('--metadata-transports', action='store_true')
 p.add_argument('--verb-matrix', action='store_true')
 p.add_argument('--hls-verbs-only', action='store_true')
 a = p.parse_args()
+assert not a.hls_chain or a.describe_results, 'HLS acceptance requires decoding received native media'
 assert not a.hls_verbs_only or a.hls_chain and a.verb_matrix and not a.source_boundaries
 fixture = a.fixture.resolve(strict=True)
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
@@ -49,7 +50,9 @@ if a.platform == 'Linux':
         image_proof=json.loads((external/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
         image=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
         assert image_proof['Completed'] and image['RootFS']['Layers']==image_proof['ExpectedDiffIDs']
-control_sources=[root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py','Prepare-Linux.py','Linux-Clients.py','Run-Linux.ps1')] if a.platform=='Linux' else []
+control_sources=[root/'verification/FollowUp/D/Closure'/name for name in
+    ('docker_control.py','Prepare-Linux.py','Linux-Clients.py','Run-Linux.ps1','Locations.ps1')] if a.platform=='Linux' else [
+    root/'verification/FollowUp/D/Closure/Run-Baseline.ps1']
 control_hashes={path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in control_sources}
 
 def docker(*args, data=None):

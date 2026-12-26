@@ -1,11 +1,12 @@
 param([ValidatePattern('\A[0-9]{2}\z')][string]$Suffix='01',[int]$LoadSeconds=300)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Locations.ps1')
 if($LoadSeconds -lt 0 -or $LoadSeconds -gt 600){throw 'Bounded duration required'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $storage='D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019'
 $destination=[IO.Path]::GetFullPath((Join-Path $storage ('d-closure-pressure-20261027-'+$Suffix)))
 if([IO.Path]::GetDirectoryName($destination) -ne [IO.Path]::GetFullPath($storage)){throw 'Owned external fixture required'}
-& python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline C:/git/Emby-Youtube-Plugin/verification/WatchState/bin/emby-isolated --destination $destination --port 18180 --disable-hardware-detection
+& python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline $DSharedBaseline --destination $destination --port 18180 --disable-hardware-detection
 if($LASTEXITCODE -ne 0){throw 'D Windows preparation failed'}
 $env:PERSONAL_YOUTUBE_TEST_ROOT=$destination
 $env:PERSONAL_YOUTUBE_TEST_PORT='18180'

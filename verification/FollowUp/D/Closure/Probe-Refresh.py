@@ -3,6 +3,7 @@ import argparse, atexit, hashlib, json, pathlib, re, subprocess, time, urllib.er
 from docker_control import command as docker_command, host_path
 
 root = pathlib.Path(__file__).resolve().parents[4]
+shared_root = pathlib.Path(subprocess.check_output(['git', '-C', str(root), 'rev-parse', '--path-format=absolute', '--git-common-dir'], text=True).strip()).parent
 p = argparse.ArgumentParser()
 p.add_argument('--fixture', type=pathlib.Path, required=True)
 p.add_argument('--platform', choices=('Windows','Linux'), default='Windows')
@@ -37,6 +38,7 @@ source_paths += list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs
 source_paths += list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 source_paths += [path for path in (root/'RuntimeAdapters').rglob('*') if path.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(path.relative_to(root).parts)]
 source_paths += [pathlib.Path(__file__).resolve(), root/'verification/FollowUp/D/Closure/Run-Refresh.ps1', root/'verification/FollowUp/D/Closure/Run-LinuxRefresh.ps1']
+source_paths += [root/'verification/FollowUp/D/Closure/Locations.ps1']
 if linux: source_paths += [root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py','Linux-Clients.py','Prepare-Linux.py')]
 def hashes(): return {str(path.relative_to(root)).replace('\\','/'):hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in source_paths}
 before = hashes()
@@ -187,7 +189,7 @@ try:
         users[owner] = dict(Id=user['UserId'], Token=login['AccessToken'])
         policy = call('Users/'+user['UserId'])['Policy']; policy['EnableAllFolders'] = True; policy['EnableContentDownloading'] = True
         call('Users/'+user['UserId']+'/Policy', method='POST', body=policy)
-    runtime('Start', Downloader='/config/personal-tools/yt-dlp' if linux else 'C:/git/Emby-Youtube-Plugin/verification/PersonalChannels/bin/media-tools/yt-dlp.exe',
+    runtime('Start', Downloader='/config/personal-tools/yt-dlp' if linux else str(shared_root/'verification/PersonalChannels/bin/media-tools/yt-dlp.exe'),
         Ffmpeg='/config/personal-tools/ffmpeg' if linux else str(fixture/'server/system/ffmpeg.exe'),
         Node='/config/personal-tools/node' if linux else 'C:/Program Files/nodejs/node.exe')
     started = True

@@ -1,10 +1,11 @@
 param([Parameter(Mandatory=$true)][string]$Suffix,[int]$LoadSeconds=300)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Locations.ps1')
 if($Suffix -notmatch '\A[a-z0-9-]{3,20}\z' -or $LoadSeconds -lt 0 -or $LoadSeconds -gt 600){throw 'Owned suffix and bounded duration required'}
 $destination=Join-Path $PSScriptRoot "bin/linux-source-$Suffix"
 $container="codex-emby-d-source-$Suffix"
 $output=Join-Path $destination 'backpressure.json'
-& python (Join-Path $PSScriptRoot 'Prepare-Linux.py') --baseline C:/git/Emby-Youtube-Plugin/verification/WatchState/bin/emby-isolated --destination $destination
+& python (Join-Path $PSScriptRoot 'Prepare-Linux.py') --baseline $DSharedBaseline --destination $destination
 if($LASTEXITCODE -ne 0){throw 'D Linux preparation failed'}
 $mount="type=bind,source=$([IO.Path]::GetFullPath($destination)),target=/config"
 & docker run -d --name $container --cap-drop ALL --security-opt no-new-privileges --cpus 2 --memory 1280m -e DOTNET_GCHeapHardLimit=0x18000000 -e DOTNET_GCConserveMemory=9 -p 127.0.0.1:18182:18180 --mount $mount --tmpfs /config/data/youtube-personal:rw,nosuid,size=256m --entrypoint /system/EmbyServer emby/embyserver:4.10.1.0 -programdata /config -ffdetect /bin/ffdetect -ffmpeg /bin/ffmpeg -ffprobe /bin/ffprobe -noautorunwebapp -nosplash -service

@@ -4,6 +4,13 @@ Målet er hele TODO/D. Dette er en delstatus, ikke en lukking eller en endret
 støtteavgrensning. Arbeidet skjer på `d-closure-20261026`, fra main `e716ea1`.
 Krav og beviskrav står i [PLAN.md](PLAN.md).
 
+**Aktivt mål 2026-12-26:** Hele D1–D7 skal fullføres uten redusert omfang.
+Nye native kjøringer på produksjons-DLL `9DACE051...` har nå 235/239
+original-/metadata-/HLS-observasjoner, 105/105 full-refresh-kontroller og
+72/72 native metadata-/store-feilkontroller på Windows/Linux. Se
+«Nye kjøringer etter gjenopptakelse» nederst. D5 er fortsatt eneste helt
+lukkede D-punkt; nye delmatriser lukker ikke automatisk hele D3/D4.
+
 Status gjennomgått 2026-12-26: Seneste kandidat i de fire ucommittede
 resultatfilene er `1AD839CFB17B16043589E898C440702A1FCC221E4455174CC27C3F77765B9AED`.
 Original-/metadata-/HLS-matrisen har 235 Windows- og 239 Linux-observasjoner;
@@ -835,3 +842,50 @@ Neste arbeid er å gjøre testoppsettet klart for nye isolerte kjøringer,
 deretter fullføre rutekart/verb/providers, original-/journal-/recovery- og
 feilisolasjonskrav, resterende avbrudd/last og klient/range/codec/build-matrisen.
 Ingen flere D-punkter krysses av på grunnlag av denne etterkontrollen.
+
+## Nye kjøringer etter gjenopptakelse 2026-12-26
+
+Alle bygg kjøres i D-worktreen, inkludert adapter, produksjonsprosjekt,
+PersonalChannelsFixture, WatchStateFixture og begge B/D-fixtures. Byggene
+består uten advarsler eller feil. Felles baseline og verktøy leses fra
+hovedworktreen, funnet via Git common-dir i Locations.ps1; disse inputene
+bygges eller endres ikke. Docker Desktop er startet, og ordinær Docker-CLI
+virker. Ingen gammel daemon-PID gjenbrukes.
+
+Nåværende produksjons-DLL er
+`9DACE051CF3D12F0198CE9C0D417900E27B6161881ABDA565518C006EAFAA3D7`.
+Produksjonskoden er uendret siden gjenopptakelsen; DLL-identiteten er ny
+etter nytt bygg og commit. Native Windows og Linux bruker Emby 4.10.1.0.
+
+| Matrise | Windows | Linux |
+|---|---:|---:|
+| [Original/metadata/HLS](GOAL-WINDOWS-SOURCE-20261226-EVIDENCE.json) / [Linux](GOAL-LINUX-SOURCE-20261226-EVIDENCE.json) | 235 | 239 |
+| [Full refresh](GOAL-WINDOWS-REFRESH-20261226-EVIDENCE.json) / [Linux](GOAL-LINUX-REFRESH-20261226-EVIDENCE.json) | 105 | 105 |
+| [Native metadata/store-feil](GOAL-WINDOWS-NATIVE-RACES-20261226-EVIDENCE.json) / [Linux](GOAL-LINUX-NATIVE-RACES-20261226-EVIDENCE.json) | 72 | 72 |
+
+828 gjentatte observasjoner består; dette er ikke 828 unike sikkerhetskrav.
+Recorder-skriptene har kontrollert mottatte mediers hasher/dekoding der
+matrisen krever det, kilde-/DLL-identiteter, terminale journaler og native
+sluttopprydding. Windows- og Linux-serverne er stoppet etter hver kjøring.
+
+NativeSourceMutation er bare en testmodul: den endrer faktisk native Path,
+videoens Parent og den fysiske mappens Parent gjennom ILibraryManager og
+leser mutasjonene tilbake. Produksjonens resolvere, journaler og skrivere
+står installert. Hver mutasjon prøves både før HTTP og mens den faktiske
+produksjonsleseren er pauset før I/O. A avvises, B og offentlig innhold
+virker, og eksakt A-innhold virker igjen etter native restore.
+
+Skadet bindingsfil, publiseringsjournal eller originalattest sperrer begge
+private eiere, mens vanlig innhold fortsatt virker. Restore av de eksakte
+bevarte filbytene gjenoppretter begge eieres eksakte originaler. Dette er
+den prøvde globale karantenemodellen, ikke bevis for per-samling-isolasjon.
+Native restart/crash med varig privat lager, hel konfigurert bibliotekflytting
+og de øvrige D4-kravene gjenstår.
+
+Første transportkjøring (goal01) manglet DescribeResults og dermed dekoding
+av mottatte progressive/universal-bodyer. Record-HlsEvidence avviste den;
+den er ikke brukt som godkjenningsbevis. De opprinnelige fixture-dataene er
+bevart. Startskriptene aktiverer nå dekoding automatisk for HLS-matrisene,
+og proben avviser en HLS-godkjenning uten denne kontrollen. Nye goal02-røtter
+består hele kontrollen. To innledende bygg av mutasjonsmodulen manglet SDK-
+namespace/cast; de feilet ved kompilering og ble aldri installert.

@@ -1,5 +1,6 @@
 param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-baseline-001',[switch]$SourceBoundaries,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,[switch]$VerbMatrix,[switch]$HlsVerbsOnly)
 $ErrorActionPreference='Stop'
+if($HlsChain -or $OtherHls -or $MetadataTransports){$DescribeResults=$true}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $destination=if([IO.Path]::IsPathRooted($Fixture)){[IO.Path]::GetFullPath($Fixture)}else{[IO.Path]::GetFullPath((Join-Path $repo $Fixture))}
 $env:PERSONAL_YOUTUBE_TEST_ROOT=$destination;$env:PERSONAL_YOUTUBE_TEST_PORT='18180';$env:PERSONAL_YOUTUBE_TEST_HEAP_LIMIT='0x18000000'

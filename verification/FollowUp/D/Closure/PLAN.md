@@ -179,3 +179,18 @@ gamle C:-baner til tilgjengelige G:-baner, og Docker-kontroll/daemon og nye
 isolerte fixture-røtter må valideres. Endrede skript krever nye kildehasher;
 historiske bevis beholdes med sine opprinnelige hasher. Deretter fullføres
 D1–D4 og D6–D7 innenfor de opprinnelige kravene i tabellen over.
+
+## Aktivt fullføringsmål 2026-12-26
+
+Målet er eksplisitt aktivert av brukeren: hele D skal fullføres. De gamle
+repo-banene i D-startskriptene er erstattet med Locations.ps1 og Git common-dir.
+Ordinær Docker-motor virker. Ny produksjons-DLL `9DACE051...` har bestått
+235/239 original-/metadata-/HLS-kontroller, 105/105 ekte full-refresh-kontroller
+og 72/72 native Path/Parent-/store-feilkontroller på Windows/Linux.
+Native metadata-mutasjon gjelder både før forespørsel og senere I/O; eksakt
+restore og B/offentlig kontroll består. Se rapportens GOAL-bevisfiler.
+
+Neste D4-arbeid: faktisk flytting av alle konfigurerte bibliotekskilder og
+native restart/crash med varig privat lager, inkludert global karantene og
+eksakt gjenoppretting. Fortsett deretter resterende ruter/providers/verb,
+avbrudd/last og klient/range/codec/build. D5 forblir eneste helt lukkede punkt.
