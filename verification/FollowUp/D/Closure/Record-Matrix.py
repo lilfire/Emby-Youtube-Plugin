@@ -56,7 +56,8 @@ def verify(fixture,output):
     if r['EmbyVersion']=='4.10.0.40':
         assert linux and r['NativeImage']['RequestedImage']==OLD_IMAGE
         audit = r['NativeContractAudit']
-        assert audit['AssemblyPinsMatched'] and audit['AllAliasesMatched'] and audit['FoundMethods']==audit['ExpectedMethods']==72
+        from VerifyContracts import verify_contracts
+        verify_contracts(audit)
     else:
         assert r['EmbyVersion']=='4.10.1.0'
         if linux:

@@ -267,7 +267,7 @@ try:
     if native_version == '4.10.0.40':
         contract_audit = call('FollowUpD/NativeContractAudit')
         assert contract_audit['AssemblyPinsMatched'] and contract_audit['AllAliasesMatched']
-        assert contract_audit['ExpectedMethods'] == contract_audit['FoundMethods'] == 72
+        assert contract_audit['ExpectedMethods'] == contract_audit['FoundMethods'] == 73
     if a.hls_verbs_only:
         encoding=call('System/Configuration/encoding'); encoding['EncodingThreadCount']=2
         call('System/Configuration/encoding',method='POST',body=encoding)

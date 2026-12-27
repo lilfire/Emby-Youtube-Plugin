@@ -17,19 +17,8 @@ if version == '4.10.0.40':
     assert result['ExpectedEmbyVersion'] == version and result['Platform'] == 'Linux'
     assert result['NativeImage']['RequestedImage'] == OLD_IMAGE
     audit = result['NativeContractAudit']
-    assert audit['AssemblyPinsMatched'] and audit['AllAliasesMatched'] and audit['ExpectedMethods'] == audit['FoundMethods'] == 72
-    assert len(audit['Methods']) == 72 and all(row['Found'] and row['Matched']
-        and row['ActualSHA256'] == row['ExpectedActualSHA256']
-        and row['CanonicalSHA256'] == row['ExpectedCanonicalSHA256'] for row in audit['Methods'])
-    reference = json.loads((pathlib.Path(__file__).resolve().parent/'NATIVE-4100040-COMPATIBILITY-AUDIT-20261226.json').read_text())
-    contracts = {row['Assembly']+'|'+row['Method']: row for row in reference['Contracts']
-        if row['BaselineSHA256'] != row['CandidateSHA256']}
-    assert {row['Signature'] for row in audit['Methods']} == contracts.keys()
-    assert audit['Assemblies'] == {name: reference['CandidateAssemblySHA256'][name]
-        for name in {row['Assembly'] for row in contracts.values()}}
-    for row in audit['Methods']:
-        contract = contracts[row['Signature']]
-        assert row['ActualSHA256'] == contract['CandidateSHA256'] and row['CanonicalSHA256'] == contract['BaselineSHA256']
+    from VerifyContracts import verify_contracts
+    verify_contracts(audit)
 linux = result['Platform'] == 'Linux'
 other = result.get('OtherHls', False)
 metadata = result.get('MetadataTransports', False)
@@ -102,10 +91,16 @@ if linux:
     for name,value in export['FilesSHA256'].items():
         file=(private/name).resolve(strict=True)
         assert file.is_relative_to(private) and hashlib.sha256(file.read_bytes()).hexdigest().upper()==value
-for kind, count in [('video',(62 if linux else 59) if metadata else 28 if linux else 25),('live',23 if other else 13)]:
+for kind, count in [('video',(62 if linux else 59) if metadata else 28 if linux else 25),('live',22 if other else 12)]:
     path = private/f'{kind}-provenance/sync-provenance.json'
     entries = json.loads(path.read_text())['Entries']
     assert len(entries) == count and all(e['State'] == 'Purged' for e in entries)
+    if kind == 'live':
+        # Adaptive segments in a playlist share one native encode. No
+        # separate job for the second request into the same rendition.
+        from collections import Counter
+        assert Counter(e['Identity']['Profile'].split('|')[0] for e in entries)=={
+            'NativeFileTransport':count//2,'NativeLiveProgressive':count//2}
     for entry in entries:
         directory = (fixture/pathlib.PurePosixPath(entry['Directory']).relative_to('/config')).resolve() if linux else pathlib.Path(entry['Directory']).resolve()
         assert directory.is_relative_to(fixture) and not directory.exists()

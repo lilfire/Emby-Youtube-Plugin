@@ -10,10 +10,10 @@ a = p.parse_args()
 audit_bytes = a.audit.read_bytes()
 audit = json.loads(audit_bytes)
 assert audit['Completed'] and not audit['RuntimeSupportGranted']
-assert audit['VerifiedProductionContracts'] == audit['SelectedProductionContracts'] == 715
+assert audit['VerifiedProductionContracts'] == audit['SelectedProductionContracts'] == 716
 assert not any(audit[field] for field in ('MissingContracts', 'DifferentProductionContracts', 'DifferentTypeShapes'))
 contracts = [c for c in audit['Contracts'] if c['BaselineSHA256'] != c['CandidateSHA256']]
-assert len(contracts) == 72
+assert len(contracts) == 73
 assert all(all(c[field] is True for field in ('SameResolvedInstructions', 'SameLocals',
     'SameExceptionRegions', 'SameDeclaredTypeShape')) for c in contracts)
 assemblies = {name: audit['CandidateAssemblySHA256'][name] for name in sorted({c['Assembly'] for c in contracts})}
@@ -31,8 +31,8 @@ lines += ['    };', '}', '']
 data = '\n'.join(lines).encode('utf-8')
 if a.check:
     assert a.output.read_bytes().replace(b'\r\n', b'\n') == data
-    print('Verified 72 exact assembly/signature IL aliases against the reviewed audit.')
+    print('Verified 73 exact assembly/signature IL aliases against the reviewed audit.')
 else:
     assert not a.output.exists(), 'Preserve an existing alias table; review before regeneration'
     a.output.write_bytes(data)
-    print('Generated 72 exact assembly/signature IL aliases; runtime support not inferred.')
+    print('Generated 73 exact assembly/signature IL aliases; runtime support not inferred.')

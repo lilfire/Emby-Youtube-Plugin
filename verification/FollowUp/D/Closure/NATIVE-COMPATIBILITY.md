@@ -56,3 +56,30 @@ Faktiske runtime-resultater registreres separat med DLL-/kildehash,
 observert serverversjon, image-ID, full 72-metoders runtime-audit, mottatte
 og dekodede medieartefakter og verifisert sluttopprydding. Dette dokumentet
 og offline-likhetene alene lukker verken D7 eller hele D.
+
+## Ny gjennomgang 27. desember 2026
+
+`a5c81c5` binder også Emby-metoden `HlsGetCommandLineArguments` for
+privat lyd-HLS uten videospor. Den kontrollerte varianten lar den native
+kommandobyggeren behandle lyd uten å lese en kodek fra et manglende
+videospor. Den gjelder bare når gjeldende privat lydforespørsel og
+nøyaktig aktiv native tilstand stemmer. Ordinær video og offentlige
+forespørsler går gjennom eksisterende kode.
+
+[Oppdatert sammenligning](NATIVE-4100040-COMPATIBILITY-AUDIT-20261227.json)
+bekrefter 716 av 716 valgte kontrakter, derav 73 med avvikende rå
+IL-hash. Generert kode med råhashene for forrige versjon er eksplisitt
+utelatt som kilde til nye forventninger. Før justeringen ga den gamle
+GetAudioCodecs-oppføringen et ekstra treff på en annen metode i
+4.10.1.0, LibraryManager.GetItemTypes. Det treffet gir ingen ny tillatelse.
+De 72 tidligere oppføringene er uendret. Bare kommandobyggeren ble lagt
+til, med fullt metodenavn, parametere og assembly-hash.
+
+```powershell
+$D = 'verification/FollowUp/D/Closure'
+python "$D/Generate-NativeContractAliases.py" --audit "$D/NATIVE-4100040-COMPATIBILITY-AUDIT-20261227.json" --check
+```
+
+[Den isolerte Linux-kjøringen](GOAL-LINUX-4100040-ROUTES-20261227.json)
+verifiserte alle 73 signaturene i prosessen og 1 167 rutekontroller på
+4.10.0.40. Denne kjøringen har DLL-hash `4D4DE151…`.

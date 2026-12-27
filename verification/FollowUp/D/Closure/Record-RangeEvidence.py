@@ -93,7 +93,8 @@ if result['EmbyVersion'] == '4.10.0.40':
     from NativeVersions import OLD_IMAGE
     assert linux and result['NativeImage']['RequestedImage'] == OLD_IMAGE
     audit = result['NativeContractAudit']
-    assert audit['AssemblyPinsMatched'] and audit['AllAliasesMatched'] and audit['FoundMethods'] == audit['ExpectedMethods'] == 72
+    from VerifyContracts import verify_contracts
+    verify_contracts(audit)
 else: assert result['EmbyVersion'] == '4.10.1.0'
 result.update(ValidatedObservations=len(rows), NativeResultSHA256=sha(native), RangeOriginalSHA256=sha(source),
     RangeOriginalBytes=length, RangeOriginalArtifact=source.relative_to(fixture).as_posix(),

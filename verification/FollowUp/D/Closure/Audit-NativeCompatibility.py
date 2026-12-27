@@ -19,7 +19,11 @@ def types(rows): return {(r['Assembly'], r['Type']): r for r in rows if 'Type' i
 current, other = methods(baseline), methods(candidate)
 current_types, other_types = types(baseline), types(candidate)
 files = subprocess.check_output(['git', '-C', str(root), 'ls-tree', '-r', '--name-only', a.reference_revision], text=True).splitlines()
-sources = [name for name in files if '/' not in name and name.endswith('.cs')]
+# A previous candidate's raw IL tokens are not production expectations.
+# A token sequence can match a *different* baseline method, so feeding the
+# generated table back in would expand the allowlist on every regeneration.
+sources = [name for name in files if '/' not in name and name.endswith('.cs')
+           and name != 'PersonalYouTubeNativeContractAliases.cs']
 expected = set()
 for name in sources:
     content = subprocess.check_output(['git', '-C', str(root), 'show', a.reference_revision+':'+name]).decode('utf-8-sig')
