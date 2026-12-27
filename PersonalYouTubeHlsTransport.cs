@@ -311,6 +311,13 @@ internal static partial class PersonalYouTubeLiveGate
         if (conversion.Ready) { if (!conversion.Current()) throw Missing(); return; }
         if (frame.NativeOutput == null || conversion.NativeJob == null) throw Missing();
         frame.Boundary = "HlsEncoderExit";
+        if (conversion.RestoreSegmentMode)
+        {
+            // The native request has resolved the init file. Verify the
+            // callback list again, not the workaround's directory listing.
+            Set(conversion.NativeJob, "RequiresSegmentCompleteWorkaround", false);
+            conversion.RestoreSegmentMode = false;
+        }
         await WaitForFiniteHls(frame, conversion.Cancellation.Token).ConfigureAwait(false);
         var runner = Get(conversion.NativeJob, "EncodingRunner") ?? throw Missing();
         if (Get(runner, "IsRunning") is not false || Get(runner, "LastExitCode") is not int exit || exit != 0) throw Missing();

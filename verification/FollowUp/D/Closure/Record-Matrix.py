@@ -95,13 +95,16 @@ def verify(fixture,output):
     print(r['Platform'],r['EmbyVersion'],r['Matrix'],len(rows),'verified;',r['InstalledPluginSHA256'])
 
 def clients(fixture,rows,attestations,ledgers):
-    assert len(rows)==45 and ledgers['live']['Purged']>=20 and ledgers['video']['Purged']>=11
+    assert len(rows)==87 and ledgers['live']['Purged']>=20 and ledgers['video']['Purged']>=11
     group = lambda label:[x for x in rows if x['Label']==label]
     played = group('Native client playback')
     expected = {(engine,item,actor,'Direct') for engine in ('VLC','Windows MediaPlayer') for item,actor in
         (('a','a'),('a','anonymous'),('a','b'),('a','retired'),('b','b'),('public','b'))}
     expected |= {('VLC','a',actor,route) for actor in ('a','retired') for route in ('MPEG4','WebM','HLS')}
-    assert len(played)==len(expected)==18 and expected=={(x['Client'],x['Item'],x['Actor'],x['Route']) for x in played}
+    children = {'HLS':('playlist','ts0','ts1'),'HLSmp4':('playlist','init','fragment0','fragment1'),
+                'HLSsingle':('playlist','init','fragment0')}
+    expected |= {('VLC','a',actor,route) for actor in ('a','retired','b','anonymous') for route in children}
+    assert len(played)==len(expected)==28 and expected=={(x['Client'],x['Item'],x['Actor'],x['Route']) for x in played}
     for x in played:
         res = x['Result']
         assert res['Engine']==x['Client'] and res['Version'] and len(res['EngineSHA256'])==64
@@ -119,15 +122,25 @@ def clients(fixture,rows,attestations,ledgers):
             assert x['HTTPBytes']==attestations['b' if color=='red' else 'a']['Length']
         else:
             assert x['Client']=='VLC' and res['Frames']>=15 and res['DisplaySpanMs']>=600
-            if x['Route']=='HLS':
-                assert [v['Playlist'] for v in x['HlsSteps']]==[True,False]
-                assert all(v['OwnerQuery'] and v['Protected'] and v['Status']==200 and v['Bytes']>0 for v in x['HlsSteps'])
-    assert {(x['Depth'],x['Actor']) for x in group('Query HLS child rejects missing or conflicting identity')
-        if x['Status'] in (401,403,404)}=={(d,k) for d in (1,2) for k in ('anonymous','foreign','conflict')}
+            if x['Route'] in children:
+                assert res['States'][-1]==6 and res['Frames']>=100 and res['DisplaySpanMs']>=4900
+                artifact(fixture,x['Rendition'],['h264','aac'])
+                body = body_path(fixture,x['Rendition']['Artifact']).read_bytes()
+                for step in x['HlsSteps'][1:]:
+                    length = step['Bytes']
+                    assert hashlib.sha256(body[:length]).hexdigest().upper()==step['SHA256']
+                    body = body[length:]
+                assert not body
+                assert tuple(v['Kind'] for v in x['HlsSteps'])==children[x['Route']]
+                assert all(v['OwnerQuery'] and v['Protected'] and v['Status']==200 and v['Bytes']>0 and v['Valid']
+                    and v['Playlist']==(v['Kind']=='playlist') and (v['Playlist'] or len(v['SHA256'])==64) for v in x['HlsSteps'])
+    issued = {(route,kind) for route,kinds in children.items() for kind in kinds}
+    assert {(x['Route'],x['Kind'],x['Actor']) for x in group('Query HLS child rejects missing or conflicting identity')
+        if x['Status'] in (401,403,404)}=={(route,kind,k) for route,kind in issued for k in ('anonymous','foreign','conflict')}
     assert {x['Depth'] for x in group('Private HLS playlist remains readable with compression negotiation')
         if x['Encoding']=='identity' and 'no-store' in x['CacheControl']}=={1,2}
     assert {x['Depth'] for x in group('Header authentication stays out of HLS URIs') if x['Links']>0}=={1,2}
-    assert {x['Depth'] for x in group('Issued query HLS link is denied after deletion') if x['Status'] in (401,403,404)}=={1,2}
+    assert {(x['Route'],x['Kind']) for x in group('Issued query HLS link is denied after deletion') if x['Status'] in (401,403,404)}==issued
     assert len(group('Profile deleted before retrying identical player URIs'))==1
     codecs = dict(MPEG4=['mpeg4','aac'],WebM=['vp8','vorbis'],MP3=['mp3'],FLAC=['flac'])
     received = group('Native codec transport')

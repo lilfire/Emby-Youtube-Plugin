@@ -72,17 +72,29 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             return view ?? new() { OwnerUserId = owner };
         }
     }
+    // A media or HTTP cancellation callback may perform synchronous I/O.
+    // Run it off the profile request and the shared status monitor. The new
+    // job joins this owner's preceding task before it touches any outputs.
+    private static async Task Retire(Slot previous)
+    {
+        try
+        {
+            if (!previous.Task.IsCompleted)
+            {
+                try { previous.Cancellation.Cancel(); }
+                catch (AggregateException) { YouTubeChannel.LogPublic("[YT] Refresh cancellation callback failed."); }
+            }
+            try { await previous.Task.ConfigureAwait(false); }
+            catch (Exception) { /* A failed predecessor must not prevent recovery. */ }
+        }
+        finally { previous.Cancellation.Dispose(); }
+    }
     internal void Notify(Guid owner)
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             if(_disposed) return;
             _slots.TryGetValue(owner, out var previous);
-            if(previous != null)
-            {
-                if(previous.Task.IsCompleted) previous.Cancellation.Dispose();
-                else previous.Cancellation.Cancel();
-            }
             var profile = _profiles.Read(owner);
             if(profile.Revision == 0) return;
             var view = new PersonalYouTubeJobView {
@@ -91,14 +103,16 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             };
             var slot = new Slot(CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token), view);
             _slots[owner] = slot;
+            var prior = previous == null ? Task.CompletedTask : Task.Run(() => Retire(previous));
+            slot.Task = prior;
             Persist(view);
             if(view.State != "Queued")
             {
-                if(_cleanup == null) { slot.Task = previous?.Task ?? Task.CompletedTask; return; }
+                if(_cleanup == null) return;
                 var terminal = view.State;
                 view.State = "Cleaning"; Persist(view);
                 slot.Task = Task.Run(async () => {
-                    if(previous != null) { try { await previous.Task.ConfigureAwait(false); } catch(Exception) { } }
+                    await prior.ConfigureAwait(false);
                     try { await _cleanup(owner, slot.Cancellation.Token).ConfigureAwait(false); Update(owner, slot, terminal, 0, 0); }
                     catch(OperationCanceledException) { Update(owner, slot, "Cancelled", 0, 0); }
                     catch(Exception) { Update(owner, slot, "Failed", 0, 0, error: "CleanupFailed"); }
@@ -107,7 +121,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             }
             var snapshot = _profiles.Prepare(owner);
             slot.Task = Task.Run(async () => {
-                if(previous != null) { try { await previous.Task.ConfigureAwait(false); } catch(Exception) { } }
+                await prior.ConfigureAwait(false);
                 try
                 {
                     slot.Cancellation.Token.ThrowIfCancellationRequested();
@@ -123,11 +137,6 @@ internal sealed class PersonalYouTubeJobs : IDisposable
                         .Select(frame => frame.GetMethod()?.DeclaringType?.Name + "." + frame.GetMethod()?.Name) ?? Array.Empty<string>();
                     YouTubeChannel.LogPublic("[YT] Personal refresh failed at " + slot.View.State + " (" + error.GetType().Name + "): " + string.Join(" <- ", frames));
                     Update(owner, slot, "Failed", 0, 0, error: error is PersonalYouTubeJobFailure failure ? failure.Code : "RefreshFailed");
-                }
-                finally
-                {
-                    lock(_gate)
-                        if(!_slots.TryGetValue(owner, out var current) || current != slot) slot.Cancellation.Dispose();
                 }
             });
         }
@@ -165,8 +174,9 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         lock(_gate)
         {
             if(_disposed) return;
-            _disposed = true; _lifetime.Cancel();
+            _disposed = true;
             if(ReferenceEquals(Current, this)) Current = null;
         }
+        _lifetime.Cancel();
     }
 }

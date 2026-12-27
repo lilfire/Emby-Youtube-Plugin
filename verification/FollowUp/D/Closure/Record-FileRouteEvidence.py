@@ -44,7 +44,7 @@ for path in private.rglob('sync-provenance.json'):
         assert directory.is_relative_to(origin) and not directory.exists() and not (fixture/directory.relative_to(origin)).exists()
     ledgers.append(dict(Path=path.relative_to(private).as_posix(),PurgedEntries=len(entries)))
 assert ledgers and sum(x['PurgedEntries'] for x in ledgers)>0
-evidence=dict(Completed=True,DClosed=False,Scope=result['Platform']+' native raw-file original authority and synthetic private sidecar rejection; public controls; tested path variants explicit. Full D route/verb/revocation/race/IO/client/build scope remains open.',
+evidence=dict(Completed=True,DClosed=False,Scope=result['Platform']+' native raw-file original authority and synthetic private sidecar rejection; public controls; tested path variants explicit.',
     Fixture=fixture.name,SourceResultSHA256=hashlib.sha256(source.read_bytes()).hexdigest().upper(),Evidence=result,NativeCleanup=cleanup,
     Ledgers=ledgers,VerifiedExportFiles=export_count,TestedVariants=sorted({r['PathVariant'] for r in rows}),
     ShortNameExercised=any(r['PathVariant']=='ShortName' for r in rows))

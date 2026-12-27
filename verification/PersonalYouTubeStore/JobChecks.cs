@@ -12,11 +12,17 @@ internal static class JobChecks
         profiles.Save(b, 0, new[] { channel }, "synthetic-other-key", false);
         var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = new List<Guid>(); var cancellations = 0;
+        var cancelling = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
         using var jobs = new PersonalYouTubeJobs(directory, async (snapshot, progress, token) => {
             lock(calls) calls.Add(snapshot.OwnerUserId);
             progress("Buffering", 0, 1);
             if(snapshot.OwnerUserId == a && snapshot.Revision == 1)
             {
+                using var callback = token.Register(() => {
+                    cancelling.TrySetResult();
+                    release.Wait(TimeSpan.FromSeconds(10));
+                });
                 reached.SetResult();
                 try { await Task.Delay(Timeout.Infinite, token); }
                 catch(OperationCanceledException) { Interlocked.Increment(ref cancellations); throw; }
@@ -27,7 +33,17 @@ internal static class JobChecks
         check("Personal job runs from saved owner snapshot", jobs.Read(a).State == "Buffering" && jobs.Read(a).ProfileRevision == 1);
         check("Other owner job status does not reveal active task", jobs.Read(b).State == "Idle" && jobs.Read(b).LibraryId == null);
         jobs.Notify(b);
-        profiles.Save(a, 1, new[] { channel }, null, false); jobs.Notify(a);
+        profiles.Save(a, 1, new[] { channel }, null, false);
+        var notify = Task.Run(() => jobs.Notify(a));
+        try
+        {
+            await cancelling.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await notify.WaitAsync(TimeSpan.FromSeconds(2));
+            var other = await Task.Run(() => jobs.Read(b)).WaitAsync(TimeSpan.FromSeconds(2));
+            check("A blocked cancellation callback does not retain the shared job monitor", other.OwnerUserId == b && !release.IsSet);
+            check("Replacement A remains queued until the previous task ends", jobs.Read(a).State == "Queued" && jobs.Read(a).ProfileRevision == 2);
+        }
+        finally { release.Set(); }
         await jobs.DrainAsync().WaitAsync(TimeSpan.FromSeconds(5));
         check("New save cancels and serializes old task", cancellations == 1 && jobs.Read(a).State == "Ready" && jobs.Read(a).ProfileRevision == 2);
         check("Other owner can finish independently", jobs.Read(b).State == "Ready");

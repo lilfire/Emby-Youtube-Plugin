@@ -24,6 +24,7 @@ if result['Platform']=='Linux':
 result['NativeResultSHA256']=hashlib.sha256((fixture/'owner-wait.json').read_bytes()).hexdigest().upper()
 result['FixtureName']=fixture.name
 result['Scope']='Actual native 4.10.1.0 HTTP profile mutation admission and TCP reset while queued; fixture holds real owner gate; private B and ordinary media controls'
-result['Remaining']=['Native writer/body backpressure and abort variants','Sustained concurrency/load','Other lock/source/IO boundaries','Full D1-D4/D6-D7 verification']
+result['RawSHA256']=hashlib.sha256((fixture/'owner-wait.json').read_bytes()).hexdigest().upper()
+result['FixtureName']=fixture.name
 a.output.write_text(json.dumps(result,indent=2)+'\n')
-print('Verified 16 native owner-wait controls; D6 remains open')
+print('Verified 16 native owner-wait controls')

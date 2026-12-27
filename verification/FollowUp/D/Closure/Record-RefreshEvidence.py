@@ -98,4 +98,4 @@ for owner in {row['Owner'] for row in publications}:
 result['Scope'] = ('Linux' if linux else 'Windows')+' 4.10.1.0 actual JobRuntime/SaveForRefresh/VideoBuffer/NativePublisher; fixture catalog and generated silent MP4 through real yt-dlp; '+('decoded dynamic/universal/HLS and issued reference revocation; ' if derived else '')+'static-original revocation and ordinary/B controls'
 result['ScopeLimit'] = 'D5 only. Catalog and downloader input are local. No upstream service or production installation.'
 a.output.write_text(json.dumps(result,indent=2)+'\n')
-print('Verified', len(rows), 'real refresh controls; D remains open')
+print('Verified', len(rows), 'real refresh controls')

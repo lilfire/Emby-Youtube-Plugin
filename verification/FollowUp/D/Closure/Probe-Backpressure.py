@@ -24,10 +24,14 @@ personal=fixture/'data/data/youtube-personal'
 paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-LinuxBackpressure.ps1',root/'verification/FollowUp/D/Closure/Run-WindowsBackpressure.ps1']
 def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
+paths+=[root/'verification/FollowUp/D/Closure'/name for name in ('FixturePaths.py','Locations.ps1')]
+if linux: paths+=[root/'verification/FollowUp/D/Closure'/name for name in ('Prepare-Linux.py','Linux-Clients.py','docker_control.py')]
+paths += [p for p in (root/'RuntimeAdapters').rglob('*') if p.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(p.relative_to(root).parts)]
+version=None
 before=hashes(); rows=[]; users={}; published={}; sockets=[]; completed=False; cleanup={}; load={}; replacement_stats={}; lock=threading.Lock()
 def digest(data): return hashlib.sha256(data).hexdigest().upper()
 def persist():
-    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform=a.platform,SourceBytes=size,RequestedLoadSeconds=a.load_seconds,
+    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform=a.platform,EmbyVersion=version,SourceBytes=size,RequestedLoadSeconds=a.load_seconds,
         RealTCP=True,ReaderObservationOnly=True,FixtureBufferedSource=True,SourceSHA256=before,SourcesUnchanged=before==hashes(),
         PluginSHA256=digest((plugins/'Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((plugins/'FollowUpBFixture.dll').read_bytes()),
         Published={owner:value['VideoId'] for owner,value in published.items()},Observations=rows,Load=load,Cleanup=cleanup,ReplacementStats=replacement_stats),indent=2)+'\n')
@@ -87,8 +91,7 @@ def purged(bindings):
         if all(binding in entries and entries[binding]['State']=='Purged' for binding in bindings): return True
         time.sleep(.05)
     return False
-def open_transfer(kind='video',stable=True):
-    known={entry['Identity']['JobItemId'] for entry in ledger()} if (fixture/'pressure-ready.marker').exists() else set()
+def open_prefix(kind):
     route=('Videos/'+published['a']['VideoId']+'/stream.mp4?Static=true' if kind=='video' else
         'Audio/'+published['a']['VideoId']+'/stream.mp4?Static=true' if kind=='audio' else 'Items/'+published['a']['VideoId']+'/Download')
     sock=socket.socket(); sock.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,4096); sock.settimeout(15); sock.connect(('127.0.0.1',port))
@@ -103,22 +106,31 @@ def open_transfer(kind='video',stable=True):
     while len(prefix)<128:
         part=sock.recv(128-len(prefix)); assert part,'Native closed before original prefix'; prefix.extend(part)
     with large_source.open('rb') as expected: assert prefix==expected.read(128),'Native original prefix mismatch'
+    return sock,prefix
+
+def active_readers(known,count):
     deadline=time.monotonic()+8; previous=None; equal=0
     while time.monotonic()<deadline:
         snap=progress(); selected=[row for row in snap['Readers'] if row['BindingId'] not in known and row['Position'] is not None and row['Position']>=128]
         assert not snap['Held'] and snap['Waiting']==0,'Body retained owner gate'
-        if selected:
+        if len(selected)>=count:
             positions={row['BindingId']:row['Position'] for row in selected}
-            if not stable or positions==previous: equal+=1
+            assert len(positions)==count, 'Expected one binding per active native response'
+            if positions==previous: equal+=1
             else: equal=0
             previous=positions
-            if not stable or equal>=2:
+            if equal>=2:
                 assert all(128<=value<size for value in positions.values()),'Native completed unread source'
                 active(positions)
-                (fixture/'pressure-ready.marker').touch()
-                return sock,prefix,positions
+                return positions
         time.sleep(.3)
     raise AssertionError('Native backpressure plateau deadline')
+def open_transfer(kind='video'):
+    known={entry['Identity']['JobItemId'] for entry in ledger()} if (fixture/'pressure-ready.marker').exists() else set()
+    sock,prefix=open_prefix(kind)
+    positions=active_readers(known,1)
+    (fixture/'pressure-ready.marker').touch()
+    return sock,prefix,positions
 def control(label):
     status,payload,_,_=request('Videos/'+published['b']['VideoId']+'/stream.mp4?Static=true',users['b']['Token'])
     check('Private B remains exact during native backpressure',status==200 and digest(payload)==b_hash,Stage=label,Status=status,Bytes=len(payload))
@@ -150,6 +162,7 @@ def fresh(label):
     check('Restored owner receives exact native range',status==206 and same and len(payload)==1048576,Stage=label,
         Status=status,Bytes=len(payload),ContentRange=next((value for name,value in headers.items() if name.lower()=='content-range'),None))
 try:
+    version=call('System/Info/Public')['Version']; assert version=='4.10.1.0'
     call('PersonalChannelsFixture/ProductionServiceGate',method='POST',body={'DisableExperimentalGuard':True}); call('FollowUpB/SoftwareFixture',method='POST',body={})
     scratch=fixture/'d-pressure'; scratch.mkdir(); large_source=scratch/'PrivateNativeVideo_a_large.mp4'
     source_paths={owner:(fixture/('d-native-media/'+owner)/('PrivateNativeVideo_'+owner+'_client.mp4') if linux else
@@ -181,19 +194,39 @@ try:
     login=call('Users/AuthenticateByName',method='POST',body={'Username':users['a']['Name'],'Pw':''}); users['a']['Token']=login['AccessToken']; fresh('Reenabled')
     revoked('Credential',lambda:call('FollowUpB/RevokeReceiverCredential',users['a']['Token'],'POST',{}))
     login=call('Users/AuthenticateByName',method='POST',body={'Username':users['a']['Name'],'Pw':''}); users['a']['Token']=login['AccessToken']; fresh('NewCredential')
-    started=time.monotonic(); counts=[0,0]; stop=threading.Event(); checkpoints=[]
-    def worker(index):
-        while not stop.is_set() and time.monotonic()-started<a.load_seconds:
-            sock,prefix,positions=open_transfer(stable=False); time.sleep(.15); close(sock,counts[index]%2==0)
-            assert purged(positions),'Load source cleanup deadline'; counts[index]+=1
+    started=time.monotonic(); counts=[0,0]; checkpoints=[]
+    # The owner semaphore belongs to A, not to a particular socket. Both
+    # concurrent requests must have crossed admission before asserting that
+    # no body holds it. Pin two distinct readers through three equal samples,
+    # exact B/public transfers and a profile save before aborting either.
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        tasks=[pool.submit(worker,index) for index in (0,1)]
-        while any(not task.done() for task in tasks):
-            if any(task.done() and task.exception() is not None for task in tasks): stop.set(); break
-            control('Load'); time.sleep(3)
-            point=dict(ElapsedSeconds=time.monotonic()-started,Cycles=list(counts)); checkpoints.append(point)
+        while time.monotonic()-started<a.load_seconds:
+            known={entry['Identity']['JobItemId'] for entry in ledger()}
+            tasks=[pool.submit(open_prefix,'video') for _ in range(2)]
+            pair=[t.result() for t in tasks]
+            positions=active_readers(known,2)
+            control('Load')
+            states=active(positions)
+            snap=progress()
+            assert not snap['Held'] and snap['Waiting']==0,'Paired stalled writers retained owner gate'
+            # The Docker TCP bridge can absorb another window of data after
+            # a plateau, even when the clients never read past byte 128.
+            # Observe a second plateau on the same live bindings and retain
+            # all three positions. EOF, reversal and a lost reader all fail.
+            during={x['BindingId']:x['Position'] for x in snap['Readers'] if x['BindingId'] in positions}
+            after=active_readers(known,2)
+            assert positions.keys()==during.keys()==after.keys()
+            assert all(128<=positions[b]<=during[b]<=after[b]<size for b in positions)
+            assert states==active(after)
+            reset=counts[0]%2
+            for index,(sock,_) in enumerate(pair): close(sock,index==reset)
+            assert purged(positions),'Load source cleanup deadline'
+            counts=[count+1 for count in counts]
+            point=dict(ElapsedSeconds=time.monotonic()-started,Cycles=counts,ReadPositions=positions,
+                NativeStates=states,Held=snap['Held'],Waiting=snap['Waiting'],ResetWorker=reset,Purged=True,
+                DuringControl=during,EndPositions=after)
+            checkpoints.append(point)
             (fixture/'backpressure-progress.json').write_text(json.dumps(point)+'\n')
-        for task in tasks: task.result()
     load=dict(ElapsedSeconds=time.monotonic()-started,Workers=2,Cycles=counts,Checkpoints=checkpoints)
     if a.load_seconds: check('Native parallel abort workload completes without source leaks',all(count>0 for count in counts),Load=load)
     def delete():

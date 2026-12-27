@@ -130,6 +130,7 @@ internal static partial class PersonalYouTubeLiveGate
         internal Offer? Offered;
         internal LiveLease? Lease;
         internal Conversion? Converted;
+        internal bool OwnsConversion;
         internal PersonalYouTubeStaticSourceGate.Scope? FileScope;
         internal long? OutputEpoch;
         internal string? OutputAuthority;
@@ -207,7 +208,7 @@ internal static partial class PersonalYouTubeLiveGate
         internal string RawId = "";
         internal volatile bool Ready, Closed;
         internal readonly bool FileTransport;
-        internal int ProviderClosed;
+        internal int ProviderClosed, NativeCloseStarted;
         internal Task? CloseTask;
         internal readonly TaskCompletionSource<bool> NativeEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal long LastUsed = DateTimeOffset.UtcNow.UtcTicks;
@@ -271,7 +272,9 @@ internal static partial class PersonalYouTubeLiveGate
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(lease.Gate))
         {
-            if (lease.CloseTask != null) return lease.CloseTask;
+            // The sweep may retry failed native stop or journal operations.
+            // A closed lease never regains authority during a retry.
+            if (lease.CloseTask is { IsCompleted: false } or { IsCompletedSuccessfully: true }) return lease.CloseTask;
             lease.Closed = true;
             lease.CloseTask = Task.Run(() => CloseLeaseCore(lease));
             _ = lease.CloseTask.ContinueWith(task => Volatile.Write(ref _lastFailure,
@@ -282,36 +285,52 @@ internal static partial class PersonalYouTubeLiveGate
     }
     private static async Task CloseLeaseCore(LiveLease lease)
     {
-        lease.Cancellation.Cancel();
+        try { lease.Cancellation.Cancel(); }
+        catch (AggregateException) { Volatile.Write(ref _lastFailure, "Close:CancellationCallback"); }
         var jobs = lease.Conversions.Values.Select(c => c.Identity).Append(lease.Identity).ToHashSet();
-        try { _ledger!.Revoke(jobs.Contains); }
+        bool revoked = false;
+        try { _ledger!.Revoke(jobs.Contains); revoked = true; }
         catch (Exception error) { Volatile.Write(ref _lastFailure, "Revoke:" + error.GetType().Name); }
         await lease.NativeEnded.Task.ConfigureAwait(false);
-        try
+        if (Interlocked.Exchange(ref lease.NativeCloseStarted, 1) == 0)
         {
-            if (!string.IsNullOrEmpty(lease.RawId)) await BypassAsync(() => (Task)NativeClose!.Invoke(_manager, new object[] { lease.RawId, lease.Consumer })!).ConfigureAwait(false);
-            else await CloseProvider(lease).ConfigureAwait(false);
-        }
-        finally
-        {
-            // Native ffprobe/FFmpeg opens the frozen pathname separately.
-            // Keep its handle alive through native construction, even after
-            // revocation, so Linux cannot reuse its descriptor for other data.
-            foreach (var conversion in lease.Conversions.Values)
+            try
             {
-                await StopConversion(conversion).ConfigureAwait(false);
-                await conversion.Produced.Task.ConfigureAwait(false);
-                conversion.Input?.Dispose();
-                conversion.EndRequestOwnership();
-                conversion.Cancellation.Dispose();
-                try { _ledger.Purge(conversion.Identity.JobItemId); } catch (IOException) { }
+                if (!string.IsNullOrEmpty(lease.RawId)) await BypassAsync(() => (Task)NativeClose!.Invoke(_manager, new object[] { lease.RawId, lease.Consumer })!).ConfigureAwait(false);
+                else await CloseProvider(lease).ConfigureAwait(false);
             }
-            lease.Input?.Dispose(); Leases.TryRemove(lease.OpaqueId, out _);
-            if (!string.IsNullOrEmpty(lease.RawId)) RawLeases.TryRemove(lease.RawId, out _);
-            Consumers.TryRemove(lease.ConsumerKey, out _); Interlocked.Increment(ref _closed);
-            try { _ledger.Purge(lease.Identity.JobItemId); } catch (IOException) { }
-            lease.Cancellation.Dispose();
+            catch
+            {
+                // Some native close paths fail before reaching the provider.
+                // ProviderClosed protects a provider already reached.
+                await CloseProvider(lease).ConfigureAwait(false);
+                throw;
+            }
         }
+        // Native construction can publish a job after the first stop check.
+        // Join its producer and check again before releasing any descriptors.
+        // If stopping fails the sweep retries with the handles still owned.
+        foreach (var conversion in lease.Conversions.Values)
+        {
+            await StopConversion(conversion).ConfigureAwait(false);
+            await conversion.Produced.Task.ConfigureAwait(false);
+            await StopConversion(conversion).ConfigureAwait(false);
+        }
+        if (!revoked) _ledger!.Revoke(jobs.Contains);
+        foreach (var conversion in lease.Conversions.Values)
+        {
+            conversion.Input?.Dispose();
+            conversion.EndRequestOwnership();
+            conversion.Cancellation.Dispose();
+        }
+        lease.Input?.Dispose();
+        if (!string.IsNullOrEmpty(lease.RawId)) RawLeases.TryRemove(lease.RawId, out _);
+        Consumers.TryRemove(lease.ConsumerKey, out _);
+        Leases.TryRemove(lease.OpaqueId, out _);
+        Interlocked.Increment(ref _closed);
+        lease.Cancellation.Dispose();
+        foreach (var identity in jobs)
+            try { _ledger!.Purge(identity.JobItemId); } catch (IOException) { /* Sweep retries revoked entries. */ }
     }
     private static async Task CloseProvider(LiveLease lease)
     {

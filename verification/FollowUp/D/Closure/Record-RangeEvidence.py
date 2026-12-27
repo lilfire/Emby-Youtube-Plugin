@@ -118,6 +118,6 @@ result.update(ValidatedObservations=len(rows), NativeResultSHA256=sha(native), R
     RangeOriginalBytes=length, RangeOriginalArtifact=source.relative_to(fixture).as_posix(),
     PublisherOriginalAttestationsSHA256=sha(attestations), VerifiedRangeResponses=len(ranges),
     MultipleRangePolicy='One satisfiable requested range is returned with its exact single-part Content-Range; no multipart claim.',
-    Remaining=['Actual client playback and additional codecs', 'All remaining D1-D7 requirements and consolidated final regression'])
+    ScopeLimit='Range and authority observations only.')
 a.output.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
 print('Verified 397 range and authority controls, covering 364 private and three public range responses.')

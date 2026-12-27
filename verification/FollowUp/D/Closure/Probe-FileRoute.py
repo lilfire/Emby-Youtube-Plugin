@@ -32,7 +32,8 @@ sources=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+[pathlib.Path(__file
 if linux:
     sources += [root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py','Run-LinuxFileRoute.ps1','Linux-Clients.py','Prepare-Linux.py')]
 else: sources += [root/'verification/FollowUp/D/Closure'/name for name in ('Run-WindowsFileRoute.ps1','Stage-ShortNames.ps1')]
-sources += [root/'verification/FollowUp/D/Closure/FixturePaths.py']
+sources += [root/'verification/FollowUp/D/Closure/FixturePaths.py', root/'verification/FollowUp/D/Closure/Locations.ps1']
+sources += list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 build=json.loads((root/'verification/FollowUp/B/bin/candidate-build.json').read_text())
 sources += [root/k for k in build['SourceSHA256']]
 plugins=fixture/('plugins' if linux else 'data/plugins')
@@ -119,7 +120,7 @@ def call(path,token=admin,method='GET',body=None,device=None):
 def persist():
     result=dict(Completed=completed,DClosed=False,Scope='Actual native Items/File GET raw path; isolated synthetic subtitle sidecar in Publisher private root and public controls',
         SourceSHA256=before,SourcesUnchanged=all(hashlib.sha256((root/k).read_bytes()).hexdigest().upper()==v for k,v in before.items()),
-        Platform='Linux' if linux else 'Windows',Aliases=a.aliases,
+        Platform='Linux' if linux else 'Windows',EmbyVersion=version,Aliases=a.aliases,
         RawRequestOrigin='container loopback via actual TCP' if a.loopback else 'host published port',
         NativeImage=dict(ImageId=inspection['Image'],RepackProof=repack) if linux else None,
         Diagnostics=diagnostics,
@@ -128,7 +129,9 @@ def persist():
         Observations=rows,Cleanup=cleanup,IsolationPassed=bool(rows) and all(row['Passed'] for row in rows))
     temporary=output.with_suffix('.json.tmp'); temporary.write_text(json.dumps(result,indent=2)+'\n'); temporary.replace(output)
 
+version=None
 try:
+    version=call('System/Info/Public')['Version']; assert version=='4.10.1.0'
     call('PersonalChannelsFixture/ProductionServiceGate',method='POST',body={'DisableExperimentalGuard':True})
     diagnostics['ServiceGate']=call('PersonalChannelsFixture/ProductionServiceGate')
     diagnostics['LiveGate']=call('FollowUpB/LiveGate')

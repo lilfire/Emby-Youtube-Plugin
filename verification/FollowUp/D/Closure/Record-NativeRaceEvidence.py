@@ -135,4 +135,4 @@ data.update(ValidatedObservations=len(rows), NativeResultSHA256=hashlib.sha256(n
     Remaining=([] if whole else ['Whole configured library move']) + ([] if restarted else ['Native restart/crash with persisted corrupt documents'])
         + ([] if extended else ['Broader original/link/inode and active publication/recovery matrix']))
 a.output.write_text(json.dumps(data, indent=2)+'\n', encoding='utf-8')
-print('Verified', len(rows), 'native race/store controls; D4 remains open.')
+print('Verified', len(rows), 'native race/store controls.')

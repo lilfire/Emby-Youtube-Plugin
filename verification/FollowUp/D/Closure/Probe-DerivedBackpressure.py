@@ -43,18 +43,21 @@ state=json.loads((fixture/'client-state.json').read_text(encoding='utf-8-sig'));
 admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']; base='http://127.0.0.1:'+str(port)+'/emby/'
 paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-WindowsDerived.ps1']
+paths+=[root/'verification/FollowUp/D/Closure'/name for name in ('FixturePaths.py','Locations.ps1')]
+paths += [p for p in (root/'RuntimeAdapters').rglob('*') if p.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(p.relative_to(root).parts)]
 if linux:
     paths += [root/'verification/FollowUp/D/Closure'/name for name in ('Run-LinuxDerived.ps1','Prepare-Linux.py','Linux-Clients.py','docker_control.py')]
     if docker_control(): paths.append(root/'verification/FollowUp/D/Closure/bin/native-docker-control.json')
 if linux and image_proof: paths.append(root/'verification/FollowUp/D/Closure/Repack-NativeImage.py')
 def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
 def digest(data): return hashlib.sha256(data).hexdigest().upper()
+version=None
 before=hashes(); rows=[]; users={}; published={}; sockets=[]; cleanup={}; diagnostics=None; completed=False
 devices={admin:'d-derived-admin'}
 def persist():
     plugin=fixture/('plugins' if linux else 'data/plugins')
     checkpoint=output.with_suffix('.json.tmp')
-    checkpoint.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform='Linux' if linux else 'Windows',Asset=proof,SourceSHA256=before,SourcesUnchanged=hashes()==before,
+    checkpoint.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform='Linux' if linux else 'Windows',EmbyVersion=version,Asset=proof,SourceSHA256=before,SourcesUnchanged=hashes()==before,
         PluginSHA256=digest((plugin/'Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((plugin/'FollowUpBFixture.dll').read_bytes()),
         NativeImage=dict(ImageId=inspection['Image'],RequestedImage=inspection['Config']['Image'],RepackProof=image_proof) if linux else None,
         DockerControl=docker_control() if linux else None,PlateauObservationDeadlineSeconds=plateau_timeout,
@@ -94,15 +97,15 @@ def decode(payload,label):
     ffprobe=docker_command(['exec',a.container,'/bin/ffprobe']) if linux else [str(fixture/'server/system/ffprobe.exe')]
     ffmpeg=docker_command(['exec',a.container,'/bin/ffmpeg']) if linux else [str(fixture/'server/system/ffmpeg.exe')]
     probe=subprocess.run(ffprobe+['-v','error','-show_streams','-of','json',native(path)],capture_output=True,timeout=30)
-    play=subprocess.run(ffmpeg+['-v','error','-i',native(path),'-f','null','-'],capture_output=True,timeout=45)
+    play=subprocess.run(ffmpeg+['-v','error','-xerror','-i',native(path),'-f','null','-'],capture_output=True,timeout=45)
     streams=json.loads(probe.stdout).get('streams',[]) if probe.returncode==0 else []
     result=dict(Artifact=path.relative_to(fixture).as_posix(),Bytes=len(payload),SHA256=digest(payload),ProbeExit=probe.returncode,DecodeExit=play.returncode,
         Streams=[dict(Type=s.get('codec_type'),Codec=s.get('codec_name')) for s in streams])
     check('Actual owner derived response decodes',bool(streams) and probe.returncode==play.returncode==0,Transport=label,Decoded=result)
 def media(item,token): return request('Videos/'+item+'/stream.mp4?Static=true',token)
 def controls(label):
-    status,payload,_=media(published['b']['VideoId'],users['b']['Token']); check('B retains exact private bytes during derived IO',status==200 and digest(payload)==b_hash,Transport=label)
-    status,payload,_=media(ordinary,users['b']['Token']); check('Ordinary source retains exact bytes during derived IO',status==200 and digest(payload)==public_hash,Transport=label)
+    status,payload,_=media(published['b']['VideoId'],users['b']['Token']); check('B retains exact private bytes during derived IO',status==200 and digest(payload)==b_hash,Transport=label,Status=status,Bytes=len(payload),SHA256=digest(payload),ExpectedSHA256=b_hash)
+    status,payload,_=media(ordinary,users['b']['Token']); check('Ordinary source retains exact bytes during derived IO',status==200 and digest(payload)==public_hash,Transport=label,Status=status,Bytes=len(payload),SHA256=digest(payload),ExpectedSHA256=public_hash)
     bp=call('YouTubePlugin/MyProfile',users['b']['Token']); started=time.monotonic()
     saved=call('YouTubePlugin/MyProfile',users['b']['Token'],'POST',{'ExpectedRevision':bp['Revision'],'Channels':bp['Channels']})
     check('B profile saves during unread derived body',saved['Revision']==bp['Revision']+1 and time.monotonic()-started<3,Transport=label,ElapsedSeconds=time.monotonic()-started)
@@ -146,6 +149,7 @@ def open_unread(path,label):
         time.sleep(.3)
     check('Actual derived reader stalls within observation deadline',False,Transport=label,DeadlineSeconds=plateau_timeout,Samples=samples)
 try:
+    version=call('System/Info/Public')['Version']; assert version=='4.10.1.0'
     call('PersonalChannelsFixture/ProductionServiceGate',method='POST',body={'DisableExperimentalGuard':True}); call('FollowUpB/SoftwareFixture',method='POST',body={})
     for owner in ('a','b'):
         user=next(value for value in state['Users'] if value['Owner']==owner)
@@ -172,7 +176,9 @@ try:
         if a.revoke_only:
             sock,row,prefix=open_unread(path,label); controls(label)
             expected=local(row['Output']).read_bytes()
-            limit=progress(row['Trace'])[-1]['Position']+65536
+            position=progress(row['Trace'])[-1]['Position']
+            limit=position+65536
+            assert row['Position']<=position<len(expected)==row['Length']
             profile=call('YouTubePlugin/MyProfile',users['a']['Token']); started=time.monotonic()
             deleted=call('YouTubePlugin/MyProfile/Delete',users['a']['Token'],'POST',{'ExpectedRevision':profile['Revision']})
             check('Profile deletion completes during unread derived body',deleted['State']=='Deleted' and time.monotonic()-started<3,
@@ -186,9 +192,14 @@ try:
                     received.extend(part); assert len(received)<=len(expected)
             finally: close(sock)
             folder=fixture/'revoked-derived'; folder.mkdir(exist_ok=True); artifact=folder/(label+'.bin'); artifact.write_bytes(received)
+            # Retain the controlled synthetic reference separately from the
+            # TCP prefix for a later independent byte-for-byte comparison.
+            reference=folder/(label+'-expected.bin'); reference.write_bytes(expected)
             check('Revoked derived body ends at exact authorized buffered prefix',received==expected[:len(received)] and 128<=len(received)<=limit and len(received)<len(expected),
-                Transport=label,Bytes=len(received),ReadBound=limit,FullLength=len(expected),SHA256=digest(received),Artifact=artifact.relative_to(fixture).as_posix())
-            check('Deleted owner cannot restart derived transport',request(path,users['a']['Token'])[0] in (401,403,404),Transport=label)
+                Transport=label,Bytes=len(received),AuthorizedPosition=position,ReadBound=limit,FullLength=len(expected),
+                Reference=reference.relative_to(fixture).as_posix(),FullSHA256=digest(expected),ExpectedSHA256=digest(expected[:len(received)]),SHA256=digest(received),Artifact=artifact.relative_to(fixture).as_posix())
+            denied,body,_=request(path,users['a']['Token'])
+            check('Deleted owner cannot restart derived transport',denied in (401,403,404) and len(body)<1024,Transport=label,Status=denied,Bytes=len(body))
             controls(label+'-after-delete')
             continue
         trace=uuid.uuid4().hex
@@ -207,9 +218,9 @@ try:
                 check('Large owner body remains valid after unrelated native mutation',changed and status==200,
                     MutationObserved=changed,Status=status,Bytes=len(payload),Gate=call('FollowUpB/LiveGate'))
         else: status,payload,_=request(path,users['a']['Token'],trace=trace)
-        check('Owner receives complete native derived output',status==200,Transport=label,Bytes=len(payload)); decode(payload,label)
+        check('Owner receives complete native derived output',status==200,Transport=label,Status=status,Bytes=len(payload),SHA256=digest(payload)); decode(payload,label)
         for actor,token in [('foreign',users['b']['Token']),('serverkey',admin)]:
-            status,payload,_=request(path,token); check('Derived output denies another actor',status in (401,403,404),Transport=label,Actor=actor)
+            status,payload,_=request(path,token); check('Derived output denies another actor',status in (401,403,404) and len(payload)<1024,Transport=label,Actor=actor,Status=status,Bytes=len(payload))
         sock,row,_=open_unread(path,label); controls(label); started=time.monotonic(); close(sock)
         if label in ('dynamic','universal'):
             deadline=time.monotonic()+10

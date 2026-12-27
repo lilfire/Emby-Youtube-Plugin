@@ -18,7 +18,11 @@ internal static partial class PersonalYouTubeLiveGate
         internal readonly CancellationTokenSource Cancellation;
         private readonly CancellationTokenRegistration _requestAbort;
         internal readonly TaskCompletionSource<bool> Produced = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal object? NativeState, NativeJob;
+        internal object? NativeState;
+        internal volatile object? NativeJob;
+        internal readonly object StopGate = new();
+        internal Task? Stopping;
+        internal bool RestoreSegmentMode;
         internal object? Options;
         internal PersonalYouTubeSyncInput? Input;
         internal long Length;
@@ -101,14 +105,23 @@ internal static partial class PersonalYouTubeLiveGate
         conversion.NativeJob = job;
         if (!conversion.Current(false)) { await StopConversion(conversion).ConfigureAwait(false); throw Missing(); }
         if (!SamePath(Get(job, "Path") as string ?? "", conversion.Path)) throw Missing();
-        // A short fragmented VOD can finish without a segment-completed
-        // callback. Emby checks HasExited only on entry to GetSegmentResult.
-        // Defer that entry until the finite VOD and its final files exist.
+        // For a VOD with only one fragment the native job can finish
+        // without a single segment-complete callback. Emby then polls for
+        // the missing callback even for init.mp4. Use its file-based
+        // completion mode only on this private, already exited job, after
+        // verifying the closed playlist, init and entire contiguous set.
         var frame = Current.Value;
-        if (frame?.FragmentLeader == true && ReferenceEquals(frame.Converted, conversion))
+        if (frame is { FragmentLeader: true, Fragments.NeedsInit: true } && ReferenceEquals(frame.Converted, conversion))
         {
             frame.Boundary = "FragmentJob";
             await WaitForFiniteHls(frame, conversion.Cancellation.Token).ConfigureAwait(false);
+            if (conversion.FragmentPlaylist == null || !frame.Allowed() || !conversion.Current(false)) throw Missing();
+            if (Get(job, "RequiresSegmentCompleteWorkaround") is false
+                && job.GetType().GetMethod("IsSegmentComplete", All)!.Invoke(job, new object[] { "output_init.mp4" }) is false)
+            {
+                Set(job, "RequiresSegmentCompleteWorkaround", true);
+                conversion.RestoreSegmentMode = true;
+            }
             frame.Boundary = "FragmentJobFinished";
         }
         return job;
@@ -128,11 +141,18 @@ internal static partial class PersonalYouTubeLiveGate
         if (Get(__0, "ContentType") is string contentType && contentType.Length is > 0 and < 256
             && !contentType.Contains('\r') && !contentType.Contains('\n')) conversion.ContentType = contentType;
     }
-    private static async Task StopConversion(Conversion conversion)
+    private static Task StopConversion(Conversion conversion)
     {
         var job = conversion.NativeJob;
-        if (job != null && Get(job, "HasExited") is not true)
+        if (job == null) return Task.CompletedTask;
+        using var guard = PersonalYouTubeTransferLease.EnterMonitor(conversion.StopGate);
+        if (conversion.Stopping is { IsCompleted: false }) return conversion.Stopping;
+        if (Get(job, "HasExited") is true) return Task.CompletedTask;
+        return conversion.Stopping = Task.Run(async () =>
+        {
             await ((Task)_killConversion!.Invoke(_encodingManager, new object[] { job, false })!).ConfigureAwait(false);
+            if (Get(job, "HasExited") is not true) throw new IOException("Native encoder is still running.");
+        });
     }
     private static async Task<object> CompleteConversion(Frame frame, object result)
     {

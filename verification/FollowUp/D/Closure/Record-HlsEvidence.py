@@ -110,8 +110,6 @@ result.update(StageOnly=True, ValidatedObservations=len(observations), TerminalL
     NativeResultSHA256=hashlib.sha256(native.read_bytes()).hexdigest().upper(),
     Scope=result['Platform']+' '+version+': '+str(len(routes)//4)+' routes/four actors; decoded native progressive/universal/adaptive HLS'+('/live+legacy HLS; controlled absent subtitles' if other else '')+'; static source boundaries; HLS reference credential/profile revocation.',
     MetadataSnapshotControls=40 if metadata else 0,
-    Remaining=['Full route/verb/options and provider inventory', 'Conversion I/O race/revocation/load across Windows/Linux',
-        'Publication/journal/recovery and full original-content completion audit',
-        'Bounded cancellation/load, client/range/codec/build compatibility', 'This matrix alone does not close any TODO/D requirement'])
+    ScopeLimit='This matrix covers the recorded source boundaries and issued transports. See the aggregate for other requirements.')
 a.output.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
-print('Recorded',len(observations),'verified observations; D remains open.')
+print('Recorded',len(observations),'verified observations.')

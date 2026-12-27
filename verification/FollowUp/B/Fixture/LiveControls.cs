@@ -61,8 +61,15 @@ public sealed partial class FixtureService
                 var patch = Activator.CreateInstance(patchType, typeof(FixtureService).GetMethod(nameof(RealtimeLiveEncoding), Any)!)!;
                 patchType.GetField("priority")!.SetValue(patch, 1000);
                 var native = Native("Emby.Server.MediaEncoding.Api.BaseStreamingService").GetMethod("StartFfMpeg", Any)!;
-                if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(native.GetMethodBody()!.GetILAsByteArray()!))
-                    != "78A0F215AE8780E9DBA1A6BC848D84E3190AF50DD91CF32034A5C5CAE13D1557") throw new InvalidOperationException("Unsupported encoding timing fixture.");
+                const string baseline = "78A0F215AE8780E9DBA1A6BC848D84E3190AF50DD91CF32034A5C5CAE13D1557";
+                const string linux4100040 = "5B4C35E65ABB264358EA14BA75C3BFB59C3B3F5D388EA818D1BDDC84F9D4545B";
+                var actual = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(native.GetMethodBody()!.GetILAsByteArray()!));
+                // The older Linux method is accepted only with the production
+                // assembly and exact method signature checks from the D audit.
+                if (actual != baseline && (!OperatingSystem.IsLinux() || actual != linux4100040
+                    || Production("PersonalYouTubeNativeContractHash").GetMethod("Canonical", Any)!
+                        .Invoke(null, new object[] { native }) as string != baseline))
+                    throw new InvalidOperationException("Unsupported encoding timing fixture.");
                 harmonyType.GetMethods().Single(m => m.Name == "Patch" && m.GetParameters().Length == 5)
                     .Invoke(Activator.CreateInstance(harmonyType, "followup-b.live-encoding-rate"), new object?[] { native, patch, null, null, null });
                 RealtimeLiveHook = true;

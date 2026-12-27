@@ -66,7 +66,11 @@ internal static partial class PersonalYouTubeLiveGate
         if (lease.Input == null || lease.Media == null) throw Missing();
         var source = Get(frame.Dto, "MediaSourceId") as string;
         if (!string.IsNullOrEmpty(source) && source != lease.Media.Id) throw Missing();
-        if (!isStatic) frame.Converted = BeginConversion(frame);
+        if (!isStatic)
+        {
+            frame.Converted = BeginConversion(frame);
+            frame.OwnsConversion = true;
+        }
         else Set(frame.Dto, "Static", true);
         if (frame.Mode == "HlsLive") return;
         frame.FileScope = PersonalYouTubeStaticSourceGate.Begin(frame.Request,

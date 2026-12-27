@@ -191,11 +191,15 @@ internal static partial class PersonalYouTubeLiveGate
         RestorePlaylistEncoding(frame);
         Restore(frame); frame.NativeActive = false; PersonalYouTubeStaticSourceGate.Abort(frame.FileScope);
         PersonalYouTubeStaticSourceGate.End(frame.FileScope);
-        if (frame.Converted is { } converted)
+        if (frame.OwnsConversion && frame.Converted is { } converted)
         {
-            converted.Cancellation.Cancel();
-            _ledger!.Revoke(identity => identity == converted.Identity);
-            converted.Produced.TrySetResult(true);
+            try
+            {
+                converted.Cancellation.Cancel();
+                _ledger!.Revoke(identity => identity == converted.Identity);
+            }
+            catch (Exception error) { Volatile.Write(ref _lastFailure, "Abort:" + error.GetType().Name); }
+            finally { converted.Produced.TrySetResult(true); }
         }
         if (frame.Mode is "Open" or "FileBytes" or "HlsBytes" or "HlsLive" or "HlsCachedBytes" && frame.Lease != null) { frame.Lease.NativeEnded.TrySetResult(true); _ = BeginCloseLease(frame.Lease); }
     }
@@ -324,9 +328,11 @@ internal static partial class PersonalYouTubeLiveGate
         {
             if (frame.FragmentLeader) frame.Fragments?.Completed.TrySetResult(null);
             RestorePlaylistEncoding(frame);
-            if (frame.Converted is { } converted)
+            try
             {
-                if (!converted.Ready)
+                // Cached and parallel segment readers only borrow the
+                // conversion. Only its creator can finish native production.
+                if (frame.OwnsConversion && frame.Converted is { Ready: false } converted)
                 {
                     converted.Cancellation.Cancel();
                     await StopConversion(converted).ConfigureAwait(false);
@@ -334,9 +340,18 @@ internal static partial class PersonalYouTubeLiveGate
                     if (converted.Options != null && Interlocked.Exchange(ref converted.CompletedCallback, 1) == 0)
                         (Get(converted.Options, "OnError") as Action)?.Invoke();
                 }
-                converted.Produced.TrySetResult(true);
             }
-            frame.NativeActive = false; PersonalYouTubeStaticSourceGate.End(frame.FileScope);
+            catch
+            {
+                if (frame.Lease != null) _ = BeginCloseLease(frame.Lease);
+                throw;
+            }
+            finally
+            {
+                frame.NativeActive = false;
+                try { PersonalYouTubeStaticSourceGate.End(frame.FileScope); }
+                finally { if (frame.OwnsConversion) frame.Converted?.Produced.TrySetResult(true); }
+            }
         }
     }
 }

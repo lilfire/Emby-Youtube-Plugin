@@ -19,9 +19,13 @@ plugins=fixture/('plugins' if linux else 'data/plugins')
 paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-LinuxWait.ps1']
 def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
+paths += [root/'verification/FollowUp/D/Closure'/name for name in ('FixturePaths.py','Locations.ps1','Run-OwnerWait.ps1')]
+if linux: paths += [root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py','Linux-Clients.py','Prepare-Linux.py')]
+paths += [p for p in (root/'RuntimeAdapters').rglob('*') if p.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(p.relative_to(root).parts)]
+version=None
 before=hashes(); rows=[]; users={}; published={}; completed=False
 def persist():
-    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform=a.platform,FixtureHeldOwnerGate=True,
+    output.write_text(json.dumps(dict(Completed=completed,DClosed=False,Platform=a.platform,EmbyVersion=version,FixtureHeldOwnerGate=True,
         SourceSHA256=before,SourcesUnchanged=before==hashes(),
         PluginSHA256=hashlib.sha256((plugins/'Emby.YouTubePlugin.dll').read_bytes()).hexdigest().upper(),
         FixtureSHA256=hashlib.sha256((plugins/'FollowUpBFixture.dll').read_bytes()).hexdigest().upper(),Observations=rows),indent=2)+'\n')
@@ -51,6 +55,7 @@ def waiters(target,seconds=5):
     raise AssertionError('Owner waiter observation deadline')
 def media(item,token): return request('Videos/'+item+'/stream.mp4?Static=true',token)
 try:
+    version=call('System/Info/Public')['Version']; assert version=='4.10.1.0'
     call('PersonalChannelsFixture/ProductionServiceGate',method='POST',body={'DisableExperimentalGuard':True})
     call('FollowUpB/SoftwareFixture',method='POST',body={})
     for owner in ('a','b'):

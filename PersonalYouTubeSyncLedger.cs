@@ -231,6 +231,57 @@ internal sealed class PersonalYouTubeSyncLedger
                 ? entry with { State = "Revoked" } : entry).ToArray() });
         }
     }
+    private bool CleanQuarantine(Entry entry)
+    {
+        var budget = new PersonalYouTubeTransferLease.MediaBudget(CancellationToken.None);
+        var cleanupPath = entry.CleanupPath!; NoLinks(cleanupPath);
+        if (Directory.Exists(entry.Directory))
+        {
+            if (Directory.Exists(cleanupPath)) return false; // A native writer recreated its old directory.
+            Directory.Move(entry.Directory, cleanupPath);
+        }
+        NoLinks(cleanupPath);
+        if (Directory.Exists(cleanupPath))
+        {
+            if (!OwnsDirectory(entry, cleanupPath)) return false;
+            var files = new List<string>(); var directories = new List<string>();
+            void Inspect(string directory)
+            {
+                NoLinks(directory);
+                foreach (var child in Directory.EnumerateFileSystemEntries(directory))
+                {
+                    budget.Check();
+                    NoLinks(child);
+                    if (!Inside(cleanupPath, child)) throw new InvalidDataException("Unexpected Sync cleanup location.");
+                    if (Directory.Exists(child)) { Inspect(child); directories.Add(child); }
+                    else files.Add(child);
+                }
+            }
+            Inspect(cleanupPath);
+            // A completed job only owns its attested output set. An
+            // unrelated file added later is preserved with the quarantine.
+            if (entry.Outputs.Length > 0)
+            {
+                var expected = entry.Outputs.Where(output => !output.Original).Select(output =>
+                    Path.Combine(cleanupPath, Path.GetRelativePath(entry.Directory, output.Path))).ToHashSet(Comparer);
+                expected.Add(Path.Combine(cleanupPath, OwnershipFile));
+                if (files.Any(file => !expected.Contains(file))) return false;
+            }
+            // Do not remove an attested output replaced by different bytes.
+            foreach (var output in entry.Outputs.Where(output => !output.Original))
+            {
+                var quarantined = Path.Combine(cleanupPath, Path.GetRelativePath(entry.Directory, output.Path));
+                if (!File.Exists(quarantined)) continue;
+                using var file = new FileStream(quarantined, FileMode.Open, FileAccess.Read, FileShare.Read);
+                if (file.Length != output.Length || budget.Digest(file) != output.Sha256) return false;
+            }
+            foreach (var file in files) { NoLinks(file); File.Delete(file); }
+            foreach (var directory in directories) { NoLinks(directory); Directory.Delete(directory); }
+            NoLinks(cleanupPath); Directory.Delete(cleanupPath);
+        }
+        return true;
+    }
+
     // Native writers must be cancelled/joined before cleanup. No native DB
     // lookup is needed here; an intent owns exactly its recorded job-item dir.
     // Preflight the entire subtree so a nested link cannot cause partial purge.
@@ -255,54 +306,7 @@ internal sealed class PersonalYouTubeSyncLedger
                 Save(document); entry = next;
             }
         }
-        var budget = new PersonalYouTubeTransferLease.MediaBudget(CancellationToken.None);
-        {
-            var cleanupPath = entry.CleanupPath!; NoLinks(cleanupPath);
-            if (Directory.Exists(entry.Directory))
-            {
-                if (Directory.Exists(cleanupPath)) return false; // A native writer recreated its old directory.
-                Directory.Move(entry.Directory, cleanupPath);
-            }
-            NoLinks(cleanupPath);
-            if (Directory.Exists(cleanupPath))
-            {
-                if (!OwnsDirectory(entry, cleanupPath)) return false;
-                var files = new List<string>(); var directories = new List<string>();
-                void Inspect(string directory)
-                {
-                    NoLinks(directory);
-                    foreach (var child in Directory.EnumerateFileSystemEntries(directory))
-                    {
-                        budget.Check();
-                        NoLinks(child);
-                        if (!Inside(cleanupPath, child)) throw new InvalidDataException("Unexpected Sync cleanup location.");
-                        if (Directory.Exists(child)) { Inspect(child); directories.Add(child); }
-                        else files.Add(child);
-                    }
-                }
-                Inspect(cleanupPath);
-                // A completed job only owns its attested output set. An
-                // unrelated file added later is preserved with the quarantine.
-                if (entry.Outputs.Length > 0)
-                {
-                    var expected = entry.Outputs.Where(output => !output.Original).Select(output =>
-                        Path.Combine(cleanupPath, Path.GetRelativePath(entry.Directory, output.Path))).ToHashSet(Comparer);
-                    expected.Add(Path.Combine(cleanupPath, OwnershipFile));
-                    if (files.Any(file => !expected.Contains(file))) return false;
-                }
-                // Do not remove an attested output replaced by different bytes.
-                foreach (var output in entry.Outputs.Where(output => !output.Original))
-                {
-                    var quarantined = Path.Combine(cleanupPath, Path.GetRelativePath(entry.Directory, output.Path));
-                    if (!File.Exists(quarantined)) continue;
-                    using var file = new FileStream(quarantined, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    if (file.Length != output.Length || budget.Digest(file) != output.Sha256) return false;
-                }
-                foreach (var file in files) { NoLinks(file); File.Delete(file); }
-                foreach (var directory in directories) { NoLinks(directory); Directory.Delete(directory); }
-                NoLinks(cleanupPath); Directory.Delete(cleanupPath);
-            }
-        }
+        if (!CleanQuarantine(entry)) return false;
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var document = Load(); var recorded = document.Entries.Single(value => value.Identity.JobItemId == jobItemId);

@@ -8,7 +8,7 @@ import sys
 import time
 from urllib.parse import urlsplit
 
-def play(url, seek):
+def play(url, seek, to_end):
     uri = urlsplit(url)
     assert (uri.scheme, uri.hostname, uri.port) in [('http', '127.0.0.1', port) for port in (18180, 18182)]
     assert uri.path.lower().startswith('/emby/') and not uri.username and not uri.password
@@ -85,7 +85,7 @@ def play(url, seek):
                 set_time(player, 4000)
             if before is not None and now >= 4200 and len(colors) >= count+4:
                 break
-            if not seek and len(frames) >= 15 and frames[-1]-frames[0] >= .65:
+            if not seek and not to_end and len(frames) >= 15 and frames[-1]-frames[0] >= .65:
                 break
             time.sleep(.02)
         outcome.update(States=statuses, Frames=len(colors), Colors={k:colors.count(k) for k in sorted(set(colors))},
@@ -103,4 +103,4 @@ def play(url, seek):
 if __name__ == '__main__':
     # Never put account credentials in a process command line or diagnostic.
     request = json.load(sys.stdin)
-    print(json.dumps(play(request['Url'], request['Seek'])))
+    print(json.dumps(play(request['Url'], request['Seek'],request.get('ToEnd',False))))
