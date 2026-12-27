@@ -1,0 +1,1411 @@
+{
+  "Completed": true,
+  "DClosed": false,
+  "BaselineOnly": true,
+  "SourceBoundaries": false,
+  "OtherHls": false,
+  "MetadataTransports": false,
+  "VerbMatrix": false,
+  "HlsVerbsOnly": false,
+  "ProductionPublisher": true,
+  "Platform": "Linux",
+  "EmbyVersion": "4.10.0.40",
+  "ExpectedEmbyVersion": "4.10.0.40",
+  "NativeContractAudit": {
+    "Platform": "Unix",
+    "Assemblies": {
+      "Emby.Server.Implementations.dll": "EB93FCD87F3B9221398AA4F0458446A7BCD636B1E3626C4A496508DD08A48EB1",
+      "Emby.Server.MediaEncoding.dll": "1FC03383C3140FFFA4CA944FDB7392F787B597178B3D016F26383F2F79182235"
+    },
+    "AssemblyPinsMatched": true,
+    "ExpectedMethods": 73,
+    "FoundMethods": 73,
+    "AllAliasesMatched": true,
+    "Methods": [
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Controller.Entities.BaseItem[] Emby.Server.Implementations.Library.LibraryManager::GetItemList(MediaBrowser.Controller.Entities.InternalItemsQuery,MediaBrowser.Model.Data.IDataContext,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "40A6A945EDC0698E35B6946B74D612227717CC69FE353DA6B4755492584452CE",
+        "CanonicalSHA256": "105EDD92145B8A4A3883ECC833EB59D50EA418FD03C8728C120A075DDF32251D",
+        "ExpectedActualSHA256": "40A6A945EDC0698E35B6946B74D612227717CC69FE353DA6B4755492584452CE",
+        "ExpectedCanonicalSHA256": "105EDD92145B8A4A3883ECC833EB59D50EA418FD03C8728C120A075DDF32251D",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Controller.Entities.CollectionFolder Emby.Server.Implementations.Library.LibraryManager::AddVirtualFolder(System.String,System.String,MediaBrowser.Model.Configuration.LibraryOptions,System.Boolean)",
+        "Found": true,
+        "ActualSHA256": "E98C76471D985E9C158702B4C46766F57948D8ADE45F56D92C61CA73D4D4CEC7",
+        "CanonicalSHA256": "7E434D454448AD6C10712C378C5F2A2B4A70CD2B8EF615A22862D171E56B5025",
+        "ExpectedActualSHA256": "E98C76471D985E9C158702B4C46766F57948D8ADE45F56D92C61CA73D4D4CEC7",
+        "ExpectedCanonicalSHA256": "7E434D454448AD6C10712C378C5F2A2B4A70CD2B8EF615A22862D171E56B5025",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Controller.Entities.Folder Emby.Server.Implementations.Library.LibraryManager::AddMediaPathInternal(MediaBrowser.Controller.Entities.CollectionFolder,MediaBrowser.Model.Configuration.LibraryOptions,MediaBrowser.Model.Configuration.MediaPathInfo,MediaBrowser.Model.IO.FileSystemMetadata,MediaBrowser.Controller.Entities.Folder,System.Boolean)",
+        "Found": true,
+        "ActualSHA256": "52932B5E8BD34F641F53BB6BA9709F2460B9EFB13C0187670FEA3EA3CDCA482C",
+        "CanonicalSHA256": "50D1603B726945D0F19F6BCF61CFAC3FB6C58578880BB4A27023E17162732A3E",
+        "ExpectedActualSHA256": "52932B5E8BD34F641F53BB6BA9709F2460B9EFB13C0187670FEA3EA3CDCA482C",
+        "ExpectedCanonicalSHA256": "50D1603B726945D0F19F6BCF61CFAC3FB6C58578880BB4A27023E17162732A3E",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Controller.Entities.Folder[] Emby.Server.Implementations.Library.UserViewManager::GetUserViews(MediaBrowser.Model.Library.UserViewQuery,MediaBrowser.Controller.Entities.User,MediaBrowser.Controller.Entities.Folder[],MediaBrowser.Model.Data.IDataContext,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "71F75F8512CA76211AEBD4ED8B23D6A02F75E6DE0A76CF613B06B42600004526",
+        "CanonicalSHA256": "BC63BE59DFC9A0DB61A41FC202EF808C878B13449CA40B825D2F1981D8159CF9",
+        "ExpectedActualSHA256": "71F75F8512CA76211AEBD4ED8B23D6A02F75E6DE0A76CF613B06B42600004526",
+        "ExpectedCanonicalSHA256": "BC63BE59DFC9A0DB61A41FC202EF808C878B13449CA40B825D2F1981D8159CF9",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Controller.Entities.ListItem[] Emby.Server.Implementations.Data.SqliteItemRepository::AddListItems(MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Controller.Entities.ListItem[],System.Boolean)",
+        "Found": true,
+        "ActualSHA256": "85578FDFBAB7CAA71CE4D2E317E7557CCAF10FBE313449F1CC729D022E081248",
+        "CanonicalSHA256": "74CE204F78668B8876C3A30073D347D01AB74B3C77B281881FEF9D71B2640BE5",
+        "ExpectedActualSHA256": "85578FDFBAB7CAA71CE4D2E317E7557CCAF10FBE313449F1CC729D022E081248",
+        "ExpectedCanonicalSHA256": "74CE204F78668B8876C3A30073D347D01AB74B3C77B281881FEF9D71B2640BE5",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Controller.Entities.PersonInfo Emby.Server.Implementations.Data.SqliteItemRepository::GetPerson(SQLitePCL.pretty.IResultSet,MediaBrowser.Controller.Entities.InternalPeopleQuery)",
+        "Found": true,
+        "ActualSHA256": "CC5DF5A8F403E6E6AFFC39A5D074AACE1166ED73AA2408E5222462F59D586C94",
+        "CanonicalSHA256": "99862706325DB974035DA969CE11B36BA814985863FCA30F70BA3CEE002945CD",
+        "ExpectedActualSHA256": "CC5DF5A8F403E6E6AFFC39A5D074AACE1166ED73AA2408E5222462F59D586C94",
+        "ExpectedCanonicalSHA256": "99862706325DB974035DA969CE11B36BA814985863FCA30F70BA3CEE002945CD",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Controller.Library.ILiveStream Emby.Server.Implementations.Library.MediaSourceManager::GetLiveStreamInfo(System.String)",
+        "Found": true,
+        "ActualSHA256": "E5263C379068C2FEB8083397D85D57788FF591884E855B69009A82C424E60A90",
+        "CanonicalSHA256": "7A30EDF3D8F16C5961D3F3172B5D2CF64EB4DC98E52CDC0125F33FA1160AC7F8",
+        "ExpectedActualSHA256": "E5263C379068C2FEB8083397D85D57788FF591884E855B69009A82C424E60A90",
+        "ExpectedCanonicalSHA256": "7A30EDF3D8F16C5961D3F3172B5D2CF64EB4DC98E52CDC0125F33FA1160AC7F8",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<MediaBrowser.Controller.Entities.BaseItem> Emby.Server.Implementations.Library.LibraryManager::GetItemsResult(MediaBrowser.Controller.Entities.InternalItemsQuery,MediaBrowser.Model.Data.IDataContext,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "1F1EEEBA18DC4C2D9AFD17F8DDA2FE577706BEA0D7A9E956F424625DB8789E76",
+        "CanonicalSHA256": "828A667BDD6F3D07D5799552211F3C332D5E1EE2D4E4F91CF6FE295588CD4D5A",
+        "ExpectedActualSHA256": "1F1EEEBA18DC4C2D9AFD17F8DDA2FE577706BEA0D7A9E956F424625DB8789E76",
+        "ExpectedCanonicalSHA256": "828A667BDD6F3D07D5799552211F3C332D5E1EE2D4E4F91CF6FE295588CD4D5A",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<MediaBrowser.Controller.Entities.BaseItem> Emby.Server.Implementations.Library.LibraryManager::GetPeopleItems(MediaBrowser.Controller.Entities.InternalItemsQuery)",
+        "Found": true,
+        "ActualSHA256": "EB4AE0C9785E765B6716EDE4998B950989CB591DCB92DB3E6F2A3F4D84B21175",
+        "CanonicalSHA256": "52A9D6B1C97182F788FB2B25BAB8488222653D737C9738F4963F9F91828ED050",
+        "ExpectedActualSHA256": "EB4AE0C9785E765B6716EDE4998B950989CB591DCB92DB3E6F2A3F4D84B21175",
+        "ExpectedCanonicalSHA256": "52A9D6B1C97182F788FB2B25BAB8488222653D737C9738F4963F9F91828ED050",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<MediaBrowser.Model.Entities.ExtendedVideoTypes> Emby.Server.Implementations.Data.SqliteItemRepository::GetExtendedVideoTypes(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "29AD48FE3FBFA5388E99839C16619D25E2F77FB2F9C7992749CA837529206AFD",
+        "CanonicalSHA256": "9ED8BF9D3D130CFED843B713AF83FC5A304A1AD9FF42D313BAE865959EEA4952",
+        "ExpectedActualSHA256": "29AD48FE3FBFA5388E99839C16619D25E2F77FB2F9C7992749CA837529206AFD",
+        "ExpectedCanonicalSHA256": "9ED8BF9D3D130CFED843B713AF83FC5A304A1AD9FF42D313BAE865959EEA4952",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<MediaBrowser.Model.Entities.ExtendedVideoTypes> Emby.Server.Implementations.Library.LibraryManager::GetExtendedVideoTypes(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "7E77D2A7203F9D6EE6C0DDD314F1ACF7810A97E0C39AFD1BA7D271BB3D38C3E0",
+        "CanonicalSHA256": "1FBA88A73D3FDDC1957FA50FEA997F80124FFEADE839E3A95ED84EFBEDFE360C",
+        "ExpectedActualSHA256": "7E77D2A7203F9D6EE6C0DDD314F1ACF7810A97E0C39AFD1BA7D271BB3D38C3E0",
+        "ExpectedCanonicalSHA256": "1FBA88A73D3FDDC1957FA50FEA997F80124FFEADE839E3A95ED84EFBEDFE360C",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Data.SqliteItemRepository::GetAudioCodecs(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "77CF6DD9C26F5BAA9A78860E1FA431682717A8B36C6381A351DC0821A951BF54",
+        "CanonicalSHA256": "DD4D74C04DB95519A67FA796C3C348926417A11E81F59CBBA7C08583A42A5D98",
+        "ExpectedActualSHA256": "77CF6DD9C26F5BAA9A78860E1FA431682717A8B36C6381A351DC0821A951BF54",
+        "ExpectedCanonicalSHA256": "DD4D74C04DB95519A67FA796C3C348926417A11E81F59CBBA7C08583A42A5D98",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Data.SqliteItemRepository::GetAudioLayouts(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "2D8969AC6E714F75C277DBA7B868E92D9B6B7F6D97348FE40E51D4E8AF04C3E1",
+        "CanonicalSHA256": "560C742EEB3AEDC2B6011E59A90470B5B6CE91AA43EE5562AF1DE68A02168D5D",
+        "ExpectedActualSHA256": "2D8969AC6E714F75C277DBA7B868E92D9B6B7F6D97348FE40E51D4E8AF04C3E1",
+        "ExpectedCanonicalSHA256": "560C742EEB3AEDC2B6011E59A90470B5B6CE91AA43EE5562AF1DE68A02168D5D",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Data.SqliteItemRepository::GetMediaStreamValuesFromItemQuery(MediaBrowser.Controller.Entities.InternalItemsQuery,System.String,System.Int32,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "0A33D8A171BDAE895346F0F4A7AF847F765E44CB4B1697C512642F85FC281E2D",
+        "CanonicalSHA256": "EFDA0A755E85BC137664B14B6BA75BF724142DAD3526BF3EA5AD96AB1D2BE082",
+        "ExpectedActualSHA256": "0A33D8A171BDAE895346F0F4A7AF847F765E44CB4B1697C512642F85FC281E2D",
+        "ExpectedCanonicalSHA256": "EFDA0A755E85BC137664B14B6BA75BF724142DAD3526BF3EA5AD96AB1D2BE082",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Data.SqliteItemRepository::GetStreamLanguages(MediaBrowser.Controller.Entities.InternalItemsQuery,MediaBrowser.Model.Entities.MediaStreamType,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "698343A9314A0C8C0A1E3AC209346C9D2C0EF1672C98773B40B25EEC196C6079",
+        "CanonicalSHA256": "A4C9BD7ECD4677EAA102E579DB82273DF6BF345A79BD83BFEEFBD740A893BEA7",
+        "ExpectedActualSHA256": "698343A9314A0C8C0A1E3AC209346C9D2C0EF1672C98773B40B25EEC196C6079",
+        "ExpectedCanonicalSHA256": "A4C9BD7ECD4677EAA102E579DB82273DF6BF345A79BD83BFEEFBD740A893BEA7",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Data.SqliteItemRepository::GetSubtitleCodecs(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "F9538C6CD4E646A0C9CF473B9CF853D1C010021ACFA72AD0E0B460DE851F220B",
+        "CanonicalSHA256": "224FDDB431A9FAEC2215E237997835F68009C59A06C31B603045E588BE9DB459",
+        "ExpectedActualSHA256": "F9538C6CD4E646A0C9CF473B9CF853D1C010021ACFA72AD0E0B460DE851F220B",
+        "ExpectedCanonicalSHA256": "224FDDB431A9FAEC2215E237997835F68009C59A06C31B603045E588BE9DB459",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Data.SqliteItemRepository::GetVideoCodecs(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "7D48CA3648753D0317E856EBE4ED23A6147A2BAF5991EF0E767DF907D41F13E5",
+        "CanonicalSHA256": "5937280DAE30305B9ACC7F2338C33B95218489A4164D012302B786C8C4B6E84B",
+        "ExpectedActualSHA256": "7D48CA3648753D0317E856EBE4ED23A6147A2BAF5991EF0E767DF907D41F13E5",
+        "ExpectedCanonicalSHA256": "5937280DAE30305B9ACC7F2338C33B95218489A4164D012302B786C8C4B6E84B",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Library.LibraryManager::GetAudioCodecs(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "7B07B6DFDA84833366FD37D182C0C7A4164F17DB62D5C51A15D64080BFA5C032",
+        "CanonicalSHA256": "7E77D2A7203F9D6EE6C0DDD314F1ACF7810A97E0C39AFD1BA7D271BB3D38C3E0",
+        "ExpectedActualSHA256": "7B07B6DFDA84833366FD37D182C0C7A4164F17DB62D5C51A15D64080BFA5C032",
+        "ExpectedCanonicalSHA256": "7E77D2A7203F9D6EE6C0DDD314F1ACF7810A97E0C39AFD1BA7D271BB3D38C3E0",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Library.LibraryManager::GetAudioLayouts(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "721224FD42A77BE8B1EAF7EE751B0A77FCEB084B13C830688FF494E0EC7712FA",
+        "CanonicalSHA256": "81DFE75370BA9A94DDABD987A0D27F31EFC1CDEFCF7EF055DD227EEEB43E3254",
+        "ExpectedActualSHA256": "721224FD42A77BE8B1EAF7EE751B0A77FCEB084B13C830688FF494E0EC7712FA",
+        "ExpectedCanonicalSHA256": "81DFE75370BA9A94DDABD987A0D27F31EFC1CDEFCF7EF055DD227EEEB43E3254",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Library.LibraryManager::GetStreamLanguages(MediaBrowser.Controller.Entities.InternalItemsQuery,MediaBrowser.Model.Entities.MediaStreamType,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "A27497EC5ECC1F9AD14C471B9052394C569EEC492CF5EDBA49C46CBCF6AC5841",
+        "CanonicalSHA256": "D625C3527F8F9A5BB11A873DC6136CE12ACEC5DD8BF760AD9266359D1079F396",
+        "ExpectedActualSHA256": "A27497EC5ECC1F9AD14C471B9052394C569EEC492CF5EDBA49C46CBCF6AC5841",
+        "ExpectedCanonicalSHA256": "D625C3527F8F9A5BB11A873DC6136CE12ACEC5DD8BF760AD9266359D1079F396",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Library.LibraryManager::GetSubtitleCodecs(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "1FBA88A73D3FDDC1957FA50FEA997F80124FFEADE839E3A95ED84EFBEDFE360C",
+        "CanonicalSHA256": "1CDEF95921EF27833B07C5DB5125F18D6CBE8CD8A7CAB04E4825F82A80EAA7D4",
+        "ExpectedActualSHA256": "1FBA88A73D3FDDC1957FA50FEA997F80124FFEADE839E3A95ED84EFBEDFE360C",
+        "ExpectedCanonicalSHA256": "1CDEF95921EF27833B07C5DB5125F18D6CBE8CD8A7CAB04E4825F82A80EAA7D4",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.String> Emby.Server.Implementations.Library.LibraryManager::GetVideoCodecs(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "81DFE75370BA9A94DDABD987A0D27F31EFC1CDEFCF7EF055DD227EEEB43E3254",
+        "CanonicalSHA256": "9D4EA375F8CF66746AB6CB371DE9087072E7D72637D40F326243D0369491E042",
+        "ExpectedActualSHA256": "81DFE75370BA9A94DDABD987A0D27F31EFC1CDEFCF7EF055DD227EEEB43E3254",
+        "ExpectedCanonicalSHA256": "9D4EA375F8CF66746AB6CB371DE9087072E7D72637D40F326243D0369491E042",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.Tuple`2<MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Model.Dto.ItemCounts>> Emby.Server.Implementations.Data.SqliteItemRepository::GetTags(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "98DA1179789DE1181C129EA7B78E3367DD05D36E0C2DA6560A2C17081600423B",
+        "CanonicalSHA256": "10E642254294B22BEC2B7D4F69954DE5BF39582D9D20806404D411C2D1F18334",
+        "ExpectedActualSHA256": "98DA1179789DE1181C129EA7B78E3367DD05D36E0C2DA6560A2C17081600423B",
+        "ExpectedCanonicalSHA256": "10E642254294B22BEC2B7D4F69954DE5BF39582D9D20806404D411C2D1F18334",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.Tuple`2<MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Model.Dto.ItemCounts>> Emby.Server.Implementations.Library.LibraryManager::GetAllGenres(MediaBrowser.Controller.Entities.InternalItemsQuery)",
+        "Found": true,
+        "ActualSHA256": "136C82537DE2AEA190B871B1DFE1FE66824AFFDC13E43541FD4554481577E983",
+        "CanonicalSHA256": "9DA0A1592BD855346743AF16D75D077C915D6C86BD1B83E0E49D84F8343CBF67",
+        "ExpectedActualSHA256": "136C82537DE2AEA190B871B1DFE1FE66824AFFDC13E43541FD4554481577E983",
+        "ExpectedCanonicalSHA256": "9DA0A1592BD855346743AF16D75D077C915D6C86BD1B83E0E49D84F8343CBF67",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.Tuple`2<MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Model.Dto.ItemCounts>> Emby.Server.Implementations.Library.LibraryManager::GetArtists(MediaBrowser.Controller.Entities.InternalItemsQuery)",
+        "Found": true,
+        "ActualSHA256": "AE59208B979507DF5E60BD71006033AEA7E7CC5014C9184A0020855ABE421861",
+        "CanonicalSHA256": "698C33DC52F00396870987F62F4FE854751A45094395D1015FE8D0A43E7A75BE",
+        "ExpectedActualSHA256": "AE59208B979507DF5E60BD71006033AEA7E7CC5014C9184A0020855ABE421861",
+        "ExpectedCanonicalSHA256": "698C33DC52F00396870987F62F4FE854751A45094395D1015FE8D0A43E7A75BE",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.Tuple`2<MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Model.Dto.ItemCounts>> Emby.Server.Implementations.Library.LibraryManager::GetArtists(MediaBrowser.Controller.Entities.InternalItemsQuery,MediaBrowser.Controller.Library.ItemLinkType[])",
+        "Found": true,
+        "ActualSHA256": "86B170A7CD0781649BB56319F7E535548AF3E8C1A6EFA3C4C8F192EC851242CB",
+        "CanonicalSHA256": "CC938A5A84E90031AB2CEBD2AFE9C6F2278C39FDE23DD3C4A4390C547717C9F2",
+        "ExpectedActualSHA256": "86B170A7CD0781649BB56319F7E535548AF3E8C1A6EFA3C4C8F192EC851242CB",
+        "ExpectedCanonicalSHA256": "CC938A5A84E90031AB2CEBD2AFE9C6F2278C39FDE23DD3C4A4390C547717C9F2",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.Tuple`2<MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Model.Dto.ItemCounts>> Emby.Server.Implementations.Library.LibraryManager::GetGenres(MediaBrowser.Controller.Entities.InternalItemsQuery)",
+        "Found": true,
+        "ActualSHA256": "25CB217652B700B9964AE56DBE53573689F6F32276A1CB59FAD597FD725A8117",
+        "CanonicalSHA256": "DEC60207871102AFD013D71872EECEA2959D3E42BC3B7A1465A8FF10081943EC",
+        "ExpectedActualSHA256": "25CB217652B700B9964AE56DBE53573689F6F32276A1CB59FAD597FD725A8117",
+        "ExpectedCanonicalSHA256": "DEC60207871102AFD013D71872EECEA2959D3E42BC3B7A1465A8FF10081943EC",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.Tuple`2<MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Model.Dto.ItemCounts>> Emby.Server.Implementations.Library.LibraryManager::GetMusicGenres(MediaBrowser.Controller.Entities.InternalItemsQuery)",
+        "Found": true,
+        "ActualSHA256": "6E3A0B5E7AFAAD87F6C345D3157D1FDB2150335C074FE9A3C85052DB20EA0F3D",
+        "CanonicalSHA256": "D71774B7167ACDE9957CEBE9B50E8C5698A03BB8E5E2DD857EB5FAF8CB7CF8C9",
+        "ExpectedActualSHA256": "6E3A0B5E7AFAAD87F6C345D3157D1FDB2150335C074FE9A3C85052DB20EA0F3D",
+        "ExpectedCanonicalSHA256": "D71774B7167ACDE9957CEBE9B50E8C5698A03BB8E5E2DD857EB5FAF8CB7CF8C9",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.Tuple`2<MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Model.Dto.ItemCounts>> Emby.Server.Implementations.Library.LibraryManager::GetStudios(MediaBrowser.Controller.Entities.InternalItemsQuery)",
+        "Found": true,
+        "ActualSHA256": "52A9D6B1C97182F788FB2B25BAB8488222653D737C9738F4963F9F91828ED050",
+        "CanonicalSHA256": "2B8D25A2AC5D86A3C8E3D43745EB7BC717160FFE0D7B2989C1239549284E3C7E",
+        "ExpectedActualSHA256": "52A9D6B1C97182F788FB2B25BAB8488222653D737C9738F4963F9F91828ED050",
+        "ExpectedCanonicalSHA256": "2B8D25A2AC5D86A3C8E3D43745EB7BC717160FFE0D7B2989C1239549284E3C7E",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|MediaBrowser.Model.Querying.QueryResult`1<System.Tuple`2<MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Model.Dto.ItemCounts>> Emby.Server.Implementations.Library.LibraryManager::GetTags(MediaBrowser.Controller.Entities.InternalItemsQuery)",
+        "Found": true,
+        "ActualSHA256": "43E253AB7B0C1687351253E28133EDBC79EA2BC2A81EA5FE725B3C9FAAF61050",
+        "CanonicalSHA256": "6699BD63996CAEF1D99D4CCBD046C270A9E4B3AFE458795F7AD317B77DEF1E7D",
+        "ExpectedActualSHA256": "43E253AB7B0C1687351253E28133EDBC79EA2BC2A81EA5FE725B3C9FAAF61050",
+        "ExpectedCanonicalSHA256": "6699BD63996CAEF1D99D4CCBD046C270A9E4B3AFE458795F7AD317B77DEF1E7D",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Collections.Generic.List`1<MediaBrowser.Controller.Entities.PersonInfo> Emby.Server.Implementations.Data.SqliteItemRepository::GetItemPeople(MediaBrowser.Controller.Entities.InternalPeopleQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "A310B178869AE7432948B75FA95CF906C72BE77E89D19F16A21A374A1A22E821",
+        "CanonicalSHA256": "9E65AC91DD0D3372F5D31ADDA340A435D20287ADB5DCB6AB14F2C29BB4BFEEEC",
+        "ExpectedActualSHA256": "A310B178869AE7432948B75FA95CF906C72BE77E89D19F16A21A374A1A22E821",
+        "ExpectedCanonicalSHA256": "9E65AC91DD0D3372F5D31ADDA340A435D20287ADB5DCB6AB14F2C29BB4BFEEEC",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Collections.Generic.List`1<MediaBrowser.Model.Entities.VirtualFolderInfo> Emby.Server.Implementations.Library.LibraryManager::GetVirtualFolders(MediaBrowser.Controller.Entities.User,System.Boolean,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "0A432B730D5D2A0FE3EAD1CD9FAA730547947A47117A8BB93547E248479F9896",
+        "CanonicalSHA256": "E13F2F1B97A829D9C1C54902741CFEE96AAC04C8E08FFC598554614DAF8E1EAB",
+        "ExpectedActualSHA256": "0A432B730D5D2A0FE3EAD1CD9FAA730547947A47117A8BB93547E248479F9896",
+        "ExpectedCanonicalSHA256": "E13F2F1B97A829D9C1C54902741CFEE96AAC04C8E08FFC598554614DAF8E1EAB",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Guid[] Emby.Server.Implementations.Library.LibraryManager::GetItemIds(MediaBrowser.Controller.Entities.InternalItemsQuery)",
+        "Found": true,
+        "ActualSHA256": "FACBD282883F799E9303BC517C5A3B6303948CC716FFF50D074CEC4919BE5E2E",
+        "CanonicalSHA256": "251E983E97E666ABB59FA35C2B18E7F1C6650D1447AB1724B361FA5FEB0BD752",
+        "ExpectedActualSHA256": "FACBD282883F799E9303BC517C5A3B6303948CC716FFF50D074CEC4919BE5E2E",
+        "ExpectedCanonicalSHA256": "251E983E97E666ABB59FA35C2B18E7F1C6650D1447AB1724B361FA5FEB0BD752",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Threading.Tasks.Task`1<System.Object> Emby.Server.Implementations.HttpServer.HttpResultFactory::GetStaticFileResult(MediaBrowser.Model.Services.IRequest,MediaBrowser.Controller.Net.StaticFileResultOptions)",
+        "Found": true,
+        "ActualSHA256": "79797DC5375AC6FAD73BAECABD9DFE3C0E29DFB9254A5ABD357EEA572D2649CC",
+        "CanonicalSHA256": "2F31DF16E9D4669F8D95C3945A1D88A705DF182AF7635397030FD0D061C8A782",
+        "ExpectedActualSHA256": "79797DC5375AC6FAD73BAECABD9DFE3C0E29DFB9254A5ABD357EEA572D2649CC",
+        "ExpectedCanonicalSHA256": "2F31DF16E9D4669F8D95C3945A1D88A705DF182AF7635397030FD0D061C8A782",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Threading.Tasks.Task`1<System.Object> Emby.Server.Implementations.Services.ServiceController::Execute(Emby.Server.Implementations.HttpServer.HttpListenerHost,System.Object,MediaBrowser.Model.Services.IRequest,System.Type)",
+        "Found": true,
+        "ActualSHA256": "E2104701F7BC3FD5A9391244DAD02A9FFE329720E73FB06440B614DAEE89E8D7",
+        "CanonicalSHA256": "8BA7FF537CD85A04E017952B69ED59468D65F557CCC3D62ACB14CBE24EF4F2CA",
+        "ExpectedActualSHA256": "E2104701F7BC3FD5A9391244DAD02A9FFE329720E73FB06440B614DAEE89E8D7",
+        "ExpectedCanonicalSHA256": "8BA7FF537CD85A04E017952B69ED59468D65F557CCC3D62ACB14CBE24EF4F2CA",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Tuple`2<MediaBrowser.Controller.Library.IMediaSourceProvider,System.String> Emby.Server.Implementations.Library.MediaSourceManager::GetProvider(System.String)",
+        "Found": true,
+        "ActualSHA256": "150A38F8280674D34C9D7DD8F90B5E86DD7705A6A793708E4721DA663D22BE96",
+        "CanonicalSHA256": "3D9B4EB63C7D384FC378B2DDF9044B9FD4CD10E2384D18AF7A362D1447E33F5B",
+        "ExpectedActualSHA256": "150A38F8280674D34C9D7DD8F90B5E86DD7705A6A793708E4721DA663D22BE96",
+        "ExpectedCanonicalSHA256": "3D9B4EB63C7D384FC378B2DDF9044B9FD4CD10E2384D18AF7A362D1447E33F5B",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.ValueTuple`2<System.String,System.Int64>[] Emby.Server.Implementations.Library.LibraryManager::GetNameIdPairs(MediaBrowser.Controller.Entities.InternalItemsQuery,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "7114B1F0AD71C122F104F9BAB688C77FE26DC72679E7BD8FAD78B05EEC82DA69",
+        "CanonicalSHA256": "7D72C7A67A44D6E5834C5A1033E8E48F470476CD09CE64BFDEBEA504816F574E",
+        "ExpectedActualSHA256": "7114B1F0AD71C122F104F9BAB688C77FE26DC72679E7BD8FAD78B05EEC82DA69",
+        "ExpectedCanonicalSHA256": "7D72C7A67A44D6E5834C5A1033E8E48F470476CD09CE64BFDEBEA504816F574E",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Data.SqliteItemRepository::ClearItemExtradata(SQLitePCL.pretty.IDatabaseConnection,System.Int64,System.Int64)",
+        "Found": true,
+        "ActualSHA256": "269F6ADD591175368EED4179AF7EAF96476E11A75A49345E49739E1C2E1E7263",
+        "CanonicalSHA256": "D763379BD34B3E3ED76BA56E439BBBA53BE2B6ECEB0143C3E37E4B32B504B641",
+        "ExpectedActualSHA256": "269F6ADD591175368EED4179AF7EAF96476E11A75A49345E49739E1C2E1E7263",
+        "ExpectedCanonicalSHA256": "D763379BD34B3E3ED76BA56E439BBBA53BE2B6ECEB0143C3E37E4B32B504B641",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Data.SqliteItemRepository::DeleteItems(MediaBrowser.Controller.Entities.BaseItem[])",
+        "Found": true,
+        "ActualSHA256": "1A7428C29F0DCE20823E4C22F5B1DA8DF29DC01CB014860033D3C29359AD0180",
+        "CanonicalSHA256": "09BDDE194040C5B3511A4C3EE668A445C4C4C70A8F70242A374E2D531B641EA9",
+        "ExpectedActualSHA256": "1A7428C29F0DCE20823E4C22F5B1DA8DF29DC01CB014860033D3C29359AD0180",
+        "ExpectedCanonicalSHA256": "09BDDE194040C5B3511A4C3EE668A445C4C4C70A8F70242A374E2D531B641EA9",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Data.SqliteItemRepository::DeleteObsoleteCollectionFolderAncestorIds()",
+        "Found": true,
+        "ActualSHA256": "E8756A8CBA6041BDA3F74F888B43A91FDF78E5753EDC7A6A880D4449BAB25873",
+        "CanonicalSHA256": "3DF77D093A320E0783D73E04F1529909830518510854BEAB66178C7CDDFA3F66",
+        "ExpectedActualSHA256": "E8756A8CBA6041BDA3F74F888B43A91FDF78E5753EDC7A6A880D4449BAB25873",
+        "ExpectedCanonicalSHA256": "3DF77D093A320E0783D73E04F1529909830518510854BEAB66178C7CDDFA3F66",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Data.SqliteItemRepository::SaveImages(System.Int64,MediaBrowser.Controller.Entities.ItemImageInfo[])",
+        "Found": true,
+        "ActualSHA256": "D5C7FE9C5A4A17DCA08EBD653336495C93678F621125257DD3B4163B83A0089F",
+        "CanonicalSHA256": "AF3E0D7AA05BF4723A97B43F4AD189C3D15B86238B6A1B5996DE6B79FD1F3336",
+        "ExpectedActualSHA256": "D5C7FE9C5A4A17DCA08EBD653336495C93678F621125257DD3B4163B83A0089F",
+        "ExpectedCanonicalSHA256": "AF3E0D7AA05BF4723A97B43F4AD189C3D15B86238B6A1B5996DE6B79FD1F3336",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Data.SqliteItemRepository::SaveItems(System.Collections.Generic.List`1<MediaBrowser.Controller.Entities.BaseItem>,MediaBrowser.Controller.Providers.MetadataRefreshOptions,System.Action`1<SQLitePCL.pretty.IDatabaseConnection>,System.Boolean,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "E16CFFFF5BC00287230820DA26A83E502627248C690AC5539AE589103BABCC6C",
+        "CanonicalSHA256": "C089DDE68E28B4B7D701AC947377509EA62A1A79CEB71E122E0172F31C330B14",
+        "ExpectedActualSHA256": "E16CFFFF5BC00287230820DA26A83E502627248C690AC5539AE589103BABCC6C",
+        "ExpectedCanonicalSHA256": "C089DDE68E28B4B7D701AC947377509EA62A1A79CEB71E122E0172F31C330B14",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Data.SqliteItemRepository::SetItemExtradata(SQLitePCL.pretty.IDatabaseConnection,System.Int64,System.Int64,System.String)",
+        "Found": true,
+        "ActualSHA256": "078A8272DB156C45977E1503CB18067DD4842C2BB25BED6A99314F2430F0B0B6",
+        "CanonicalSHA256": "58FB6C87A4532400D1B85E041EEA0D7A5282E66386E865D82AA230FBB258255E",
+        "ExpectedActualSHA256": "078A8272DB156C45977E1503CB18067DD4842C2BB25BED6A99314F2430F0B0B6",
+        "ExpectedCanonicalSHA256": "58FB6C87A4532400D1B85E041EEA0D7A5282E66386E865D82AA230FBB258255E",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Data.SqliteItemRepository::UpdatePeople(System.Int64,System.Collections.Generic.List`1<MediaBrowser.Controller.Entities.PersonInfo>)",
+        "Found": true,
+        "ActualSHA256": "19E8E2D3108650544863ECF67617EA7B50B68EE09149740576B6A6CBE8E2E5B5",
+        "CanonicalSHA256": "F2909F3F6E32F532C8F1DE72F66AA22893DF206642729BCA8280C2297C869EF7",
+        "ExpectedActualSHA256": "19E8E2D3108650544863ECF67617EA7B50B68EE09149740576B6A6CBE8E2E5B5",
+        "ExpectedCanonicalSHA256": "F2909F3F6E32F532C8F1DE72F66AA22893DF206642729BCA8280C2297C869EF7",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Data.SqliteItemRepository::UpdateValuesIfNeeded(System.Type,SQLitePCL.pretty.IDatabaseConnection,System.Int64,System.Collections.Generic.Dictionary`2<System.String,System.String>,System.Collections.Generic.Dictionary`2<System.String,System.String>,System.String)",
+        "Found": true,
+        "ActualSHA256": "8F90F543CD82DD56E4F3C32B6501E1A2553B7D571A23EC4FF9119088CC939EC4",
+        "CanonicalSHA256": "FFA312C6FAC70958A1585FB4D23F572140982CAEF452F22718111A4BBADA44A2",
+        "ExpectedActualSHA256": "8F90F543CD82DD56E4F3C32B6501E1A2553B7D571A23EC4FF9119088CC939EC4",
+        "ExpectedCanonicalSHA256": "FFA312C6FAC70958A1585FB4D23F572140982CAEF452F22718111A4BBADA44A2",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.EntryPoints.ServerEventNotifier/<SendMessageToAdminSessions>d__18`1::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "E2BBDFF9300DF856BADA75912CD105503D6690D8DD64DA61A04CB5DB24B536AB",
+        "CanonicalSHA256": "8BACBD80FA7EC21AEC63D5305E15FBA9B7EC6A4F230D3DD73879139242BAA8A8",
+        "ExpectedActualSHA256": "E2BBDFF9300DF856BADA75912CD105503D6690D8DD64DA61A04CB5DB24B536AB",
+        "ExpectedCanonicalSHA256": "8BACBD80FA7EC21AEC63D5305E15FBA9B7EC6A4F230D3DD73879139242BAA8A8",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.EntryPoints.ServerEventNotifier/<SendMessageToUserSession>d__19`1::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "214AD95A2D16AAD188BD9F28AC88EEFE33A78139E46CA823BB0BA20AD3C54F57",
+        "CanonicalSHA256": "0B1FAC518EC45D91967A75DAEFFDD1DE18CEA927485EB323BB8FADCCD9618040",
+        "ExpectedActualSHA256": "214AD95A2D16AAD188BD9F28AC88EEFE33A78139E46CA823BB0BA20AD3C54F57",
+        "ExpectedCanonicalSHA256": "0B1FAC518EC45D91967A75DAEFFDD1DE18CEA927485EB323BB8FADCCD9618040",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Library.LibraryManager/<AddListItems>d__256::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "6DF3B28EDD0BC83201F35D10FB9947376B78D2E7C8CCB9AD20DAED9DB676193E",
+        "CanonicalSHA256": "6B945D0D45744CD94726E06A1C8422191B0C0519602C3BEFF2BBA4D03D9EACD0",
+        "ExpectedActualSHA256": "6DF3B28EDD0BC83201F35D10FB9947376B78D2E7C8CCB9AD20DAED9DB676193E",
+        "ExpectedCanonicalSHA256": "6B945D0D45744CD94726E06A1C8422191B0C0519602C3BEFF2BBA4D03D9EACD0",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Library.LibraryManager::AddBackMediaPathToAllCollectionFolders(System.String)",
+        "Found": true,
+        "ActualSHA256": "1E8BD9874B325E3848EF5A9D68191DC5068E68D1A81F550AC7F6D57778E00A19",
+        "CanonicalSHA256": "322B08B64E079F14F2F9BC770348ACE447E5227955CB3BA58FBEA6152B4F5AD6",
+        "ExpectedActualSHA256": "1E8BD9874B325E3848EF5A9D68191DC5068E68D1A81F550AC7F6D57778E00A19",
+        "ExpectedCanonicalSHA256": "322B08B64E079F14F2F9BC770348ACE447E5227955CB3BA58FBEA6152B4F5AD6",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Library.LibraryManager::AddMediaPaths(MediaBrowser.Controller.Entities.CollectionFolder,MediaBrowser.Model.Configuration.MediaPathInfo[],System.Boolean)",
+        "Found": true,
+        "ActualSHA256": "4DFE0F020E06480E952E52D397C24F60599A329C23B2DBE7DBB53C4A7647C41F",
+        "CanonicalSHA256": "E837AB5B30F93C906C713F38436F78BBD2573952C12CFA955C4B6DC46577691B",
+        "ExpectedActualSHA256": "4DFE0F020E06480E952E52D397C24F60599A329C23B2DBE7DBB53C4A7647C41F",
+        "ExpectedCanonicalSHA256": "E837AB5B30F93C906C713F38436F78BBD2573952C12CFA955C4B6DC46577691B",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Library.LibraryManager::CreateItem(MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Controller.Entities.BaseItem[])",
+        "Found": true,
+        "ActualSHA256": "597276C1AD58BEC9DD3992F5CE306E3AC0D6A0EA69F2F2C586610731545F11E7",
+        "CanonicalSHA256": "9ACE3CB9AA9B9E8B3E139ABB3660A4112FF73DB10C3058D1B9C7E113D0EB491F",
+        "ExpectedActualSHA256": "597276C1AD58BEC9DD3992F5CE306E3AC0D6A0EA69F2F2C586610731545F11E7",
+        "ExpectedCanonicalSHA256": "9ACE3CB9AA9B9E8B3E139ABB3660A4112FF73DB10C3058D1B9C7E113D0EB491F",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Library.LibraryManager::RemoveMediaPath(MediaBrowser.Controller.Entities.CollectionFolder,MediaBrowser.Controller.Entities.BaseItem)",
+        "Found": true,
+        "ActualSHA256": "08A8BAD818FF72FEF2DD4BFF50F0C3CBEEA5083673EC56FD9BA6AD85BE3674B6",
+        "CanonicalSHA256": "6C0E4CDA5CDE181CF730AD22D74E78F2337BC9C80A90B82AD6224E6B70C40106",
+        "ExpectedActualSHA256": "08A8BAD818FF72FEF2DD4BFF50F0C3CBEEA5083673EC56FD9BA6AD85BE3674B6",
+        "ExpectedCanonicalSHA256": "6C0E4CDA5CDE181CF730AD22D74E78F2337BC9C80A90B82AD6224E6B70C40106",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Library.LibraryManager::RemoveMediaPath(System.Int64,System.String)",
+        "Found": true,
+        "ActualSHA256": "C2EDD5F447D6E7848B175EB03D1793A332F5DC71678C26F8CDB2831DB6E584D0",
+        "CanonicalSHA256": "612CCAD0F42E46FC413425D8922243AB30C7AA0DFC8746CF5977D1B06F27AA13",
+        "ExpectedActualSHA256": "C2EDD5F447D6E7848B175EB03D1793A332F5DC71678C26F8CDB2831DB6E584D0",
+        "ExpectedCanonicalSHA256": "612CCAD0F42E46FC413425D8922243AB30C7AA0DFC8746CF5977D1B06F27AA13",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Library.LibraryManager::RemoveVirtualFolder(System.Int64)",
+        "Found": true,
+        "ActualSHA256": "560FEE41D5C38A8BEC034C79CE51F81E5B44B79D5667924DCF3D75DCF9A58ACA",
+        "CanonicalSHA256": "85537D2261896D3EFA71DF17BC7ED2868341DC46753B2A77768B80411C7B3028",
+        "ExpectedActualSHA256": "560FEE41D5C38A8BEC034C79CE51F81E5B44B79D5667924DCF3D75DCF9A58ACA",
+        "ExpectedCanonicalSHA256": "85537D2261896D3EFA71DF17BC7ED2868341DC46753B2A77768B80411C7B3028",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Library.LibraryManager::UpdateMediaPath(System.Int64,MediaBrowser.Model.Configuration.MediaPathInfo)",
+        "Found": true,
+        "ActualSHA256": "318FE639C7CA33A9007EF37CB6D6CEFAB3F9E1CA7DA61632A16CE1B361863CED",
+        "CanonicalSHA256": "C0122F63A01083FA6109413BAE2EE8922A644281F621D203450427BF5311D93D",
+        "ExpectedActualSHA256": "318FE639C7CA33A9007EF37CB6D6CEFAB3F9E1CA7DA61632A16CE1B361863CED",
+        "ExpectedCanonicalSHA256": "C0122F63A01083FA6109413BAE2EE8922A644281F621D203450427BF5311D93D",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Library.MediaSourceManager/<OpenLiveStreamInternal2>d__49::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "2588CA119415E88E3502A53F4DACB986DB3BBD4D31357ACAC09AC9F23994C419",
+        "CanonicalSHA256": "9E7A850AC80E87F41F0A50178290D68324557373772ECA5AA13EB46340FC4DF5",
+        "ExpectedActualSHA256": "2588CA119415E88E3502A53F4DACB986DB3BBD4D31357ACAC09AC9F23994C419",
+        "ExpectedCanonicalSHA256": "9E7A850AC80E87F41F0A50178290D68324557373772ECA5AA13EB46340FC4DF5",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Session.FirebaseSessionController/<SendMessage>d__21`1::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "D61BAD487ABE89A41A5F7CAAD5EAC8CC8792113F4395671E8AA831FBFD14F91D",
+        "CanonicalSHA256": "B8FFDB983BF54C2D57EAE8A9E2DC2EA677CD29450A532E888C4AD809FD4049FC",
+        "ExpectedActualSHA256": "D61BAD487ABE89A41A5F7CAAD5EAC8CC8792113F4395671E8AA831FBFD14F91D",
+        "ExpectedCanonicalSHA256": "B8FFDB983BF54C2D57EAE8A9E2DC2EA677CD29450A532E888C4AD809FD4049FC",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Session.PartyEventNotifier/<Notify>d__8`1::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "B19F48752CDF10F539479684913CA0D82DF402A7047F5AF9E9D97AE09C1E556E",
+        "CanonicalSHA256": "7257371868FA2B38671A1822DFD318B8B2AEBBACA5D5E660C5B5A06ACDFAEADD",
+        "ExpectedActualSHA256": "B19F48752CDF10F539479684913CA0D82DF402A7047F5AF9E9D97AE09C1E556E",
+        "ExpectedCanonicalSHA256": "7257371868FA2B38671A1822DFD318B8B2AEBBACA5D5E660C5B5A06ACDFAEADD",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Session.RokuSessionController/<SendMessage>d__17`1::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "A87A69A7CD1742710B120480D29C4A861BF2CBB1CCA89B4337C88DCB1C74FE41",
+        "CanonicalSHA256": "0520AEFB3A1A28F265D630D88BEAC5FE5EBE1B99C87831019C4EDBC27BA718E1",
+        "ExpectedActualSHA256": "A87A69A7CD1742710B120480D29C4A861BF2CBB1CCA89B4337C88DCB1C74FE41",
+        "ExpectedCanonicalSHA256": "0520AEFB3A1A28F265D630D88BEAC5FE5EBE1B99C87831019C4EDBC27BA718E1",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Session.SessionManager::EnsureRokuController(MediaBrowser.Controller.Session.SessionInfo)",
+        "Found": true,
+        "ActualSHA256": "86C05E00244807CAA35D2DD9B64A5118AA2620C55FEA68A10829328E3DCD8209",
+        "CanonicalSHA256": "502BEE68209FAB88D5632D3F71D78C792B116C80CA6B3CC5B7D4907ADFABACEF",
+        "ExpectedActualSHA256": "86C05E00244807CAA35D2DD9B64A5118AA2620C55FEA68A10829328E3DCD8209",
+        "ExpectedCanonicalSHA256": "502BEE68209FAB88D5632D3F71D78C792B116C80CA6B3CC5B7D4907ADFABACEF",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Session.SessionManager::EnsureWnsController(MediaBrowser.Controller.Session.SessionInfo,System.String)",
+        "Found": true,
+        "ActualSHA256": "E5F87B258D1D7CF3370020D7177BBCD903A17C3549AD859DE01660FC9F92C98A",
+        "CanonicalSHA256": "249F2D64D6F28FF3973F83974DF5E33E9F30049DB99422C6D30543DD8527BD6E",
+        "ExpectedActualSHA256": "E5F87B258D1D7CF3370020D7177BBCD903A17C3549AD859DE01660FC9F92C98A",
+        "ExpectedCanonicalSHA256": "249F2D64D6F28FF3973F83974DF5E33E9F30049DB99422C6D30543DD8527BD6E",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.Implementations.dll|System.Void Emby.Server.Implementations.Session.WnsSessionController/<SendMessage>d__13`1::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "CFDFB3F840FDC8AC55E1D8E870B2B43302908C61B50B2BC7DA2974E0909A2A74",
+        "CanonicalSHA256": "A1F36D6D3CDC93D2CCD82022E7E82F6F67646B2319FCC15AF3291BEF5F08E3D8",
+        "ExpectedActualSHA256": "CFDFB3F840FDC8AC55E1D8E870B2B43302908C61B50B2BC7DA2974E0909A2A74",
+        "ExpectedCanonicalSHA256": "A1F36D6D3CDC93D2CCD82022E7E82F6F67646B2319FCC15AF3291BEF5F08E3D8",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|Emby.Ffmpeg.Model.FfmpegCommand Emby.Server.MediaEncoding.Encoder.TranscodingCommandBuilder::HlsGetCommandLineArguments(System.String,Emby.Server.MediaEncoding.Api.StreamState,System.Int32,Emby.Ffmpeg.Lib.Muxers.hls/hls_playlist_typeEnum,System.String,System.String)",
+        "Found": true,
+        "ActualSHA256": "2C97E10A80BA5F37EB2DC9DE15A794DCFC354025C741F576832DCF7B8C8361A4",
+        "CanonicalSHA256": "58648B109E1EDF814888AA5037E6787DD6DD6FF9BA5FA55426B9A48942AEA964",
+        "ExpectedActualSHA256": "2C97E10A80BA5F37EB2DC9DE15A794DCFC354025C741F576832DCF7B8C8361A4",
+        "ExpectedCanonicalSHA256": "58648B109E1EDF814888AA5037E6787DD6DD6FF9BA5FA55426B9A48942AEA964",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.String Emby.Server.MediaEncoding.Api.Hls.BaseHlsService::GetLivePlaylistText(Emby.Server.MediaEncoding.Api.StreamState,Emby.Server.MediaEncoding.Api.TranscodingJob,System.String,System.Int32)",
+        "Found": true,
+        "ActualSHA256": "5EE31D1C85E9031D60A0B9C10900B53D58C7EE9298687F2A20C3B31583035360",
+        "CanonicalSHA256": "5D9A146F20061FB15748419C0CBBABB15ECAD5EAC05B3298A41476FDDB52E8A1",
+        "ExpectedActualSHA256": "5EE31D1C85E9031D60A0B9C10900B53D58C7EE9298687F2A20C3B31583035360",
+        "ExpectedCanonicalSHA256": "5D9A146F20061FB15748419C0CBBABB15ECAD5EAC05B3298A41476FDDB52E8A1",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.String Emby.Server.MediaEncoding.Subtitles.SubtitleEncoder::GetSubtitleCachePath(System.String,MediaBrowser.Model.MediaInfo.MediaProtocol,System.Int32,System.String,System.Int64,System.Int64,System.Boolean)",
+        "Found": true,
+        "ActualSHA256": "C32DF4C73D6BB2968A4307B73B295A9829FC0CB74B5BC71609CD8EC84FE5573B",
+        "CanonicalSHA256": "888C8D9DF6A47D6BD56FF9320FE04807C7ABD96F9A774123CCF37DA36B6C4F15",
+        "ExpectedActualSHA256": "C32DF4C73D6BB2968A4307B73B295A9829FC0CB74B5BC71609CD8EC84FE5573B",
+        "ExpectedCanonicalSHA256": "888C8D9DF6A47D6BD56FF9320FE04807C7ABD96F9A774123CCF37DA36B6C4F15",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.Threading.Tasks.Task`1<Emby.Server.MediaEncoding.Api.StreamState> Emby.Server.MediaEncoding.Api.BaseStreamingService::GetState(Emby.Server.MediaEncoding.Api.StreamRequest,MediaBrowser.Controller.Net.AuthorizationInfo,System.String,System.Boolean,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "5BAE08D0DC2B4721E5F1FE98EC81CC285C2D5E74ECDE7C1DBFFDE446814A9EAB",
+        "CanonicalSHA256": "19B8E54FD273D101F02FE2C82345FABBEFD0232ED5A33E011A6F9BF93E2F3784",
+        "ExpectedActualSHA256": "5BAE08D0DC2B4721E5F1FE98EC81CC285C2D5E74ECDE7C1DBFFDE446814A9EAB",
+        "ExpectedCanonicalSHA256": "19B8E54FD273D101F02FE2C82345FABBEFD0232ED5A33E011A6F9BF93E2F3784",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.Threading.Tasks.Task`1<Emby.Server.MediaEncoding.Api.TranscodingJob> Emby.Server.MediaEncoding.Api.BaseStreamingService::StartFfMpeg(Emby.Server.MediaEncoding.Api.StreamState,System.String,System.Threading.CancellationToken,System.Boolean)",
+        "Found": true,
+        "ActualSHA256": "5B4C35E65ABB264358EA14BA75C3BFB59C3B3F5D388EA818D1BDDC84F9D4545B",
+        "CanonicalSHA256": "78A0F215AE8780E9DBA1A6BC848D84E3190AF50DD91CF32034A5C5CAE13D1557",
+        "ExpectedActualSHA256": "5B4C35E65ABB264358EA14BA75C3BFB59C3B3F5D388EA818D1BDDC84F9D4545B",
+        "ExpectedCanonicalSHA256": "78A0F215AE8780E9DBA1A6BC848D84E3190AF50DD91CF32034A5C5CAE13D1557",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.Threading.Tasks.Task`1<MediaBrowser.Controller.MediaEncoding.ISubtitleConversionJob> Emby.Server.MediaEncoding.Subtitles.SubtitleEncoder::GetSubtitleJob(System.String,MediaBrowser.Model.MediaInfo.MediaProtocol,System.Boolean,System.Collections.Generic.IDictionary`2<System.String,System.String>,MediaBrowser.Model.Entities.MediaStream,System.String,System.Int64,System.Int64,System.Boolean,System.Boolean,MediaBrowser.Model.Dlna.EncodingContext,System.Threading.CancellationToken)",
+        "Found": true,
+        "ActualSHA256": "27E482CD205E7164A1EDF5F8007CA74EC28BED150777751EE13D3DDB247B38C8",
+        "CanonicalSHA256": "648D30A8D9F44E7D8BF0F4A0BDBEDB7DE587BEA890F3AC304F610E3AD885648A",
+        "ExpectedActualSHA256": "27E482CD205E7164A1EDF5F8007CA74EC28BED150777751EE13D3DDB247B38C8",
+        "ExpectedCanonicalSHA256": "648D30A8D9F44E7D8BF0F4A0BDBEDB7DE587BEA890F3AC304F610E3AD885648A",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.Threading.Tasks.Task`1<MediaBrowser.Model.MediaInfo.PlaybackInfoResponse> Emby.Server.MediaEncoding.Api.MediaInfoService::GetPlaybackInfo(MediaBrowser.Controller.Entities.BaseItem,MediaBrowser.Controller.Entities.User,System.Boolean,MediaBrowser.Model.Dlna.DeviceProfile,System.Threading.CancellationToken,System.String,System.String,System.String)",
+        "Found": true,
+        "ActualSHA256": "05CCF79141F362265A3894CAC593B60C43AA1BD20A8282E10830DCB46934DB1F",
+        "CanonicalSHA256": "134266A45BF57C2F425D4B55DB35CF7FC93885F2C4E84AD93050EBDCA49811C8",
+        "ExpectedActualSHA256": "05CCF79141F362265A3894CAC593B60C43AA1BD20A8282E10830DCB46934DB1F",
+        "ExpectedCanonicalSHA256": "134266A45BF57C2F425D4B55DB35CF7FC93885F2C4E84AD93050EBDCA49811C8",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.Threading.Tasks.Task`1<System.Object> Emby.Server.MediaEncoding.Api.Progressive.VideoService::Get(Emby.Server.MediaEncoding.Api.Progressive.GetFile)",
+        "Found": true,
+        "ActualSHA256": "A39A33816F26478D41B24F1C6CB781DD4042DE10D30FA9CBB70AD2F62EA4ED4D",
+        "CanonicalSHA256": "E44E79FCB4D6DFE8A713627B913B8B96DEC1C742EF7253B4AAC17AC384F40F64",
+        "ExpectedActualSHA256": "A39A33816F26478D41B24F1C6CB781DD4042DE10D30FA9CBB70AD2F62EA4ED4D",
+        "ExpectedCanonicalSHA256": "E44E79FCB4D6DFE8A713627B913B8B96DEC1C742EF7253B4AAC17AC384F40F64",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.Void Emby.Server.MediaEncoding.Api.PlaystateService::Post(Emby.Server.MediaEncoding.Api.UpdateUserData)",
+        "Found": true,
+        "ActualSHA256": "4E44436B5DA327FF79BC278833A5DA1A54CA7C36F789344855E7721894D8040C",
+        "CanonicalSHA256": "4125023F4E13D0805D20F0DB56567B920889850F900FDFA5EAAD7FEA9F68B6B4",
+        "ExpectedActualSHA256": "4E44436B5DA327FF79BC278833A5DA1A54CA7C36F789344855E7721894D8040C",
+        "ExpectedCanonicalSHA256": "4125023F4E13D0805D20F0DB56567B920889850F900FDFA5EAAD7FEA9F68B6B4",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.Void Emby.Server.MediaEncoding.Api.Progressive.BaseProgressiveStreamingService/<ProcessRequest>d__8::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "0ED72169A146B5FB87E827224EF9E2865F458A6F46FE3391988AAD2999209AC3",
+        "CanonicalSHA256": "63B25855AF2D4B9E471FD2583870FA79CAAC2E9E07880CEA7A8CAA241CB7D3B6",
+        "ExpectedActualSHA256": "0ED72169A146B5FB87E827224EF9E2865F458A6F46FE3391988AAD2999209AC3",
+        "ExpectedCanonicalSHA256": "63B25855AF2D4B9E471FD2583870FA79CAAC2E9E07880CEA7A8CAA241CB7D3B6",
+        "Matched": true
+      },
+      {
+        "Signature": "Emby.Server.MediaEncoding.dll|System.Void Emby.Server.MediaEncoding.Subtitles.SubtitleEncoder/<GetSubtitleJob>d__20::MoveNext()",
+        "Found": true,
+        "ActualSHA256": "0564CE53C01B03E876D93FBD6429992F2C872771A4222E1897BA92C9521EC2F7",
+        "CanonicalSHA256": "71C777FEC44EF018D12A6E4A7B832F442C03FFE53C44ED4DDC9664423D194288",
+        "ExpectedActualSHA256": "0564CE53C01B03E876D93FBD6429992F2C872771A4222E1897BA92C9521EC2F7",
+        "ExpectedCanonicalSHA256": "71C777FEC44EF018D12A6E4A7B832F442C03FFE53C44ED4DDC9664423D194288",
+        "Matched": true
+      }
+    ]
+  },
+  "RangeMatrix": false,
+  "Matrix": "providerio",
+  "InstalledPluginSHA256": "5BA6E405E8A481C5E1DA38F7EBEFE4F711602A13A9A28D2D4BD70420B9C00543",
+  "Observations": [
+    {
+      "Label": "Native fixture bounds encoding threads",
+      "Pass": true
+    },
+    {
+      "Label": "Native file provider attached",
+      "Pass": true
+    },
+    {
+      "Label": "Live bridge installed",
+      "Pass": true
+    },
+    {
+      "Label": "Provider progress observer installed",
+      "Pass": true
+    },
+    {
+      "Label": "One private native provider offer",
+      "Pass": true,
+      "Item": "b",
+      "Status": 200,
+      "OfferCount": 1
+    },
+    {
+      "Label": "Real native provider opens",
+      "Pass": true,
+      "Item": "b",
+      "Status": 200
+    },
+    {
+      "Label": "One private native provider offer",
+      "Pass": true,
+      "Item": "a",
+      "Status": 200,
+      "OfferCount": 1
+    },
+    {
+      "Label": "Real native provider opens",
+      "Pass": true,
+      "Item": "a",
+      "Status": 200
+    },
+    {
+      "Label": "Owner receives exact live provider bytes",
+      "Pass": true,
+      "Status": 200,
+      "Item": "a",
+      "Bytes": 17889565,
+      "SHA256": "1053BC7172A1D2A5FE4F84488C0AFE2DC4C979DBFC74E29B7AD7463B5ABB3219",
+      "ExpectedSHA256": "1053BC7172A1D2A5FE4F84488C0AFE2DC4C979DBFC74E29B7AD7463B5ABB3219"
+    },
+    {
+      "Label": "Foreign live read denied while provider active",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "b",
+      "Verb": "GET",
+      "Stage": "reset-one"
+    },
+    {
+      "Label": "Live provider starts exact large response",
+      "Pass": true,
+      "Stage": "reset-one",
+      "Status": 200,
+      "Length": 17889565
+    },
+    {
+      "Label": "Provider reader plateaus before EOF",
+      "Pass": true,
+      "Stage": "reset-one",
+      "Position": 2359296,
+      "Length": 17889565,
+      "SteadySamples": 4,
+      "ElapsedSeconds": 2.28291100000024
+    },
+    {
+      "Label": "Owner receives exact live provider bytes",
+      "Pass": true,
+      "Status": 200,
+      "Item": "b",
+      "Bytes": 11071,
+      "SHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50",
+      "ExpectedSHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50"
+    },
+    {
+      "Label": "Public range remains exact during provider IO",
+      "Pass": true,
+      "Stage": "reset-one",
+      "Status": 206,
+      "Bytes": 4096,
+      "SHA256": "6A1122AD4225F7FEB103A3D96A7BC6CEA8B8E272F3D93D19E88469F8993F89DB"
+    },
+    {
+      "Label": "Provider reader remains stalled during B and public access",
+      "Pass": true,
+      "Stage": "reset-one",
+      "Position": 2359296
+    },
+    {
+      "Label": "Owner receives live metadata",
+      "Pass": true,
+      "Status": 200,
+      "Item": "a"
+    },
+    {
+      "Label": "Provider survives TCP reset with exact retry",
+      "Pass": true,
+      "Stage": "reset-one",
+      "Bytes": 8192,
+      "Status": 206,
+      "SHA256": "4961EBCB3B9A28F49BD3AACEC944FE0DB25CB7A0C368F766816B4B3E11376FF1",
+      "ElapsedSeconds": 0.6595340000003489
+    },
+    {
+      "Label": "Foreign live read denied while provider active",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "b",
+      "Verb": "GET",
+      "Stage": "reset-two"
+    },
+    {
+      "Label": "Live provider starts exact large response",
+      "Pass": true,
+      "Stage": "reset-two",
+      "Status": 200,
+      "Length": 17889565
+    },
+    {
+      "Label": "Provider reader plateaus before EOF",
+      "Pass": true,
+      "Stage": "reset-two",
+      "Position": 3211264,
+      "Length": 17889565,
+      "SteadySamples": 4,
+      "ElapsedSeconds": 3.41228079999928
+    },
+    {
+      "Label": "Owner receives exact live provider bytes",
+      "Pass": true,
+      "Status": 200,
+      "Item": "b",
+      "Bytes": 11071,
+      "SHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50",
+      "ExpectedSHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50"
+    },
+    {
+      "Label": "Public range remains exact during provider IO",
+      "Pass": true,
+      "Stage": "reset-two",
+      "Status": 206,
+      "Bytes": 4096,
+      "SHA256": "6A1122AD4225F7FEB103A3D96A7BC6CEA8B8E272F3D93D19E88469F8993F89DB"
+    },
+    {
+      "Label": "Provider reader remains stalled during B and public access",
+      "Pass": true,
+      "Stage": "reset-two",
+      "Position": 3211264
+    },
+    {
+      "Label": "Owner receives live metadata",
+      "Pass": true,
+      "Status": 200,
+      "Item": "a"
+    },
+    {
+      "Label": "Provider survives TCP reset with exact retry",
+      "Pass": true,
+      "Stage": "reset-two",
+      "Bytes": 8192,
+      "Status": 206,
+      "SHA256": "4961EBCB3B9A28F49BD3AACEC944FE0DB25CB7A0C368F766816B4B3E11376FF1",
+      "ElapsedSeconds": 0.528591399999641
+    },
+    {
+      "Label": "Foreign live read denied while provider active",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "b",
+      "Verb": "GET",
+      "Stage": "close"
+    },
+    {
+      "Label": "Live provider starts exact large response",
+      "Pass": true,
+      "Stage": "close",
+      "Status": 200,
+      "Length": 17889565
+    },
+    {
+      "Label": "Provider reader plateaus before EOF",
+      "Pass": true,
+      "Stage": "close",
+      "Position": 2359296,
+      "Length": 17889565,
+      "SteadySamples": 4,
+      "ElapsedSeconds": 2.5393637999995917
+    },
+    {
+      "Label": "Owner receives exact live provider bytes",
+      "Pass": true,
+      "Status": 200,
+      "Item": "b",
+      "Bytes": 11071,
+      "SHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50",
+      "ExpectedSHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50"
+    },
+    {
+      "Label": "Public range remains exact during provider IO",
+      "Pass": true,
+      "Stage": "close",
+      "Status": 206,
+      "Bytes": 4096,
+      "SHA256": "6A1122AD4225F7FEB103A3D96A7BC6CEA8B8E272F3D93D19E88469F8993F89DB"
+    },
+    {
+      "Label": "Provider reader remains stalled during B and public access",
+      "Pass": true,
+      "Stage": "close",
+      "Position": 2359296
+    },
+    {
+      "Label": "Native provider closes",
+      "Pass": true,
+      "Item": "a",
+      "Status": 200
+    },
+    {
+      "Label": "Mutation returns while provider is stalled",
+      "Pass": true,
+      "Stage": "close",
+      "ElapsedSeconds": 0.17767860000003566
+    },
+    {
+      "Label": "Stopped provider sends only the authorized buffered prefix",
+      "Pass": true,
+      "Stage": "close",
+      "Bytes": 2359296,
+      "Bound": 2424832,
+      "Length": 17889565,
+      "SHA256": "7DD77E8DB86B398614482458FB1BB90901D0CBD10FF34FF81D04C153CBAA8D0B",
+      "ExpectedSHA256": "7DD77E8DB86B398614482458FB1BB90901D0CBD10FF34FF81D04C153CBAA8D0B",
+      "Artifact": "received-transports/provider-close.bin"
+    },
+    {
+      "Label": "Former provider byte link invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "GET",
+      "Reason": "close"
+    },
+    {
+      "Label": "Former provider conversion invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "GET",
+      "Reason": "close"
+    },
+    {
+      "Label": "Former provider metadata invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "POST",
+      "Reason": "close"
+    },
+    {
+      "Label": "Former provider close invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "POST",
+      "Reason": "close"
+    },
+    {
+      "Label": "Former provider open invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "POST",
+      "Reason": "close"
+    },
+    {
+      "Label": "Owner receives exact live provider bytes",
+      "Pass": true,
+      "Status": 200,
+      "Item": "b",
+      "Bytes": 11071,
+      "SHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50",
+      "ExpectedSHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50"
+    },
+    {
+      "Label": "Public range remains exact during provider IO",
+      "Pass": true,
+      "Stage": "after-close",
+      "Status": 206,
+      "Bytes": 4096,
+      "SHA256": "6A1122AD4225F7FEB103A3D96A7BC6CEA8B8E272F3D93D19E88469F8993F89DB"
+    },
+    {
+      "Label": "One private native provider offer",
+      "Pass": true,
+      "Item": "a",
+      "Status": 200,
+      "OfferCount": 1
+    },
+    {
+      "Label": "Real native provider opens",
+      "Pass": true,
+      "Item": "a",
+      "Status": 200
+    },
+    {
+      "Label": "Foreign live read denied while provider active",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "b",
+      "Verb": "GET",
+      "Stage": "delete"
+    },
+    {
+      "Label": "Live provider starts exact large response",
+      "Pass": true,
+      "Stage": "delete",
+      "Status": 200,
+      "Length": 17889565
+    },
+    {
+      "Label": "Provider reader plateaus before EOF",
+      "Pass": true,
+      "Stage": "delete",
+      "Position": 2097152,
+      "Length": 17889565,
+      "SteadySamples": 4,
+      "ElapsedSeconds": 2.30864339999971
+    },
+    {
+      "Label": "Owner receives exact live provider bytes",
+      "Pass": true,
+      "Status": 200,
+      "Item": "b",
+      "Bytes": 11071,
+      "SHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50",
+      "ExpectedSHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50"
+    },
+    {
+      "Label": "Public range remains exact during provider IO",
+      "Pass": true,
+      "Stage": "delete",
+      "Status": 206,
+      "Bytes": 4096,
+      "SHA256": "6A1122AD4225F7FEB103A3D96A7BC6CEA8B8E272F3D93D19E88469F8993F89DB"
+    },
+    {
+      "Label": "Provider reader remains stalled during B and public access",
+      "Pass": true,
+      "Stage": "delete",
+      "Position": 2097152
+    },
+    {
+      "Label": "Mutation returns while provider is stalled",
+      "Pass": true,
+      "Stage": "delete",
+      "ElapsedSeconds": 0.016592900000432564
+    },
+    {
+      "Label": "Stopped provider sends only the authorized buffered prefix",
+      "Pass": true,
+      "Stage": "delete",
+      "Bytes": 2097152,
+      "Bound": 2162688,
+      "Length": 17889565,
+      "SHA256": "C8E6A3035223CED0821637E4CDB483D078A43A2633828B4876C3D7A0C883BC92",
+      "ExpectedSHA256": "C8E6A3035223CED0821637E4CDB483D078A43A2633828B4876C3D7A0C883BC92",
+      "Artifact": "received-transports/provider-delete.bin"
+    },
+    {
+      "Label": "Former provider byte link invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "GET",
+      "Reason": "delete"
+    },
+    {
+      "Label": "Former provider conversion invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "GET",
+      "Reason": "delete"
+    },
+    {
+      "Label": "Former provider metadata invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "POST",
+      "Reason": "delete"
+    },
+    {
+      "Label": "Former provider close invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "POST",
+      "Reason": "delete"
+    },
+    {
+      "Label": "Former provider open invalid",
+      "Pass": true,
+      "Status": 404,
+      "Bytes": 23,
+      "EntityHeaders": [],
+      "Leaked": false,
+      "Actor": "a",
+      "Verb": "POST",
+      "Reason": "delete"
+    },
+    {
+      "Label": "Owner receives exact live provider bytes",
+      "Pass": true,
+      "Status": 200,
+      "Item": "b",
+      "Bytes": 11071,
+      "SHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50",
+      "ExpectedSHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50"
+    },
+    {
+      "Label": "Public range remains exact during provider IO",
+      "Pass": true,
+      "Stage": "after-delete",
+      "Status": 206,
+      "Bytes": 4096,
+      "SHA256": "6A1122AD4225F7FEB103A3D96A7BC6CEA8B8E272F3D93D19E88469F8993F89DB"
+    },
+    {
+      "Label": "Native provider closes",
+      "Pass": true,
+      "Item": "b",
+      "Status": 200
+    },
+    {
+      "Label": "Ordinary library remains byte-exact",
+      "Pass": true,
+      "Status": 200,
+      "Bytes": 17889565,
+      "SHA256": "1053BC7172A1D2A5FE4F84488C0AFE2DC4C979DBFC74E29B7AD7463B5ABB3219"
+    },
+    {
+      "Label": "All pressured provider leases purged",
+      "Pass": true,
+      "ActiveConsumers": 0,
+      "Purged": 3
+    },
+    {
+      "Label": "Each pressured provider closes once",
+      "Pass": true,
+      "Item": "a",
+      "Opens": 2,
+      "Closes": 2
+    },
+    {
+      "Label": "Each pressured provider closes once",
+      "Pass": true,
+      "Item": "b",
+      "Opens": 1,
+      "Closes": 1
+    }
+  ],
+  "Cleanup": {
+    "ProviderDetached": true,
+    "aRetired": true,
+    "aPrivateSourceAbsentBeforeServerStop": true,
+    "bRetired": true,
+    "bPrivateSourceAbsentBeforeServerStop": true
+  },
+  "CandidateBuild": {
+    "SourceSHA256": {
+      "AssemblyInfo.cs": "CD275ECB688B85FFAF2B7F48D6A97626EA910EEF4744911585F6214ED2EE6B23",
+      "ChannelContentFlags.cs": "36587DF3B17843C97D76FEDAAB31D39EEFBA3CC451732ECAC0700189E5BC2089",
+      "Configuration/YouTubeConfiguration.html": "ED0939B90E847CFB5B547D95030BC99A7AB65A59629C4DE9ED9B4116A7F5F092",
+      "Configuration/YouTubeConfiguration.js": "027BA9ED378B400EE8882FD4149E4A1F5B5EA74FAEFB3D464A9C779988A2AFA4",
+      "Configuration/YouTubePersonalSettings.html": "9271E0669960D9DE6D904A80F2DFA2AF23EC464C7419769ADBF3972FC2D7249F",
+      "Configuration/YouTubePersonalSettings.js": "977C248BED5E24F031A1D7186EB0D404A09C1B47BF5A5B69DE9FAACF77F1C79F",
+      "DashboardYouTubePlayerInterceptor.cs": "FFBA62F86731E34B149E97755BFC9CF6E65DD6583C0F3D48B14368D417CE7874",
+      "EmbeddedDependencyLoader.cs": "55FE26EDF12749B090CCCBF708EE49BCF098EEA166E410A364AB163514EF8147",
+      "Emby.YouTubePlugin.csproj": "AAC88B531F9073F64838D9E1E0919EEC947D26F936D534C3CA4A290F933565A7",
+      "FolderIcons.cs": "EF5B23D3128AA407AA4E6886C3D852FEECB29C1C3D4FB52CEB03C7E2C8BC427A",
+      "GuideImageService.cs": "6B9AA2C93BB9A774CD0B189A16E4EDA4962EC8EAA8836DA07C73E45AD9403B90",
+      "PersonalYouTubeAssetAttestations.cs": "A73E7516220656359BDEA30382D376AE9D35FEBA5FE9820550FF2226EC6FC13E",
+      "PersonalYouTubeAssetSourceGate.cs": "4DB3D34EAA222E2FA456B33D2F0BACEE25A3754DDF7D392F430380423EC6A415",
+      "PersonalYouTubeCatalog.cs": "00BF2F745704BB81DF84C0519F21E258957D172C6BFAD9C0D060F4ED10364D68",
+      "PersonalYouTubeDirectoryIdentity.cs": "3D18ADE70A4640AF92F6278926817596BF9FE0C2589EDBE3FB9A371C77ED8119",
+      "PersonalYouTubeDiscoveryContract.cs": "55042E1FCA606D81FDC483CFEE7CB1B379AEEE567F738148B07C9855C0F64D78",
+      "PersonalYouTubeDiscoveryQueryGate.cs": "93AC49FFC06BC43C69C40DD102571F84A52E2C171A4435FBAFF2485BBAA86C46",
+      "PersonalYouTubeEncodingStopGate.cs": "A0603F88D5BE9B09A06FA762173E09A2B8C523493F405D0982C16D846DB12AEA",
+      "PersonalYouTubeEventForwarders.cs": "A07FE12E6693066E5BFAD2FC4D6B758D5DC304F16C643DCEE549B56E14767E35",
+      "PersonalYouTubeEventGate.cs": "1825F0A45DCBF23E2B3E9F7379836CC3010E6E626F134B68D1AE29C1C97D0DDC",
+      "PersonalYouTubeEventRecipients.cs": "DC477265465B34ED9F4A0CCF2E8E7A7A6AB0C121B4906D495C3258F7A0DC2C0B",
+      "PersonalYouTubeEventTransport.cs": "84468E316AACD008488457C873944534D621358C10948005AFD92331C8436D4D",
+      "PersonalYouTubeFileTransport.cs": "32BDB917F1C4B7557385866BF03A5DA1A332CF2E97F29818A7D5A72BF0FA4F0B",
+      "PersonalYouTubeFolderDiscoveryGate.cs": "D99E8C580B6F6B1A2E5C2A04570682936F9A343B2A62EC72FE53D3CF0E5D3863",
+      "PersonalYouTubeFragmentedHls.cs": "2BB3A4A5CD374DF277EB771E609D9B24015EED19A53420125338B39678AEC773",
+      "PersonalYouTubeGlobalOutputGate.cs": "E9273C7CF3AED441495417CA844A9D495FED5235137FBC464325F4B4887D544F",
+      "PersonalYouTubeHlsSubtitles.cs": "67234CC778FFE12D48530A43B3C942E8BCCAD0A8B371FC2D52929562B0C4B3BD",
+      "PersonalYouTubeHlsTransport.cs": "CF5067975C694445B1D53F95D85CFFAB3D11B5BF223A0EEFB66D39A0E91B380C",
+      "PersonalYouTubeInitialRefresh.cs": "3CA23F68FE4FC840718572E0FEE6E1FF0D912A154AA8F951A3E1B526FB76A2B3",
+      "PersonalYouTubeItemListGate.cs": "829B51499346127B031EB1D451BF53745B12AE1CFF2A8F425816818BC11F14B4",
+      "PersonalYouTubeItemListGate.Device.cs": "A984D429FD8C211D7ACE65B3B5C11EE01CFF7A421FF530392838F2F4A39A35B2",
+      "PersonalYouTubeJobRuntime.cs": "5A89CC626BAAF800D20807E7B0492F9988F0A02C39EE0A2CD45187B707F66B30",
+      "PersonalYouTubeJobs.cs": "CF79897CC220DC18EDCD1C5CE3AF1E8FB99515BFC2CBFF8EF56EBC8ADCF94263",
+      "PersonalYouTubeLegacyPlaylists.cs": "86ADC4F9DE37A0A8CDA1F44D2771D29838931350171D17108CB67391AE44ECF5",
+      "PersonalYouTubeLifecycle.cs": "444F62592A4D7C2430066CC315E303BADC91567059A90E26A9AFDF7DFBD98120",
+      "PersonalYouTubeLiveConversion.cs": "188A96286812E4C9DD314A81EEB18B90149C1752047F29D138E5DE4775E0853E",
+      "PersonalYouTubeLiveGate.cs": "16034C2EC57A4ECB79782510209C8F9B6275DD84AC2C770EA62EC42BFDFE8D54",
+      "PersonalYouTubeLiveHistory.cs": "AFD29CA01216E4D52494DE829829577787E8CF97CFE6EFE81E738477E86D5E5B",
+      "PersonalYouTubeLiveHttp.cs": "369DB300FE9404C102D0DD67E2272B059CE17B184974C974CB169B886AEDE1FB",
+      "PersonalYouTubeLiveProviders.cs": "88632ADC10AB5F461996221D9526F59C08D12DC88AD9ED8A72F7D98D0C9F09EB",
+      "PersonalYouTubeLiveRead.cs": "429E10A53D431FAF97A8A4EC67D67DA30BFF4B1145957F0B6F5FBFBF326135E0",
+      "PersonalYouTubeLiveState.cs": "F53458EDD88A7E4852D772C03D8DD719AEE790AECDC3ED4FB262F3B77ED4C74D",
+      "PersonalYouTubeNativeAccess.cs": "2E29EA17B04DE804AA5D69B690B8C1D70C72B0E39A1D0F1B1B2EE6610FA6E72B",
+      "PersonalYouTubeNativeBindings.cs": "603C3BBBADFA33C7D59EFFD66D347381B1C8228046B4ABAF0BE75AD46187C422",
+      "PersonalYouTubeNativeContractAliases.cs": "FABD7F781995BCA45FCD3A1EEBBBA641A54FD5082CC64568270B9291BBD8495E",
+      "PersonalYouTubeNativeContractHash.cs": "EC838F4F2C25807DC900542C9E9B86BE8F9D3ED87C9123645A23378A594BA83A",
+      "PersonalYouTubeNativeCreation.cs": "1DA760338E0DB6D1E43739428719685B9D98CF6751795FE1B273A0C30AC66DC6",
+      "PersonalYouTubeNativeCreationHook.cs": "4E4E4446EB35488BC89472C440D506B0C4FCE79015C642D169B76D88753C47E6",
+      "PersonalYouTubeNativePublisher.cs": "BF5542A27953B2F77C4B739F68661D7AE4D42DCE7090C5FC618E6E5FA3BA848E",
+      "PersonalYouTubeNativeSourceBarrier.cs": "2DAD50BD854D78C33C55A8D579FF1DE812E076A27BAD205FBCC5D425C25B7B99",
+      "PersonalYouTubeNativeSourceInventory.cs": "1E386DD7BEEEA62E132FE4439CD44D94C21912B7436A955F2F24A7E24F5A2437",
+      "PersonalYouTubeOutboundPayload.cs": "397BD0A0B5949B3BD5A9BBFC139D16C2915EDF3B5A807769993B401DEF845CE6",
+      "PersonalYouTubePlaylistGate.cs": "92597D0B3C9AFEDB5E4B72CF6BE33B6C703E0B35577C4CF277E6AC3DEA51F172",
+      "PersonalYouTubePrivateScopes.cs": "8D9AFE0AE4F33DB9BA3749318C79C3DE808E494749612036F88236B12BC13014",
+      "PersonalYouTubePublicationJournal.cs": "E84A33CE6962B378D6166F35E72269F850AB2360A5F34C9BCA40C61F6ED22911",
+      "PersonalYouTubeQueryCoverage.cs": "52C9A9391A84D759E84CFC6A013918DEDCD3D13C6DD8BF29EE3A2F3C787D7858",
+      "PersonalYouTubeRawFileGate.cs": "FD6F62A460409CD9C1E446F444EC607E1B334255B462D305AF1BDF721D110C7E",
+      "PersonalYouTubeRefreshGate.cs": "73854C2F3EF23D9B1E8BFFB8B0C604D147623432F3824B3D809FA060696B296C",
+      "PersonalYouTubeService.cs": "92967C6DE7B1F4B5A7B17E306CDA19E26B016252E3249751238C7E2D2E98DFF5",
+      "PersonalYouTubeServiceReferenceGate.cs": "9F31697E5EDB2068D09435F59996B5E42E20842D6991EB5C0108E3BD171FB1D2",
+      "PersonalYouTubeSessionGate.cs": "4C54B1FE318B0110A4F2CC730D6A95AB2BE22956DE188B59061F8EF03514769B",
+      "PersonalYouTubeSessionPayloadTypes.cs": "78F47ABFABE3698B2BAC9576DE121DD51A354B41D0A5426F8DA59CC30A5AEC5E",
+      "PersonalYouTubeSessionSnapshot.cs": "717A3CA0000564D50D2A4B6877DE1A99BCEC20DFF8CF4A818C6486368DE25A62",
+      "PersonalYouTubeSourceAttestations.cs": "8FEF982806249C2D981A66A953D1A078A2B26BD5B6C7F2689A9ECE132C01540E",
+      "PersonalYouTubeSourceAuthorityStamp.cs": "58293E5C0E9031DDDA210C277F7C12559CFD2609F4D40CADE2FA9BA3DAD75051",
+      "PersonalYouTubeStaticRanges.cs": "D2CDCA74F07EB42E9E7683C375CFA7B1AF95BF25F350332D219796D3572C288F",
+      "PersonalYouTubeStaticSourceGate.cs": "CAB08BD0FE5874BFD472DA85730E2FADFC2D96CF8D6CDE1151686F35E1E6F46F",
+      "PersonalYouTubeStorageBudget.cs": "49410251CD47722E7E65D5C9DE1E94C4D90F8FED05056C9ABD70304D9733D4CE",
+      "PersonalYouTubeStore.cs": "C523B9E85352993D809A0EA315687C8559DD408EBB19A77741F3D4A9911875EB",
+      "PersonalYouTubeSyncEvents.cs": "24C6E01EC4649F49013D703022717E4CC0BA908B74AEA9667AD419CAEBA57A33",
+      "PersonalYouTubeSyncGate.cs": "B0ABB8E29302CC335C5353B89567D7F91A6CF7EB1EE3743DF05A1D99FC34619D",
+      "PersonalYouTubeSyncHttp.cs": "31D716932E75AC2F58E93B7EA3E1CA9CF1B79BB6ED57CA305E3FAACD2924C759",
+      "PersonalYouTubeSyncInput.cs": "5A798632F7FF1F918BF896063B9FB90C0D014F0570FA9F24DB77FB610859F88D",
+      "PersonalYouTubeSyncLedger.cs": "2ECD1598393FF73988103760456C212A92BED133A3C88C776BD125E8D2DE1E17",
+      "PersonalYouTubeSyncNative.cs": "2721DC7E38A35966984AE8CC3BC1EAE6A49B95E2D0AF9473E2AEE794886C31A9",
+      "PersonalYouTubeSyncProviders.cs": "A2EC174EB6143F95996F5BBD1EAF01CBD4C05941E02BAE440BD1F6564803B254",
+      "PersonalYouTubeTransferLease.cs": "C071E4618F8239AB23835E3030162B0BCA38812EB10C2612B7017D4B72C28ED0",
+      "PersonalYouTubeUnsupportedReferences.cs": "2A59727E5C5928F15C996A1FEBE31CA64F947B8C316DF908D3DE10555D123BB8",
+      "PersonalYouTubeVideoBuffer.cs": "107B8D64BF58A40D9F46FC76154398102D39671B6570B08DCA362B3116FA0390",
+      "PersonalYouTubeVideoSource.cs": "A929B720F5BA4E688B4E0F8B1F4799A6F29E64E96046A71D81CA00284C22006E",
+      "PlaybackIntentInterceptor.cs": "24B8884E09E3914AC96A7D9E2DA276B3D7AEBA15FD61802647170AD353EC4E2B",
+      "Plugin.cs": "080CEE92D1F641C9B2D3DE5F2DC6E0251463C875A22DA744E190CF5A199E8E4F",
+      "PluginConfiguration.cs": "A7D38A7298A7126E84ED342661FDB9E8E3665BE028FFB6F98F0E1B3D1812EC24",
+      "PluginEntryPoint.cs": "D9C0D76B255622C30EC6C750492D22CBB8CC90D719264CF1BCE20E066B335373",
+      "PluginFileLog.cs": "195C6F599488D025E1FA18A231578B32DD70E2EA56C279718F16A9D8E56F5588",
+      "QuotaTracker.cs": "EB452F51C0391B7774B63408035900D80DE682A0C19C23969B2B6F636B7275CF",
+      "RuntimeAdapters/PersonalYouTubeEventAdapter/AudioHlsAdapter.cs": "A580E4367FF76D433DD69C6EC508A553D8AE50EB805EDFDDB7A7F649F0A7ACE3",
+      "RuntimeAdapters/PersonalYouTubeEventAdapter/EventAdapter.cs": "DF8B24B8D93D6920366A294C2290A65E8083C5B7DFB2468CED701CF707B4E483",
+      "RuntimeAdapters/PersonalYouTubeEventAdapter/PersonalYouTubeEventAdapter.csproj": "5A10542A9FE448646F5C73978A7EE4E3E0A5D4485C21C114A3A9E039DF5B935A",
+      "thumb.png": "D047D8235FD29553F4972758D1D6186D1541B3BB25E89DB1B070C735C8E406F0",
+      "YouTubeApi.cs": "45561307EAAED6577DF534C7EC5FCD7779777C3968B5DDA7C37C9DAB3673FC93",
+      "YouTubeCaptionMetadata.cs": "40954C5870454BBA5E5A8F4C0638E3B2E7BF1AA105A3D47F90039471D845C88A",
+      "YouTubeCaptionOffGuard.cs": "7E3D366C2D355B24A54E39D5C1B1E6399E11E42811D5B812270C0AB0B0C00945",
+      "YouTubeChannel.Aggregates.cs": "57FB9E45284B2E4FFE14C9C78F6E8EE12C3F6DE35672C0FF625247DF01CFD2F2",
+      "YouTubeChannel.cs": "3C4EA4489BA355E48833BDE2E198FFFC869138C1F8C59823A490A5F79B61A9FB",
+      "YouTubeChannel.Enrichment.cs": "F37AB58E4AD789BF93955C69F62391C61FA3EC21740A2EC2537074DEBC825DD2",
+      "YouTubeChannel.Folders.cs": "734A188DEE55CB775EC5E9461D89BF12447964479B75DAE75FA903FB82B59FDA",
+      "YouTubeChannel.Live.cs": "FE644F73752BA9B8AC704709F78626304179A8283DA395055A9817A1C7878D15",
+      "YouTubeChannel.Mapping.cs": "ABFC5D18C377C87CC5DF6B7BCCF015118F3DA3B0E55056D0567EF759785F39BB",
+      "YouTubeChannel.MediaFolders.cs": "6B09C61752F12CDD85DF3677081DFF202EDA00A1F3117A77309BFDA241A3CF3E",
+      "YouTubeChannel.Shorts.cs": "DC5989AC5D375F7C6E98AB242CF640DC52AAB036A0E89B15EB6072A22DDC1B27",
+      "YouTubeChannel.State.cs": "3ACD5D02605B3FC1C5D6793FF4F4C41083EABB18F7B93663F0898F36D163BDDA",
+      "YouTubeConfigSaveService.cs": "C7F0D272D5E258C1CF90171F6F61400BC050DD74944065AD07255B4450A69649",
+      "YouTubeEmbed.html": "783A68B3DC3D4FF694D8122A6248144D1B78E38D2C50A38F111D7AA5DADA9A14",
+      "YouTubeEpisodeMetadataProvider.cs": "9B08F218A65AE9882B603AB14F2D32508573A7E938C28A2D9BF4CC8BA14D5AE0",
+      "YouTubeExternalId.cs": "E5B57A1F00F7C0AC5DF99962680E2647C497DAA9B1C200A0315FB4AE8ED0CA17",
+      "YouTubeFolderWatchStateSynchronizer.cs": "BC8E5C4D864460A262B4A10BEA80A22A77816FD585CD0D0AC7A6538ACFD56F7A",
+      "YouTubeHomeSectionManager.cs": "DD0FF8EEB9D6060EF7EC64EC69474F571D48129A7CBE5F98881A54E3F2056F53",
+      "YouTubeHttpClientFactory.cs": "2FCA0C92D1099239AE78976BC65DCCC3071960A3F4A659AE6EF7F3C585042CD9",
+      "YouTubeImageProvider.cs": "EFEA503EDEDBEC34DFE90035A92B9600768ABEB9E989C79D79D0FBA6C773401C",
+      "YouTubeSessionCommandRouter.cs": "2F7BAD0D1E36808D97CF73A8CA6A9A7D41CE440C75CD0BB9CF1C402905C2A9A0",
+      "YouTubeSortNameRepairer.cs": "2F070B171227B91A6625E36AFCC5664F434DB28A092811D6EC3855A9C530079C"
+    },
+    "PluginSHA256": "5BA6E405E8A481C5E1DA38F7EBEFE4F711602A13A9A28D2D4BD70420B9C00543",
+    "FixtureSourceSHA256": {
+      "verification/FollowUp/B/Fixture/ActivityPause.cs": "6D318E2EB1443FF62A5CE2CC20D3818F5C6E23D74D80807BDC5ED1456F53808D",
+      "verification/FollowUp/B/Fixture/FollowUpBFixture.cs": "54293BC364D4ED8FE79B62740D263377B505CCF4A2DC45E1D9BC2FE45EFE9333",
+      "verification/FollowUp/B/Fixture/LateQueueControls.cs": "1044B56010865DB6A29F56D8CDE4236531F7566560B502285091597702971609",
+      "verification/FollowUp/B/Fixture/LiveControls.cs": "C5D2FD00FE4CDDB87D02E888A48201ABEE5F7BF238E528CE21BC4D7AF2BCA3BC",
+      "verification/FollowUp/B/Fixture/LivePause.cs": "ED274847C6BDBC86CD85126C97A3B98C31DCC07766887BBEC4B88BDBF12C36A7",
+      "verification/FollowUp/B/Fixture/ProviderControls.cs": "7C5991D328BBAB95FFE804C19EC004943C3EC284A97DE30B0BA642FEEDF80C8F",
+      "verification/FollowUp/B/Fixture/PushTransportControls.cs": "9AC69D990B4777569C5A402C2B0C53C3B638FFEE9B724AB505A6B62C8BA885F6",
+      "verification/FollowUp/B/Fixture/ReadyControls.cs": "CEB209B9EC8C053F39E7350B640F3624559F86723FDECD162ED2BFA23D0E0705",
+      "verification/FollowUp/B/Fixture/SoftwareFixture.cs": "47B4BE63657C12841920C6ECD4642792D2C83F86E772DEB194DF95B26EBADA76",
+      "verification/FollowUp/B/Fixture/FollowUpBFixture.csproj": "7466C6E3F39E327FA7DDD1009D51D6FF632A158FE75C16841EA10BDED96FCF3B"
+    },
+    "FixtureDLLSHA256": "71E75F8D5525ADAF46F970AE61958C5E72D58DF046D4C1CB4E90CE27028C825C"
+  },
+  "FixtureSourceSHA256": {
+    "verification/FollowUp/D/Closure/Fixture/DerivedProgress.cs": "DBE20AB342A6B07290B9EA6E78BDB714237897B8AC0B25CEED76B20D7763B8CF",
+    "verification/FollowUp/D/Closure/Fixture/HlsInspection.cs": "74C3B1ECA37AE81006DD65FDEE3E5EB06906C80CF70FEF2BA7C4CB228A900994",
+    "verification/FollowUp/D/Closure/Fixture/NativeContractAudit.cs": "B53304DBB84FCFF3EFF7A8B8ECFF5B7B974C0FB944A280B1C87368B6298DDC9C",
+    "verification/FollowUp/D/Closure/Fixture/NativeSourceMutation.cs": "0690839B584AE3CAB529DD0FDA9D2BC520D262EDEC1307B898DB2C311A6A27F2",
+    "verification/FollowUp/D/Closure/Fixture/OwnerWait.cs": "606FEED9E9E6F4491350A3E15B90460476249C5A9102BD3BB97CCB3EB00830B8",
+    "verification/FollowUp/D/Closure/Fixture/RefreshRuntime.cs": "3A8C6AC0737A260884189D023339BD99EF59983E39D31A9D777F13C6FE0F4C06",
+    "verification/FollowUp/D/Closure/Fixture/SourceBoundary.cs": "0CAC6588C3BB7E23DE5F09A731B8A446903EA83F31C194A83957BFF34C830191",
+    "verification/FollowUp/D/Closure/Fixture/TransferProgress.cs": "556916E876D4252560340FA55F7F5168DC4C09F8F32C20C3CDC83F81297C608F",
+    "verification/FollowUp/D/Closure/Fixture/TransportDescription.cs": "F11064AAFABA9345F660D36B4F964E0105612D39F2F7CC90C5DE29E15F0D4CDE",
+    "verification/FollowUp/D/Closure/Fixture/Fixture.csproj": "02284B6D9023C6B620D1004BD59D5EFE3DFFC7B55F03EA4B749272F767FBCC10",
+    "verification/FollowUp/B/Fixture/ActivityPause.cs": "6D318E2EB1443FF62A5CE2CC20D3818F5C6E23D74D80807BDC5ED1456F53808D",
+    "verification/FollowUp/B/Fixture/FollowUpBFixture.cs": "54293BC364D4ED8FE79B62740D263377B505CCF4A2DC45E1D9BC2FE45EFE9333",
+    "verification/FollowUp/B/Fixture/LateQueueControls.cs": "1044B56010865DB6A29F56D8CDE4236531F7566560B502285091597702971609",
+    "verification/FollowUp/B/Fixture/LiveControls.cs": "C5D2FD00FE4CDDB87D02E888A48201ABEE5F7BF238E528CE21BC4D7AF2BCA3BC",
+    "verification/FollowUp/B/Fixture/LivePause.cs": "ED274847C6BDBC86CD85126C97A3B98C31DCC07766887BBEC4B88BDBF12C36A7",
+    "verification/FollowUp/B/Fixture/ProviderControls.cs": "7C5991D328BBAB95FFE804C19EC004943C3EC284A97DE30B0BA642FEEDF80C8F",
+    "verification/FollowUp/B/Fixture/PushTransportControls.cs": "9AC69D990B4777569C5A402C2B0C53C3B638FFEE9B724AB505A6B62C8BA885F6",
+    "verification/FollowUp/B/Fixture/ReadyControls.cs": "CEB209B9EC8C053F39E7350B640F3624559F86723FDECD162ED2BFA23D0E0705",
+    "verification/FollowUp/B/Fixture/SoftwareFixture.cs": "47B4BE63657C12841920C6ECD4642792D2C83F86E772DEB194DF95B26EBADA76"
+  },
+  "TransportDescriptions": null,
+  "TestFixtureDLLSHA256": "3F728DD53F92F09F0277B46D4B7AEC132BBAB34BC6BC81228C5FF70930B12717",
+  "HarnessSHA256": "2C777A0678DB19A775A580BBC63B2A5BEA735D765AE5C0A66C1AA6A972F8994C",
+  "NativeImage": {
+    "ImageId": "sha256:3aafff933d3f28d23ed0bc201022abe71c0aa80deb17177566c726b9bbc686c6",
+    "RequestedImage": "emby/embyserver@sha256:3aafff933d3f28d23ed0bc201022abe71c0aa80deb17177566c726b9bbc686c6",
+    "RepackProof": null
+  },
+  "ControlSourceSHA256": {
+    "verification/FollowUp/D/Closure/docker_control.py": "10643810D7F1E1142933EB73956F00FD27CE9590EA5D99E4611C6E9AE5D262F0",
+    "verification/FollowUp/D/Closure/Prepare-Linux.py": "398AC83D16DFEFF65A25CB8334F61F2D7F8C34E99595A66682A1F95753361C7A",
+    "verification/FollowUp/D/Closure/Linux-Clients.py": "93C5109D5968CC0AA20E14F0001965F931B1A88BB18DA01B573CD3DA87240E97",
+    "verification/FollowUp/D/Closure/Run-Linux.ps1": "CA8BF5D38F0BC427BAC3051B7226E5554E7E397B614B6C5DEE456197E2725C32",
+    "verification/FollowUp/D/Closure/Locations.ps1": "B9E469F873A0BF1276F0EC061CCF96AD2FE6589110099F291ADE77FF022040C1",
+    "verification/FollowUp/D/Closure/NativeVersions.py": "F0FE870277CEDCBE38B91A6FC45CD269AB529100580BCC3943E1D4847FF46B76",
+    "verification/FollowUp/D/Closure/FixturePaths.py": "4FF58F05B7284AB3BD6AA821BF8D5AF9ECCAAABA141D96211D71C7B0E996711B",
+    "verification/FollowUp/D/Closure/NativeProviderPressure.py": "5DE65AF32CCB24E002C136819EF8339A9936038CB6EF2157E4EC347E43005080",
+    "verification/FollowUp/D/Closure/NativeProviders.py": "99838A766F2E5103ACB6F90363434B2BD9459C67C88348D52D993DC13CCC7E62"
+  },
+  "ControlSourcesStable": true,
+  "SourcesStable": true,
+  "ArtifactMatched": true,
+  "HarnessStable": true,
+  "Scope": "Native providerio matrix on isolated Linux 4.10.0.40",
+  "NativeCleanup": {
+    "LibrariesGone": true,
+    "UsersGone": true,
+    "ServerStopped": true
+  },
+  "ValidatedObservations": 63,
+  "NativeResultSHA256": "606B40ACC5A7DC331DF8CA71B0872D2C5B71AF1F207AA66432FF11D4786B7800",
+  "TerminalLedgers": {
+    "video": {
+      "Purged": 2,
+      "SHA256": "0EAC0FE35AC6B9FF018D428CCF7BBB585F822242ADC13390664B38A5755E5B09"
+    },
+    "live": {
+      "Purged": 3,
+      "SHA256": "8FA9B7DA3F6605FE244BF647545FC8C314E5A53C5947942B555E125BE77A9E59"
+    }
+  },
+  "FixtureName": "d-closure-linux-derived-20261027-providerioold47",
+  "OriginalAttestationsSHA256": "CD06CDCA4A002D2581CD3F6DD823C9DFC33EEDC32E24CD87A6BE69674C4748A5",
+  "PublisherSources": {
+    "a": {
+      "SHA256": "1053BC7172A1D2A5FE4F84488C0AFE2DC4C979DBFC74E29B7AD7463B5ABB3219",
+      "Length": 17889565
+    },
+    "b": {
+      "SHA256": "EA6FE818562B194B01CAE22DF3B6E230F2794C8AB5ED111B55A30D2D1827EA50",
+      "Length": 11071
+    }
+  }
+}

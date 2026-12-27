@@ -1,5 +1,6 @@
 # Native innganger for private medier
 
+Sluttprøvene dekker alle 38 deklarerte par på hver server. Av de 38 er 36 prøvd i rutematrisen og to under aktiv FFmpeg-koding. Rutematrisen har 1 174 kontroller på Windows og 1 167 på hver Linux-versjon. [Windows](FINAL-WINDOWS-ROUTES-20261227.json) · [Linux](FINAL-LINUX-ROUTES-20261227.json) · [Linux 4.10.0.40](FINAL-LINUX-4100040-ROUTES-20261227.json)
 Rutekartet bygger på [de 38 deklarasjonene](../ROUTES.csv) og sender
 forespørsler mot isolerte Emby-servere. `NativeRoutes.py` leser selve
 deklarasjonene og krever likhet med mengden prøvde rute- og metodepar,
@@ -35,5 +36,4 @@ brudd i TS-strømmen. På Linux sviktet også enkelte segmenter. Samme
 adaptive spilleliste deler nå én ferdig, attestert koding. Alle segmenter
 kontrolleres mot den aktuelle økten før nye lesere åpnes.
 
-De to stoppmetodene og de faktiske klientene kjøres separat. Resultater
-for hele D skal sammenstilles på den samme ferdigbygde DLL-en.
+Sluttprøven bruker samme DLL i rutekart, stoppmetoder og klientprøver. For hvert rute- og metodepar viser kartet indeksene i resultatfilens Observations, med første rad på indeks 0. [Rutekart](FINAL-ROUTES-MAP-20261227.json)

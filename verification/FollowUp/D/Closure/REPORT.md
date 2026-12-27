@@ -1,4 +1,39 @@
-# D: arbeid pågår — alle sju krav beholdes
+# D. Video, transport og tilbakekalling
+
+Sluttprøven for D1–D7 er dokumentert i [godkjenningsmatrisen](ACCEPTANCE.md). Den bygger på de opprinnelige kravene i [planen](PLAN.md). Testingen foregikk på isolerte servere. Oppdraget gjelder lokal integrasjon i Git.
+
+## Endringene som ga fungerende transport
+
+Ved statisk video, lyd og nedlasting blir originalen bundet til eier, kildeidentitet og aktiv generasjon. Pluginen kontrollerer SHA-256 fra publisering og fryser det åpne objektet før Emby får tilgang. Ved bytte av sti kan den gamle leseren bare bruke de frosne bytene. Ved tilbakekalling må den stanse. Filbindingene kontrolleres også ved HEAD, betingede forespørsler og direkte filruter.
+
+HLS-spillelister gir referanser for én kilde, én økt og ett bestemt mål. Adaptiv video kodes med nøkkelbilder ved segmentgrensene. Dette løste manglende segmenter fra en åtte sekunder lang film med bare ett opprinnelig nøkkelbilde. HLS med ett MP4-segment krevde i tillegg at Emby kunne bekrefte startfilen etter fullført koding uten en egen ferdigmelding. Pluginen kontrollerer den lukkede spillelisten, hele filsettet og den ferdige prosessen før den bruker denne kontrollen. Den gjenoppretter deretter native kontrollmodus.
+
+En ren lydjobb i fMP4 fikk en egen avgrenset rettelse i den kontrollerte Emby-kommandobyggeren. Begge serverversjoner er prøvd med reelle, dekodede svar. Referanser fra utgåtte profiler, enheter eller legitimasjon avvises. Ved avbrudd holder bakgrunnsoppryddingen filhåndtakene til native arbeid er ferdig. [Klienter og kodere](CLIENTS-AND-PROVIDERS.md) · [Avbrudd](WAIT-AND-CANCELLATION.md)
+
+## Testoppsett og avgrensninger
+
+Testmodulen registrerte syntetiske kilder, observerte faktiske lesere, styrte tidspunktet for noen filbytter og holdt igjen utvalgte publiseringer. TCP-prøvene med mottrykk brukte klienter som lot svarene stå ulest. Tidligere forsøk på Linux blandet sammen to samtidige opptak av eierlåsen. Sluttprøven krever to identifiserte aktive lesere og måler begge før og etter B sine kontroller.
+
+Publiseringsprøven bruker lokal katalog og en generert, lydløs MP4 på 245 570 byte. Testmodulen bytter kun det validerte inngangsargumentet til en lokal fil og aktiverer fil-URL for den isolerte prosessen. Produksjonskoden lager nedlastingskommandoen og utfører nedlasting med yt-dlp, hashing, publisering, oppdatering og sletting. Alle fem nedlastede filer på begge systemer har samme hash som originalen. Det gir en repeterbar prøve av medieinnhold og tilbakekalling. Katalog- og nedlastingstjenester hos Google og YouTube er utenfor denne prøven.
+
+Windows har også en faktisk 8.3-sti i et midlertidig NTFS-oppsett. Linux har direkte TCP fra containerens egen loopback. Avslag og offentlig kontroll er målt på begge systemer. Prøvene av lyd og video bruker syntetiske signaler. [Ruteoversikt](ROUTE-COVERAGE.md) · [Byteområder](RANGE-CONTRACT.md)
+
+## Historikk
+
+Statusnotatet fra hovedmappen 26. desember 2026 er bevart her.
+
+> Etterkontroll 2026-12-26: Nyere arbeid finnes på `d-closure-20261026`
+> (HEAD `cd376a4`, 17 commits foran denne main), i
+> `G:/git/.codex-worktrees/emby-D-closure-20261026`. Git-pekerne er reparert.
+> På den grenen er D5 lukket og seks D-punkter åpne; fire ucommittede
+> resultatfiler med 684 beståtte observasjoner er gjenskapt identisk fra
+> bevarte testdata. Gjeldende status står i grenens
+> `verification/FollowUp/D/Closure/REPORT.md` og `STATUS-REVIEW-20261226.json`.
+> Fixture-versjonene er ulike, og Linux-startskriptet har gamle C:-baner.
+> Dette er ikke en integrasjon på main, ny native kjøring eller installasjon
+> på Lilflix. Listen nedenfor beskriver fortsatt denne main-versjonens status.
+
+### Tidligere delstatus
 
 Målet er hele TODO/D. Dette er en delstatus, ikke en lukking eller en endret
 støtteavgrensning. Arbeidet skjer på `d-closure-20261026`, fra main `e716ea1`.

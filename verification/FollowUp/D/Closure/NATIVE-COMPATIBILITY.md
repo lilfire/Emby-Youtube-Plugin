@@ -1,5 +1,6 @@
 # D7: andre native build og kontraktbinding
 
+Sluttkandidaten er prøvd med Emby 4.10.1.0 på Windows og Linux samt 4.10.0.40 på Linux. På sistnevnte kontrollerte hver av de seks prøvene alle 73 metodebindingene med nøyaktig assembly-hash og signatur. De seks prøvene omfatter rutene, klientene, aktive kilder, TCP-mottrykk, byteområder og kildebytter. [Sluttmanifest](FINAL-20261227.json)
 Det andre Linux-testbildet er uforanderlig identifisert som
 `emby/embyserver@sha256:3aafff933d3f28d23ed0bc201022abe71c0aa80deb17177566c726b9bbc686c6`.
 Faktisk serverversjon skal være 4.10.0.40. Den eksisterende testbuilden er

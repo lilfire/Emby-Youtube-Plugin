@@ -23,10 +23,18 @@ $paths=@($build.SourceSHA256.PSObject.Properties.Name)+@(
     'verification/PersonalChannels/bin/Release/net6.0/PersonalChannelsFixture.dll',
     'verification/FollowUp/D/Closure/Fixture/bin/Release/net6.0/FollowUpBFixture.dll',
     'verification/FollowUp/D/Closure/Probe-FileRoute.py',
+    'verification/FollowUp/D/Closure/Locations.ps1',
     'verification/FollowUp/D/Closure/Run-WindowsFileRoute.ps1',
     'verification/FollowUp/D/Closure/Stage-ShortNames.ps1',
     'verification/FollowUp/D/Closure/FixturePaths.py',
     'verification/FollowUp/D/Closure/docker_control.py')
+foreach($folder in @('verification/FollowUp/B/Fixture','verification/FollowUp/D/Closure/Fixture')){
+    foreach($sourceFile in Get-ChildItem -LiteralPath (Join-Path $DRepository $folder) -File){
+        if($sourceFile.Extension -in '.cs','.csproj'){
+            $paths+=($folder+'/'+$sourceFile.Name)
+        }
+    }
+}
 foreach($relative in $paths | Sort-Object -Unique){
     $source=[IO.Path]::GetFullPath((Join-Path $DRepository $relative))
     $target=[IO.Path]::GetFullPath((Join-Path $stage $relative))

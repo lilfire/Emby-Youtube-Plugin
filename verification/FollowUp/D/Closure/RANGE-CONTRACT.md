@@ -1,5 +1,10 @@
 # D7: suffix og flere byteområder
 
+Sluttprøven 27. desember 2026 gir 397 kontroller på hver av tre servere. Det inkluderer 13 byteområder på sju innganger med fire identiteter, tre offentlige range-svar og øvrige tilgangs- og oppryddingskontroller. På alle tre gir privat `bytes=-128` de siste 128 bytene. Ordinær Emby-avspilling av samme fil gir 129 byte fra starten, med `Content-Range: bytes 0-128/11071`. [Windows](FINAL-WINDOWS-RANGES-20261227.json) · [Linux](FINAL-LINUX-RANGES-20261227.json) · [Linux 4.10.0.40](FINAL-LINUX-4100040-RANGES-20261227.json)
+
+De fem nye tilfellene er suffix 128, første byte, avkuttet slutt og to kombinasjoner med ugyldig første område. Ved `bytes=11071-,32-47` returneres 32–47. Ved `bytes=-0,64-79` returneres 64–79. Alle private eierresultater er sammenlignet byte for byte med publiseringsattesten.
+
+## Tidligere delprøve
 Kandidat CA5237EA3D600A24C4675CD8CD185BA64E42BF0FB4ADCCF88CD1348CBEB5521C
 har 254 beståtte kontroller på Windows 4.10.1.0, Linux 4.10.1.0 og Linux
 4.10.0.40. Alle bruker samme produksjons-DLL. GOAL-*-RANGES-bevisene
@@ -48,5 +53,4 @@ SHA256-attesten fra NativePublisher. En komplett suffix-respons gir et
 bevart originalobjekt også når Windows-fixturens opprydding fjerner den
 syntetiske innfilen. Denne kopien må matche publiseringsattesten før noen
 delområder godkjennes. DLL, produksjons-/fixture-/kontrollkilder, headere og
-terminal Linux-eksport kontrolleres separat. D7s faktiske klienter, øvrige
-codecs og samlet sluttregresjon gjenstår.
+terminal Linux-eksport kontrolleres separat. Klientprøvene er beskrevet i [klientrapporten](CLIENTS-AND-PROVIDERS.md).

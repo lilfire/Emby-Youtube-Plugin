@@ -1,8 +1,6 @@
 # D4: native identitet, feilisolasjon og gjenoppretting
 
-Oppdatert 2026-12-26. Dette er den prøvde kontrakten, ikke en instruks om
-å installere kandidaten på produksjon. Samlet sluttregresjon inngår fortsatt
-i D1–D7-godkjenningen.
+Sluttprøvene 27. desember 2026 omfatter 204 kontroller på hver plattform. Serverne kjørte Emby 4.10.1.0. [Windows](FINAL-WINDOWS-RECOVERY-20261227.json) · [Linux](FINAL-LINUX-RECOVERY-20261227.json)
 
 | Endring | Privat A | Uavhengig privat B / vanlig bibliotek | Gjenoppretting |
 |---|---|---|---|
@@ -37,7 +35,7 @@ Later-I/O-testene sender ekte HTTP-bodyer fra to forskjellige syntetiske
 MP4-filer på 2 MiB. De pauser produksjonens leser etter minst 64 KiB og
 kontrollerer de faktisk mottatte bytene mot A-originalen. Endret autoritet
 skal stoppe bodyen; rent inode-bytte etter frysing kan levere resten av det
-allerede godkjente A-objektet. Fremmede B-bytes er aldri tillatt.
+allerede godkjente A-objektet. I begge sluttprøvene kom nøyaktig 65 536 godkjente byte frem ved hver av fire native endringer og to journalendringer. Ved hardlink-bytte etter åpning kom alle 2 097 152 byte fra den frosne A-filen frem. Sammenligningen brukte begge originale filer og den faktisk mottatte kroppen.
 
 Seks faktiske prosessbytter per plattform tester tre skadede dokumenter og
 tre eksakte restores. Linux beholder samme eide, vedvarende private volume;
@@ -47,8 +45,8 @@ før en testmodul eventuelt kunne reparert oppsettet. Native plugin-DLL-er
 skal forbli identiske. Alle syntetiske profiler og biblioteker ryddes og
 testserverne stoppes. Stoppede beholdere og råbevis bevares for etterprøving.
 
-Den samlede historiske 188-kontrollmatrisen finnes i
+Den historiske 188-kontrollmatrisen finnes i
 `GOAL-WINDOWS-D4-COMBINED-20261226-EVIDENCE.json` og Linux-motstykket.
 Den utvidede matrisen med tvungen native identitetsretur registreres separat
 med `NativeRescanRecovery=true`, mottatte body-artefakter og bevis for både
-gammel og ny generasjon. Ingen av disse delresultatene lukker hele D.
+gammel og ny generasjon. Sluttprøvene inkluderer den utvidede matrisen og kontroll av råbytene etter opprydding.

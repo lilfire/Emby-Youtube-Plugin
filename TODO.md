@@ -1,6 +1,6 @@
 # TODO: personlig YouTube etter lukket alfa
 
-Oppdatert 2026-12-26 (D-status gjennomgått). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
+Oppdatert 2026-12-27 (sluttprøven for D). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
 Alfaen er installert og aktivert på Lilflix. Denne listen er en arbeidsfordeling
 for videre undersøkelser, ikke en godkjenning av full skjerming eller alle klienter.
 
@@ -164,64 +164,17 @@ Avgrensninger, beskrevet i rapporten:
 
 ## D. Video, transport og tilbakekalling — P0
 
-Status gjennomgått 2026-12-26 på `d-closure-20261026`, HEAD `cd376a4`:
-**D5 er lukket; seks punkter gjenstår.** Fire ucommittede resultatfiler på
-samme produksjonskandidat er etterkontrollert mot bevarte testdata:
-235/239 original-/metadata-/HLS-kontroller og 105/105 full-refresh-kontroller
-på Windows/Linux. Dette er historiske native kjøringer, ikke nye kjøringer
-i desember. [Gjeldende rapport](verification/FollowUp/D/Closure/REPORT.md)
-beskriver fixture-versjonene, Git-reparasjonen og gamle testskriptbaner som
-må oppdateres før ny kjøring. D-arbeidet er ikke integrert på main eller
-installert på Lilflix som del av denne oppgaven.
+**D1–D7 er fullført i den isolerte sluttprøven 27. desember 2026.** Kandidaten er bygget fra `415f08f` og har SHA-256 `5BA6E405E8A481C5E1DA38F7EBEFE4F711602A13A9A28D2D4BD70420B9C00543`. [Rapport](verification/FollowUp/D/Closure/REPORT.md) · [Krav og bevis](verification/FollowUp/D/Closure/ACCEPTANCE.md) · [Sluttmanifest](verification/FollowUp/D/Closure/FINAL-20261227.json)
 
-Historisk undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/D/REPORT.md),
-[38 deklarerte ruter](verification/FollowUp/D/ROUTES.csv) og 18 fullførte
-portable produksjonsmatriser i samme mappe. Audio utleverer fremmed komplett
-MP4; HLS utleverer fremmede spillelister; originalfilbytte før native åpning
-kan levere fremmede bytes. Statisk tilbakekalling, native metadata-/parentracer,
-eierlås, ekte TCP-avbrudd og offentlig kontroll er prøvd med begrensningene i
-rapporten. Dette beskriver utgangspunktet før D-grenens rettelser.
-Produksjonskoden er senere endret på D-grenen; Lilflix er ikke endret av D.
-Resterende støttebevis holder D åpent.
+- [x] D1. De 38 deklarerte rute- og metodeparene er prøvd med eier, andre identiteter og tilbakekalling. Stopp av aktiv koder krever riktig økt.
+- [x] D2. Dynamisk video, universal audio, HLS i TS og fragmentert MP4, teksting og filbasert live-kilde leverer faktisk innhold til eieren. Gamle referanser avvises.
+- [x] D3. Originalen er bundet til VideoBuffer og NativePublisher med SHA-256. Filbytter før og etter åpning er prøvd på Windows og Linux.
+- [x] D4. Aktiv journal, native Path og Parent, bibliotekflytting, inodebytte og gjenoppretting er prøvd. En korrupt felles fil setter alle private samlinger i karantene inntil eksakt gjenoppretting.
+- [x] D5. Kanal- og nøkkelbytte under virkelig publisering avviser gamle referanser. Begge systemene får en fungerende ny generasjon. Prøven bruker lokal katalog og egen testvideo gjennom yt-dlp.
+- [x] D6. Frister, kansellering, avbrudd og tilbakekalling er dokumentert. Begge systemene fullførte fem minutter med to samtidige klienter. B og vanlig bibliotek beholdt tilgangen.
+- [x] D7. VLC og Windows MediaPlayer er prøvd mot Emby 4.10.1.0 på Windows og Linux og 4.10.0.40 på Linux. Private suffix-svar gir de siste bytene. Ved flere områder leveres første gyldige område som ett 206-svar. Vanlig Emby-avspilling ga de første 129 bytene for `bytes=-128`.
 
-- [ ] Lukk fremmed medieutlevering via tre prøvde audio-ruter og fremmed
-  HLS-spilleliste-/referanseutlevering. Bind alle relevante alternative
-  innganger og gamle avledede referanser til eier/aktiv generasjon.
-- [ ] Fullfør dynamisk video, faktisk HLS/transkoding, universal audio og
-  live providers med fungerende eiertransport. Dynamisk MPEG4/AAC, universal
-  MP3 og flere native HLS-innganger fungerer i delmatrisene; fullstendig
-  rute-/provider-/verbdekning og øvrige krav i PLAN/D2 gjenstår.
-- [ ] Implementer betrodd originalinnholdsbinding sammen med E/G/C. A sin
-  godkjente originalsti leverer B-bytes også ved filbytte etter autorisering
-  før native åpning. Sti-/delegatbinding alene løser ikke dette.
-- [ ] Utvid native kilde-/parentracer til aktive publiseringsjournaler,
-  hel bibliotekflytting, senere I/O og Linux rename/inode-bytte. Windows
-  blokkerte overwrite etter åpnet leser og skriverkontroll; dette er ikke
-  flerplattformbevis. Felles korrupt bindingsfil blokkerer også B; E må avklare
-  gjenoppretting og hvordan berørte samlinger avgrenses.
-- [x] Prøv kanal-/nøkkelendring via virkelig SaveForRefresh/NativePublisher
-  og aktiv publisering sammen med F/G. MyProfile Save i Draft med direkte
-  fixture-registrering beholder gammel transport; det er ikke full publiseringskjede.
-  Lukket 2026-10-27: [Windows](verification/FollowUp/D/Closure/WINDOWS-REAL-REFRESH-TRANSPORT-EVIDENCE.json)
-  og [Linux](verification/FollowUp/D/Closure/LINUX-REAL-REFRESH-TRANSPORT-EVIDENCE.json),
-  105 kontroller hver. Ekte JobRuntime/VideoBuffer/NativePublisher, separate
-  kanal- og nøkkelendringer etter opprettet Preparing-rot, fungerende ny
-  generasjon, B og vanlig bibliotek. Gamle dynamiske/audio-/HLS-referanser
-  avvises etter begge endringer og etter ny Ready. Katalog-HTTP er kontrollert;
-  nedlasting, native publisering, transkoding og mottatte mediebytes er ekte.
-- [ ] Definer maksimal låseventetid og kansellering. Godkjent overføring
-  har nå maksimalt 30 sekunders køventing, og native TCP-mottrykk/avbrudd
-  er delvis prøvd på begge plattformer. Øvrige låse-/I/O-grenser,
-  dynamiske/HLS-/providerforløp og full kansellerings-/belastningsdekning
-  gjenstår. Behold fungerende B og offentlig kontroll når dette utvides.
-- [ ] Avklar native suffix-/multiple-range-kompatibilitet for støttede klienter:
-  bytes=-128 gir første 129 bytes og multiple range gir bare første intervall,
-  også på offentlig innhold. Utvid til andre codecs, faktiske klienter og builds.
-
-Ferdig når transport- og revokeringssemantikk er eksplisitt og testet ved
-faktiske I/O-grenser, med bytes/headere og samtidighetsbevis.
-Startkilder: PRODUCTION-STATIC-SOURCE-BINDING, PRODUCTION-DOWNLOAD-VARIANTS,
-PRODUCTION-REFERENCE-RESPONSE-REVOCATION og ANDROIDTV-ALPHA-RESULT.
+Prøvene gjelder de dokumenterte serverne, klientene og medietypene. Testingen skjedde i egne worktrees og på egne servere. Utgangspunktet er bevart i [undersøkelsen 14. oktober](verification/FollowUp/D/REPORT.md). Det tidligere statusnotatet fra hovedmappen er bevart i [historikken](verification/FollowUp/D/Closure/REPORT.md#historikk).
 
 ## E. Native eierskap, journal og crash recovery — P0/P1
 
