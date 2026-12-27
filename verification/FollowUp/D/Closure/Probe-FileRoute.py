@@ -9,7 +9,8 @@ a=p.parse_args(); fixture=a.fixture.resolve(strict=True)
 linux=bool(a.container); assert not linux or not a.aliases
 assert not a.loopback or linux
 storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-assert fixture.parent==storage and fixture.name.startswith('d-closure-linux-derived-20261027-' if linux else 'd-closure-file-20261027-')
+from FixturePaths import owned as owned_fixture
+assert owned_fixture(fixture,'d-closure-linux-derived-20261027-' if linux else 'd-closure-file-20261027-')
 if linux:
     assert a.container.startswith('codex-emby-d-')
     inspection=json.loads(subprocess.check_output(docker_command(['inspect',a.container]),text=True,timeout=20))[0]
@@ -30,7 +31,15 @@ devices={admin:'d-file-admin'}
 sources=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+[pathlib.Path(__file__).resolve()]
 if linux:
     sources += [root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py','Run-LinuxFileRoute.ps1','Linux-Clients.py','Prepare-Linux.py')]
-else: sources += [root/'verification/FollowUp/D/Closure/Run-WindowsFileRoute.ps1']
+else: sources += [root/'verification/FollowUp/D/Closure'/name for name in ('Run-WindowsFileRoute.ps1','Stage-ShortNames.ps1')]
+sources += [root/'verification/FollowUp/D/Closure/FixturePaths.py']
+build=json.loads((root/'verification/FollowUp/B/bin/candidate-build.json').read_text())
+sources += [root/k for k in build['SourceSHA256']]
+plugins=fixture/('plugins' if linux else 'data/plugins')
+def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest().upper()
+assert sha(plugins/'Emby.YouTubePlugin.dll')==build['PluginSHA256']
+assert all(sha(root/k)==v for k,v in build['SourceSHA256'].items())
+fixture_dll=sha(plugins/'FollowUpBFixture.dll')
 before={str(q.relative_to(root)).replace('\\','/'):hashlib.sha256(q.read_bytes()).hexdigest().upper() for q in sources}
 
 def owned(path):
@@ -114,6 +123,7 @@ def persist():
         RawRequestOrigin='container loopback via actual TCP' if a.loopback else 'host published port',
         NativeImage=dict(ImageId=inspection['Image'],RepackProof=repack) if linux else None,
         Diagnostics=diagnostics,
+        CandidateBuild=build,TestFixtureDLLSHA256=fixture_dll,FixtureStable=fixture_dll==sha(plugins/'FollowUpBFixture.dll'),
         PluginSHA256=hashlib.sha256((fixture/('plugins' if linux else 'data/plugins')/'Emby.YouTubePlugin.dll').read_bytes()).hexdigest().upper(),
         Observations=rows,Cleanup=cleanup,IsolationPassed=bool(rows) and all(row['Passed'] for row in rows))
     temporary=output.with_suffix('.json.tmp'); temporary.write_text(json.dumps(result,indent=2)+'\n'); temporary.replace(output)
