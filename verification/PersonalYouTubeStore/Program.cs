@@ -45,8 +45,7 @@ try
             if (!passed) throw new Exception(label);
             concurrent.Add(label);
         });
-        await TransferLeaseChecks.Run(root, Check);
-        await bounded;
+        await Task.WhenAll(TransferLeaseChecks.Run(root, Check), bounded);
         rows.AddRange(concurrent);
         completed = true;
         return;

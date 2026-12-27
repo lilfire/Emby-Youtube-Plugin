@@ -68,7 +68,9 @@ internal static partial class PersonalYouTubeLiveGate
                 Hook(playback, "134266A45BF57C2F425D4B55DB35CF7FC93885F2C4E84AD93050EBDCA49811C8", nameof(AfterPlayback), "Postfixes");
                 var streamState = Native("Emby.Server.MediaEncoding.Api.BaseStreamingService").GetMethods(All)
                     .Single(method => method.Name == "GetState" && method.GetParameters().Length == 5);
-                Hook(streamState, "19B8E54FD273D101F02FE2C82345FABBEFD0232ED5A33E011A6F9BF93E2F3784", nameof(AfterStreamState), "Postfixes");
+                const string stateHash = "19B8E54FD273D101F02FE2C82345FABBEFD0232ED5A33E011A6F9BF93E2F3784";
+                Hook(streamState, stateHash, nameof(PrepareAdaptiveVideo), "Prefixes");
+                Hook(streamState, stateHash, nameof(AfterStreamState), "Postfixes");
                 var startConversion = Native("Emby.Server.MediaEncoding.Api.BaseStreamingService").GetMethod("StartFfMpeg", All)!;
                 const string startHash = "78A0F215AE8780E9DBA1A6BC848D84E3190AF50DD91CF32034A5C5CAE13D1557";
                 Hook(startConversion, startHash, nameof(BeforeConversion), "Prefixes");

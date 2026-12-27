@@ -33,7 +33,9 @@ internal static partial class PersonalYouTubeLiveGate
             _requestAbort = cancel.Register(static source => ((CancellationTokenSource)source!).Cancel(), Cancellation);
         }
         internal void EndRequestOwnership() => _requestAbort.Dispose();
-        internal bool Current(bool ready = true) => !Cancellation.IsCancellationRequested && Lease.Current()
+        internal bool Current(bool ready = true) => Lease.Current() && OutputCurrent(Lease, ready);
+        internal bool OutputCurrent(LiveLease? checkedLease, bool ready = true)
+            => ReferenceEquals(checkedLease, Lease) && !Lease.Closed && !Cancellation.IsCancellationRequested
             && _ledger!.Find(Identity.JobItemId) is { } entry && entry.Identity == Identity
             && entry.State == (Ready ? "Ready" : "Preparing") && (!ready || Ready);
     }
@@ -99,6 +101,16 @@ internal static partial class PersonalYouTubeLiveGate
         conversion.NativeJob = job;
         if (!conversion.Current(false)) { await StopConversion(conversion).ConfigureAwait(false); throw Missing(); }
         if (!SamePath(Get(job, "Path") as string ?? "", conversion.Path)) throw Missing();
+        // A short fragmented VOD can finish without a segment-completed
+        // callback. Emby checks HasExited only on entry to GetSegmentResult.
+        // Defer that entry until the finite VOD and its final files exist.
+        var frame = Current.Value;
+        if (frame?.FragmentLeader == true && ReferenceEquals(frame.Converted, conversion))
+        {
+            frame.Boundary = "FragmentJob";
+            await WaitForFiniteHls(frame, conversion.Cancellation.Token).ConfigureAwait(false);
+            frame.Boundary = "FragmentJobFinished";
+        }
         return job;
     }
     private static void CaptureProgressiveOptions(object __0)
@@ -160,7 +172,7 @@ internal static partial class PersonalYouTubeLiveGate
         { conversion.Length = output.Length; digest = new PersonalYouTubeTransferLease.MediaBudget(conversion.Cancellation.Token).Digest(output); }
         if (conversion.Length <= 0) throw Missing();
         conversion.Input = PersonalYouTubeSyncInput.Create(conversion.Path, conversion.Length, digest,
-            System.IO.Path.Combine(conversion.Directory, ".private-inputs"), () => frame.Allowed() && conversion.Current(false), conversion.Cancellation.Token);
+            System.IO.Path.Combine(conversion.Directory, ".private-inputs"), () => frame.Allowed() && conversion.OutputCurrent(frame.Lease, false), conversion.Cancellation.Token);
         var paths = new List<(string Path, bool Original)> { (conversion.Path, false) };
         if (OperatingSystem.IsWindows()) paths.Add((conversion.Input.NativePath, false));
         var attested = _ledger!.Attest(conversion.Identity.JobItemId, paths, conversion.Cancellation.Token);

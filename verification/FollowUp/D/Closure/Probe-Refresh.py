@@ -1,4 +1,4 @@
-"""Actual JobRuntime/VideoBuffer publication; controlled catalog HTTP only."""
+"""Actual JobRuntime/VideoBuffer publication; controlled catalog and generated local input."""
 import argparse, atexit, hashlib, json, pathlib, re, subprocess, time, urllib.error, urllib.parse, urllib.request
 from docker_control import command as docker_command, host_path
 
@@ -43,11 +43,23 @@ source_paths += [root/'verification/FollowUp/D/Closure/Locations.ps1']
 if linux: source_paths += [root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py','Linux-Clients.py','Prepare-Linux.py')]
 def hashes(): return {str(path.relative_to(root)).replace('\\','/'):hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in source_paths}
 before = hashes()
+# Exactly one video keyframe, so direct remux cannot make each advertised
+# adaptive boundary without the native video encoder placing new keyframes.
+generated=fixture/('data' if linux else 'data/data')/'D5Fixture01.mp4'
+assert not generated.exists()
+subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x180:rate=25:duration=8',
+    '-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-t','8','-c:v','libx264','-threads','2','-g','250','-sc_threshold','0',
+    '-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',str(generated)],check=True,timeout=30)
+generated_hash=hashlib.sha256(generated.read_bytes()).hexdigest().upper()
+downloader = shared_root/'verification/FollowUp/J/bin/tools/yt-dlp' if linux else shared_root/'verification/PersonalChannels/bin/media-tools/yt-dlp.exe'
+download_sha = hashlib.sha256(downloader.read_bytes()).hexdigest().upper()
+version=None
 def persist():
     temporary=output.with_suffix('.json.tmp')
     temporary.write_text(json.dumps(dict(Completed=finished,DClosed=False,CatalogHTTPControlled=True,ActualDownloader=True,
         SourceSHA256=before,SourcesUnchanged=before == hashes(),
-        Platform=a.platform,Derived=a.derived,
+        Platform=a.platform,Derived=a.derived,EmbyVersion=version,GeneratedSHA256=generated_hash,
+        GeneratedBytes=generated.stat().st_size,DownloaderSHA256=download_sha,
         NativeImage=dict(ImageId=inspection['Image'],RepackProof=image_proof) if linux else None,
         PluginSHA256=hashlib.sha256((plugin_dir/'Emby.YouTubePlugin.dll').read_bytes()).hexdigest().upper(),
         FixtureSHA256=hashlib.sha256((plugin_dir/'FollowUpBFixture.dll').read_bytes()).hexdigest().upper(),
@@ -128,7 +140,7 @@ def private_media_absent():
         return not docker('exec',a.container,'find',private_root+'/media',private_root+'/buffer','-type','f','-name','*.mp4').strip()
     return not any((pathlib.Path(private_root)/'media').rglob('*.mp4')) and not any((pathlib.Path(private_root)/'buffer').rglob('*.mp4'))
 
-def decode(payload, label):
+def decode(payload, label, transport_stream=False):
     folder = fixture/'received-refresh'; folder.mkdir(exist_ok=True)
     path = folder/(label+'.bin'); path.write_bytes(payload)
     if linux:
@@ -136,11 +148,15 @@ def decode(payload, label):
         probe = docker_command(['exec',a.container,'/bin/ffprobe']); decoder = docker_command(['exec',a.container,'/bin/ffmpeg'])
     else:
         native = str(path); probe = [str(fixture/'server/system/ffprobe.exe')]; decoder = [str(fixture/'server/system/ffmpeg.exe')]
-    metadata = subprocess.run(probe+['-v','error','-show_streams','-of','json',native],capture_output=True,timeout=20)
-    played = subprocess.run(decoder+['-v','error','-i',native,'-f','null','-'],capture_output=True,timeout=20)
+    # A final AAC-in-TS tail can be too short for the demuxer to guess
+    # correctly. Verify every TS sync byte and use the advertised container.
+    if transport_stream: assert payload and len(payload)%188==0 and all(x==0x47 for x in payload[::188])
+    container=['-f','mpegts'] if transport_stream else []
+    metadata = subprocess.run(probe+['-v','error','-show_streams','-of','json',*container,native],capture_output=True,timeout=20)
+    played = subprocess.run(decoder+['-v','error','-xerror',*container,'-i',native,'-f','null','-'],capture_output=True,timeout=20)
     streams = json.loads(metadata.stdout).get('streams',[]) if metadata.returncode == 0 else []
     result = dict(Artifact=path.relative_to(fixture).as_posix(),SHA256=hashlib.sha256(payload).hexdigest().upper(),Bytes=len(payload),
-        ProbeExit=metadata.returncode,DecodeExit=played.returncode,Streams=[dict(Type=s.get('codec_type'),Codec=s.get('codec_name')) for s in streams])
+        TransportStream=transport_stream,ProbeExit=metadata.returncode,DecodeExit=played.returncode,Streams=[dict(Type=s.get('codec_type'),Codec=s.get('codec_name')) for s in streams])
     check('Actual received derived media decodes', bool(streams) and played.returncode == metadata.returncode == 0, Label=label,Decoded=result)
 
 def collect_hls(path, label, references, depth=0):
@@ -152,15 +168,17 @@ def collect_hls(path, label, references, depth=0):
         if line and not line.startswith('#'): found.append(line)
         found += re.findall(r'URI="([^"]+)"',line)
     check('Actual runtime HLS manifest binds its references',bool(found) and all('PersonalHlsReference=' in value for value in found),Label=label,Depth=depth)
-    for index,value in enumerate(found[:2]):
+    assert len(found)<=12
+    for index,value in enumerate(found):
         url = urllib.parse.urljoin(base+path,value); assert url.startswith(base)
         target = url[len(base):]; references.append(target)
         if urllib.parse.urlsplit(url).path.endswith('.m3u8'):
             collect_hls(target,label+'-'+str(index),references,depth+1)
         else:
             status,payload,_ = request(target,users['a']['Token'])
-            check('Actual runtime owner receives issued HLS segment',status == 200,Label=label,Depth=depth)
-            decode(payload,label+'-'+str(depth)+'-'+str(index))
+            check('Actual runtime owner receives issued HLS segment',status == 200,Label=label,Depth=depth,Index=index,Status=status,Bytes=len(payload))
+            assert urllib.parse.urlsplit(url).path.endswith('.ts')
+            decode(payload,label+'-'+str(depth)+'-'+str(index), True)
 
 def retired(references, stage):
     for index,path in enumerate(references):
@@ -181,6 +199,7 @@ def derived(source,label,references):
         references.append(route); collect_hls(route,label+'-'+kind,references)
 
 try:
+    version=call('System/Info/Public')['Version']; assert version=='4.10.1.0'
     call('PersonalChannelsFixture/ProductionServiceGate', method='POST', body={'DisableExperimentalGuard': True})
     call('FollowUpB/SoftwareFixture', method='POST', body={})
     for owner in ('a','b'):
@@ -197,9 +216,9 @@ try:
     save('a','a','d-runtime-synthetic-key-one'); initial_a = item('a',wait_job('a'))
     save('b','b','d-runtime-synthetic-key-b'); initial_b = item('b',wait_job('b'))
     status, content, _ = media('a',initial_a); hash_a = hashlib.sha256(content).hexdigest().upper()
-    check('Actual runtime publishes owner A playable original', status == 200 and len(content)>1024, Bytes=len(content), SHA256=hash_a)
+    check('Actual runtime publishes owner A playable original', status == 200 and len(content)>1024 and hash_a==generated_hash, Bytes=len(content), SHA256=hash_a)
     status, content_b, _ = media('b',initial_b)
-    check('Actual runtime publishes independent owner B', status == 200 and len(content_b)>1024)
+    check('Actual runtime publishes independent owner B', status == 200 and len(content_b)>1024 and hashlib.sha256(content_b).hexdigest().upper()==generated_hash)
     ordinary = str(next(value for value in state['Libraries'] if value['Owner'] == 'a')['VideoId'])
     status, ordinary_bytes, _ = media('b',ordinary)
     check('Ordinary native source plays before publication churn', status == 200 and len(ordinary_bytes)>1024)
@@ -249,6 +268,9 @@ finally:
                 wait_job(owner,'Deleted')
         runtime('Stop')
         if scenario_done:
+            assert snapshot['LocalCalls']==len(snapshot['Publications'])==5 and all(
+                value['SHA256']==value['ActualSHA256']==generated_hash for pub in snapshot['Publications'] for value in pub['Buffers'])
+            assert hashlib.sha256(downloader.read_bytes()).hexdigest().upper()==download_sha
             journal = private_json('publication-journal.json')
             check('Actual lifecycle preserves all five publication tombstones after deletion', len(journal['Entries']) == 5
                 and sum(entry['State'] == 'Preparing' for entry in journal['Entries']) == 2)

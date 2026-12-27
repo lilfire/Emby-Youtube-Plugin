@@ -123,23 +123,22 @@ internal static class PersonalYouTubeVideoSource
         }
         private void ReleaseReader(Stream stream)
         {
-            lock (_gate)
-            {
-                if (_readers.Remove(stream) && _closed && _readers.Count == 0) _purged = Cleanup(_root, _id);
-            }
+            lock (_gate) _readers.Remove(stream);
         }
         public void Dispose()
         {
+            Stream[] readers;
             lock (_gate)
             {
                 if (_closed) return;
                 _closed = true;
-                // Native known-length writers do not consistently dispose
-                // every factory-opened handler. The completed/denied writer
-                // owns the end of this snapshot and all its read handles.
-                try { foreach (var stream in _readers) stream.Dispose(); _readers.Clear(); }
-                finally { try { _input.Dispose(); } finally { _purged = Cleanup(_root, _id); } }
+                readers = _readers.ToArray();
+                _readers.Clear();
             }
+            // Native writers may omit handler disposal. Once the reader
+            // set has been detached, other releases need not wait for I/O.
+            try { foreach (var stream in readers) stream.Dispose(); }
+            finally { try { _input.Dispose(); } finally { _purged = Cleanup(_root, _id); } }
         }
     }
     private sealed class Reader : Stream

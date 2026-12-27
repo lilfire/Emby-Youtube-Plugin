@@ -30,6 +30,7 @@ internal static partial class PersonalYouTubeStaticSourceGate
         internal readonly Func<string, IFileSnapshot>? ResolveFile;
         internal readonly Dictionary<string, IFileSnapshot> Files = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         internal readonly object FileGate = new();
+        internal bool Released;
         internal bool MetadataOnly;
         internal bool HasVerifiedBytes => VerifiedReader != null || ResolveFile != null;
         internal volatile bool Constructing = true, Failed;
@@ -122,7 +123,41 @@ internal static partial class PersonalYouTubeStaticSourceGate
         if (!ReferenceEquals(Requests.GetValue(request, _ => scope), scope)) throw Missing();
         return scope;
     }
-    private static void ReleaseFiles(Scope scope) { lock (scope.FileGate) foreach (var file in scope.Files.Values) file.Dispose(); }
+    private static void ReleaseFiles(Scope scope)
+    {
+        IFileSnapshot[] held;
+        lock (scope.FileGate)
+        {
+            if (scope.Released) return;
+            scope.Released = true;
+            held = scope.Files.Values.ToArray();
+            scope.Files.Clear();
+        }
+        foreach (var file in held) file.Dispose();
+    }
+    private static IFileSnapshot ResolveSnapshot(Scope scope, string path)
+    {
+        var cancel = scope.Request.CancellationToken;
+        using (PersonalYouTubeTransferLease.EnterMonitor(scope.FileGate, cancel))
+        {
+            if (scope.Released || scope.Failed) throw Missing();
+            if (scope.Files.TryGetValue(path, out var current)) return current;
+        }
+        // Do not hold an admission lock during a full-file freeze. A losing
+        // factory disposes its own snapshot, even if the request has ended.
+        var created = scope.ResolveFile!(path);
+        bool retained = false;
+        try
+        {
+            using var guard = PersonalYouTubeTransferLease.EnterMonitor(scope.FileGate, cancel);
+            if (scope.Released || scope.Failed) throw Missing();
+            if (scope.Files.TryGetValue(path, out var current)) return current;
+            scope.Files.Add(path, created);
+            retained = true;
+            return created;
+        }
+        finally { if (!retained) created.Dispose(); }
+    }
     internal static void End(Scope? scope)
     {
         if (scope == null) return;
@@ -181,10 +216,7 @@ internal static partial class PersonalYouTubeStaticSourceGate
             if (scope.ResolveFile != null)
             {
                 stage = "FileFreeze";
-                lock (scope.FileGate)
-                {
-                    if (!scope.Files.TryGetValue(path, out snapshot)) scope.Files.Add(path, snapshot = scope.ResolveFile(path));
-                }
+                snapshot = ResolveSnapshot(scope, path);
                 if (!snapshot.MetadataCurrent()) throw Missing();
                 copy.Path = snapshot.NativePath; copy.CacheKey = snapshot.CacheKey;
                 copy.ContentLength = snapshot.Length; copy.DateLastModified = DateTimeOffset.UtcNow;

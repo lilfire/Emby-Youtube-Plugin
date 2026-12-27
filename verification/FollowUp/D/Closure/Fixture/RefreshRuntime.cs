@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -78,7 +79,10 @@ public sealed partial class FixtureService
             Set("PersonalYouTubeMaxVideoBytes", 64L * 1024 * 1024);
             Set("PersonalYouTubeMaxCollectionBytes", 128L * 1024 * 1024);
             Set("PersonalYouTubeMaxStorageBytes", 512L * 1024 * 1024);
-            DRefreshBoundary.Install(Production("PersonalYouTubeNativePublisher"), Production("PersonalYouTubeVideoBuffer"), Production("PersonalYouTubeInitialRefresh"));
+            var media = Path.Combine(_paths.DataPath, "D5Fixture01.mp4");
+            if (!File.Exists(media) || new FileInfo(media).LinkTarget != null) throw new InvalidOperationException("Expected generated D media.");
+            DRefreshBoundary.Install(Production("PersonalYouTubeNativePublisher"), Production("PersonalYouTubeVideoBuffer"),
+                Production("PersonalYouTubeInitialRefresh"), media);
             RefreshCatalog = new HttpClient(new DRefreshCatalog());
             try { RefreshJobs = Production("PersonalYouTubeJobRuntime").GetMethod("Start", Any)!
                 .Invoke(null, new object?[] { Personal, _library, _files, configuration, RefreshCatalog, _users }); }
@@ -108,7 +112,7 @@ public sealed partial class FixtureService
     }
 }
 
-// Only the catalog HTTP dependency is controlled. Runtime, profile API,
+// The catalog and fixed input URL are controlled. Runtime, profile API,
 // scheduler, yt-dlp process, VideoBuffer and native publication are production.
 internal sealed class DRefreshCatalog : HttpMessageHandler
 {
@@ -129,8 +133,8 @@ internal sealed class DRefreshCatalog : HttpMessageHandler
         else if (uri.AbsolutePath == "/youtube/v3/playlistItems")
         {
             channel = "UC" + query["playlistId"][2..];
-            body = new { items = new[] { new { contentDetails = new { videoId = "DTi8wZ1a1TA" },
-                snippet = new { channelId = channel, title = "D actual downloader fixture", description = "Controlled catalog; upstream media bytes." } } } };
+            body = new { items = new[] { new { contentDetails = new { videoId = "D5Fixture01" },
+                snippet = new { channelId = channel, title = "D actual downloader fixture", description = "Locally generated silent test pattern." } } } };
         }
         else throw new InvalidOperationException("Unexpected catalog route.");
         DRefreshBoundary.Catalog(channel, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(query["key"]))));
@@ -148,11 +152,18 @@ internal static class DRefreshBoundary
     private static readonly List<object> Publications = new(), CatalogCalls = new(), Failures = new();
     private static Guid Owner;
     private static bool Installed, Armed, Active, Reached, TimedOut, Rearm;
-    internal static void Install(Type publisher, Type buffer, Type refresh)
+    private static string? LocalInput;
+    private static int LocalCalls;
+    internal static void Install(Type publisher, Type buffer, Type refresh, string media)
     {
         lock (Gate)
         {
-            if (Installed) return;
+            if (Installed)
+            {
+                if (LocalInput != new Uri(media).AbsoluteUri) throw new InvalidOperationException("Different D media.");
+                return;
+            }
+            LocalInput = new Uri(media).AbsoluteUri;
             var assembly = AppDomain.CurrentDomain.GetAssemblies().Single(value => value.GetName().Name == "0Harmony");
             var harmonyType = assembly.GetType("HarmonyLib.Harmony", true)!;
             var methodType = assembly.GetType("HarmonyLib.HarmonyMethod", true)!;
@@ -160,12 +171,27 @@ internal static class DRefreshBoundary
             harmonyType.GetMethods().Single(method => method.Name == "Patch" && method.GetParameters().Length == 5)
                 .Invoke(harmony, new object?[] { publisher.GetMethod("PublishInitialVideosAsync", Any),
                     Activator.CreateInstance(methodType, typeof(DRefreshBoundary).GetMethod(nameof(BeforePublish), Any)!), null, null, null });
+            harmonyType.GetMethods().Single(method => method.Name == "Patch" && method.GetParameters().Length == 5)
+                .Invoke(harmony, new object?[] { buffer.GetMethod("DownloadCommand", Any), null,
+                    Activator.CreateInstance(methodType, typeof(DRefreshBoundary).GetMethod(nameof(SelectInput), Any)!), null, null });
             foreach (var method in new[] { buffer.GetMethod("DownloadAsync", Any), refresh.GetMethod("RunPreparedAsync", Any) })
                 harmonyType.GetMethods().Single(value => value.Name == "Patch" && value.GetParameters().Length == 5)
                     .Invoke(harmony, new object?[] { method, null,
                         Activator.CreateInstance(methodType, typeof(DRefreshBoundary).GetMethod(nameof(ObserveTask), Any)!), null, null });
             Installed = true;
         }
+    }
+    // Only this isolated service changes the last, known catalog URL. Keep
+    // the real downloader, format selection, output path and all byte limits.
+    private static void SelectInput(ProcessStartInfo __result)
+    {
+        var args = __result.ArgumentList;
+        if (LocalInput == null || args[^1] != "https://www.youtube.com/watch?v=D5Fixture01"
+            || !new Uri(LocalInput).IsFile || !args.Contains("--ignore-config"))
+            throw new InvalidOperationException("Unexpected D download command.");
+        args[^1] = "--enable-file-urls";
+        args.Add(LocalInput);
+        Interlocked.Increment(ref LocalCalls);
     }
     private static void ObserveTask(MethodBase __originalMethod, Task __result)
     {
@@ -203,5 +229,5 @@ internal static class DRefreshBoundary
     internal static void Catalog(string channel, string keyDigest) { lock (Gate) CatalogCalls.Add(new { Channel = channel, KeySHA256 = keyDigest }); }
     internal static void Arm(Guid owner) { lock (Gate) { if (Active || Armed) throw new InvalidOperationException("Boundary active."); Owner = owner; Armed = true; Reached = TimedOut = Rearm = false; Signal.Reset(); } }
     internal static void Release(bool rearm) { lock (Gate) { Rearm = rearm; if (!Active) Armed = false; Signal.Set(); } }
-    internal static object Snapshot() { lock (Gate) return new { Installed, Armed, Active, Reached, TimedOut, Publications = Publications.ToArray(), CatalogCalls = CatalogCalls.ToArray(), Failures = Failures.ToArray() }; }
+    internal static object Snapshot() { lock (Gate) return new { Installed, Armed, Active, Reached, TimedOut, LocalCalls, Publications = Publications.ToArray(), CatalogCalls = CatalogCalls.ToArray(), Failures = Failures.ToArray() }; }
 }

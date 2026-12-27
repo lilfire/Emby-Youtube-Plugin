@@ -147,12 +147,26 @@ internal static partial class PersonalYouTubeLiveGate
         internal volatile bool Abandoned;
         internal Frame(IRequest request, object dto, Credential credential, string mode, long itemId, string consumer)
         { Request = request; Dto = dto; Credential = credential; Mode = mode; ItemId = itemId; Consumer = consumer; Previous = Current.Value; }
-        internal bool Allowed()
+        private bool CurrentSource(bool reading)
         {
-            if (Abandoned || !Snapshot().Installed || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed || !Credential.Current()) return false;
-            bool CurrentSource() => (Source == null || SourceCurrent(Source, Credential))
-                && (Lease == null || (Mode == "Close" ? Lease.Credential.Same(Credential) : Lease.Current(Mode != "Open")));
-            if (OutputEpoch == null) return CurrentSource();
+            if (Abandoned) return false;
+            if (Lease == null || Mode == "Close")
+                return Snapshot().Installed && PersonalYouTubeServiceReferenceGate.Snapshot().Installed
+                    && (Source == null ? Credential.Current() : SourceCurrent(Source, Credential))
+                    && (Lease == null || Lease.Credential.Same(Credential));
+            // A single validation of this exact lease already checks both
+            // installed gates, session, token, active publication, binding,
+            // native item and original attestation. Never cache it across
+            // calls. If Emby supplies another session, validate that too.
+            if (Source == null || Lease.Source != Source || !Lease.Credential.Same(Credential)
+                || !ReferenceEquals(Credential.Session, Lease.Credential.Session) && !SourceCurrent(Source, Credential))
+                return false;
+            return Lease.Current(Mode != "Open", reading);
+        }
+        internal bool Allowed() => AllowedForIO(false);
+        internal bool AllowedForIO(bool reading)
+        {
+            if (OutputEpoch == null) return CurrentSource(reading);
             // A native version covers every library, including unrelated
             // background updates. Revalidate this exact source/owner/lease
             // against a stable new version instead of expiring a healthy body.
@@ -165,7 +179,7 @@ internal static partial class PersonalYouTubeLiveGate
                 if (version.Writers == 0)
                 {
                     var authority = PersonalYouTubeSourceAuthorityStamp.Read(_directory!, Credential.UserId);
-                    if (!CurrentSource()) return false;
+                    if (!CurrentSource(reading)) return false;
                     if (PersonalYouTubeNativeSourceBarrier.IsCurrent(version.Version)
                         && authority == PersonalYouTubeSourceAuthorityStamp.Read(_directory!, Credential.UserId))
                     {

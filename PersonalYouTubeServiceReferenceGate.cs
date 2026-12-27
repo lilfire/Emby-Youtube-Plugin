@@ -290,7 +290,8 @@ internal static partial class PersonalYouTubeServiceReferenceGate
                 assetScope = PersonalYouTubeAssetSourceGate.Begin(image, type, index, user.Id, access.ResolveInternalId(reference), _directory!,
                     (id, path) => Allowed() && access.AssetImageInputAllowed(reference, user, type, index, id, path),
                     (input, stream) => Allowed() && access.AssetSubtitleInputAllowed(reference, user, sourceId, index, input, stream),
-                    path => Allowed() && access.AssetDirectPathAllowed(reference, user, sourceId, image, type, index, path));
+                    path => Allowed() && access.AssetDirectPathAllowed(reference, user, sourceId, image, type, index, path),
+                    __2.CancellationToken);
                 var captured = assetScope;
                 sourceScope = PersonalYouTubeStaticSourceGate.Begin(__2, path => Allowed() && captured.AllowedPath(path),
                     (path, offset, length, cancel) => PersonalYouTubeAssetSourceGate.OpenVerified(captured, path, offset, length,

@@ -268,7 +268,7 @@ internal static partial class PersonalYouTubeLiveGate
         if (!frame.Allowed() || !parent.Current() || frame.NativeOutput == null || !SamePath(path, frame.NativeOutput)) throw Missing();
         var output = _ledger!.Find(parent.Identity.JobItemId)?.Outputs.SingleOrDefault(output => SamePath(path, output.Path)) ?? throw Missing();
         var frozen = PersonalYouTubeSyncInput.Create(path, output.Length, output.Sha256, Path.Combine(parent.Directory, ".private-inputs"),
-            () => frame.Allowed() && parent.Current(), token);
+            () => frame.Allowed() && parent.OutputCurrent(frame.Lease), token);
         Stream? stream = null;
         try
         {
@@ -320,7 +320,7 @@ internal static partial class PersonalYouTubeLiveGate
         { conversion.Length = file.Length; digest = new PersonalYouTubeTransferLease.MediaBudget(conversion.Cancellation.Token).Digest(file); }
         if (conversion.Length <= 0) throw Missing();
         conversion.Input = PersonalYouTubeSyncInput.Create(frame.NativeOutput, conversion.Length, digest,
-            Path.Combine(conversion.Directory, ".private-inputs"), () => frame.Allowed() && conversion.Current(false), conversion.Cancellation.Token);
+            Path.Combine(conversion.Directory, ".private-inputs"), () => frame.Allowed() && conversion.OutputCurrent(frame.Lease, false), conversion.Cancellation.Token);
         // The native job creates a playlist and may finish several segments
         // before this request consumes one. Record that complete owned output
         // set so cleanup does not mistake our remaining segments for unknown

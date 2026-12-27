@@ -46,6 +46,7 @@ internal static class PersonalYouTubeAssetSourceGate
     }
     internal sealed class Scope
     {
+        internal CancellationToken RequestCancelled;
         internal readonly Scope? Previous;
         internal readonly bool Image;
         internal readonly Func<long, string, bool> ImageInput;
@@ -72,12 +73,12 @@ internal static class PersonalYouTubeAssetSourceGate
         }
         internal bool AllowedPath(string path)
         {
-            using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return !Failed && (Direct(path) || Paths.TryGetValue(System.IO.Path.GetFullPath(path), out var input) && input());
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled)) return !Failed && (Direct(path) || Paths.TryGetValue(System.IO.Path.GetFullPath(path), out var input) && input());
         }
-        internal bool IsDerived(string path) { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return Derived.Contains(System.IO.Path.GetFullPath(path)); }
+        internal bool IsDerived(string path) { using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled)) return Derived.Contains(System.IO.Path.GetFullPath(path)); }
         internal void Add(string path, Func<bool> input, bool derived)
         {
-            using (PersonalYouTubeTransferLease.EnterMonitor(Paths))
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled))
             {
                 if (Failed || !Constructing || string.IsNullOrEmpty(path) || !input()) throw Missing();
                 var full = System.IO.Path.GetFullPath(path);
@@ -85,22 +86,22 @@ internal static class PersonalYouTubeAssetSourceGate
             }
         }
         internal void ImageSource(string path, Func<bool> input)
-        { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) { if(Failed || !Constructing || !input()) throw Missing(); ImageSources[System.IO.Path.GetFullPath(path)] = input; } }
+        { using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled)) { if(Failed || !Constructing || !input()) throw Missing(); ImageSources[System.IO.Path.GetFullPath(path)] = input; } }
         internal Func<bool> ImageSourceProof(string path)
         {
-            using (PersonalYouTubeTransferLease.EnterMonitor(Paths))
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled))
             {
                 if(Failed || !Constructing || !ImageSources.TryGetValue(System.IO.Path.GetFullPath(path), out var input) || !input()) throw Missing();
                 return input;
             }
         }
         internal void SubtitleSource(string path, Func<bool> input)
-        { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) { if(Failed || !Constructing || !input()) throw Missing(); SubtitleSources[System.IO.Path.GetFullPath(path)] = input; } }
+        { using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled)) { if(Failed || !Constructing || !input()) throw Missing(); SubtitleSources[System.IO.Path.GetFullPath(path)] = input; } }
         // A subtitle recipe starts from the registered media/sidecar input or,
         // for JSON output, from a derived file produced in this request.
         internal Func<bool> SubtitleSourceProof(string path, bool allowDerived)
         {
-            using (PersonalYouTubeTransferLease.EnterMonitor(Paths))
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled))
             {
                 var full = System.IO.Path.GetFullPath(path);
                 if(!Failed && Constructing && SubtitleSources.TryGetValue(full, out var input) && input()) return input;
@@ -110,16 +111,16 @@ internal static class PersonalYouTubeAssetSourceGate
         }
         internal bool Candidate(Production production, Func<bool> input)
         {
-            using (PersonalYouTubeTransferLease.EnterMonitor(Paths))
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled))
             {
                 if(Failed || !Constructing || !input()) throw Missing();
                 if(Productions.ContainsKey(production.Path)) return false;
                 Candidates[production.Path] = input; Productions[production.Path] = production; return true;
             }
         }
-        internal bool HoldsProduction(string path) { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return Productions.ContainsKey(System.IO.Path.GetFullPath(path)); }
-        internal Production[] Held() { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return Productions.Values.ToArray(); }
-        internal Func<bool>? CandidateInput(string path) { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return Candidates.TryGetValue(System.IO.Path.GetFullPath(path), out var input) ? input : null; }
+        internal bool HoldsProduction(string path) { using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled)) return Productions.ContainsKey(System.IO.Path.GetFullPath(path)); }
+        internal Production[] Held() { using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled)) return Productions.Values.ToArray(); }
+        internal Func<bool>? CandidateInput(string path) { using (PersonalYouTubeTransferLease.EnterMonitor(Paths, RequestCancelled)) return Candidates.TryGetValue(System.IO.Path.GetFullPath(path), out var input) ? input : null; }
         internal void ReleaseProductions()
         {
             Production[] held;
@@ -235,10 +236,12 @@ internal static class PersonalYouTubeAssetSourceGate
         }
     }
     internal static Scope Begin(bool image, ImageType type, int index, Guid owner, long itemId, string directory,
-        Func<long, string, bool> imageInput, Func<string, string, bool> subtitleInput, Func<string, bool> direct)
+        Func<long, string, bool> imageInput, Func<string, string, bool> subtitleInput, Func<string, bool> direct, CancellationToken cancel)
     {
         if (!Snapshot().Installed) throw Missing();
-        var scope = new Scope(image, type, index, owner, itemId, directory, imageInput, subtitleInput, direct); Current.Value = scope; return scope;
+        var scope = new Scope(image, type, index, owner, itemId, directory, imageInput, subtitleInput, direct) { RequestCancelled = cancel };
+        Current.Value = scope;
+        return scope;
     }
     internal static void Restore(Scope? scope) { if (scope != null && ReferenceEquals(Current.Value, scope)) Current.Value = scope.Previous; }
     internal static void End(Scope? scope) { if (scope != null) { scope.Constructing = false; scope.ReleaseProductions(); } Restore(scope); }
@@ -352,7 +355,7 @@ internal static class PersonalYouTubeAssetSourceGate
         var scope = proof.Scope;
         if (scope.HoldsProduction(proof.Expected)) return;
         var gate = PersonalYouTubeAssetAttestations.Production(proof.Expected);
-        if (!gate.Wait(TimeSpan.FromSeconds(30))) throw new Denial("ProductionLock");
+        if (!gate.Wait(PersonalYouTubeTransferLease.MaximumWait, scope.RequestCancelled)) throw new Denial("ProductionLock");
         try
         {
             var fingerprint = PersonalYouTubeAssetAttestations.Fingerprint(proof.Source) ?? throw new Denial("SourceMissing");

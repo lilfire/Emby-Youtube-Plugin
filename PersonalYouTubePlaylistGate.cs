@@ -201,7 +201,7 @@ internal static class PersonalYouTubePlaylistGate
             context=new RequestContext(user,references,playlist,create,request,lease,started);
             if(create)
             {
-                if(!CreationGate.Wait(Remaining(started))) throw Denied();
+                if(!CreationGate.Wait(Remaining(started),request.CancellationToken)) throw Denied();
                 context.HoldsCreationGate=true;
             }
             if(create) context.Name=(string?)type.GetProperty("Name")!.GetValue(dto)??"";

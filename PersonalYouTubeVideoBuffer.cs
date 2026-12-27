@@ -20,6 +20,37 @@ internal sealed class PersonalYouTubeVideoBuffer
         _javascript = System.IO.Path.GetFullPath(javascript);
     }
 
+    private ProcessStartInfo DownloadCommand(string stage, string videoId, long maxBytes)
+    {
+        var start = new ProcessStartInfo(_downloader) {
+            // Windows CreateProcess rejects a current directory beyond
+            // MAX_PATH, even when the downloader supports long output
+            // filenames. The owner/generation/task staging hierarchy can
+            // cross that limit. Outputs remain absolute and task-owned;
+            // use the existing private root only as the process cwd.
+            UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = _directory,
+            RedirectStandardOutput = true, RedirectStandardError = true
+        };
+        if(OperatingSystem.IsLinux())
+        {
+            // Emby can set its private native-library search path on the
+            // server process. Inheriting it crashes unrelated Linux tools
+            // (confirmed for yt-dlp, Node and FFmpeg in the Docker image).
+            // Configured tool wrappers may establish their own environment.
+            start.Environment.Remove("LD_LIBRARY_PATH");
+            start.Environment.Remove("LD_PRELOAD");
+        }
+        // Never inherit downloader config, browser cookies, shared caches,
+        // user filenames or API keys. All executable paths are server-owned.
+        foreach (var argument in new[] { "--ignore-config", "--no-playlist", "--no-cache-dir", "--no-progress",
+            "--js-runtimes", "node:" + _javascript, "--ffmpeg-location", _ffmpeg,
+            "--format", "bestvideo[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[ext=mp4]",
+            "--merge-output-format", "mp4", "--max-filesize", maxBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--socket-timeout", "20", "--retries", "1", "--output", System.IO.Path.Combine(stage, videoId + ".%(ext)s"),
+            "https://www.youtube.com/watch?v=" + videoId }) start.ArgumentList.Add(argument);
+        return start;
+    }
+
     internal async Task<BufferedVideo> DownloadAsync(PersonalYouTubeStore.Prepared snapshot,
         PersonalYouTubeCatalog.Page page, string videoId, long maxBytes, CancellationToken cancellationToken)
     {
@@ -39,32 +70,7 @@ internal sealed class PersonalYouTubeVideoBuffer
         var retained = false;
         try
         {
-            var start = new ProcessStartInfo(_downloader) {
-                // Windows CreateProcess rejects a current directory beyond
-                // MAX_PATH, even when the downloader supports long output
-                // filenames. The owner/generation/task staging hierarchy can
-                // cross that limit. Outputs remain absolute and task-owned;
-                // use the existing private root only as the process cwd.
-                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = _directory,
-                RedirectStandardOutput = true, RedirectStandardError = true
-            };
-            if(OperatingSystem.IsLinux())
-            {
-                // Emby can set its private native-library search path on the
-                // server process. Inheriting it crashes unrelated Linux tools
-                // (confirmed for yt-dlp, Node and FFmpeg in the Docker image).
-                // Configured tool wrappers may establish their own environment.
-                start.Environment.Remove("LD_LIBRARY_PATH");
-                start.Environment.Remove("LD_PRELOAD");
-            }
-            // Never inherit downloader config, browser cookies, shared caches,
-            // user filenames or API keys. All executable paths are server-owned.
-            foreach (var argument in new[] { "--ignore-config", "--no-playlist", "--no-cache-dir", "--no-progress",
-                "--js-runtimes", "node:" + _javascript, "--ffmpeg-location", _ffmpeg,
-                "--format", "bestvideo[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[ext=mp4]",
-                "--merge-output-format", "mp4", "--max-filesize", maxBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                "--socket-timeout", "20", "--retries", "1", "--output", System.IO.Path.Combine(stage, videoId + ".%(ext)s"),
-                "https://www.youtube.com/watch?v=" + videoId }) start.ArgumentList.Add(argument);
+            var start = DownloadCommand(stage, videoId, maxBytes);
             using var process = Process.Start(start) ?? throw new InvalidOperationException("Personal YouTube downloader unavailable.");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromMinutes(15));

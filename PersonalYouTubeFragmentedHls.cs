@@ -30,6 +30,21 @@ internal static partial class PersonalYouTubeLiveGate
         if (frame.FragmentLeader) Set(frame.Dto, "SegmentId", group.NeedsInit ? "init" : "0");
     }
 
+    // The adaptive variant declares boundaries from duration and interval,
+    // before the encoder starts. Stream-copying a long GOP can leave several
+    // declared segments without any file. Let the native video encoder place
+    // independently decodable keyframes on those boundaries. Leave the
+    // legacy playlist (derived from actual output), audio and public jobs alone.
+    private static void PrepareAdaptiveVideo(object __0)
+    {
+        var frame = Current.Value;
+        if (frame is not { NativeActive: true, Mode: "HlsBytes", FragmentLeader: true, Source: not null }
+            || !HlsUri(frame.Request.RawUrl).AbsolutePath.Contains("/Videos/", StringComparison.OrdinalIgnoreCase)) return;
+        if (!frame.Allowed()) throw Missing();
+        Set(__0, "AllowVideoStreamCopy", false);
+        Set(__0, "BreakOnNonKeyFrames", false);
+    }
+
     private static async Task<object> FragmentResult(Frame frame)
     {
         var group = frame.Fragments ?? throw Missing();
