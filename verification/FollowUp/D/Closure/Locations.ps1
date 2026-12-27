@@ -1,6 +1,7 @@
 # Read-only shared inputs follow the main worktree when repositories move.
 # All builds, deployed candidates and mutable fixture files stay D-owned.
 $DRepository=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
+$DStorage=Join-Path $DRepository 'bin/d'
 $DCommonDirectory=& git -C $DRepository rev-parse --path-format=absolute --git-common-dir
 if($LASTEXITCODE -ne 0 -or -not $DCommonDirectory){throw 'Cannot locate D repository metadata'}
 $DSharedRepository=[IO.Path]::GetFullPath((Join-Path $DCommonDirectory '..'))

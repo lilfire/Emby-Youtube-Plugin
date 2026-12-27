@@ -137,6 +137,7 @@ internal static partial class PersonalYouTubeLiveGate
         internal string? NativeOutput;
         internal HlsSession? HlsSession;
         internal Func<string>? NativeHlsPlaylist;
+        internal string? PlaylistEncoding;
         internal volatile bool NativeActive = true;
         internal Frame(IRequest request, object dto, Credential credential, string mode, long itemId, string consumer)
         { Request = request; Dto = dto; Credential = credential; Mode = mode; ItemId = itemId; Consumer = consumer; Previous = Current.Value; }

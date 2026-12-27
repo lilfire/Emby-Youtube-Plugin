@@ -1,18 +1,18 @@
 # D1–D7: aktiv godkjenningsmatrise
 
-Oppdatert 2026-12-26. Hele opprinnelige PLAN.md gjelder. Ingen krav lukkes
+Oppdatert 2026-12-27. Hele opprinnelige PLAN.md gjelder. Ingen krav lukkes
 ved å erklære manglende støtte eller bare måle avslag. D5 er eneste helt
 lukkede punkt. Produksjonsinstallasjon på Lilflix inngår ikke.
 
 | Krav | Nåværende bevis | Arbeid før lukking |
 |---|---|---|
-| D1 | Fungerende eiertransport og negative kontroller i flere GET-/HEAD-/OPTIONS-matriser; rå filrute og encoder-stop er delvis prøvd | Samlet ajourført rutekart for alle 38 deklarerte rute/metode-par, alternative aliases, forfalskede claims, gamle referanser og Linux encoder-stop |
-| D2 | Native dynamisk MPEG4/AAC, universal MP3, adaptive/legacy video-/audio-HLS, native file-backed live-provider og reell FFmpeg | Fullføre provider-/formatmatrisen, herunder fMP4, og samlet tilbakekalling på sluttkandidaten |
+| D1 | Fungerende eiertransport og negative kontroller i flere GET-/HEAD-/OPTIONS-matriser. Begge stoppmetodene er prøvd med ekte FFmpeg på Windows og Linux | Samlet ajourført rutekart for alle 38 deklarerte rute/metode-par, alternative adresser, forfalskede opplysninger og gamle referanser |
+| D2 | Native dynamisk MPEG4/AAC, VP8/Vorbis, FLAC, universal MP3, adaptive/legacy video-/audio-HLS, ekte FFmpeg, filbasert live-provider med aktive lesere og stopp på begge plattformer | fMP4 og samlet tilbakekalling på sluttkandidaten |
 | D3 | Betrodd buffer-/publisher-digest; frosne originaler; like langt fremmed innhold; byte-/metadata-/native-åpningsgrenser på begge plattformer | Samlet sluttgjennomgang av original- og avledet I/O på én slutt-DLL, med uendrede artefakter og eksplisitt kravkobling |
 | D4 | 204 kontroller per plattform: native Path/Parent/hel bibliotekflytting, gyldige aktive journalendringer, hardlink/inode etter minst 64 KiB, tvungen native identitetssletting og ny generasjon, tre skadede dokumenter gjennom seks omstarter; eksakt A/B/offentlig kontroll og opprydding | Samlet sluttregresjon med D3s rename/symlink-matrise på slutt-DLL. Recovery-kontrakten er dokumentert i RECOVERY-CONTRACT.md |
 | D5 | Ekte JobRuntime/SaveForRefresh/VideoBuffer/NativePublisher, kanal-/nøkkelbytte i aktiv publisering, gamle referanser avvist og ny eiertransport; Windows/Linux | Lukket. Behold regresjon på slutt-DLL |
 | D6 | 30 sekunders eierkø, kansellering og historiske native TCP-/femminutters belastningsmatriser; utvidede avledede transportprøver | Full gjeldende statisk/dynamisk/HLS/provider-matrise, aktive encoder-/stop-racer, øvrige monitor-/I/O-grenser og sluttkandidatens belastning |
-| D7 | To faktiske native builds på samme DLL; mottatt/dekodet media og full runtime-aliasaudit. Suffix-/multiple-range-rettelse har 254 kontroller på Windows og begge Linux-buildene, med 224 bevarte responser per kjøring | Flere codecs, faktisk klientavspilling og samlet sluttregresjon. Build- og de dokumenterte range-kravene har positivt runtime-bevis; se RANGE-CONTRACT.md |
+| D7 | To faktiske native builds, full runtime-aliasaudit og 254 range-kontroller på hver av tre servere. VLC og Windows MediaPlayer, søking og flere codecs er prøvd på de samme tre servervariantene med 45 kontroller hver | Samlet sluttregresjon. Se RANGE-CONTRACT.md og CLIENTS-AND-PROVIDERS.md |
 
 ## Verifiserte kandidater etter gjenopptakelse
 

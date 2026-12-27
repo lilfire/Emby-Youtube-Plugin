@@ -149,6 +149,16 @@ internal static partial class PersonalYouTubeLiveGate
                 else if (_history!.Contains(PersonalYouTubeLiveHistory.ReferenceKind.Live, id)) throw Missing();
             }
             if (!frame.Allowed()) throw Missing();
+            if (mode is "HlsManifest" or "HlsLive"
+                && request.Headers.Get("Accept-Encoding") is { Length: > 0 } encoding)
+            {
+                // The native writer can compress the manifest before returning
+                // it. Rewrite only plain UTF-8, and avoid compressing a private
+                // response that contains protected references.
+                frame.PlaylistEncoding = encoding;
+                request.Headers.Set("Accept-Encoding", "identity");
+                if (request.Headers.Get("Accept-Encoding") != "identity") throw Missing();
+            }
             Current.Value = frame; state = frame;
             if (mode == "HlsCachedBytes") { result = CachedHlsResult(frame); return false; }
             return true;
@@ -162,8 +172,15 @@ internal static partial class PersonalYouTubeLiveGate
         }
     }
     internal static void Restore(Frame frame) { if (ReferenceEquals(Current.Value, frame)) Current.Value = frame.Previous; }
+    private static void RestorePlaylistEncoding(Frame frame)
+    {
+        if (frame.PlaylistEncoding == null) return;
+        frame.Request.Headers.Set("Accept-Encoding", frame.PlaylistEncoding);
+        frame.PlaylistEncoding = null;
+    }
     internal static void Abort(Frame frame)
     {
+        RestorePlaylistEncoding(frame);
         Restore(frame); frame.NativeActive = false; PersonalYouTubeStaticSourceGate.Abort(frame.FileScope);
         PersonalYouTubeStaticSourceGate.End(frame.FileScope);
         if (frame.Converted is { } converted)
@@ -268,6 +285,7 @@ internal static partial class PersonalYouTubeLiveGate
         }
         finally
         {
+            RestorePlaylistEncoding(frame);
             if (frame.Converted is { } converted)
             {
                 if (!converted.Ready)

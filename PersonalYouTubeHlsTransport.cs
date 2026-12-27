@@ -42,22 +42,31 @@ internal static partial class PersonalYouTubeLiveGate
         // Private manifests contain local native references only. Never turn
         // a native external URI into a credential-bearing private offer.
         if (uri.Scheme != HlsOrigin.Scheme || uri.Authority != HlsOrigin.Authority
+            || !string.IsNullOrEmpty(uri.UserInfo) || uri.AbsolutePath.StartsWith("//", StringComparison.Ordinal)
             || !string.IsNullOrEmpty(uri.Fragment) || uri.AbsolutePath.Contains('%')) throw Missing();
         return uri;
     }
+    private static bool HlsAuthenticationKey(string key) => key.Equals("api_key", StringComparison.OrdinalIgnoreCase)
+        || key.Equals("X-Emby-Token", StringComparison.OrdinalIgnoreCase);
     private static string HlsTarget(Uri uri)
     {
         var pairs = uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
             .Select(pair => pair.Split('=', 2)).Select(pair => (Key: WebUtility.UrlDecode(pair[0]),
                 Value: WebUtility.UrlDecode(pair.Length == 2 ? pair[1] : "")))
             .Where(pair => !pair.Key.Equals(HlsReferenceParameter, StringComparison.OrdinalIgnoreCase)
-                && !pair.Key.Equals("api_key", StringComparison.OrdinalIgnoreCase)
-                && !pair.Key.Equals("X-Emby-Token", StringComparison.OrdinalIgnoreCase))
+                && !HlsAuthenticationKey(pair.Key))
             .OrderBy(pair => pair.Key, StringComparer.Ordinal).ThenBy(pair => pair.Value, StringComparer.Ordinal);
         return uri.AbsolutePath + "?" + string.Join("&", pairs.Select(pair => Uri.EscapeDataString(pair.Key) + "=" + Uri.EscapeDataString(pair.Value)));
     }
     private static void ValidateHlsReference(Frame frame)
     {
+        foreach (var key in new[] { "api_key", "X-Emby-Token" })
+        {
+            var query = frame.Request.QueryString[key];
+            if (query != null && query != frame.Credential.Token) throw Missing();
+        }
+        var header = frame.Request.Headers.Get("X-Emby-Token");
+        if (header != null && header != frame.Credential.Token) throw Missing();
         var token = frame.Request.QueryString[HlsReferenceParameter];
         if (string.IsNullOrEmpty(token))
         {
@@ -120,7 +129,23 @@ internal static partial class PersonalYouTubeLiveGate
             }
             if (!HlsReferences.TryAdd(token, new(session, HlsTarget(uri), outputOwner, outputPath))) throw Missing();
             issued.Add(token);
-            return uri.PathAndQuery + (string.IsNullOrEmpty(uri.Query) ? "?" : "&") + HlsReferenceParameter + "=" + token;
+            // Query-only players send no authentication headers on their next
+            // request. Keep an explicitly supplied, validated query credential
+            // on the same server only. Never promote a header to a URL, nor
+            // trust credentials or a previous reference in native output.
+            var parameters = uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Where(pair => {
+                    var key = WebUtility.UrlDecode(pair.Split('=', 2)[0]);
+                    return !HlsAuthenticationKey(key) && !key.Equals(HlsReferenceParameter, StringComparison.OrdinalIgnoreCase);
+                }).ToList();
+            var supplied = frame.Request.QueryString["api_key"] ?? frame.Request.QueryString["X-Emby-Token"];
+            if (!string.IsNullOrEmpty(supplied))
+            {
+                if (supplied != frame.Credential.Token) throw Missing();
+                parameters.Add("api_key=" + Uri.EscapeDataString(supplied));
+            }
+            parameters.Add(HlsReferenceParameter + "=" + token);
+            return uri.AbsolutePath + "?" + string.Join("&", parameters);
         }
         try
         {

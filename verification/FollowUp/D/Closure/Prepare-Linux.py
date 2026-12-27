@@ -2,6 +2,7 @@
 import argparse, hashlib, ipaddress, json, pathlib, shutil, subprocess, xml.etree.ElementTree as ET
 from docker_control import command as docker_command
 from NativeVersions import IMAGES, version_for_image
+from FixturePaths import owned
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser()
@@ -9,9 +10,8 @@ p.add_argument('--baseline', type=pathlib.Path, required=True)
 p.add_argument('--destination', type=pathlib.Path, required=True)
 p.add_argument('--image',choices=tuple(IMAGES),default='emby/embyserver:4.10.1.0')
 a = p.parse_args(); baseline = a.baseline.resolve(strict=True); destination = a.destination.resolve()
-external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 assert (destination.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
-    or destination.parent==external and destination.name.startswith('d-closure-linux-derived-20261027-')) and not destination.exists()
+    or owned(destination,'d-closure-linux-derived-20261027-')) and not destination.exists()
 for ancestor in destination.parents:
     assert not ancestor.is_symlink() and not (hasattr(ancestor, 'is_junction') and ancestor.is_junction())
 for name in ('config', 'data'):

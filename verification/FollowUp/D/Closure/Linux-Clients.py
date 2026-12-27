@@ -7,10 +7,12 @@ root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser(); p.add_argument('--fixture', type=pathlib.Path, required=True)
 p.add_argument('--container', required=True); p.add_argument('--stop', action='store_true')
 p.add_argument('--private-volume')
+p.add_argument('--provider-media', action='store_true')
 a = p.parse_args(); fixture = a.fixture.resolve(strict=True)
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+from FixturePaths import owned
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
-    or fixture.parent==external and fixture.name.startswith('d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-')
+    or owned(fixture,'d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-')
 inspection = json.loads(subprocess.check_output(docker_command(['inspect', a.container]), text=True,timeout=20))[0]
 expected_version = version_for_image(inspection['Config']['Image'])
 preparation = json.loads((fixture/'preparation.json').read_text())
@@ -54,7 +56,7 @@ if not a.stop:
     encoding = call('System/Configuration/encoding'); encoding['EncodingThreadCount'] = 2
     call('System/Configuration/encoding', 'POST', encoding)
     for owner in ('a', 'b'):
-        folder = '/config/d-native-media/'+owner
+        folder = ('/config/b-fixture-media/' if a.provider_media else '/config/d-native-media/')+owner
         docker('exec', a.container, 'mkdir', '-p', folder)
         docker('exec', a.container, '/bin/ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
             '-i', 'color=c='+('blue' if owner == 'a' else 'red')+':s=160x90:r=25:d=6', '-f', 'lavfi',

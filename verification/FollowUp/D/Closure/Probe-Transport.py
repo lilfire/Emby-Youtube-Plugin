@@ -2,6 +2,7 @@
 import argparse, concurrent.futures, hashlib, http.client, json, os, pathlib, socket, subprocess, time, urllib.error, urllib.parse, urllib.request
 from docker_control import command as docker_command, host_path
 from NativeVersions import OLD_IMAGE, version_for_image
+from FixturePaths import owned
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser()
@@ -18,13 +19,17 @@ p.add_argument('--metadata-transports', action='store_true')
 p.add_argument('--verb-matrix', action='store_true')
 p.add_argument('--hls-verbs-only', action='store_true')
 p.add_argument('--range-matrix', action='store_true')
+p.add_argument('--matrix', choices=('clients','routes','providers'))
 a = p.parse_args()
+assert a.port == (18182 if a.platform == 'Linux' else 18180)
+assert not a.matrix or not any((a.range_matrix,a.source_boundaries,a.hls_chain,a.verb_matrix,a.other_hls,a.metadata_transports))
 assert not a.hls_chain or a.describe_results, 'HLS acceptance requires decoding received native media'
 assert not a.hls_verbs_only or a.hls_chain and a.verb_matrix and not a.source_boundaries
 fixture = a.fixture.resolve(strict=True)
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
-    or fixture.parent==external and fixture.name.startswith(('d-closure-verbs-20261027-','d-closure-linux-derived-20261027-'))) and not a.output.exists()
+    or owned(fixture,'d-closure-verbs-20261027-','d-closure-linux-derived-20261027-')) and not a.output.exists()
+assert a.output.resolve().parent == fixture
 admin = json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
 state_path = fixture/'client-state.json' if a.platform == 'Linux' else root/'verification/PersonalChannels/bin/native-client-state.json'
 state = json.loads(state_path.read_text(encoding='utf-8-sig'))
@@ -61,7 +66,13 @@ if a.platform == 'Linux':
         assert OLD_IMAGE in image['RepoDigests']
 control_sources=[root/'verification/FollowUp/D/Closure'/name for name in
     ('docker_control.py','Prepare-Linux.py','Linux-Clients.py','Run-Linux.ps1','Locations.ps1','NativeVersions.py')] if a.platform=='Linux' else [
-    root/'verification/FollowUp/D/Closure/Run-Baseline.ps1']
+    harness.with_name(name) for name in ('Run-Baseline.ps1','Run-Windows.ps1','Locations.ps1')]
+control_sources += [harness.with_name('FixturePaths.py')]
+if a.matrix:
+    import sys
+    import importlib
+    matrix = importlib.import_module({'clients':'ClientPlayback','routes':'NativeRoutes','providers':'NativeProviders'}[a.matrix])
+    control_sources += [harness.parent/name for name in matrix.CONTROLS]
 control_hashes={path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in control_sources}
 
 def docker(*args, data=None):
@@ -109,7 +120,7 @@ def request(path, token=admin, method='GET', body=None, headers=None):
     data = json.dumps(body).encode() if body is not None else None
     if data is not None: h['Content-Type'] = 'application/json'
     try:
-        if method=='HEAD' and a.verb_matrix:
+        if method=='HEAD' and (a.verb_matrix or a.matrix):
             status,payload,response_headers=head_wire(path,h)
             return status,payload,None,response_headers
         try:
@@ -268,11 +279,12 @@ try:
             headers={'Authorization': 'MediaBrowser Client="D native transport",Device="Isolated",DeviceId="d-native-'+owner+'",Version="1"'})
         users[owner] = dict(Id=user['UserId'], Token=login['AccessToken'])
         policy = call('Users/'+user['UserId'])['Policy']; policy['EnableAllFolders'] = True
-        if a.metadata_transports or a.range_matrix: policy['EnableContentDownloading'] = True
+        if a.metadata_transports or a.range_matrix or a.matrix: policy['EnableContentDownloading'] = True
         call('Users/'+user['UserId']+'/Policy', method='POST', body=policy)
         call('YouTubePlugin/MyProfile', users[owner]['Token'], 'POST', {'ExpectedRevision': 0, 'Channels': ['UC'+'a'*22]})
         library = next(x for x in state['Libraries'] if x['Owner'] == owner)
         source = library['Folder'].rstrip('/')+'/PrivateNativeVideo_'+owner+'_client.mp4' if a.platform == 'Linux' else str(pathlib.Path(library['Folder'])/('PrivateNativeVideo_'+owner+'_client.mp4'))
+        if a.matrix == 'providers': matrix.prepare(sys.modules[__name__],owner,source,login['SessionInfo']['Id'])
         published[owner] = call('FollowUpB/Publish', method='POST', body={'OwnerUserId': user['UserId'], 'Source': str(source), 'VideoId': 'DNative'+owner.upper()+'001'})
         assert published[owner]['ContentProofRecorded']
         users[owner]['Hash'] = digest(file_read(published[owner]['VideoPath']))
@@ -298,7 +310,7 @@ try:
             'Videos/{id}/hls/missing/output_0.ts?PlaySessionId=00000000000000000000000000000001']
     if a.metadata_transports: templates += ['Items/{id}/Download']
     if a.verb_matrix: templates += ['Audio/{id}/universal.mp3?AudioCodec=mp3']
-    if a.hls_verbs_only: templates=[]
+    if a.hls_verbs_only or a.matrix: templates=[]
     if a.range_matrix:
         assert not (a.hls_chain or a.other_hls or a.metadata_transports or a.verb_matrix or a.source_boundaries)
         templates = [family+'/{id}/'+ending for family in ('Videos','Audio')
@@ -321,6 +333,8 @@ try:
     for owner in ('a', 'b'):
         status, payload, _, _ = request('Videos/'+published[owner]['VideoId']+'/stream.mp4?Static=true', users[owner]['Token'])
         assert status == 200 and digest(payload) == users[owner]['Hash'], 'Owner baseline bytes missing'
+    if a.matrix:
+        matrix.run(sys.modules[__name__])
     if a.range_matrix:
         expected = file_read(published['a']['VideoPath'])
         length = len(expected)
@@ -606,12 +620,13 @@ finally:
         except Exception: cleanup[owner+'Retired'] = False
     installed = fixture/('plugins' if a.platform == 'Linux' else 'data/plugins')/'Emby.YouTubePlugin.dll'
     output = dict(Completed=completed, DClosed=False, BaselineOnly=not a.source_boundaries, SourceBoundaries=a.source_boundaries, OtherHls=a.other_hls, MetadataTransports=a.metadata_transports, VerbMatrix=a.verb_matrix, HlsVerbsOnly=a.hls_verbs_only, ProductionPublisher=True, Platform=a.platform,
-        EmbyVersion=native_version, ExpectedEmbyVersion=expected_version, NativeContractAudit=contract_audit, RangeMatrix=a.range_matrix,
+        EmbyVersion=native_version, ExpectedEmbyVersion=expected_version, NativeContractAudit=contract_audit, RangeMatrix=a.range_matrix, Matrix=a.matrix,
         InstalledPluginSHA256=digest(installed.read_bytes()),
         Observations=rows, Cleanup=cleanup, CandidateBuild=build, FixtureSourceSHA256=fixture_sources, TransportDescriptions=descriptions,
         TestFixtureDLLSHA256=test_fixture_sha, HarnessSHA256=harness_sha,
         NativeImage=dict(ImageId=inspection['Image'],RequestedImage=inspection['Config']['Image'],RepackProof=image_proof) if a.platform=='Linux' else None,
         ControlSourceSHA256=control_hashes,ControlSourcesStable=all(hashlib.sha256((root/k).read_bytes()).hexdigest().upper()==v for k,v in control_hashes.items()),
+        SourcesStable=all(digest((root/k).read_bytes())==v for k,v in {**fixture_sources,**build['SourceSHA256']}.items()),
         ArtifactMatched=digest(installed.read_bytes()) == build['PluginSHA256'] == digest((root/'bin/Release/net6.0/Emby.YouTubePlugin.dll').read_bytes())
             and digest(test_fixture_path.read_bytes()) == test_fixture_sha,
         HarnessStable=hashlib.sha256(harness.read_bytes()).hexdigest().upper() == harness_sha,
