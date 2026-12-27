@@ -52,7 +52,8 @@ internal static class CatalogChecks
         await Reject<InvalidOperationException>(() => catalog.ReadPageAsync(snapshot with { ApiKey = "forged" }, ca, null, CancellationToken.None));
         check("Foreign channel and substituted key rejected before HTTP", requests.Count == before);
         mode = "http-error";
-        var failure = await Reject<InvalidDataException>(() => catalog.ReadPageAsync(snapshot, ca, null, CancellationToken.None));
+        catalog.RetryDelays = new[] { TimeSpan.Zero, TimeSpan.Zero };
+        var failure = await Reject<PersonalYouTubeJobFailure>(() => catalog.ReadPageAsync(snapshot, ca, null, CancellationToken.None));
         check("Transport failure does not disclose request URL or key", !failure.ToString().Contains("synthetic-a")
             && !failure.ToString().Contains("googleapis"));
         mode = "quota";

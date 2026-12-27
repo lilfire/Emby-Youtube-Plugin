@@ -261,40 +261,12 @@ PERSONAL-ISOLATION-REQUIREMENTS; sistnevntes prototypepunkter er historiske.
 
 ## G. Jobber, Google, videobuffer og lagringsgrenser — P1/P2
 
-Undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/G/REPORT.md)
-og [44 komponentobservasjoner](verification/FollowUp/G/WINDOWS-EVIDENCE.json).
-Produksjonsmoduler er prøvd med syntetisk katalog-/nedlastertransport og ekte
-syntetiske parent/child-prosesser; ingen ny Google-/native-serverprøve.
-G har ikke endret produksjonskode eller Lilflix. Ferdige undersøkelser,
-prosjektkvotemodell og manuelt oppdateringsvalg er flyttet til rapporten.
-
-- [ ] Lukk påvist katalog-body-heng: ResponseHeadersRead lar body-lesing
-  overskride HttpClient.Timeout. Innfør samlet deadline og avgrenset retry;
-  én katalogjobb må ikke kunne holde global lease ubundet.
-- [ ] Lukk påvist prosessheng når avsluttet downloader etterlater child som
-  holder stdout/stderr åpne. Prøv faktiske yt-dlp/Node/FFmpeg og underprosesser
-  ved timeout, profilendring, server-KILL og omstart sammen med E/J.
-- [ ] Lukk påvist duplikatfeil i metadata-Single og manglende side-/request-
-  grense ved nye tokens uten utvalgsframdrift. Prøv motstridende metadata,
-  refill/fordeling, nye videoer og store kanaler før utvidet støtte.
-- [ ] Valider faktisk container og støttede lyd-/videospor før publisering;
-  nullbytes med MP4-navn godtas i bufferprøven. Prøv ekte providerfeil,
-  slettet/privat video, innloggingskrav og formatfeil med sanitert eierstatus.
-- [ ] Prøv fysisk fullt/forsvinnende volum, ekstern plassendring etter
-  allowance, staging/native dobbeltkopi og diskfeil gjennom native publisering.
-  Logisk budsjett reserverer ikke fysisk plass; forsvunnet media telles som null.
-  Avklar per-fil cleanup/retry med E; første release-feil kan stanse resten.
-- [ ] Prøv kørettferdighet, mange eiere/kanaler og minne-/CPU-belastning i
-  faktisk JobRuntime. 32 leases fullførte, men global heljobbserialisering,
-  dictionary-levetid og Notify-ventekjeder har ingen bevist last-/ventegaranti.
-- [ ] Utvid bestått komponent-eierscope, sen nøkkelrotasjon og foreldet
-  jobbstatus til native ReadActive/cache og ekte delt Google-prosjekt med F/E.
-  Global QuotaTracker teller ikke Catalog og er ikke personlig kvoteregnskap;
-  avklar korrekt bruker-/administratorinformasjon sammen med I.
+Rettet og prøvd 2026-12-27: [sluttrapport](verification/FollowUp/G/Closure/REPORT.md)
+med 39 prøver på Emby 4.10.1.0 i Linux, 24 på Windows og komponentprøver på Windows og Linux.
+Opprinnelig undersøkelse: [rapport](verification/FollowUp/G/REPORT.md).
 
 Ferdig når feilmønstre gir riktig eierstatus, begrenset ressursbruk,
 kontrollert opprydding og gjenoppretting uten hemmelighets-/nøkkelfallback.
-Startkilder: CLOSED-ALPHA, DOCKER-ALPHA-RELEASE-RESULT og produksjonsmodulene.
 
 ## H. Faktiske klienter — P1
 

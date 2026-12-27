@@ -168,7 +168,7 @@ async function errorsPhase(browser) {
     const context = await browser.newContext();
     const page = await browser.newPage('about:blank', context);
     await l.webLogin(page, 'followup-i-a'); await l.openPersonal(page);
-    row('User page shows admin limits from MyProfile readback', (await l.personalState(page)).limits.includes('opptil 5 videoer totalt og 5 per kanal, høyst 2 MiB per video og 4 MiB'), {Text: (await l.personalState(page)).limits});
+    row('User page shows admin limits from MyProfile readback', (await l.personalState(page)).limits.includes('opptil 5 videoer totalt, minst 5 per kanal når kanalen har så mange, høyst 2 MiB per video og 4 MiB'), {Text: (await l.personalState(page)).limits});
     const expectFailure = async (label, key, code, text, prepare) => {
         if (prepare) await prepare();
         const {job: view} = await saveAndWait(page, {key, channels: [l.channel('a')]});

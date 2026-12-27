@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using MediaBrowser.Model.IO;
 using NativeItem = Emby.YouTubePlugin.PersonalYouTubeNativeBindings.NativeItem;
 
@@ -9,13 +8,21 @@ namespace Emby.YouTubePlugin;
 internal sealed class PersonalYouTubeInitialRefresh
 {
     internal sealed record Result(NativeItem Root, NativeItem[] Videos, long ProfileRevision);
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Jobs = new(StringComparer.Ordinal);
+    private sealed class Gate { internal readonly SemaphoreSlim Semaphore = new(1, 1); internal int Users; }
+    private static readonly Dictionary<string, Gate> Jobs = new(StringComparer.Ordinal);
+    internal sealed record Selected(PersonalYouTubeCatalog.Page Page, PersonalYouTubeCatalog.Video Video);
     private readonly string _directory;
     private readonly PersonalYouTubeCatalog _catalog;
     private readonly PersonalYouTubeVideoBuffer _buffer;
     private readonly PersonalYouTubeNativePublisher _publisher;
     private readonly IFileSystem _files;
     internal Action<string, int, int>? Progress { get; set; }
+    // The runtime supplies both. Fetching holds no server-wide turn.
+    internal Func<CancellationToken, Task<PersonalYouTubeStorageBudget.Reservation>>? Reserve { get; set; }
+    internal Func<CancellationToken, Task<IDisposable>>? Turn { get; set; }
+    internal TimeSpan CatalogLimit { get; set; } = TimeSpan.FromMinutes(15);
+    internal TimeSpan PublicationLimit { get; set; } = TimeSpan.FromMinutes(30);
+    internal const int IdlePageLimit = 5;
     internal PersonalYouTubeInitialRefresh(string directory, PersonalYouTubeCatalog catalog,
         PersonalYouTubeVideoBuffer buffer, PersonalYouTubeNativePublisher publisher, IFileSystem files)
     { _directory = Path.GetFullPath(directory); _catalog = catalog; _buffer = buffer; _publisher = publisher; _files = files; }
@@ -31,64 +38,139 @@ internal sealed class PersonalYouTubeInitialRefresh
     {
         if (owner == Guid.Empty || maxVideos is < 1 or > 10000 || maxTotalBytes < maxVideoBytes)
             throw new ArgumentException("Invalid personal refresh budget.");
-        var gate = Jobs.GetOrAdd(_directory + "|" + owner.ToString("N"), _ => new SemaphoreSlim(1, 1));
-        await PersonalYouTubeTransferLease.WaitForAdmission(gate, cancellationToken).ConfigureAwait(false);
+        var name = _directory + "|" + owner.ToString("N");
+        Gate? gate;
+        lock (Jobs)
+        {
+            if (!Jobs.TryGetValue(name, out gate)) Jobs[name] = gate = new();
+            gate.Users++;
+        }
         var buffered = new List<PersonalYouTubeVideoBuffer.BufferedVideo>();
+        var entered = false;
+        PersonalYouTubeStorageBudget.Reservation? reservation = null;
         try
         {
+            await PersonalYouTubeTransferLease.WaitForAdmission(gate.Semaphore, cancellationToken).ConfigureAwait(false);
+            entered = true;
             var store = new PersonalYouTubeStore(_directory);
             var snapshot = expected ?? store.Prepare(owner);
             if(!store.IsCurrent(snapshot)) throw new OperationCanceledException("Personal refresh profile changed.");
             if (snapshot.Channels.Length == 0 || string.IsNullOrWhiteSpace(snapshot.ApiKey))
                 throw new InvalidOperationException("Personal channels and API key required.");
             if(snapshot.Channels.Length > maxVideos) throw new InvalidOperationException("Video budget must allow at least one video per channel.");
-            var perChannelLimit = Math.Max(1, maxVideos / snapshot.Channels.Length);
-            var selected = new Dictionary<string, PersonalYouTubeCatalog.Page>(StringComparer.Ordinal);
             Progress?.Invoke("Fetching", 0, 0);
-            // Select a bounded recent window from every configured channel
-            // before creating a library or downloading any media. A large
-            // channel must not require buffering its entire upload history.
-            foreach (var channel in snapshot.Channels)
+            var selected = await SelectAsync(snapshot, maxVideos, cancellationToken).ConfigureAwait(false);
+            if (Reserve != null)
             {
-                var tokens = new HashSet<string>(StringComparer.Ordinal);
-                var channelVideos = new HashSet<string>(StringComparer.Ordinal);
-                string? token = null;
-                do
-                {
-                    if (!tokens.Add(token ?? "")) throw new InvalidDataException("Repeated personal YouTube page token.");
-                    var page = await _catalog.ReadPageAsync(snapshot, channel, token, cancellationToken).ConfigureAwait(false);
-                    foreach (var video in page.Videos)
-                    {
-                        if(channelVideos.Count >= perChannelLimit) break;
-                        channelVideos.Add(video.Id);
-                        selected.TryAdd(video.Id, page);
-                    }
-                    token = channelVideos.Count >= perChannelLimit ? null : page.NextPageToken;
-                } while (token != null);
+                Progress?.Invoke("Queued", 0, 0);
+                reservation = await Reserve(cancellationToken).ConfigureAwait(false);
+                maxTotalBytes = Math.Min(maxTotalBytes, reservation.Allowance);
+                if (!store.IsCurrent(snapshot)) throw new OperationCanceledException("Personal refresh profile changed.");
             }
-            if (selected.Count == 0) throw new InvalidOperationException("Personal YouTube catalog has no videos.");
             long total = 0;
             var downloaded = 0;
             foreach (var pair in selected)
             {
                 var remaining = Math.Min(maxVideoBytes, maxTotalBytes - total);
                 Progress?.Invoke("Buffering", downloaded, selected.Count);
-                if (remaining < 1024) throw new InvalidDataException("Personal YouTube buffer budget exceeded.");
-                var video = await _buffer.DownloadAsync(snapshot, pair.Value, pair.Key, remaining, cancellationToken).ConfigureAwait(false);
+                if (remaining < 1024) throw new PersonalYouTubeJobFailure("StorageBudgetExceeded");
+                using var turn = Turn == null ? null : await Turn(cancellationToken).ConfigureAwait(false);
+                reservation?.Require(1024);
+                PersonalYouTubeVideoBuffer.BufferedVideo video;
+                try { video = await _buffer.DownloadAsync(snapshot, pair.Value.Page, pair.Key, remaining, cancellationToken).ConfigureAwait(false); }
+                // The collection, not the individual video, was the lower limit.
+                catch (PersonalYouTubeJobFailure failure) when (failure.Code == "VideoTooLarge" && remaining < maxVideoBytes)
+                { throw new PersonalYouTubeJobFailure("StorageBudgetExceeded"); }
                 buffered.Add(video); total = checked(total + video.Bytes);
                 downloaded++;
             }
+            using var publication = Turn == null ? null : await Turn(cancellationToken).ConfigureAwait(false);
             if (!store.IsCurrent(snapshot)) throw new InvalidOperationException("Personal refresh profile changed.");
+            // Every staged byte is copied once more into the native library.
+            reservation?.Require(total);
             Progress?.Invoke("Publishing", downloaded, selected.Count);
-            _publisher.Metadata = selected.ToDictionary(pair => pair.Key, pair => pair.Value.Videos.Single(video => video.Id == pair.Key), StringComparer.Ordinal);
+            _publisher.Metadata = selected.ToDictionary(pair => pair.Key, pair => pair.Value.Video, StringComparer.Ordinal);
             preparing ??= _publisher.CreatePreparingLibraryCancellable(snapshot, "YouTube " + snapshot.GenerationId.ToString("N"), cancellationToken);
-            var ids = await _publisher.PublishInitialVideosAsync(snapshot, preparing, buffered.ToArray(), _files, cancellationToken).ConfigureAwait(false);
-            return new(preparing.Root, ids, snapshot.Revision);
+            // Native indexing decides when it honours this; the time also
+            // allows a slow volume to hash and copy the whole collection.
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            limit.CancelAfter(PublicationLimit + TimeSpan.FromSeconds(total / (4 * 1024 * 1024)));
+            try
+            {
+                var ids = await _publisher.PublishInitialVideosAsync(snapshot, preparing, buffered.ToArray(), _files, limit.Token).ConfigureAwait(false);
+                return new(preparing.Root, ids, snapshot.Revision);
+            }
+            catch (OperationCanceledException) when (limit.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            { throw new PersonalYouTubeJobFailure("PublicationTimeout"); }
         }
         finally
         {
-            try { foreach (var video in buffered) _buffer.Release(video); }
-            finally { gate.Release(); }
+            // One locked file must not keep the others or hide the result of
+            // the job. Staging that remains is removed by the next cleanup.
+            foreach (var video in buffered)
+                for (var attempt = 0; attempt < 3; attempt++)
+                {
+                    try { _buffer.Release(video); break; }
+                    catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+                    { if (attempt < 2) await Task.Delay(200, CancellationToken.None).ConfigureAwait(false); }
+                }
+            reservation?.Dispose();
+            if (entered) gate.Semaphore.Release();
+            lock (Jobs) if (--gate.Users == 0) Jobs.Remove(name);
         }
+    }
+
+    private sealed class Cursor
+    {
+        internal readonly string Channel;
+        internal readonly Queue<Selected> Ready = new();
+        internal readonly HashSet<string> Tokens = new(StringComparer.Ordinal);
+        internal string? Token; internal bool Finished; internal int IdlePages;
+        internal Cursor(string channel) => Channel = channel;
+    }
+    // Take the newest unused video from each channel in turn. Channels with
+    // few videos leave their share to the others, and pages are only read
+    // when needed, so a large channel does not fetch its whole history.
+    internal async Task<Dictionary<string, Selected>> SelectAsync(PersonalYouTubeStore.Prepared snapshot, int maxVideos, CancellationToken cancellationToken)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(CatalogLimit);
+        try
+        {
+            var selected = new Dictionary<string, Selected>(StringComparer.Ordinal);
+            var cursors = snapshot.Channels.Select(channel => new Cursor(channel)).ToList();
+            while (selected.Count < maxVideos && cursors.Count != 0)
+            {
+                foreach (var cursor in cursors)
+                {
+                    if (selected.Count >= maxVideos) break;
+                    Selected? next;
+                    while ((next = Unused(cursor, selected)) == null && !cursor.Finished)
+                        await FillAsync(snapshot, cursor, selected, limit.Token).ConfigureAwait(false);
+                    if (next != null) selected.Add(next.Video.Id, next);
+                }
+                cursors.RemoveAll(cursor => cursor.Finished && cursor.Ready.Count == 0);
+            }
+            if (selected.Count == 0) throw new PersonalYouTubeJobFailure("NoVideosFound");
+            return selected;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        { throw new PersonalYouTubeJobFailure("YouTubeUnavailable"); }
+    }
+    private static Selected? Unused(Cursor cursor, Dictionary<string, Selected> selected)
+    {
+        while (cursor.Ready.TryDequeue(out var next)) if (!selected.ContainsKey(next.Video.Id)) return next;
+        return null;
+    }
+    private async Task FillAsync(PersonalYouTubeStore.Prepared snapshot, Cursor cursor, Dictionary<string, Selected> selected, CancellationToken cancellationToken)
+    {
+        // Neither a repeated token nor endless new tokens may keep a job alive.
+        if (!cursor.Tokens.Add(cursor.Token ?? "") || cursor.IdlePages >= IdlePageLimit)
+            throw new PersonalYouTubeJobFailure("YouTubeCatalogIncomplete");
+        var page = await _catalog.ReadPageAsync(snapshot, cursor.Channel, cursor.Token, cancellationToken).ConfigureAwait(false);
+        foreach (var video in page.Videos) if (!selected.ContainsKey(video.Id)) cursor.Ready.Enqueue(new(page, video));
+        cursor.IdlePages = cursor.Ready.Count == 0 ? cursor.IdlePages + 1 : 0;
+        cursor.Token = page.NextPageToken;
+        cursor.Finished = cursor.Token == null;
     }
 }

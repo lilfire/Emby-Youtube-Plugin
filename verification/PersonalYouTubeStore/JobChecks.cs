@@ -72,9 +72,12 @@ internal static class JobChecks
         File.WriteAllBytes(Path.Combine(budgetDirectory, "media", "existing.mp4"), new byte[4096]);
         File.WriteAllBytes(Path.Combine(budgetDirectory, "buffer", "existing.part"), new byte[2048]);
         var budget = await PersonalYouTubeStorageBudget.EnterAsync(budgetDirectory, CancellationToken.None);
-        check("Combined storage reserves both staging and publication copies", budget.DownloadAllowance(16384, 16384) == 5120);
-        check("Collection budget remains the lower bound", budget.DownloadAllowance(16384, 2048) == 2048);
-        try { budget.DownloadAllowance(8192 - 1, 16384); check("Storage budget rejects insufficient publication capacity", false); }
+        async Task<long> Allowance(long storage, long collection)
+        { using var reserved = await PersonalYouTubeStorageBudget.ReserveAsync(budgetDirectory, a, storage, collection, CancellationToken.None); return reserved.Allowance; }
+        // The media volume identity itself uses 32 bytes.
+        check("Combined storage reserves both staging and publication copies", await Allowance(16384, 16384) == 5104);
+        check("Collection budget remains the lower bound", await Allowance(16384, 2048) == 2048);
+        try { await Allowance(8192 - 1, 16384); check("Storage budget rejects insufficient publication capacity", false); }
         catch(PersonalYouTubeJobFailure error) { check("Storage budget rejects insufficient publication capacity", error.Code == "StorageBudgetExceeded"); }
         var secondBudget = PersonalYouTubeStorageBudget.EnterAsync(budgetDirectory, CancellationToken.None);
         check("Other owners wait for shared server storage admission", !secondBudget.IsCompleted);

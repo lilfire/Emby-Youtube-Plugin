@@ -1,5 +1,7 @@
 # G – jobber, Google, videobuffer og lagringsgrenser
 
+**Funnene er fulgt opp i [sluttrapporten](Closure/REPORT.md).**
+
 Undersøkt 2026-10-14 med HEAD `e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7`,
 plugin `2.0.10-alpha.1`. **44 observasjoner er reprodusert; G sitt samlede
 ferdigkrav er fortsatt åpent.** Syv observasjoner har `RequirementMet=false`;

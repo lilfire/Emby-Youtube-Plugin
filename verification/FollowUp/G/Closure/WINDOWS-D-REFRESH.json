@@ -1,0 +1,1287 @@
+{
+  "Completed": true,
+  "DClosed": false,
+  "CatalogHTTPControlled": true,
+  "ActualDownloader": true,
+  "SourceSHA256": {
+    "AssemblyInfo.cs": "CD275ECB688B85FFAF2B7F48D6A97626EA910EEF4744911585F6214ED2EE6B23",
+    "ChannelContentFlags.cs": "36587DF3B17843C97D76FEDAAB31D39EEFBA3CC451732ECAC0700189E5BC2089",
+    "DashboardYouTubePlayerInterceptor.cs": "FFBA62F86731E34B149E97755BFC9CF6E65DD6583C0F3D48B14368D417CE7874",
+    "EmbeddedDependencyLoader.cs": "55FE26EDF12749B090CCCBF708EE49BCF098EEA166E410A364AB163514EF8147",
+    "FolderIcons.cs": "EF5B23D3128AA407AA4E6886C3D852FEECB29C1C3D4FB52CEB03C7E2C8BC427A",
+    "GuideImageService.cs": "6B9AA2C93BB9A774CD0B189A16E4EDA4962EC8EAA8836DA07C73E45AD9403B90",
+    "PersonalYouTubeAssetAttestations.cs": "A73E7516220656359BDEA30382D376AE9D35FEBA5FE9820550FF2226EC6FC13E",
+    "PersonalYouTubeAssetSourceGate.cs": "4DB3D34EAA222E2FA456B33D2F0BACEE25A3754DDF7D392F430380423EC6A415",
+    "PersonalYouTubeCatalog.cs": "558BFD4D3FBF34C5B524731D3B7F89A3B85524AD212E3ED1D4BD926C2841BEB8",
+    "PersonalYouTubeDirectoryIdentity.cs": "3D18ADE70A4640AF92F6278926817596BF9FE0C2589EDBE3FB9A371C77ED8119",
+    "PersonalYouTubeDiscoveryContract.cs": "55042E1FCA606D81FDC483CFEE7CB1B379AEEE567F738148B07C9855C0F64D78",
+    "PersonalYouTubeDiscoveryQueryGate.cs": "93AC49FFC06BC43C69C40DD102571F84A52E2C171A4435FBAFF2485BBAA86C46",
+    "PersonalYouTubeEncodingStopGate.cs": "986771BFDA880F53CC710914D3A24142B713F26DC4CA91962993499DC760F401",
+    "PersonalYouTubeEventForwarders.cs": "A07FE12E6693066E5BFAD2FC4D6B758D5DC304F16C643DCEE549B56E14767E35",
+    "PersonalYouTubeEventGate.cs": "1825F0A45DCBF23E2B3E9F7379836CC3010E6E626F134B68D1AE29C1C97D0DDC",
+    "PersonalYouTubeEventRecipients.cs": "DC477265465B34ED9F4A0CCF2E8E7A7A6AB0C121B4906D495C3258F7A0DC2C0B",
+    "PersonalYouTubeEventTransport.cs": "84468E316AACD008488457C873944534D621358C10948005AFD92331C8436D4D",
+    "PersonalYouTubeFileTransport.cs": "50DA798243675EA4476E52FF4C5FF2859C84530D3A24BE6837E7AF0ED814580D",
+    "PersonalYouTubeFolderDiscoveryGate.cs": "D99E8C580B6F6B1A2E5C2A04570682936F9A343B2A62EC72FE53D3CF0E5D3863",
+    "PersonalYouTubeFragmentedHls.cs": "E27B15E737F6518228C15FDB5B32B8E6EDF38C9B628B878AEA782208C631D868",
+    "PersonalYouTubeGlobalOutputGate.cs": "E9273C7CF3AED441495417CA844A9D495FED5235137FBC464325F4B4887D544F",
+    "PersonalYouTubeHlsSubtitles.cs": "3DE181A4EB9915016F85B610D27E13FF52FDCD9A82C80B03BF56702FDCF9795C",
+    "PersonalYouTubeHlsTransport.cs": "58121B5DBAA07A79C02CC6888229C6B7CD78C71DF062206024A970F3922D0582",
+    "PersonalYouTubeInitialRefresh.cs": "91E3592F4F963B73B689F4D294D7CCCA17F5EB8DBD5E6DDD8B05DF094B786C8A",
+    "PersonalYouTubeItemListGate.cs": "829B51499346127B031EB1D451BF53745B12AE1CFF2A8F425816818BC11F14B4",
+    "PersonalYouTubeItemListGate.Device.cs": "A984D429FD8C211D7ACE65B3B5C11EE01CFF7A421FF530392838F2F4A39A35B2",
+    "PersonalYouTubeJobRuntime.cs": "C0D1F85C66A548FE54EB08EC9FDE6C2DBC8CDE22AC0B3B25C64B88E535230F92",
+    "PersonalYouTubeJobs.cs": "B7BD27F6C5B76FCD51EBDF2A463353A5CE5B22D45BAB0D0A5D2732BB84E682AE",
+    "PersonalYouTubeLegacyPlaylists.cs": "86ADC4F9DE37A0A8CDA1F44D2771D29838931350171D17108CB67391AE44ECF5",
+    "PersonalYouTubeLifecycle.cs": "444F62592A4D7C2430066CC315E303BADC91567059A90E26A9AFDF7DFBD98120",
+    "PersonalYouTubeLiveConversion.cs": "188A96286812E4C9DD314A81EEB18B90149C1752047F29D138E5DE4775E0853E",
+    "PersonalYouTubeLiveGate.cs": "16034C2EC57A4ECB79782510209C8F9B6275DD84AC2C770EA62EC42BFDFE8D54",
+    "PersonalYouTubeLiveHistory.cs": "AFD29CA01216E4D52494DE829829577787E8CF97CFE6EFE81E738477E86D5E5B",
+    "PersonalYouTubeLiveHttp.cs": "369DB300FE9404C102D0DD67E2272B059CE17B184974C974CB169B886AEDE1FB",
+    "PersonalYouTubeLiveProviders.cs": "88632ADC10AB5F461996221D9526F59C08D12DC88AD9ED8A72F7D98D0C9F09EB",
+    "PersonalYouTubeLiveRead.cs": "429E10A53D431FAF97A8A4EC67D67DA30BFF4B1145957F0B6F5FBFBF326135E0",
+    "PersonalYouTubeLiveState.cs": "F53458EDD88A7E4852D772C03D8DD719AEE790AECDC3ED4FB262F3B77ED4C74D",
+    "PersonalYouTubeNativeAccess.cs": "2E29EA17B04DE804AA5D69B690B8C1D70C72B0E39A1D0F1B1B2EE6610FA6E72B",
+    "PersonalYouTubeNativeBindings.cs": "603C3BBBADFA33C7D59EFFD66D347381B1C8228046B4ABAF0BE75AD46187C422",
+    "PersonalYouTubeNativeContractAliases.cs": "6A54700BAFAA86C29834CAC127D603E01A538873B6CFBDAFF9DBDF5A22DB3378",
+    "PersonalYouTubeNativeContractHash.cs": "EC838F4F2C25807DC900542C9E9B86BE8F9D3ED87C9123645A23378A594BA83A",
+    "PersonalYouTubeNativeCreation.cs": "1DA760338E0DB6D1E43739428719685B9D98CF6751795FE1B273A0C30AC66DC6",
+    "PersonalYouTubeNativeCreationHook.cs": "4E4E4446EB35488BC89472C440D506B0C4FCE79015C642D169B76D88753C47E6",
+    "PersonalYouTubeNativePublisher.cs": "BF5542A27953B2F77C4B739F68661D7AE4D42DCE7090C5FC618E6E5FA3BA848E",
+    "PersonalYouTubeNativeSourceBarrier.cs": "2DAD50BD854D78C33C55A8D579FF1DE812E076A27BAD205FBCC5D425C25B7B99",
+    "PersonalYouTubeNativeSourceInventory.cs": "1E386DD7BEEEA62E132FE4439CD44D94C21912B7436A955F2F24A7E24F5A2437",
+    "PersonalYouTubeOutboundPayload.cs": "397BD0A0B5949B3BD5A9BBFC139D16C2915EDF3B5A807769993B401DEF845CE6",
+    "PersonalYouTubePlaylistGate.cs": "92597D0B3C9AFEDB5E4B72CF6BE33B6C703E0B35577C4CF277E6AC3DEA51F172",
+    "PersonalYouTubePrivateScopes.cs": "8D9AFE0AE4F33DB9BA3749318C79C3DE808E494749612036F88236B12BC13014",
+    "PersonalYouTubePublicationJournal.cs": "E84A33CE6962B378D6166F35E72269F850AB2360A5F34C9BCA40C61F6ED22911",
+    "PersonalYouTubeQueryCoverage.cs": "52C9A9391A84D759E84CFC6A013918DEDCD3D13C6DD8BF29EE3A2F3C787D7858",
+    "PersonalYouTubeRawFileGate.cs": "4F576353E17689DC3CDE2A1D77EA14F5FBF2D860676B13E2ADAC7ECE56DF662A",
+    "PersonalYouTubeRefreshGate.cs": "73854C2F3EF23D9B1E8BFFB8B0C604D147623432F3824B3D809FA060696B296C",
+    "PersonalYouTubeService.cs": "92967C6DE7B1F4B5A7B17E306CDA19E26B016252E3249751238C7E2D2E98DFF5",
+    "PersonalYouTubeServiceReferenceGate.cs": "9F31697E5EDB2068D09435F59996B5E42E20842D6991EB5C0108E3BD171FB1D2",
+    "PersonalYouTubeSessionGate.cs": "4C54B1FE318B0110A4F2CC730D6A95AB2BE22956DE188B59061F8EF03514769B",
+    "PersonalYouTubeSessionPayloadTypes.cs": "78F47ABFABE3698B2BAC9576DE121DD51A354B41D0A5426F8DA59CC30A5AEC5E",
+    "PersonalYouTubeSessionSnapshot.cs": "717A3CA0000564D50D2A4B6877DE1A99BCEC20DFF8CF4A818C6486368DE25A62",
+    "PersonalYouTubeSourceAttestations.cs": "8FEF982806249C2D981A66A953D1A078A2B26BD5B6C7F2689A9ECE132C01540E",
+    "PersonalYouTubeSourceAuthorityStamp.cs": "58293E5C0E9031DDDA210C277F7C12559CFD2609F4D40CADE2FA9BA3DAD75051",
+    "PersonalYouTubeStaticRanges.cs": "E7EC2EB78A0D21C5F24E35895094BA6855F3610DF7297156B7FD27F6CBB86B86",
+    "PersonalYouTubeStaticSourceGate.cs": "CAB08BD0FE5874BFD472DA85730E2FADFC2D96CF8D6CDE1151686F35E1E6F46F",
+    "PersonalYouTubeStorageBudget.cs": "B024507D871FF2CAEF0CEDBCA00D5515168F0CCE474AD41C6AA9FDA3811ECC4A",
+    "PersonalYouTubeStore.cs": "C523B9E85352993D809A0EA315687C8559DD408EBB19A77741F3D4A9911875EB",
+    "PersonalYouTubeSyncEvents.cs": "24C6E01EC4649F49013D703022717E4CC0BA908B74AEA9667AD419CAEBA57A33",
+    "PersonalYouTubeSyncGate.cs": "B0ABB8E29302CC335C5353B89567D7F91A6CF7EB1EE3743DF05A1D99FC34619D",
+    "PersonalYouTubeSyncHttp.cs": "31D716932E75AC2F58E93B7EA3E1CA9CF1B79BB6ED57CA305E3FAACD2924C759",
+    "PersonalYouTubeSyncInput.cs": "5A798632F7FF1F918BF896063B9FB90C0D014F0570FA9F24DB77FB610859F88D",
+    "PersonalYouTubeSyncLedger.cs": "2ECD1598393FF73988103760456C212A92BED133A3C88C776BD125E8D2DE1E17",
+    "PersonalYouTubeSyncNative.cs": "2721DC7E38A35966984AE8CC3BC1EAE6A49B95E2D0AF9473E2AEE794886C31A9",
+    "PersonalYouTubeSyncProviders.cs": "A2EC174EB6143F95996F5BBD1EAF01CBD4C05941E02BAE440BD1F6564803B254",
+    "PersonalYouTubeToolProcess.cs": "7F65EBFD177E181B66D595D5860DE1147FE588B12BC60F9ECB01B5660950100E",
+    "PersonalYouTubeTransferLease.cs": "C071E4618F8239AB23835E3030162B0BCA38812EB10C2612B7017D4B72C28ED0",
+    "PersonalYouTubeUnsupportedReferences.cs": "2A59727E5C5928F15C996A1FEBE31CA64F947B8C316DF908D3DE10555D123BB8",
+    "PersonalYouTubeVideoBuffer.cs": "4529DBB459796DB872C994B5C40173FE8F0F548409528532E0CB617A752C39B4",
+    "PersonalYouTubeVideoSource.cs": "9F7AB98481794C2D725E787240A1AFCC98CBD63EF21C8E33BFA35F5BA0C5F5B4",
+    "PlaybackIntentInterceptor.cs": "24B8884E09E3914AC96A7D9E2DA276B3D7AEBA15FD61802647170AD353EC4E2B",
+    "Plugin.cs": "080CEE92D1F641C9B2D3DE5F2DC6E0251463C875A22DA744E190CF5A199E8E4F",
+    "PluginConfiguration.cs": "A7D38A7298A7126E84ED342661FDB9E8E3665BE028FFB6F98F0E1B3D1812EC24",
+    "PluginEntryPoint.cs": "D9C0D76B255622C30EC6C750492D22CBB8CC90D719264CF1BCE20E066B335373",
+    "PluginFileLog.cs": "195C6F599488D025E1FA18A231578B32DD70E2EA56C279718F16A9D8E56F5588",
+    "QuotaTracker.cs": "EB452F51C0391B7774B63408035900D80DE682A0C19C23969B2B6F636B7275CF",
+    "YouTubeApi.cs": "45561307EAAED6577DF534C7EC5FCD7779777C3968B5DDA7C37C9DAB3673FC93",
+    "YouTubeCaptionMetadata.cs": "40954C5870454BBA5E5A8F4C0638E3B2E7BF1AA105A3D47F90039471D845C88A",
+    "YouTubeCaptionOffGuard.cs": "7E3D366C2D355B24A54E39D5C1B1E6399E11E42811D5B812270C0AB0B0C00945",
+    "YouTubeChannel.Aggregates.cs": "57FB9E45284B2E4FFE14C9C78F6E8EE12C3F6DE35672C0FF625247DF01CFD2F2",
+    "YouTubeChannel.cs": "3C4EA4489BA355E48833BDE2E198FFFC869138C1F8C59823A490A5F79B61A9FB",
+    "YouTubeChannel.Enrichment.cs": "F37AB58E4AD789BF93955C69F62391C61FA3EC21740A2EC2537074DEBC825DD2",
+    "YouTubeChannel.Folders.cs": "734A188DEE55CB775EC5E9461D89BF12447964479B75DAE75FA903FB82B59FDA",
+    "YouTubeChannel.Live.cs": "FE644F73752BA9B8AC704709F78626304179A8283DA395055A9817A1C7878D15",
+    "YouTubeChannel.Mapping.cs": "ABFC5D18C377C87CC5DF6B7BCCF015118F3DA3B0E55056D0567EF759785F39BB",
+    "YouTubeChannel.MediaFolders.cs": "6B09C61752F12CDD85DF3677081DFF202EDA00A1F3117A77309BFDA241A3CF3E",
+    "YouTubeChannel.Shorts.cs": "DC5989AC5D375F7C6E98AB242CF640DC52AAB036A0E89B15EB6072A22DDC1B27",
+    "YouTubeChannel.State.cs": "3ACD5D02605B3FC1C5D6793FF4F4C41083EABB18F7B93663F0898F36D163BDDA",
+    "YouTubeConfigSaveService.cs": "C7F0D272D5E258C1CF90171F6F61400BC050DD74944065AD07255B4450A69649",
+    "YouTubeEpisodeMetadataProvider.cs": "9B08F218A65AE9882B603AB14F2D32508573A7E938C28A2D9BF4CC8BA14D5AE0",
+    "YouTubeExternalId.cs": "E5B57A1F00F7C0AC5DF99962680E2647C497DAA9B1C200A0315FB4AE8ED0CA17",
+    "YouTubeFolderWatchStateSynchronizer.cs": "BC8E5C4D864460A262B4A10BEA80A22A77816FD585CD0D0AC7A6538ACFD56F7A",
+    "YouTubeHomeSectionManager.cs": "DD0FF8EEB9D6060EF7EC64EC69474F571D48129A7CBE5F98881A54E3F2056F53",
+    "YouTubeHttpClientFactory.cs": "2FCA0C92D1099239AE78976BC65DCCC3071960A3F4A659AE6EF7F3C585042CD9",
+    "YouTubeImageProvider.cs": "EFEA503EDEDBEC34DFE90035A92B9600768ABEB9E989C79D79D0FBA6C773401C",
+    "YouTubeSessionCommandRouter.cs": "2F7BAD0D1E36808D97CF73A8CA6A9A7D41CE440C75CD0BB9CF1C402905C2A9A0",
+    "YouTubeSortNameRepairer.cs": "2F070B171227B91A6625E36AFCC5664F434DB28A092811D6EC3855A9C530079C",
+    "Emby.YouTubePlugin.csproj": "AAC88B531F9073F64838D9E1E0919EEC947D26F936D534C3CA4A290F933565A7",
+    "verification/FollowUp/D/Closure/Fixture/DerivedProgress.cs": "47F9595C92750B55622DD93C265DAB5961F0A8F858D6E2E37D934F913DBFD1EF",
+    "verification/FollowUp/D/Closure/Fixture/HlsInspection.cs": "32316077ABD8516F80D1BF41F56DF9483D494B725A8FEDB3B2571EFB0D0CAA1A",
+    "verification/FollowUp/D/Closure/Fixture/NativeContractAudit.cs": "538B43CB8ADC2F72B4A02A17FBF525766840B1AB23581947CF5478D314B898A2",
+    "verification/FollowUp/D/Closure/Fixture/NativeSourceMutation.cs": "0690839B584AE3CAB529DD0FDA9D2BC520D262EDEC1307B898DB2C311A6A27F2",
+    "verification/FollowUp/D/Closure/Fixture/OwnerWait.cs": "E782DB01753AE89BF9617854C4468F0FF6A15C7EB755EB6A438522E41EA5112D",
+    "verification/FollowUp/D/Closure/Fixture/RefreshRuntime.cs": "ACBC2B6F8FBCF2F267DC2480E41141B894D97A4220E728BBC0BE5AAB32627516",
+    "verification/FollowUp/D/Closure/Fixture/SourceBoundary.cs": "8F4797D53A8A8AF0D2536B395C5FC111748230D3A3C86A197479119481BA2932",
+    "verification/FollowUp/D/Closure/Fixture/TransferProgress.cs": "28727C7E19A92E8456935FB2D2D0C5702145E1CE506F399C3D9E14A1EDB92CD2",
+    "verification/FollowUp/D/Closure/Fixture/TransportDescription.cs": "6F57A7F9D1A189916DDE565A6E78513C69D88AA8CA20F411B7E416074CA03FAE",
+    "verification/FollowUp/B/Fixture/ActivityPause.cs": "6D318E2EB1443FF62A5CE2CC20D3818F5C6E23D74D80807BDC5ED1456F53808D",
+    "verification/FollowUp/B/Fixture/FollowUpBFixture.cs": "54293BC364D4ED8FE79B62740D263377B505CCF4A2DC45E1D9BC2FE45EFE9333",
+    "verification/FollowUp/B/Fixture/LateQueueControls.cs": "1044B56010865DB6A29F56D8CDE4236531F7566560B502285091597702971609",
+    "verification/FollowUp/B/Fixture/LiveControls.cs": "C5D2FD00FE4CDDB87D02E888A48201ABEE5F7BF238E528CE21BC4D7AF2BCA3BC",
+    "verification/FollowUp/B/Fixture/LivePause.cs": "ED274847C6BDBC86CD85126C97A3B98C31DCC07766887BBEC4B88BDBF12C36A7",
+    "verification/FollowUp/B/Fixture/ProviderControls.cs": "7C5991D328BBAB95FFE804C19EC004943C3EC284A97DE30B0BA642FEEDF80C8F",
+    "verification/FollowUp/B/Fixture/PushTransportControls.cs": "9AC69D990B4777569C5A402C2B0C53C3B638FFEE9B724AB505A6B62C8BA885F6",
+    "verification/FollowUp/B/Fixture/ReadyControls.cs": "CEB209B9EC8C053F39E7350B640F3624559F86723FDECD162ED2BFA23D0E0705",
+    "verification/FollowUp/B/Fixture/SoftwareFixture.cs": "47B4BE63657C12841920C6ECD4642792D2C83F86E772DEB194DF95B26EBADA76",
+    "RuntimeAdapters/PersonalYouTubeEventAdapter/AudioHlsAdapter.cs": "8DA1B2F34F32406A2B6BA5CBBC31F071116CB8A7E91C8B59633966877D7C0FDA",
+    "RuntimeAdapters/PersonalYouTubeEventAdapter/EventAdapter.cs": "DF8B24B8D93D6920366A294C2290A65E8083C5B7DFB2468CED701CF707B4E483",
+    "RuntimeAdapters/PersonalYouTubeEventAdapter/PersonalYouTubeEventAdapter.csproj": "5A10542A9FE448646F5C73978A7EE4E3E0A5D4485C21C114A3A9E039DF5B935A",
+    "verification/FollowUp/D/Closure/Probe-Refresh.py": "99AB795B760E0962E63E4C156470895DA845556EA4A00FD49F24B89DE0137326",
+    "verification/FollowUp/D/Closure/Run-Refresh.ps1": "A262402439965F6E08AF163A68BC490997934ABF877ADCDBFFC3D329593E7D29",
+    "verification/FollowUp/D/Closure/Run-LinuxRefresh.ps1": "DF7B5C21A018ED11CB3EE3DF570C8206B70A40A18E051D0635F52E29D08225A3",
+    "verification/FollowUp/D/Closure/Locations.ps1": "9B9AC60D2C18CB96D3D2FB33A889234365273F41717B911DA0DC6F5864D62081"
+  },
+  "SourcesUnchanged": true,
+  "Platform": "Windows",
+  "Derived": true,
+  "EmbyVersion": "4.10.1.0",
+  "GeneratedSHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA",
+  "GeneratedBytes": 245570,
+  "DownloaderSHA256": "66674953FE251B89F4D08C5F0E35E0728679BD67AB3D7D05C0562AF101DD3E7A",
+  "NativeImage": null,
+  "PluginSHA256": "0266684FEBBA202469976C84CC4337A434DBB065DEE6EC4B4FAE57B5AD48A002",
+  "FixtureSHA256": "53407C749A75EB5211CC81C1EB166507B615D346C74B410486E16E7F9EDAC911",
+  "Observations": [
+    {
+      "Check": "Actual runtime publishes owner A playable original",
+      "Passed": true,
+      "Bytes": 245570,
+      "SHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA"
+    },
+    {
+      "Check": "Actual runtime publishes independent owner B",
+      "Passed": true
+    },
+    {
+      "Check": "Ordinary native source plays before publication churn",
+      "Passed": true
+    },
+    {
+      "Check": "Actual published original matches VideoBuffer digest and publisher attestation",
+      "Passed": true
+    },
+    {
+      "Check": "Actual runtime owner receives derived file",
+      "Passed": true,
+      "Label": "initial-dynamic"
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "initial-dynamic",
+      "Decoded": {
+        "Artifact": "received-refresh/initial-dynamic.bin",
+        "SHA256": "D99FE262E01F668D6D75C29C84888FB67E6784002D1334940F540414AFD81A5D",
+        "Bytes": 965569,
+        "TransportStream": false,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "video",
+            "Codec": "mpeg4"
+          },
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives derived file",
+      "Passed": true,
+      "Label": "initial-universal"
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "initial-universal",
+      "Decoded": {
+        "Artifact": "received-refresh/initial-universal.bin",
+        "SHA256": "46196843B01BD40F2C117997BBBD15F8D5BF832F873CE539CE97544C5D71B346",
+        "Bytes": 193871,
+        "TransportStream": false,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "audio",
+            "Codec": "mp3"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "initial-master",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "initial-master",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "initial-master-0",
+      "Depth": 1
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "initial-master-0",
+      "Depth": 1
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "initial-master-0",
+      "Depth": 1,
+      "Index": 0,
+      "Status": 200,
+      "Bytes": 133104
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "initial-master-0-1-0",
+      "Decoded": {
+        "Artifact": "received-refresh/initial-master-0-1-0.bin",
+        "SHA256": "9FA6F9F7B8F2D26920A65277EBC7BB5F5863A140A3CD01BEFE5B80F8CD0DCB68",
+        "Bytes": 133104,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "video",
+            "Codec": "h264"
+          },
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "initial-master-0",
+      "Depth": 1,
+      "Index": 1,
+      "Status": 200,
+      "Bytes": 146640
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "initial-master-0-1-1",
+      "Decoded": {
+        "Artifact": "received-refresh/initial-master-0-1-1.bin",
+        "SHA256": "CD1A1EB714905CFA4F7EE429C9AFFEFB64BF42C0A901EC2803D26DBB824974E6",
+        "Bytes": 146640,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "video",
+            "Codec": "h264"
+          },
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "initial-live",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "initial-live",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "initial-live",
+      "Depth": 0,
+      "Index": 0,
+      "Status": 200,
+      "Bytes": 297792
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "initial-live-0-0",
+      "Decoded": {
+        "Artifact": "received-refresh/initial-live-0-0.bin",
+        "SHA256": "D1EF457F3ED1AA7B9E6224E9C7EE4ED4221B57438C7065F4681403FE4EEB3AD3",
+        "Bytes": 297792,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "video",
+            "Codec": "h264"
+          },
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "initial-audio",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "initial-audio",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "initial-audio-0",
+      "Depth": 1
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "initial-audio-0",
+      "Depth": 1
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "initial-audio-0",
+      "Depth": 1,
+      "Index": 0,
+      "Status": 200,
+      "Bytes": 3008
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "initial-audio-0-1-0",
+      "Decoded": {
+        "Artifact": "received-refresh/initial-audio-0-1-0.bin",
+        "SHA256": "EDF6E4F7976CE8CE56EF9C360A698E74EEC2E128D8F8410ED56BB3493675E4BD",
+        "Bytes": 3008,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "initial-audio-0",
+      "Depth": 1,
+      "Index": 1,
+      "Status": 200,
+      "Bytes": 3008
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "initial-audio-0-1-1",
+      "Decoded": {
+        "Artifact": "received-refresh/initial-audio-0-1-1.bin",
+        "SHA256": "4EA26C0A14EE23D20A3401F9C92949FAC71BE4F6D06B18522C4C668E8E2AA222",
+        "Bytes": 3008,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "initial-audio-0",
+      "Depth": 1,
+      "Index": 2,
+      "Status": 200,
+      "Bytes": 1880
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "initial-audio-0-1-2",
+      "Decoded": {
+        "Artifact": "received-refresh/initial-audio-0-1-2.bin",
+        "SHA256": "BAED4CD977A9A3D71D2A867A40C9C922ABC16E78A27B321346F78948D3F94CB3",
+        "Bytes": 1880,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual publisher receives downloaded buffers and native preparing root",
+      "Passed": true
+    },
+    {
+      "Check": "Channel change rotates generation during actual publication and retains key",
+      "Passed": true
+    },
+    {
+      "Check": "Retired original denies owner immediately during channel change",
+      "Passed": true
+    },
+    {
+      "Check": "B remains playable while A publication is paused",
+      "Passed": true
+    },
+    {
+      "Check": "Ordinary source remains playable while A publication is paused",
+      "Passed": true
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 0,
+      "Status": 404,
+      "ReferenceSHA256": "9C5C455B94CB0F904D107F70EF4B82A2A2DCFD520DB24A8BB0FBA0D661BEBDE1"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 1,
+      "Status": 404,
+      "ReferenceSHA256": "DA99944C4D7F533357400A7A6D721609233FCE6C69D10193C33551FA25B49D22"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 2,
+      "Status": 404,
+      "ReferenceSHA256": "AA1B82E3647E4B6BFC997EE2C0B8A7857749E1ED081B3682CB4498B058070D5C"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 3,
+      "Status": 404,
+      "ReferenceSHA256": "B560BD98591B3482A2ABD2C4BC7E39FBDC95DC1F0A2E50BAD8F4E16F54B03C59"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 4,
+      "Status": 404,
+      "ReferenceSHA256": "9BCE0785C981D6D4B3273D7FB61A0282B574C186B055C16E61EC83180E8CFD3A"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 5,
+      "Status": 404,
+      "ReferenceSHA256": "62EDA4E7A28CED2CC0EA1322C00207C71EC62A704EDB091EF63C3F0D728CB1F9"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 6,
+      "Status": 404,
+      "ReferenceSHA256": "20BAD5856B2C6821EDF1B4C2B7392ABB92CADDB0FDE09D06F038F873CAA3F00C"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 7,
+      "Status": 404,
+      "ReferenceSHA256": "135BBE36C91CE93552CD73F1DD4BFD360F075E54E34E4F396C517009A12F9527"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 8,
+      "Status": 404,
+      "ReferenceSHA256": "7A71F2FFB5F6F6C19B12DF44923C815FF7B54BAF59729F0F5530B6A4B2C4DD50"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 9,
+      "Status": 404,
+      "ReferenceSHA256": "53EA4349AA65BFA8BD62ADDC53C99EFE591B8E54C2107AB255011ABDE946E8A6"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 10,
+      "Status": 404,
+      "ReferenceSHA256": "2224CF9D8037DA2BB1F18289C5A82F9B974669B26CE6B9A13692782FCBFFC8D7"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 11,
+      "Status": 404,
+      "ReferenceSHA256": "8CED5EE275095906A773A0B289566938CB6F0468331B803F1018E12F893BA7CA"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "ChannelChanged",
+      "Index": 12,
+      "Status": 404,
+      "ReferenceSHA256": "DC28E0C8BA2309093E8F3EAFAEAF79BB65D962A08FEBC8484A806D3DEE2A4DEB"
+    },
+    {
+      "Check": "Key change rotates generation during actual publication",
+      "Passed": true
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 0,
+      "Status": 404,
+      "ReferenceSHA256": "9C5C455B94CB0F904D107F70EF4B82A2A2DCFD520DB24A8BB0FBA0D661BEBDE1"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 1,
+      "Status": 404,
+      "ReferenceSHA256": "DA99944C4D7F533357400A7A6D721609233FCE6C69D10193C33551FA25B49D22"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 2,
+      "Status": 404,
+      "ReferenceSHA256": "AA1B82E3647E4B6BFC997EE2C0B8A7857749E1ED081B3682CB4498B058070D5C"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 3,
+      "Status": 404,
+      "ReferenceSHA256": "B560BD98591B3482A2ABD2C4BC7E39FBDC95DC1F0A2E50BAD8F4E16F54B03C59"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 4,
+      "Status": 404,
+      "ReferenceSHA256": "9BCE0785C981D6D4B3273D7FB61A0282B574C186B055C16E61EC83180E8CFD3A"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 5,
+      "Status": 404,
+      "ReferenceSHA256": "62EDA4E7A28CED2CC0EA1322C00207C71EC62A704EDB091EF63C3F0D728CB1F9"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 6,
+      "Status": 404,
+      "ReferenceSHA256": "20BAD5856B2C6821EDF1B4C2B7392ABB92CADDB0FDE09D06F038F873CAA3F00C"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 7,
+      "Status": 404,
+      "ReferenceSHA256": "135BBE36C91CE93552CD73F1DD4BFD360F075E54E34E4F396C517009A12F9527"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 8,
+      "Status": 404,
+      "ReferenceSHA256": "7A71F2FFB5F6F6C19B12DF44923C815FF7B54BAF59729F0F5530B6A4B2C4DD50"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 9,
+      "Status": 404,
+      "ReferenceSHA256": "53EA4349AA65BFA8BD62ADDC53C99EFE591B8E54C2107AB255011ABDE946E8A6"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 10,
+      "Status": 404,
+      "ReferenceSHA256": "2224CF9D8037DA2BB1F18289C5A82F9B974669B26CE6B9A13692782FCBFFC8D7"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 11,
+      "Status": 404,
+      "ReferenceSHA256": "8CED5EE275095906A773A0B289566938CB6F0468331B803F1018E12F893BA7CA"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "KeyChanged",
+      "Index": 12,
+      "Status": 404,
+      "ReferenceSHA256": "DC28E0C8BA2309093E8F3EAFAEAF79BB65D962A08FEBC8484A806D3DEE2A4DEB"
+    },
+    {
+      "Check": "Latest generation remains playable after both interrupted publications",
+      "Passed": true
+    },
+    {
+      "Check": "Old original remains denied after final publication",
+      "Passed": true
+    },
+    {
+      "Check": "B remains playable after A publication churn",
+      "Passed": true
+    },
+    {
+      "Check": "Ordinary source remains playable after A publication churn",
+      "Passed": true
+    },
+    {
+      "Check": "Foreign B cannot read latest A original",
+      "Passed": true
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 0,
+      "Status": 404,
+      "ReferenceSHA256": "9C5C455B94CB0F904D107F70EF4B82A2A2DCFD520DB24A8BB0FBA0D661BEBDE1"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 1,
+      "Status": 404,
+      "ReferenceSHA256": "DA99944C4D7F533357400A7A6D721609233FCE6C69D10193C33551FA25B49D22"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 2,
+      "Status": 404,
+      "ReferenceSHA256": "AA1B82E3647E4B6BFC997EE2C0B8A7857749E1ED081B3682CB4498B058070D5C"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 3,
+      "Status": 404,
+      "ReferenceSHA256": "B560BD98591B3482A2ABD2C4BC7E39FBDC95DC1F0A2E50BAD8F4E16F54B03C59"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 4,
+      "Status": 404,
+      "ReferenceSHA256": "9BCE0785C981D6D4B3273D7FB61A0282B574C186B055C16E61EC83180E8CFD3A"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 5,
+      "Status": 404,
+      "ReferenceSHA256": "62EDA4E7A28CED2CC0EA1322C00207C71EC62A704EDB091EF63C3F0D728CB1F9"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 6,
+      "Status": 404,
+      "ReferenceSHA256": "20BAD5856B2C6821EDF1B4C2B7392ABB92CADDB0FDE09D06F038F873CAA3F00C"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 7,
+      "Status": 404,
+      "ReferenceSHA256": "135BBE36C91CE93552CD73F1DD4BFD360F075E54E34E4F396C517009A12F9527"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 8,
+      "Status": 404,
+      "ReferenceSHA256": "7A71F2FFB5F6F6C19B12DF44923C815FF7B54BAF59729F0F5530B6A4B2C4DD50"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 9,
+      "Status": 404,
+      "ReferenceSHA256": "53EA4349AA65BFA8BD62ADDC53C99EFE591B8E54C2107AB255011ABDE946E8A6"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 10,
+      "Status": 404,
+      "ReferenceSHA256": "2224CF9D8037DA2BB1F18289C5A82F9B974669B26CE6B9A13692782FCBFFC8D7"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 11,
+      "Status": 404,
+      "ReferenceSHA256": "8CED5EE275095906A773A0B289566938CB6F0468331B803F1018E12F893BA7CA"
+    },
+    {
+      "Check": "Full refresh retires issued derived reference",
+      "Passed": true,
+      "Stage": "FinalReady",
+      "Index": 12,
+      "Status": 404,
+      "ReferenceSHA256": "DC28E0C8BA2309093E8F3EAFAEAF79BB65D962A08FEBC8484A806D3DEE2A4DEB"
+    },
+    {
+      "Check": "Actual runtime owner receives derived file",
+      "Passed": true,
+      "Label": "final-dynamic"
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "final-dynamic",
+      "Decoded": {
+        "Artifact": "received-refresh/final-dynamic.bin",
+        "SHA256": "D99FE262E01F668D6D75C29C84888FB67E6784002D1334940F540414AFD81A5D",
+        "Bytes": 965569,
+        "TransportStream": false,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "video",
+            "Codec": "mpeg4"
+          },
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives derived file",
+      "Passed": true,
+      "Label": "final-universal"
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "final-universal",
+      "Decoded": {
+        "Artifact": "received-refresh/final-universal.bin",
+        "SHA256": "46196843B01BD40F2C117997BBBD15F8D5BF832F873CE539CE97544C5D71B346",
+        "Bytes": 193871,
+        "TransportStream": false,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "audio",
+            "Codec": "mp3"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "final-master",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "final-master",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "final-master-0",
+      "Depth": 1
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "final-master-0",
+      "Depth": 1
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "final-master-0",
+      "Depth": 1,
+      "Index": 0,
+      "Status": 200,
+      "Bytes": 133104
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "final-master-0-1-0",
+      "Decoded": {
+        "Artifact": "received-refresh/final-master-0-1-0.bin",
+        "SHA256": "9FA6F9F7B8F2D26920A65277EBC7BB5F5863A140A3CD01BEFE5B80F8CD0DCB68",
+        "Bytes": 133104,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "video",
+            "Codec": "h264"
+          },
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "final-master-0",
+      "Depth": 1,
+      "Index": 1,
+      "Status": 200,
+      "Bytes": 146640
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "final-master-0-1-1",
+      "Decoded": {
+        "Artifact": "received-refresh/final-master-0-1-1.bin",
+        "SHA256": "CD1A1EB714905CFA4F7EE429C9AFFEFB64BF42C0A901EC2803D26DBB824974E6",
+        "Bytes": 146640,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "video",
+            "Codec": "h264"
+          },
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "final-live",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "final-live",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "final-live",
+      "Depth": 0,
+      "Index": 0,
+      "Status": 200,
+      "Bytes": 297792
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "final-live-0-0",
+      "Decoded": {
+        "Artifact": "received-refresh/final-live-0-0.bin",
+        "SHA256": "D1EF457F3ED1AA7B9E6224E9C7EE4ED4221B57438C7065F4681403FE4EEB3AD3",
+        "Bytes": 297792,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "video",
+            "Codec": "h264"
+          },
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "final-audio",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "final-audio",
+      "Depth": 0
+    },
+    {
+      "Check": "Actual runtime owner receives HLS manifest",
+      "Passed": true,
+      "Label": "final-audio-0",
+      "Depth": 1
+    },
+    {
+      "Check": "Actual runtime HLS manifest binds its references",
+      "Passed": true,
+      "Label": "final-audio-0",
+      "Depth": 1
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "final-audio-0",
+      "Depth": 1,
+      "Index": 0,
+      "Status": 200,
+      "Bytes": 3008
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "final-audio-0-1-0",
+      "Decoded": {
+        "Artifact": "received-refresh/final-audio-0-1-0.bin",
+        "SHA256": "EDF6E4F7976CE8CE56EF9C360A698E74EEC2E128D8F8410ED56BB3493675E4BD",
+        "Bytes": 3008,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "final-audio-0",
+      "Depth": 1,
+      "Index": 1,
+      "Status": 200,
+      "Bytes": 3008
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "final-audio-0-1-1",
+      "Decoded": {
+        "Artifact": "received-refresh/final-audio-0-1-1.bin",
+        "SHA256": "4EA26C0A14EE23D20A3401F9C92949FAC71BE4F6D06B18522C4C668E8E2AA222",
+        "Bytes": 3008,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Actual runtime owner receives issued HLS segment",
+      "Passed": true,
+      "Label": "final-audio-0",
+      "Depth": 1,
+      "Index": 2,
+      "Status": 200,
+      "Bytes": 1880
+    },
+    {
+      "Check": "Actual received derived media decodes",
+      "Passed": true,
+      "Label": "final-audio-0-1-2",
+      "Decoded": {
+        "Artifact": "received-refresh/final-audio-0-1-2.bin",
+        "SHA256": "BAED4CD977A9A3D71D2A867A40C9C922ABC16E78A27B321346F78948D3F94CB3",
+        "Bytes": 1880,
+        "TransportStream": true,
+        "ProbeExit": 0,
+        "DecodeExit": 0,
+        "Streams": [
+          {
+            "Type": "audio",
+            "Codec": "aac"
+          }
+        ]
+      }
+    },
+    {
+      "Check": "Five genuine buffer-to-publisher invocations observed",
+      "Passed": true
+    },
+    {
+      "Check": "Actual first buffer digest equals published original",
+      "Passed": true
+    },
+    {
+      "Check": "Actual lifecycle preserves all five publication tombstones after deletion",
+      "Passed": true
+    },
+    {
+      "Check": "Actual lifecycle removes private media and buffer files",
+      "Passed": true
+    },
+    {
+      "Check": "Actual lifecycle removes all five native preparing or active roots",
+      "Passed": true
+    },
+    {
+      "Check": "Production and harness sources remained stable throughout runtime verification",
+      "Passed": true
+    }
+  ],
+  "Runtime": {
+    "Installed": true,
+    "Armed": false,
+    "Active": false,
+    "Reached": true,
+    "TimedOut": false,
+    "LocalCalls": 5,
+    "Publications": [
+      {
+        "Owner": "8b0566ff54ba4483ac1cec5f65960744",
+        "Generation": "d391978af4524595a39b198865c7303b",
+        "Revision": 1,
+        "KeyRevision": 1,
+        "RootId": 8887,
+        "RootGuid": "fbbcbd1765de4cd6bc80117b8a39b4f5",
+        "Buffers": [
+          {
+            "Owner": "8b0566ff54ba4483ac1cec5f65960744",
+            "Generation": "d391978af4524595a39b198865c7303b",
+            "Revision": 1,
+            "VideoId": "D5Fixture01",
+            "Bytes": 245570,
+            "SHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA",
+            "ActualSHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA"
+          }
+        ]
+      },
+      {
+        "Owner": "eac6e694a78c4425bc75659d6005996e",
+        "Generation": "b70678a70bed4e6e816f6a7934b30fee",
+        "Revision": 1,
+        "KeyRevision": 1,
+        "RootId": 8890,
+        "RootGuid": "61596fa5614b4aa9acb38f811b40d82a",
+        "Buffers": [
+          {
+            "Owner": "eac6e694a78c4425bc75659d6005996e",
+            "Generation": "b70678a70bed4e6e816f6a7934b30fee",
+            "Revision": 1,
+            "VideoId": "D5Fixture01",
+            "Bytes": 245570,
+            "SHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA",
+            "ActualSHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA"
+          }
+        ]
+      },
+      {
+        "Owner": "8b0566ff54ba4483ac1cec5f65960744",
+        "Generation": "ca5180e6e9ce4b398ad634e1e4631139",
+        "Revision": 2,
+        "KeyRevision": 1,
+        "RootId": 8893,
+        "RootGuid": "37c33ac3726c410d9c5c1610b77536da",
+        "Buffers": [
+          {
+            "Owner": "8b0566ff54ba4483ac1cec5f65960744",
+            "Generation": "ca5180e6e9ce4b398ad634e1e4631139",
+            "Revision": 2,
+            "VideoId": "D5Fixture01",
+            "Bytes": 245570,
+            "SHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA",
+            "ActualSHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA"
+          }
+        ]
+      },
+      {
+        "Owner": "8b0566ff54ba4483ac1cec5f65960744",
+        "Generation": "b2dac7eff94243778b094b5e5d0b2954",
+        "Revision": 3,
+        "KeyRevision": 1,
+        "RootId": 8895,
+        "RootGuid": "4cb51ed1afd7482b975aae6ce2b65c00",
+        "Buffers": [
+          {
+            "Owner": "8b0566ff54ba4483ac1cec5f65960744",
+            "Generation": "b2dac7eff94243778b094b5e5d0b2954",
+            "Revision": 3,
+            "VideoId": "D5Fixture01",
+            "Bytes": 245570,
+            "SHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA",
+            "ActualSHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA"
+          }
+        ]
+      },
+      {
+        "Owner": "8b0566ff54ba4483ac1cec5f65960744",
+        "Generation": "419e98e6a2e7435da0f629819c228c82",
+        "Revision": 4,
+        "KeyRevision": 2,
+        "RootId": 8897,
+        "RootGuid": "90186c21bc5544c0bcfab854bb29f2e0",
+        "Buffers": [
+          {
+            "Owner": "8b0566ff54ba4483ac1cec5f65960744",
+            "Generation": "419e98e6a2e7435da0f629819c228c82",
+            "Revision": 4,
+            "VideoId": "D5Fixture01",
+            "Bytes": 245570,
+            "SHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA",
+            "ActualSHA256": "C7269FEB54DB5418C43744720C0B5EEC0663B37AD22F74010FCC7FD2F45235BA"
+          }
+        ]
+      }
+    ],
+    "CatalogCalls": [
+      {
+        "Channel": "UCaaaaaaaaaaaaaaaaaaaaaa",
+        "KeySHA256": "6627B106A89D5E49F14A63E423602837807B37322A665C39BDF3BCA5F64F54DA"
+      },
+      {
+        "Channel": "UCaaaaaaaaaaaaaaaaaaaaaa",
+        "KeySHA256": "6627B106A89D5E49F14A63E423602837807B37322A665C39BDF3BCA5F64F54DA"
+      },
+      {
+        "Channel": "UCbbbbbbbbbbbbbbbbbbbbbb",
+        "KeySHA256": "55818E0027DC173BB567439AF3C7D13A4A63542C0B9E74FA33292DF94B00BEFC"
+      },
+      {
+        "Channel": "UCbbbbbbbbbbbbbbbbbbbbbb",
+        "KeySHA256": "55818E0027DC173BB567439AF3C7D13A4A63542C0B9E74FA33292DF94B00BEFC"
+      },
+      {
+        "Channel": "UCaaaaaaaaaaaaaaaaaaaaaa",
+        "KeySHA256": "6627B106A89D5E49F14A63E423602837807B37322A665C39BDF3BCA5F64F54DA"
+      },
+      {
+        "Channel": "UCaaaaaaaaaaaaaaaaaaaaaa",
+        "KeySHA256": "6627B106A89D5E49F14A63E423602837807B37322A665C39BDF3BCA5F64F54DA"
+      },
+      {
+        "Channel": "UCcccccccccccccccccccccc",
+        "KeySHA256": "6627B106A89D5E49F14A63E423602837807B37322A665C39BDF3BCA5F64F54DA"
+      },
+      {
+        "Channel": "UCcccccccccccccccccccccc",
+        "KeySHA256": "6627B106A89D5E49F14A63E423602837807B37322A665C39BDF3BCA5F64F54DA"
+      },
+      {
+        "Channel": "UCcccccccccccccccccccccc",
+        "KeySHA256": "464B12B75C27DBA29A7F7F8DFDF4C142F0280840B100881DF53CAA54459EA248"
+      },
+      {
+        "Channel": "UCcccccccccccccccccccccc",
+        "KeySHA256": "464B12B75C27DBA29A7F7F8DFDF4C142F0280840B100881DF53CAA54459EA248"
+      }
+    ],
+    "Failures": []
+  },
+  "NativeCleanup": {
+    "MediaGone": true,
+    "FixtureGone": true,
+    "UsersGone": true,
+    "LibrariesGone": true,
+    "GuardGone": true,
+    "ServerStopped": true
+  }
+}

@@ -23,10 +23,15 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     {
         internal readonly CancellationTokenSource Cancellation;
         internal readonly PersonalYouTubeJobView View;
-        internal Task Task = Task.CompletedTask;
-        internal Slot(CancellationTokenSource cancellation, PersonalYouTubeJobView view)
-        { Cancellation = cancellation; View = view; }
+        internal readonly Func<Slot, Task> Run;
+        internal Task? Cancelling;
+        internal Slot(CancellationTokenSource cancellation, PersonalYouTubeJobView view, Func<Slot, Task> run)
+        { Cancellation = cancellation; View = view; Run = run; }
     }
+    // One running job and at most the newest waiting one. Repeated saves
+    // replace the waiting job, and the entry is removed when both are done.
+    private sealed class Owner
+    { internal Slot Current = null!; internal Slot? Waiting; internal Task Loop = Task.CompletedTask; }
     private readonly object _gate = new();
     private readonly string _directory;
     private readonly PersonalYouTubeStore _profiles;
@@ -34,7 +39,9 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     private readonly Func<Guid, CancellationToken, Task>? _cleanup;
     private readonly Func<Guid, PersonalYouTubeJobView, bool>? _readyValid;
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly Dictionary<Guid, Slot> _slots = new();
+    private readonly Dictionary<Guid, Owner> _owners = new();
+    // Status that could not be written, for example on a full volume.
+    private readonly Dictionary<Guid, PersonalYouTubeJobView> _unsaved = new();
     private bool _disposed;
     internal static PersonalYouTubeJobs? Current { get; set; }
     internal PersonalYouTubeJobs(string directory,
@@ -46,6 +53,11 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     private void Persist(PersonalYouTubeJobView view)
     {
         view.UpdatedAt = DateTimeOffset.UtcNow;
+        try { Write(view); _unsaved.Remove(view.OwnerUserId); }
+        catch(Exception error) when(error is IOException or UnauthorizedAccessException) { _unsaved[view.OwnerUserId] = view; }
+    }
+    private void Write(PersonalYouTubeJobView view)
+    {
         var path = StatusPath(view.OwnerUserId);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -62,6 +74,8 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         if(owner == Guid.Empty) throw new ArgumentException("Owner required.");
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
+            if(_unsaved.TryGetValue(owner, out var unsaved))
+                return JsonSerializer.Deserialize<PersonalYouTubeJobView>(JsonSerializer.SerializeToUtf8Bytes(unsaved))!;
             var path = StatusPath(owner);
             PersonalYouTubeJobView? view;
             // Parser messages include paths and offsets; report a fixed error.
@@ -72,80 +86,97 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             return view ?? new() { OwnerUserId = owner };
         }
     }
-    // A media or HTTP cancellation callback may perform synchronous I/O.
-    // Run it off the profile request and the shared status monitor. The new
-    // job joins this owner's preceding task before it touches any outputs.
-    private static async Task Retire(Slot previous)
-    {
-        try
-        {
-            if (!previous.Task.IsCompleted)
-            {
-                try { previous.Cancellation.Cancel(); }
-                catch (AggregateException) { YouTubeChannel.LogPublic("[YT] Refresh cancellation callback failed."); }
-            }
-            try { await previous.Task.ConfigureAwait(false); }
-            catch (Exception) { /* A failed predecessor must not prevent recovery. */ }
-        }
-        finally { previous.Cancellation.Dispose(); }
-    }
+    // A media or HTTP cancellation callback may perform synchronous I/O. Run
+    // it off the profile request and the shared status monitor. Called with
+    // the monitor held; the owner's loop waits for it before the next job.
+    private static void Retire(Slot running) => running.Cancelling ??= Task.Run(() => {
+        try { running.Cancellation.Cancel(); }
+        catch (AggregateException) { YouTubeChannel.LogPublic("[YT] Refresh cancellation callback failed."); }
+    });
     internal void Notify(Guid owner)
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             if(_disposed) return;
-            _slots.TryGetValue(owner, out var previous);
+            _owners.TryGetValue(owner, out var state);
+            // A waiting job has not run, so nothing observes its token yet.
+            if(state != null) { Retire(state.Current); state.Waiting?.Cancellation.Cancel(); }
             var profile = _profiles.Read(owner);
             if(profile.Revision == 0) return;
+            var terminal = profile.State == "Deleted" ? "Deleted" : !profile.HasApiKey || profile.Channels.Length == 0 ? "WaitingForSettings" : null;
             var view = new PersonalYouTubeJobView {
                 OwnerUserId = owner, JobId = Guid.NewGuid(), ProfileRevision = profile.Revision,
-                State = profile.State == "Deleted" ? "Deleted" : !profile.HasApiKey || profile.Channels.Length == 0 ? "WaitingForSettings" : "Queued"
+                State = terminal == null ? "Queued" : _cleanup == null ? terminal : "Cleaning"
             };
-            var slot = new Slot(CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token), view);
-            _slots[owner] = slot;
-            var prior = previous == null ? Task.CompletedTask : Task.Run(() => Retire(previous));
-            slot.Task = prior;
+            Func<Slot, Task> run;
+            if(terminal != null) run = _cleanup == null ? _ => Task.CompletedTask : slot => CleanAsync(owner, slot, terminal);
+            else { var snapshot = _profiles.Prepare(owner); run = slot => ExecuteAsync(owner, slot, snapshot); }
+            var next = new Slot(CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token), view, run);
             Persist(view);
-            if(view.State != "Queued")
+            if(state != null) { state.Waiting?.Cancellation.Dispose(); state.Waiting = next; return; }
+            state = new() { Current = next };
+            _owners[owner] = state;
+            state.Loop = Task.Run(() => LoopAsync(owner, state));
+        }
+    }
+    private async Task LoopAsync(Guid owner, Owner state)
+    {
+        while(true)
+        {
+            var slot = state.Current;
+            // Reporting can fail when the status monitor stays busy. That must
+            // not end the loop, or this owner's later saves would never run.
+            try { await slot.Run(slot).ConfigureAwait(false); }
+            catch(Exception error) { YouTubeChannel.LogPublic("[YT] Refresh status was not recorded (" + error.GetType().Name + ")."); }
+            while(true)
             {
-                if(_cleanup == null) return;
-                var terminal = view.State;
-                view.State = "Cleaning"; Persist(view);
-                slot.Task = Task.Run(async () => {
-                    await prior.ConfigureAwait(false);
-                    try { await _cleanup(owner, slot.Cancellation.Token).ConfigureAwait(false); Update(owner, slot, terminal, 0, 0); }
-                    catch(OperationCanceledException) { Update(owner, slot, "Cancelled", 0, 0); }
-                    catch(Exception) { Update(owner, slot, "Failed", 0, 0, error: "CleanupFailed"); }
-                });
-                return;
+                Task? cancelling;
+                lock(_gate)
+                {
+                    cancelling = slot.Cancelling;
+                    if(cancelling == null || cancelling.IsCompleted)
+                    {
+                        slot.Cancellation.Dispose();
+                        if(state.Waiting == null) { _owners.Remove(owner); return; }
+                        state.Current = state.Waiting; state.Waiting = null;
+                        break;
+                    }
+                }
+                await cancelling.ConfigureAwait(false);
             }
-            var snapshot = _profiles.Prepare(owner);
-            slot.Task = Task.Run(async () => {
-                await prior.ConfigureAwait(false);
-                try
-                {
-                    slot.Cancellation.Token.ThrowIfCancellationRequested();
-                    if(!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
-                    var result = await _execute(snapshot, (state, done, total) => Update(owner, slot, state, done, total), slot.Cancellation.Token).ConfigureAwait(false);
-                    if(!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
-                    Update(owner, slot, "Ready", result.Videos.Length, result.Videos.Length, result.Root.InternalId);
-                }
-                catch(OperationCanceledException) { Update(owner, slot, "Cancelled", 0, 0); }
-                catch(Exception error)
-                {
-                    var frames = new System.Diagnostics.StackTrace(error).GetFrames()?.Take(4)
-                        .Select(frame => frame.GetMethod()?.DeclaringType?.Name + "." + frame.GetMethod()?.Name) ?? Array.Empty<string>();
-                    YouTubeChannel.LogPublic("[YT] Personal refresh failed at " + slot.View.State + " (" + error.GetType().Name + "): " + string.Join(" <- ", frames));
-                    Update(owner, slot, "Failed", 0, 0, error: error is PersonalYouTubeJobFailure failure ? failure.Code : "RefreshFailed");
-                }
-            });
+        }
+    }
+    private async Task CleanAsync(Guid owner, Slot slot, string terminal)
+    {
+        try { await _cleanup!(owner, slot.Cancellation.Token).ConfigureAwait(false); Update(owner, slot, terminal, 0, 0); }
+        catch(OperationCanceledException) { Update(owner, slot, "Cancelled", 0, 0); }
+        catch(Exception) { Update(owner, slot, "Failed", 0, 0, error: "CleanupFailed"); }
+    }
+    private async Task ExecuteAsync(Guid owner, Slot slot, PersonalYouTubeStore.Prepared snapshot)
+    {
+        try
+        {
+            slot.Cancellation.Token.ThrowIfCancellationRequested();
+            if(!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
+            var result = await _execute(snapshot, (state, done, total) => Update(owner, slot, state, done, total), slot.Cancellation.Token).ConfigureAwait(false);
+            if(!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
+            Update(owner, slot, "Ready", result.Videos.Length, result.Videos.Length, result.Root.InternalId);
+        }
+        catch(OperationCanceledException) { Update(owner, slot, "Cancelled", 0, 0); }
+        catch(Exception error)
+        {
+            var frames = new System.Diagnostics.StackTrace(error).GetFrames()?.Take(4)
+                .Select(frame => frame.GetMethod()?.DeclaringType?.Name + "." + frame.GetMethod()?.Name) ?? Array.Empty<string>();
+            YouTubeChannel.LogPublic("[YT] Personal refresh failed at " + slot.View.State + " (" + error.GetType().Name + "): " + string.Join(" <- ", frames));
+            Update(owner, slot, "Failed", 0, 0, error: PersonalYouTubeJobFailure.StorageCode(error) ?? "RefreshFailed");
         }
     }
     private void Update(Guid owner, Slot slot, string state, int done, int total, long? library = null, string? error = null)
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
-            if(_disposed || !_slots.TryGetValue(owner, out var current) || current != slot) return;
+            // Only the newest job for an owner may report.
+            if(_disposed || !_owners.TryGetValue(owner, out var current) || current.Current != slot || current.Waiting != null) return;
             slot.View.State = state; slot.View.CompletedVideos = done; slot.View.TotalVideos = total;
             slot.View.LibraryId = library; slot.View.ErrorCode = error;
             Persist(slot.View);
@@ -168,7 +199,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         }
     }
     internal Task DrainAsync()
-    { using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Task.WhenAll(_slots.Values.Select(slot => slot.Task)); }
+    { using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Task.WhenAll(_owners.Values.Select(state => state.Loop)); }
     public void Dispose()
     {
         lock(_gate)

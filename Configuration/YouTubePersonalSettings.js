@@ -8,7 +8,7 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
     function limitText(limits) {
         if (!limits) return '';
         if (limits.ChannelsExceedVideoLimit) return 'Du har flere kanaler enn administratorens grense på ' + limits.MaxVideos + ' videoer. Fjern kanaler før du lagrer.';
-        return 'Neste oppdatering: opptil ' + limits.MaxVideos + ' videoer totalt og ' + limits.VideosPerChannel + ' per kanal, høyst '
+        return 'Neste oppdatering: opptil ' + limits.MaxVideos + ' videoer totalt, minst ' + limits.VideosPerChannel + ' per kanal når kanalen har så mange, høyst '
             + mebibytes(limits.MaxVideoBytes) + ' MiB per video og ' + mebibytes(limits.MaxCollectionBytes)
             + ' MiB for samlingen. Serverens felles lagringsbudsjett kan gi en lavere grense.';
     }
@@ -129,11 +129,26 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
                     MediaToolsUnavailable: 'Administrator må konfigurere yt-dlp, FFmpeg og Node.js på serveren.',
                     InvalidServerSettings: 'Administrator må kontrollere størrelsesgrensene for personlig YouTube.',
                     StorageBudgetExceeded: 'Serverens lagringsbudsjett for personlig YouTube er brukt opp. Kontakt administrator.',
+                    StorageBusy: 'Samlingen din er opptatt med en annen oppgave. Prøv å lagre på nytt om litt.',
                     StorageUnavailable: 'Den personlige medielagringen er ikke tilgjengelig. Kontakt administrator.',
-                    YouTubeQuotaExceeded: 'YouTube rapporterer at kvoten eller forespørselsgrensen er nådd. Prøv igjen senere.',
+                    YouTubeQuotaExceeded: 'YouTube rapporterer at kvoten eller forespørselsgrensen er nådd. Kvoten deles av alle nøkler i samme Google-prosjekt. Prøv igjen senere.',
                     YouTubeKeyRejected: 'YouTube avviste nøkkelen. Kontroller at YouTube Data API v3 er aktivert og at nøkkelen tillater serveren.',
                     YouTubeRequestFailed: 'Kunne ikke hente kanalene fra YouTube. Kontroller nøkkelen og prøv igjen.',
                     CleanupFailed: 'Serveren kunne ikke rydde den tidligere samlingen. Kontakt administrator før du prøver igjen.',
+                    StorageFull: 'Serverens disk har ikke nok ledig plass. Kontakt administrator.',
+                    YouTubeUnavailable: 'Fikk ikke kontakt med YouTube. Prøv igjen senere.',
+                    YouTubeCatalogIncomplete: 'YouTube returnerte en ufullstendig videoliste. Prøv igjen senere.',
+                    YouTubeDownloadBlocked: 'YouTube avviste nedlastinger fra serveren. Prøv igjen senere eller kontakt administrator.',
+                    NoVideosFound: 'Kanalene har ingen tilgjengelige videoer.',
+                    VideoUnavailable: 'En av videoene er slettet eller ikke tilgjengelig for serveren.',
+                    VideoLoginRequired: 'En av videoene er privat eller krever innlogging hos YouTube.',
+                    VideoNotReady: 'En av videoene er en premiere eller direktesending som ikke er klar ennå. Prøv igjen senere.',
+                    VideoFormatUnsupported: 'En av videoene finnes ikke i et format serveren kan bruke.',
+                    VideoTooLarge: 'En av videoene er større enn serverens grense per video.',
+                    VideoDownloadFailed: 'En av videoene kunne ikke lastes ned. Prøv igjen senere.',
+                    MediaToolTimeout: 'Behandlingen av en video tok for lang tid og ble stoppet. Prøv igjen senere.',
+                    PublicationTimeout: 'Emby brukte for lang tid på å oppdatere biblioteket. Prøv igjen senere.',
+                    MediaToolStuck: 'Et medieverktøy på serveren svarer ikke. Kontakt administrator.',
                     RefreshFailed: 'Serveren kunne ikke klargjøre eller publisere biblioteket. Kontakt administrator.',
                     StatusUnavailable: 'Serveren kunne ikke lese jobbstatus. Kontakt administrator.'
                 };

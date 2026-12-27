@@ -1,0 +1,598 @@
+{
+  "Complete": true,
+  "Failure": null,
+  "Runtime": "8.0.22",
+  "Platform": "Microsoft Windows 10.0.19045",
+  "ProductionDLLSHA256": "0266684FEBBA202469976C84CC4337A434DBB065DEE6EC4B4FAE57B5AD48A002",
+  "RealFfmpeg": true,
+  "RealYtDlp": true,
+  "Observations": [
+    {
+      "Label": "G1 stalled body ends at the attempt limit and fails after three attempts",
+      "Pass": true,
+      "Values": {
+        "code": "YouTubeUnavailable",
+        "calls": 3,
+        "ElapsedMilliseconds": 1019
+      }
+    },
+    {
+      "Label": "G1 caller cancellation of a stalled body is a cancellation without retry",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G1 production limits are 30 s per attempt and two retries",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G1 daily quota has fixed code and bounded attempts",
+      "Pass": true,
+      "Values": {
+        "calls": 1
+      }
+    },
+    {
+      "Label": "G1 rate limit has fixed code and bounded attempts",
+      "Pass": true,
+      "Values": {
+        "calls": 3
+      }
+    },
+    {
+      "Label": "G1 key has fixed code and bounded attempts",
+      "Pass": true,
+      "Values": {
+        "calls": 1
+      }
+    },
+    {
+      "Label": "G1 server error has fixed code and bounded attempts",
+      "Pass": true,
+      "Values": {
+        "calls": 3
+      }
+    },
+    {
+      "Label": "G1 unknown has fixed code and bounded attempts",
+      "Pass": true,
+      "Values": {
+        "calls": 1
+      }
+    },
+    {
+      "Label": "G1 HTML gateway error is transient",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G1 temporary network failure recovers",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G1 rotated key stops retries before another request",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G3 conflicting duplicate keeps first metadata; private and deleted entries are left out",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G6 simultaneous catalog requests are bounded server-wide",
+      "Pass": true,
+      "Values": {
+        "peak": 8
+      }
+    },
+    {
+      "Label": "G3 a small channel leaves its share to the others",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G3 selection takes the newest videos and reads one page per channel",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G3 remainder is distributed",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G3 100 channels each receive a video",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G3 empty channels do not fail the others",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G3 no videos has its own code",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G6 10 000 videos from a channel with 250 000 read only 200 pages",
+      "Pass": true,
+      "Values": {
+        "ElapsedMilliseconds": 247,
+        "ManagedMB": 2
+      }
+    },
+    {
+      "Label": "G3 a new upload enters the next selection and the oldest leaves",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G3 endless empty pages stop",
+      "Pass": true,
+      "Values": {
+        "pages": 5
+      }
+    },
+    {
+      "Label": "G3 endless duplicate pages stop",
+      "Pass": true,
+      "Values": {
+        "pages": 6
+      }
+    },
+    {
+      "Label": "G3 endless repeated pages stop",
+      "Pass": true,
+      "Values": {
+        "pages": 2
+      }
+    },
+    {
+      "Label": "G1 whole catalog phase has one deadline",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G2 running tool tree ends on cancel",
+      "Pass": true,
+      "Values": {
+        "Error": "OperationCanceledException"
+      }
+    },
+    {
+      "Label": "G2 running tool tree ends on timeout",
+      "Pass": true,
+      "Values": {
+        "Error": "MediaToolTimeout"
+      }
+    },
+    {
+      "Label": "G2 running tool tree ends on profile",
+      "Pass": true,
+      "Values": {
+        "Error": "InvalidOperationException"
+      }
+    },
+    {
+      "Label": "G2 helper holding pipes after its parent ended is removed and the job continues",
+      "Pass": true,
+      "Values": {
+        "ElapsedMilliseconds": 1344
+      }
+    },
+    {
+      "Label": "G2 cancellation while an orphan holds the pipes",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G2 Windows ends the tool tree with a killed server",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure VideoLoginRequired is sanitized: Private video. Sign in i",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure VideoLoginRequired is sanitized: Sign in to confirm your ",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure YouTubeDownloadBlocked is sanitized: Sign in to confirm you\u2019r",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure YouTubeDownloadBlocked is sanitized: unable to download video",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure VideoUnavailable is sanitized: Video unavailable. This ",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure VideoFormatUnsupported is sanitized: Requested format is not ",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure VideoNotReady is sanitized: This live event will beg",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure StorageFull is sanitized: unable to write data: [E",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure YouTubeUnavailable is sanitized: Unable to download webpa",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure YouTubeDownloadBlocked is sanitized: unable to download video",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 downloader failure VideoDownloadFailed is sanitized: something new",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 1 refused media downloads end as ok after 2 attempts",
+      "Pass": true,
+      "Values": {
+        "outcome": "ok"
+      }
+    },
+    {
+      "Label": "G4 2 refused media downloads end as ok after 3 attempts",
+      "Pass": true,
+      "Values": {
+        "outcome": "ok"
+      }
+    },
+    {
+      "Label": "G4 9 refused media downloads end as YouTubeDownloadBlocked after 3 attempts",
+      "Pass": true,
+      "Values": {
+        "outcome": "YouTubeDownloadBlocked"
+      }
+    },
+    {
+      "Label": "G4 toolarge has its own code",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 oversize has its own code",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 a tool that cannot start is a configuration failure",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G4 real FFmpeg accepts good.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "ok"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg accepts silent.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "ok"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg accepts fast.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "ok"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg accepts title.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "ok"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg rejects vp9.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "VideoFormatUnsupported"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg rejects mp3.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "VideoFormatUnsupported"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg rejects audio.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "VideoFormatUnsupported"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg rejects webm.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "VideoFormatUnsupported"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg rejects two.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "VideoFormatUnsupported"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg rejects zero.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "VideoFormatUnsupported"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg rejects cut.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "VideoFormatUnsupported"
+      }
+    },
+    {
+      "Label": "G4 real FFmpeg rejects html.mp4",
+      "Pass": true,
+      "Values": {
+        "result": "VideoFormatUnsupported"
+      }
+    },
+    {
+      "Label": "G4 real public video downloads and validates",
+      "Pass": true,
+      "Values": {
+        "Bytes": 565499,
+        "ElapsedMilliseconds": 4388
+      }
+    },
+    {
+      "Label": "G4 real provider failure: nonexistent",
+      "Pass": true,
+      "Values": {
+        "code": "VideoUnavailable"
+      }
+    },
+    {
+      "Label": "G4 real provider failure: removed",
+      "Pass": true,
+      "Values": {
+        "code": "VideoUnavailable"
+      }
+    },
+    {
+      "Label": "G4 real provider failure: country restricted",
+      "Pass": true,
+      "Values": {
+        "code": "VideoUnavailable"
+      }
+    },
+    {
+      "Label": "G4 real provider failure: age restricted",
+      "Pass": true,
+      "Values": {
+        "code": "VideoLoginRequired"
+      }
+    },
+    {
+      "Label": "G4 real provider failure: private",
+      "Pass": true,
+      "Values": {
+        "code": "VideoLoginRequired"
+      }
+    },
+    {
+      "Label": "G4 real maximum size",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G2 real yt-dlp tree ends on cancellation",
+      "Pass": true,
+      "Values": {
+        "Processes": 2
+      }
+    },
+    {
+      "Label": "G2 real yt-dlp time limit",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 a wait limit has its own code",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G6 repeated saves pass a blocked and failing cancellation callback; one newest job follows",
+      "Pass": true,
+      "Values": {
+        "runs": 2
+      }
+    },
+    {
+      "Label": "G6 a status monitor held past its limit does not end the owner\u0027s queue",
+      "Pass": true,
+      "Values": {
+        "runs": 2
+      }
+    },
+    {
+      "Label": "G6 900 waiters are served in arrival order; 100 cancelled waiters lose nothing",
+      "Pass": true,
+      "Values": {
+        "rounds": 300,
+        "misordered": 0,
+        "lost": 0,
+        "notCancelled": 0,
+        "late": 249
+      }
+    },
+    {
+      "Label": "G5 two reservations do not share the same bytes",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 waiting reservation can be cancelled",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 released reservation admits the next owner in full",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 growth from outside after the reservation stops before publication",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 disk filled by another process stops the next step",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 full disk is reported before any download",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 disk errors map to owner codes",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 the first reservation leaves a new installation publishable",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 published state is recorded in the fixture journal",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 finished jobs agree on one volume identity",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 missing media volume is not an empty budget",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 a missing volume is reported to jobs on every thread",
+      "Pass": true,
+      "Values": {
+        "Done": 8
+      }
+    },
+    {
+      "Label": "G7 invalid job status does not hold the status lock",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 an unreadable journal does not block later jobs",
+      "Pass": true,
+      "Values": {
+        "unreadable": "InvalidDataException",
+        "Held": false,
+        "Status": "RanToCompletion",
+        "Error": null
+      }
+    },
+    {
+      "Label": "G5 an empty replacement directory is not accepted either",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 returned volume is usable without changes",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 a deleted collection does not block storage forever",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G5 one locked staging file neither keeps the others nor hides the original failure",
+      "Pass": true,
+      "Values": {
+        "code": "StorageFull",
+        "Left": 1
+      }
+    },
+    {
+      "Label": "G5 remaining staging is removed by the next cleanup",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G6 500 saves behind a stuck job keep one waiting job; B completes",
+      "Pass": true,
+      "Values": null
+    },
+    {
+      "Label": "G6 only the newest save runs afterwards and the owner entries are released",
+      "Pass": true,
+      "Values": {
+        "Runs": 3
+      }
+    },
+    {
+      "Label": "G6 1000 owners complete and leave no job state in memory",
+      "Pass": true,
+      "Values": {
+        "ElapsedMilliseconds": 5721,
+        "CpuMs": 2625
+      }
+    },
+    {
+      "Label": "G5 unwritable status is still shown to its owner",
+      "Pass": true,
+      "Values": null
+    }
+  ],
+  "Cleanup": {
+    "FixtureRemoved": true,
+    "AllTrackedProcessesExited": true
+  }
+}

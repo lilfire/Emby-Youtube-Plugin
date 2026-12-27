@@ -44,6 +44,11 @@ async function runTests() {
         pending.shift().resolve({ OwnerUserId: ownerA, ProfileRevision: 1, State: 'Failed', ErrorCode: code, Details: '<script>private-key</script>' }); await task;
         assert('sanitized-browser-error-' + code, controller.jobStatus.textContent.length > 20 && !view.textContent.includes('private-key') && !controller.jobStatus.querySelector('script'));
     }
+    const text = async code => { setup(); const task = controller.loadJob(); pending.shift().resolve({ OwnerUserId: ownerA, ProfileRevision: 1, State: 'Failed', ErrorCode: code }); await task; return controller.jobStatus.textContent; };
+    const general = await text('UnknownPrivateFailure'), seen = new Set();
+    for (const code of ['YouTubeUnavailable', 'YouTubeCatalogIncomplete', 'NoVideosFound', 'VideoUnavailable', 'VideoLoginRequired', 'VideoNotReady', 'VideoFormatUnsupported', 'VideoTooLarge', 'YouTubeDownloadBlocked', 'VideoDownloadFailed', 'StorageFull', 'StorageBusy', 'MediaToolTimeout', 'MediaToolStuck', 'PublicationTimeout']) {
+        const shown = await text(code); assert('own-text-for-' + code, shown.length > 20 && shown !== general && !seen.has(shown)); seen.add(shown);
+    }
     setup(); controller.key.value = 'synthetic-key';
     const firstSave = controller.save(); controller.save(); controller.load();
     assert('double-save-and-reload-no-extra-request', requests.length === 1 && controller.key.value === '');

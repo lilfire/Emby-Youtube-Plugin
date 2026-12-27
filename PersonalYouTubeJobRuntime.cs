@@ -10,32 +10,40 @@ internal static class PersonalYouTubeJobRuntime
     {
         var lifecycle = new PersonalYouTubeLifecycle(directory, library, users);
         var jobs = new PersonalYouTubeJobs(directory, async (snapshot, progress, token) => {
-            using var budget = await PersonalYouTubeStorageBudget.EnterAsync(directory, token).ConfigureAwait(false);
             var owner = users?.GetUserById(snapshot.OwnerUserId.ToString("N"));
             if(users != null && (owner == null || owner.Policy.IsDisabled))
                 throw new InvalidOperationException("Personal account unavailable.");
             if(!PersonalYouTubeNativeCreationHook.Snapshot().Installed || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed
                 || !PersonalYouTubeItemListGate.Snapshot().Installed)
                 throw new InvalidOperationException("Personal server controls unavailable.");
-            progress("Cleaning", 0, 0);
-            await lifecycle.CleanupAsync(snapshot.OwnerUserId, token).ConfigureAwait(false);
-            lifecycle.DeleteStaging(snapshot.OwnerUserId, snapshot.CollectionId, snapshot.GenerationId);
-            var result = lifecycle.ReadActiveCancellable(snapshot, token);
+            if(!PersonalYouTubeStorageBudget.VolumeAvailable(directory)) throw new PersonalYouTubeJobFailure("StorageUnavailable");
+            PersonalYouTubeInitialRefresh.Result? result;
+            using(await PersonalYouTubeStorageBudget.EnterAsync(directory, token).ConfigureAwait(false))
+            {
+                progress("Cleaning", 0, 0);
+                await lifecycle.CleanupAsync(snapshot.OwnerUserId, token).ConfigureAwait(false);
+                lifecycle.DeleteStaging(snapshot.OwnerUserId, snapshot.CollectionId, snapshot.GenerationId);
+                result = lifecycle.ReadActiveCancellable(snapshot, token);
+            }
             if(result == null && (!Path.IsPathRooted(configuration.PersonalYouTubeDownloaderPath) || !File.Exists(configuration.PersonalYouTubeDownloaderPath)
                 || !Path.IsPathRooted(configuration.PersonalYouTubeFfmpegPath) || !File.Exists(configuration.PersonalYouTubeFfmpegPath)
                 || !Path.IsPathRooted(configuration.PersonalYouTubeNodePath) || !File.Exists(configuration.PersonalYouTubeNodePath)))
                 throw new PersonalYouTubeJobFailure("MediaToolsUnavailable");
             if(result == null)
             {
-                var allowance = budget.DownloadAllowance(configuration.PersonalYouTubeMaxStorageBytes, configuration.PersonalYouTubeMaxCollectionBytes);
                 if(configuration.PersonalYouTubeMaxVideos is < 1 or > 10000 || configuration.PersonalYouTubeMaxVideoBytes is < 1024 or > 4294967296
                     || configuration.PersonalYouTubeMaxCollectionBytes < configuration.PersonalYouTubeMaxVideoBytes)
                     throw new PersonalYouTubeJobFailure("InvalidServerSettings");
                 var refresh = new PersonalYouTubeInitialRefresh(directory, new PersonalYouTubeCatalog(new(directory), catalogClient),
                     new PersonalYouTubeVideoBuffer(directory, configuration.PersonalYouTubeDownloaderPath, configuration.PersonalYouTubeFfmpegPath, configuration.PersonalYouTubeNodePath),
-                    new PersonalYouTubeNativePublisher(directory, library), files) { Progress = progress };
-                result = await refresh.RunPreparedAsync(snapshot, configuration.PersonalYouTubeMaxVideos, Math.Min(configuration.PersonalYouTubeMaxVideoBytes, allowance),
-                    allowance, null, token).ConfigureAwait(false);
+                    new PersonalYouTubeNativePublisher(directory, library), files) {
+                        Progress = progress,
+                        Reserve = cancellation => PersonalYouTubeStorageBudget.ReserveAsync(directory, snapshot.OwnerUserId,
+                            configuration.PersonalYouTubeMaxStorageBytes, configuration.PersonalYouTubeMaxCollectionBytes, cancellation),
+                        Turn = async cancellation => await PersonalYouTubeStorageBudget.EnterAsync(directory, cancellation).ConfigureAwait(false)
+                    };
+                result = await refresh.RunPreparedAsync(snapshot, configuration.PersonalYouTubeMaxVideos, configuration.PersonalYouTubeMaxVideoBytes,
+                    configuration.PersonalYouTubeMaxCollectionBytes, null, token).ConfigureAwait(false);
             }
             if(users != null)
             {
@@ -59,8 +67,27 @@ internal static class PersonalYouTubeJobRuntime
             return active != null && active.Root.InternalId == status.LibraryId && active.Videos.Length == status.TotalVideos;
         });
         PersonalYouTubeJobs.Current = jobs;
-        try { lifecycle.RepairInterrupted(); jobs.Recover(); }
+        try
+        {
+            PersonalYouTubeToolProcess.KillAbandoned(directory);
+            // A temporarily absent volume must not retire intact collections.
+            if(PersonalYouTubeStorageBudget.VolumeAvailable(directory)) { lifecycle.RepairInterrupted(); SweepStaging(directory, lifecycle); }
+            jobs.Recover();
+        }
         catch { jobs.Dispose(); throw; }
         return jobs;
+    }
+    // Ready collections start no job, so staging left by a locked file or a
+    // killed server is removed here. One owner's failure affects only them.
+    private static void SweepStaging(string directory, PersonalYouTubeLifecycle lifecycle)
+    {
+        if(!Directory.Exists(directory)) return;
+        var profiles = new PersonalYouTubeStore(directory);
+        foreach(var path in Directory.EnumerateFiles(directory, "*.json"))
+        {
+            if(!Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var owner)) continue;
+            try { var view = profiles.Read(owner); lifecycle.DeleteStaging(owner, view.CollectionId, view.GenerationId); }
+            catch(Exception error) when(error is IOException or UnauthorizedAccessException or InvalidDataException) { }
+        }
     }
 }

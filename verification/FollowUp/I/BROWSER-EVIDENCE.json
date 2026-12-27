@@ -94,6 +94,66 @@
       "Passed": true
     },
     {
+      "Name": "own-text-for-YouTubeUnavailable",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-YouTubeCatalogIncomplete",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-NoVideosFound",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-VideoUnavailable",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-VideoLoginRequired",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-VideoNotReady",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-VideoFormatUnsupported",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-VideoTooLarge",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-YouTubeDownloadBlocked",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-VideoDownloadFailed",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-StorageFull",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-StorageBusy",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-MediaToolTimeout",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-MediaToolStuck",
+      "Passed": true
+    },
+    {
+      "Name": "own-text-for-PublicationTimeout",
+      "Passed": true
+    },
+    {
       "Name": "double-save-and-reload-no-extra-request",
       "Passed": true
     },
