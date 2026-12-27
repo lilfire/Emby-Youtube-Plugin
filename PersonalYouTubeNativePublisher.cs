@@ -163,13 +163,14 @@ internal sealed class PersonalYouTubeNativePublisher
             _library.UpdateItem(root, root.Parent, ItemUpdateType.MetadataEdit);
         }
         var identities = members.Append(root).Select(item => new NativeItem(item.InternalId, item.Id)).Distinct().ToArray();
-        new PersonalYouTubeSourceAttestations(_directory).Register(indexed.Select(item =>
+        new PersonalYouTubeSourceAttestations(_directory).RegisterCancellable(indexed.Select(item =>
         {
             var buffered = videos.Single(video => Path.GetFullPath(item.Path).Equals(
                 Path.Combine(preparing.MediaPath, video.VideoId + ".mp4"), comparison));
             return new PersonalYouTubeSourceAttestations.Entry(snapshot.OwnerUserId, snapshot.CollectionId, snapshot.GenerationId,
                 item.InternalId, item.Id, Path.GetFullPath(item.Path), buffered.Bytes, buffered.SHA256);
-        }));
+        }), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!bindings.Register(snapshot, identities) || !journal.Activate(snapshot, preparing.Root))
             throw new InvalidOperationException("Personal native publication profile changed.");
         return indexed.Select(item => new NativeItem(item.InternalId, item.Id)).ToArray();

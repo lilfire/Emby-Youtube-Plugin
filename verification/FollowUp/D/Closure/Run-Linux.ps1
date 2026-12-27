@@ -1,5 +1,5 @@
 param([Parameter(Mandatory=$true)][string]$Suffix,[switch]$DescribeResults,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,[switch]$RangeMatrix,
-    [ValidateSet('clients','routes','providers')][string]$Matrix,
+    [ValidateSet('clients','routes','providers','providerio')][string]$Matrix,
     [ValidateSet('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0','emby/embyserver@sha256:3aafff933d3f28d23ed0bc201022abe71c0aa80deb17177566c726b9bbc686c6')][string]$Image='codex-emby-d-verified:4.10.1.0')
 $ErrorActionPreference='Stop'
 if($HlsChain -or $OtherHls -or $MetadataTransports){$DescribeResults=$true}
@@ -18,7 +18,7 @@ try{
     if($LASTEXITCODE -ne 0){throw 'D owned Linux container failed to start'}
     try{
         $clientArgs=@((Join-Path $PSScriptRoot 'Linux-Clients.py'),'--fixture',$destination,'--container',$container)
-        if($Matrix -eq 'providers'){$clientArgs+='--provider-media'}
+        if($Matrix -in 'providers','providerio'){$clientArgs+='--provider-media'}
         & python @clientArgs
         if($LASTEXITCODE -ne 0){throw 'Linux native clients failed to start'}
         $probeArguments=@((Join-Path $PSScriptRoot 'Probe-Transport.py'),'--fixture',$destination,'--container',$container,'--port','18182','--platform','Linux','--output',$output)

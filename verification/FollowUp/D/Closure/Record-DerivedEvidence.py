@@ -4,6 +4,7 @@ import argparse, hashlib, json, pathlib
 p=argparse.ArgumentParser(); p.add_argument('--fixture',type=pathlib.Path,action='append',required=True)
 p.add_argument('--output',type=pathlib.Path,required=True); a=p.parse_args()
 root=pathlib.Path(__file__).resolve().parents[4]
+from FixturePaths import owned as owned_fixture
 storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
 runs=[]; candidates=set(); platforms=set(); covered=set(); revoked=set()
 for supplied in a.fixture:
@@ -11,7 +12,7 @@ for supplied in a.fixture:
     source=fixture/'derived-backpressure.json'; result=json.loads(source.read_text(encoding='utf-8-sig'))
     linux=result['Platform']=='Linux'; platforms.add(result['Platform'])
     assert ((fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') and fixture.name.startswith('linux-source-derived-'))
-        or fixture.parent==storage and fixture.name.startswith('d-closure-linux-derived-20261027-')) if linux else (fixture.parent==storage and fixture.name.startswith('d-closure-derived-20261027-'))
+        or owned_fixture(fixture,'d-closure-linux-derived-20261027-')) if linux else (owned_fixture(fixture,'d-closure-derived-20261027-'))
     assert result['SourcesUnchanged'] and all(result['Cleanup'].values()) and all(result['NativeCleanup'].values())
     assert result['Cleanup']['AllLiveBindingsPurged'] and result['NativeCleanup']['ServerStopped']
     if linux:

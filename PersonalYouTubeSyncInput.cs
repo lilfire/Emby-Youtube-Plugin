@@ -42,9 +42,9 @@ internal sealed class PersonalYouTubeSyncInput : IDisposable
         }
         catch { foreach (var handle in handles) handle.Dispose(); throw; }
     }
-    internal Stream OpenRead()
+    internal Stream OpenRead(CancellationToken cancel = default)
     {
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate, cancel))
         {
             if (_disposed != 0) throw new ObjectDisposedException(nameof(PersonalYouTubeSyncInput));
             if (OperatingSystem.IsLinux()) return new FileStream(NativePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -54,8 +54,11 @@ internal sealed class PersonalYouTubeSyncInput : IDisposable
             catch { handle.Dispose(); throw; }
         }
     }
-    internal static PersonalYouTubeSyncInput Create(string source, long length, string digest, string directory, Func<bool> allowed)
+    internal static PersonalYouTubeSyncInput Create(string source, long length, string digest, string directory, Func<bool> allowed,
+        CancellationToken cancel = default)
     {
+        var budget = new PersonalYouTubeTransferLease.MediaBudget(cancel);
+        budget.Check();
         if (length <= 0 || digest.Length != 64 || !digest.All(Uri.IsHexDigit) || !allowed())
             throw new InvalidDataException("Original Sync input unavailable.");
         PersonalYouTubeSyncLedger.NoLinks(source);
@@ -80,24 +83,39 @@ internal sealed class PersonalYouTubeSyncInput : IDisposable
             catch { foreach (var handle in directories) handle.Dispose(); throw; }
         }
         else throw new PlatformNotSupportedException("No audited native Sync input mechanism.");
+        SafeFileHandle? created = null;
         try
         {
+            if (OperatingSystem.IsWindows())
+            {
+                // Keep the identity of the file we created, including through
+                // the writer -> reader handoff. No replacement by pathname.
+                created = ReOpenFile(frozen.SafeFileHandle, 0x80000000, 3, 0);
+                if (created.IsInvalid) throw new IOException("Cannot guard frozen input handoff.");
+            }
             using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read))
             using (var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
                 if (input.Length != length) throw new InvalidDataException("Original Sync input length changed.");
                 var buffer = new byte[65536]; int read; long copied = 0;
-                while ((read = input.Read(buffer)) > 0)
+                while (true)
                 {
+                    budget.Check();
+                    read = input.Read(buffer);
+                    budget.Check();
+                    if (read == 0) break;
                     if (!allowed()) throw new UnauthorizedAccessException("Sync input revoked.");
                     copied = checked(copied + read);
                     if (copied > length) throw new InvalidDataException("Original Sync input grew.");
+                    budget.Check();
                     hash.AppendData(buffer, 0, read); frozen.Write(buffer, 0, read);
                 }
                 if (copied != length || Convert.ToHexString(hash.GetHashAndReset()) != digest)
                     throw new InvalidDataException("Original Sync input content changed.");
             }
+            budget.Check();
             frozen.Flush(); frozen.Position = 0;
+            budget.Check();
             if (OperatingSystem.IsWindows())
             {
                 // FFmpeg's Windows reader does not share DELETE access. A
@@ -106,17 +124,37 @@ internal sealed class PersonalYouTubeSyncInput : IDisposable
                 // pathname; this closes the close/reopen substitution window.
                 frozen.Dispose(); NoLinkSnapshot(nativePath);
                 frozen = new FileStream(nativePath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.SequentialScan);
-                using var verification = SHA256.Create();
-                if (frozen.Length != length || Convert.ToHexString(verification.ComputeHash(frozen)) != digest)
+                if (frozen.Length != length || budget.Digest(frozen) != digest)
                     throw new InvalidDataException("Frozen converter input changed during lock handoff.");
                 frozen.Position = 0;
             }
             if (OperatingSystem.IsLinux() && fcntl(frozen.SafeFileHandle.DangerousGetHandle().ToInt32(), 1033, 15) != 0)
                 throw new IOException("Cannot seal native Sync input."); // F_ADD_SEALS: SEAL|SHRINK|GROW|WRITE
             if (!allowed()) throw new UnauthorizedAccessException("Sync input revoked.");
+            budget.Check();
             return new(frozen, nativePath, directories);
         }
-        catch { frozen.Dispose(); foreach (var handle in directories) handle.Dispose(); throw; }
+        catch
+        {
+            try
+            {
+                frozen.Dispose();
+                if (created is { IsInvalid: false })
+                {
+                    // Reopen by identity with delete sharing before releasing
+                    // the no-delete handle. Never unlink a path in a catch.
+                    using var identity = ReOpenFile(created, 0, 7, 0);
+                    created.Dispose();
+                    if (!identity.IsInvalid)
+                    {
+                        using var deletion = ReOpenFile(identity, 0x10000, 7, 0x04000000);
+                    }
+                }
+            }
+            finally { foreach (var handle in directories) handle.Dispose(); }
+            throw;
+        }
+        finally { created?.Dispose(); }
     }
     private static void NoLinkSnapshot(string path) => PersonalYouTubeSyncLedger.NoLinks(path);
     public void Dispose()

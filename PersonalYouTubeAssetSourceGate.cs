@@ -72,12 +72,12 @@ internal static class PersonalYouTubeAssetSourceGate
         }
         internal bool AllowedPath(string path)
         {
-            lock (Paths) return !Failed && (Direct(path) || Paths.TryGetValue(System.IO.Path.GetFullPath(path), out var input) && input());
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return !Failed && (Direct(path) || Paths.TryGetValue(System.IO.Path.GetFullPath(path), out var input) && input());
         }
-        internal bool IsDerived(string path) { lock (Paths) return Derived.Contains(System.IO.Path.GetFullPath(path)); }
+        internal bool IsDerived(string path) { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return Derived.Contains(System.IO.Path.GetFullPath(path)); }
         internal void Add(string path, Func<bool> input, bool derived)
         {
-            lock (Paths)
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths))
             {
                 if (Failed || !Constructing || string.IsNullOrEmpty(path) || !input()) throw Missing();
                 var full = System.IO.Path.GetFullPath(path);
@@ -85,22 +85,22 @@ internal static class PersonalYouTubeAssetSourceGate
             }
         }
         internal void ImageSource(string path, Func<bool> input)
-        { lock(Paths) { if(Failed || !Constructing || !input()) throw Missing(); ImageSources[System.IO.Path.GetFullPath(path)] = input; } }
+        { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) { if(Failed || !Constructing || !input()) throw Missing(); ImageSources[System.IO.Path.GetFullPath(path)] = input; } }
         internal Func<bool> ImageSourceProof(string path)
         {
-            lock(Paths)
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths))
             {
                 if(Failed || !Constructing || !ImageSources.TryGetValue(System.IO.Path.GetFullPath(path), out var input) || !input()) throw Missing();
                 return input;
             }
         }
         internal void SubtitleSource(string path, Func<bool> input)
-        { lock(Paths) { if(Failed || !Constructing || !input()) throw Missing(); SubtitleSources[System.IO.Path.GetFullPath(path)] = input; } }
+        { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) { if(Failed || !Constructing || !input()) throw Missing(); SubtitleSources[System.IO.Path.GetFullPath(path)] = input; } }
         // A subtitle recipe starts from the registered media/sidecar input or,
         // for JSON output, from a derived file produced in this request.
         internal Func<bool> SubtitleSourceProof(string path, bool allowDerived)
         {
-            lock(Paths)
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths))
             {
                 var full = System.IO.Path.GetFullPath(path);
                 if(!Failed && Constructing && SubtitleSources.TryGetValue(full, out var input) && input()) return input;
@@ -110,16 +110,16 @@ internal static class PersonalYouTubeAssetSourceGate
         }
         internal bool Candidate(Production production, Func<bool> input)
         {
-            lock(Paths)
+            using (PersonalYouTubeTransferLease.EnterMonitor(Paths))
             {
                 if(Failed || !Constructing || !input()) throw Missing();
                 if(Productions.ContainsKey(production.Path)) return false;
                 Candidates[production.Path] = input; Productions[production.Path] = production; return true;
             }
         }
-        internal bool HoldsProduction(string path) { lock(Paths) return Productions.ContainsKey(System.IO.Path.GetFullPath(path)); }
-        internal Production[] Held() { lock(Paths) return Productions.Values.ToArray(); }
-        internal Func<bool>? CandidateInput(string path) { lock(Paths) return Candidates.TryGetValue(System.IO.Path.GetFullPath(path), out var input) ? input : null; }
+        internal bool HoldsProduction(string path) { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return Productions.ContainsKey(System.IO.Path.GetFullPath(path)); }
+        internal Production[] Held() { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return Productions.Values.ToArray(); }
+        internal Func<bool>? CandidateInput(string path) { using (PersonalYouTubeTransferLease.EnterMonitor(Paths)) return Candidates.TryGetValue(System.IO.Path.GetFullPath(path), out var input) ? input : null; }
         internal void ReleaseProductions()
         {
             Production[] held;

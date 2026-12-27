@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][ValidatePattern('\A[a-z0-9-]{3,20}\z')][string]$Suffix,
       [switch]$SourceBoundaries,[switch]$HlsChain,[switch]$OtherHls,[switch]$MetadataTransports,
       [switch]$RangeMatrix,[switch]$VerbMatrix,[switch]$HlsVerbsOnly,
-      [ValidateSet('clients','routes','providers')][string]$Matrix)
+      [ValidateSet('clients','routes','providers','providerio')][string]$Matrix)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
 $destination=Join-Path $DStorage "d-closure-verbs-20261027-$Suffix"

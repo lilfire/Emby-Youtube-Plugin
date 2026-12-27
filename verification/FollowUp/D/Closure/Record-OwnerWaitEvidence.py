@@ -21,6 +21,8 @@ assert 0<=cancel['ElapsedSeconds']<5
 if result['Platform']=='Linux':
     exported=json.loads((fixture/'private-export.json').read_text()); assert exported['Filesystem']=='tmpfs' and exported['FilesSHA256']
     for name,digest in exported['FilesSHA256'].items(): assert hashlib.sha256((fixture/'terminal-private'/name).read_bytes()).hexdigest().upper()==digest
+result['NativeResultSHA256']=hashlib.sha256((fixture/'owner-wait.json').read_bytes()).hexdigest().upper()
+result['FixtureName']=fixture.name
 result['Scope']='Actual native 4.10.1.0 HTTP profile mutation admission and TCP reset while queued; fixture holds real owner gate; private B and ordinary media controls'
 result['Remaining']=['Native writer/body backpressure and abort variants','Sustained concurrency/load','Other lock/source/IO boundaries','Full D1-D4/D6-D7 verification']
 a.output.write_text(json.dumps(result,indent=2)+'\n')

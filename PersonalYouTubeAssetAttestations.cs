@@ -48,11 +48,11 @@ internal sealed class PersonalYouTubeAssetAttestations
     internal Entry? Find(string path)
     {
         var full = System.IO.Path.GetFullPath(path);
-        lock (_gate) return Load().Entries.LastOrDefault(entry => string.Equals(entry.Path, full, Comparison));
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Load().Entries.LastOrDefault(entry => string.Equals(entry.Path, full, Comparison));
     }
     internal void Put(Entry entry)
     {
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var document = Load();
             document.Entries.RemoveAll(existing => string.Equals(existing.Path, entry.Path, Comparison));
@@ -62,7 +62,7 @@ internal sealed class PersonalYouTubeAssetAttestations
     internal void Remove(string path)
     {
         var full = System.IO.Path.GetFullPath(path);
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var document = Load();
             if (document.Entries.RemoveAll(entry => string.Equals(entry.Path, full, Comparison)) > 0) Save(document);
@@ -73,7 +73,7 @@ internal sealed class PersonalYouTubeAssetAttestations
     // native cache root, and only while their bytes are still the attested ones.
     internal PurgeResult Purge(Guid owner, Func<Entry, bool> select)
     {
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var document = Load(); int deleted = 0, missing = 0, replaced = 0;
             foreach (var entry in document.Entries.Where(entry => entry.Owner == owner && select(entry)).ToArray())

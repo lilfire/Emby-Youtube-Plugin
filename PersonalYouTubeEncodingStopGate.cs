@@ -34,13 +34,14 @@ internal static partial class PersonalYouTubeLiveGate
             if (selected.Length == 0) return true;
             var auth = _authorization!.GetAuthorizationInfo(request);
             var user = auth.User ?? throw Missing();
+            if (!PersonalYouTubeItemListGate.RequestMatchesPrincipal(request, user.Id, user.InternalId, auth.Token)) throw Missing();
             var credential = new Credential(user, auth.Token, _sessionContext!.GetSession(request));
             if (!credential.Current() || credential.DeviceId != device) throw Missing();
             var owned = selected.Where(lease => lease.Credential.Same(credential) && lease.Current()).ToArray();
             if (owned.Length == 0) throw Missing();
             // Close only the captured owned leases. Do not forward a broad
             // native selector that could also match another native job.
-            result = StopOwnedEncoding(owned, credential);
+            result = StopOwnedEncoding(owned, credential, request.CancellationToken);
             return false;
         }
         catch (Exception)
@@ -52,13 +53,13 @@ internal static partial class PersonalYouTubeLiveGate
         }
     }
 
-    private static async Task<object> StopOwnedEncoding(LiveLease[] leases, Credential credential)
+    private static async Task<object> StopOwnedEncoding(LiveLease[] leases, Credential credential, CancellationToken cancel)
     {
+        cancel.ThrowIfCancellationRequested();
         foreach (var lease in leases)
-        {
             if (!credential.Current() || !lease.Credential.Same(credential) || !lease.Current()) throw Missing();
-            await CloseLease(lease).ConfigureAwait(false);
-        }
+        await Task.WhenAll(leases.Select(BeginCloseLease))
+            .WaitAsync(PersonalYouTubeTransferLease.MaximumWait, cancel).ConfigureAwait(false);
         return null!;
     }
 }

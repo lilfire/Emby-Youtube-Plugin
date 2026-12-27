@@ -835,7 +835,7 @@ internal static partial class PersonalYouTubeItemListGate
         __result = Task.FromException(new ResourceNotFoundException("Items not found."));
         return false;
     }
-    internal static void DiscardPrivateResult(object? result, IResponse response)
+    internal static void DiscardPrivateResult(object? result, IResponse? response)
     {
         // Native writers normally dispose their content after writing. A
         // rejected writer never runs; release any already-open source here.
@@ -858,6 +858,7 @@ internal static partial class PersonalYouTubeItemListGate
         // NetCoreResponse exposes a snapshot through Headers and its
         // AddHeader does not remove existing entries. Clear the verified
         // backing HttpResponse header dictionary instead.
+        if (response == null) return; // A late result no longer owns the HTTP response.
         var nativeResponse = _nativeResponse!.GetValue(response)!;
         _clearNativeHeaders!.Invoke(_nativeHeaders!.GetValue(nativeResponse), null);
     }

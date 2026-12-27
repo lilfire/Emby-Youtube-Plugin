@@ -46,9 +46,9 @@ internal sealed class PersonalYouTubePublicationJournal
     internal bool IsPrivatePath(string canonical) => Under(canonical, _mediaRoot);
     internal Entry[] Pending()
     {
-        lock (_gate) return Load().Entries.Where(entry => entry.State == "Preparing").ToArray();
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Load().Entries.Where(entry => entry.State == "Preparing").ToArray();
     }
-    internal Entry[] Entries() { lock(_gate) return Load().Entries.ToArray(); }
+    internal Entry[] Entries() { using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Load().Entries.ToArray(); }
     private static bool Under(string path, string root) => path.Equals(root, PathComparison)
         || path.StartsWith(root + Path.DirectorySeparatorChar, PathComparison);
     private Document Load()
@@ -97,7 +97,7 @@ internal sealed class PersonalYouTubePublicationJournal
         Entry? result = null;
         if (!_profiles.PublishIfCurrent(snapshot, () =>
         {
-            lock (_gate)
+            using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
             {
                 var doc = Load();
                 result = doc.Entries.SingleOrDefault(entry => entry.GenerationId == snapshot.GenerationId);
@@ -123,7 +123,7 @@ internal sealed class PersonalYouTubePublicationJournal
         if (rootId == Guid.Empty) throw new ArgumentException("Native root identity required.");
         return _profiles.PublishIfCurrent(snapshot, () =>
         {
-            lock (_gate)
+            using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
             {
                 var doc = Load();
                 var pending = doc.Entries.SingleOrDefault(entry => entry.GenerationId == snapshot.GenerationId);
@@ -143,7 +143,7 @@ internal sealed class PersonalYouTubePublicationJournal
     {
         return _profiles.PublishIfCurrent(snapshot, () =>
         {
-            lock (_gate)
+            using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
             {
                 var doc = Load();
                 var pending = doc.Entries.SingleOrDefault(entry => entry.GenerationId == snapshot.GenerationId);
@@ -183,7 +183,7 @@ internal sealed class PersonalYouTubePublicationJournal
     {
         var snapshot = _bindings.ReadAccessSnapshot(authenticatedOwner);
         Document doc;
-        lock (_gate) doc = Load();
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) doc = Load();
         var denied = snapshot.DeniedIds.ToHashSet();
         var authority = new PersonalYouTubePrivateScopes(Path.GetDirectoryName(_path)!).Reconcile(snapshot.Items, doc.Entries);
         var registered = snapshot.Items.Select(item => item.InternalId).ToHashSet();
@@ -210,7 +210,7 @@ internal sealed class PersonalYouTubePublicationJournal
         try
         {
             ledger = _bindings.ReadLedger();
-            lock (_gate) doc = Load();
+            using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) doc = Load();
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         { return new(this, null, Array.Empty<Entry>(), authority.ReadComplete()); }

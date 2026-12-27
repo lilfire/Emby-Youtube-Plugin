@@ -82,7 +82,7 @@ internal static partial class PersonalYouTubeLiveGate
         var input = frame.Converted?.Input ?? lease.Input;
         if (!frame.Allowed() || !lease.Current(true, true) || input == null || !SamePath(path, input.NativePath)
             || frame.Converted is { } converted && !converted.Current()) throw Missing();
-        var stream = input.OpenRead();
+        var stream = input.OpenRead(cancel);
         try
         {
             var total = stream.Length;
@@ -140,7 +140,7 @@ internal static partial class PersonalYouTubeLiveGate
             if (disposing)
             {
                 try { _stream.Dispose(); } finally { _ownedInput?.Dispose(); }
-                if (_closeOnDispose && _frame.Lease?.FileTransport == true && _frame.Mode is not ("HlsBytes" or "HlsLive" or "HlsCachedBytes")) _ = CloseLease(_frame.Lease);
+                if (_closeOnDispose && _frame.Lease?.FileTransport == true && _frame.Mode is not ("HlsBytes" or "HlsLive" or "HlsCachedBytes")) _ = BeginCloseLease(_frame.Lease);
             }
             base.Dispose(disposing);
         }

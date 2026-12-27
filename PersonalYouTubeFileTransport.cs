@@ -17,7 +17,7 @@ internal static partial class PersonalYouTubeLiveGate
             && Get(dto, "Static") is not true
             && !PersonalYouTubeNativeAccess.IsOriginalStaticStream(Get(dto, "StreamFileName") as string);
     }
-    private static LiveLease CreateFileLease(PersonalYouTubeSourceAttestations.Entry proof, Credential credential, string consumer)
+    private static LiveLease CreateFileLease(PersonalYouTubeSourceAttestations.Entry proof, Credential credential, string consumer, CancellationToken cancel)
     {
         if (!SourceCurrent(proof, credential) || !Guid.TryParse(consumer, out var parsed) || parsed == Guid.Empty) throw Missing();
         var id = Interlocked.Increment(ref _sequence); if (id <= 0) throw Missing();
@@ -28,14 +28,14 @@ internal static partial class PersonalYouTubeLiveGate
         if (!Consumers.TryAdd(lease.ConsumerKey, lease)) throw Missing();
         try
         {
-            var entry = _ledger!.Begin(identity);
+            var entry = _ledger!.Begin(identity, cancel);
             lease.Input = PersonalYouTubeSyncInput.Create(proof.Path, proof.Length, proof.Sha256,
-                Path.Combine(entry.Directory, ".private-inputs"), () => lease.Current(false));
+                Path.Combine(entry.Directory, ".private-inputs"), () => lease.Current(false), cancel);
             lease.Media = new MediaSourceInfo { Id = _library!.GetItemById(proof.SourceId).GetDefaultMediaSourceId(),
                 Path = lease.Input.NativePath, Protocol = MediaProtocol.File };
             var outputs = new List<(string Path, bool Original)> { (proof.Path, true) };
             if (OperatingSystem.IsWindows()) outputs.Add((lease.Input.NativePath, false));
-            _ledger.Attest(id, outputs); lease.Ready = true;
+            _ledger.Attest(id, outputs, cancel); lease.Ready = true;
             lease.NativeEnded.TrySetResult(true);
             if (!Leases.TryAdd(lease.OpaqueId, lease) || !lease.Current()) throw Missing();
             return lease;

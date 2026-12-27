@@ -91,10 +91,10 @@ internal static partial class PersonalYouTubeLiveGate
     private static LiveLease HlsLease(Frame frame)
     {
         var session = frame.HlsSession ?? throw Missing();
-        lock (session.Gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(session.Gate, frame.Request.CancellationToken))
         {
             if (!session.Current()) throw Missing();
-            return session.Lease ??= CreateFileLease(session.Source, session.Credential, frame.Consumer);
+            return session.Lease ??= CreateFileLease(session.Source, session.Credential, frame.Consumer, frame.Request.CancellationToken);
         }
     }
     private static object CompleteHlsManifest(Frame frame, object result, string? nativePlaylist = null)
@@ -225,8 +225,8 @@ internal static partial class PersonalYouTubeLiveGate
         // must also be visible before freezing the complete output set.
         var files = Directory.GetFiles(conversion.Directory);
         if (!files.Any(path => SamePath(path, conversion.Path)) || files.Any(path => path.EndsWith(".tmp", StringComparison.Ordinal))) return false;
-        var media = files.Select(Path.GetFileName).Where(name => name != null
-            && Regex.IsMatch(name, "\\Aoutput_[0-9]{1,10}\\.(?:ts|aac|mp4|m4s)\\z")).ToHashSet(StringComparer.Ordinal);
+        var media = files.Select(Path.GetFileName).OfType<string>().Where(name =>
+            Regex.IsMatch(name, "\\Aoutput_[0-9]{1,10}\\.(?:ts|aac|mp4|m4s)\\z")).ToHashSet(StringComparer.Ordinal);
         var rows = conversion.NativeJob!.GetType().GetMethod("GetCompletedSegments", All)!.Invoke(conversion.NativeJob, null) as Array ?? throw Missing();
         var completed = new HashSet<string>(StringComparer.Ordinal);
         foreach (var pair in rows)
@@ -268,11 +268,11 @@ internal static partial class PersonalYouTubeLiveGate
         if (!frame.Allowed() || !parent.Current() || frame.NativeOutput == null || !SamePath(path, frame.NativeOutput)) throw Missing();
         var output = _ledger!.Find(parent.Identity.JobItemId)?.Outputs.SingleOrDefault(output => SamePath(path, output.Path)) ?? throw Missing();
         var frozen = PersonalYouTubeSyncInput.Create(path, output.Length, output.Sha256, Path.Combine(parent.Directory, ".private-inputs"),
-            () => frame.Allowed() && parent.Current());
+            () => frame.Allowed() && parent.Current(), token);
         Stream? stream = null;
         try
         {
-            stream = frozen.OpenRead();
+            stream = frozen.OpenRead(token);
             if (offset < 0 || offset > stream.Length || stream.Length != output.Length) throw Missing();
             stream.Position = offset;
             var size = count > 0 ? Math.Min(count, stream.Length - offset) : stream.Length - offset;
@@ -317,11 +317,10 @@ internal static partial class PersonalYouTubeLiveGate
         frame.Boundary = "HlsSegmentFreeze";
         string digest;
         using (var file = new FileStream(frame.NativeOutput, FileMode.Open, FileAccess.Read, FileShare.Read))
-        using (var hash = System.Security.Cryptography.SHA256.Create())
-        { conversion.Length = file.Length; digest = Convert.ToHexString(hash.ComputeHash(file)); }
+        { conversion.Length = file.Length; digest = new PersonalYouTubeTransferLease.MediaBudget(conversion.Cancellation.Token).Digest(file); }
         if (conversion.Length <= 0) throw Missing();
         conversion.Input = PersonalYouTubeSyncInput.Create(frame.NativeOutput, conversion.Length, digest,
-            Path.Combine(conversion.Directory, ".private-inputs"), () => frame.Allowed() && conversion.Current(false));
+            Path.Combine(conversion.Directory, ".private-inputs"), () => frame.Allowed() && conversion.Current(false), conversion.Cancellation.Token);
         // The native job creates a playlist and may finish several segments
         // before this request consumes one. Record that complete owned output
         // set so cleanup does not mistake our remaining segments for unknown
@@ -332,7 +331,7 @@ internal static partial class PersonalYouTubeLiveGate
             !Regex.IsMatch(Path.GetFileName(path), "\\Aoutput(?:\\.m3u8|_(?:init|[0-9]{1,10})\\.(?:ts|aac|mp4|m4s))\\z"))) throw Missing();
         var paths = nativeFiles.Select(path => (Path: path, Original: false)).ToList();
         if (OperatingSystem.IsWindows()) paths.Add((conversion.Input.NativePath, false));
-        var attested = _ledger!.Attest(conversion.Identity.JobItemId, paths);
+        var attested = _ledger!.Attest(conversion.Identity.JobItemId, paths, conversion.Cancellation.Token);
         if (attested.Outputs.Where(output => SamePath(output.Path, frame.NativeOutput) || SamePath(output.Path, conversion.Input.NativePath))
             .Any(output => output.Length != conversion.Length || output.Sha256 != digest)) throw Missing();
         // The initiating request owns production, but a fully attested set is

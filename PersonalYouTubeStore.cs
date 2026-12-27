@@ -71,7 +71,7 @@ internal sealed class PersonalYouTubeStore
         doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null);
     internal View Read(Guid owner)
     {
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var doc = Load(owner);
             return doc == null ? new(owner, Guid.Empty, Guid.Empty, 0, 0, "Absent", Array.Empty<string>(), false) : PublicView(doc);
@@ -94,7 +94,7 @@ internal sealed class PersonalYouTubeStore
             || clearApiKey && apiKey != null)
             throw new ArgumentException("Invalid API key update.");
         using var transfer = PersonalYouTubeTransferLease.EnterCancellable(_root, owner, cancellationToken);
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate, cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var doc = Load(owner);
@@ -130,7 +130,7 @@ internal sealed class PersonalYouTubeStore
     internal View DeleteCancellable(Guid owner, long expectedRevision, CancellationToken cancellationToken)
     {
         using var transfer = PersonalYouTubeTransferLease.EnterCancellable(_root, owner, cancellationToken);
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate, cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var doc = Load(owner) ?? throw new InvalidOperationException("Profile unavailable.");
@@ -148,7 +148,7 @@ internal sealed class PersonalYouTubeStore
     }
     internal Prepared Prepare(Guid owner)
     {
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var doc = Load(owner) ?? throw new InvalidOperationException("Profile unavailable.");
             if (doc.Current.State != "Draft") throw new InvalidOperationException("Profile unavailable.");
@@ -158,7 +158,7 @@ internal sealed class PersonalYouTubeStore
     }
     internal bool IsCurrent(Prepared request)
     {
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             return MatchesCurrent(request);
         }
@@ -178,7 +178,7 @@ internal sealed class PersonalYouTubeStore
     internal bool PublishIfCurrent(Prepared request, Action publish)
     {
         ArgumentNullException.ThrowIfNull(publish);
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             if (!MatchesCurrent(request)) return false;
             publish();

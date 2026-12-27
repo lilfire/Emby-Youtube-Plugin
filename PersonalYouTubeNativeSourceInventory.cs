@@ -32,7 +32,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         // as the source graph. User visibility and ownership are never cached.
         internal IReadOnlyDictionary<long, long[]> PersonSources(PersonalYouTubeNativeAccess access, CancellationToken cancellationToken)
         {
-            lock (_peopleGate)
+            using (PersonalYouTubeTransferLease.EnterMonitor(_peopleGate))
             {
                 if (!EpochCurrent(access, true)) throw new InvalidDataException("Person sources changed.");
                 if (_personSources != null) { Interlocked.Increment(ref access.PersonGraphHits); return _personSources; }
@@ -168,7 +168,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                 throw new InvalidDataException("Native source barrier unavailable.");
             return null;
         }
-        lock (_inventoryGate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_inventoryGate))
         {
             // Capture may overlap normal scans or publication. Wait for a
             // coherent new inventory; never reuse a snapshot invalidated by a

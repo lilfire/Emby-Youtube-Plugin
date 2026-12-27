@@ -12,10 +12,11 @@ linux=bool(a.container); port=18182 if linux else 18180
 plateau_timeout=a.plateau_timeout if a.plateau_timeout is not None else (60 if linux else 8)
 assert 1<=plateau_timeout<=120
 assert not a.revoke_only or a.transport and len(a.transport)==1
+from FixturePaths import owned as owned_fixture
 storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
 if linux:
     assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
-        or fixture.parent==storage and fixture.name.startswith('d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-derived-')
+        or owned_fixture(fixture,'d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-derived-')
     inspection=json.loads(subprocess.check_output(docker_command(['inspect',a.container]),text=True,timeout=20))[0]
     assert inspection['State']['Running'] and inspection['Config']['Image'] in ('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0')
     image_details=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
@@ -28,7 +29,7 @@ if linux:
     assert any(m['Destination']=='/config' and host_path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
     assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs'] and asset.parent==fixture/'d-assets'
 else:
-    assert fixture.parent==storage and fixture.name.startswith('d-closure-derived-20261027-') and fixture.name.removeprefix('d-closure-derived-20261027-').isdigit()
+    assert owned_fixture(fixture,'d-closure-derived-20261027-') and fixture.name.removeprefix('d-closure-derived-20261027-').isdigit()
     assert asset.parent.parent==storage and asset.parent.name.startswith('d-derived-assets-20261027-')
 
 def native(path): return '/config/'+path.resolve().relative_to(fixture).as_posix() if linux else str(path)

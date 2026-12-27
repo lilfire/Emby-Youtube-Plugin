@@ -165,14 +165,10 @@ internal static partial class PersonalYouTubeLiveGate
         }
     }
     private static readonly object Registration = new();
-    private sealed class RegistrationScope
-    {
-        private int _released;
-        internal void Release() { if (Interlocked.Exchange(ref _released, 1) == 0) Monitor.Exit(Registration); }
-    }
     private static void BeforeRegister(object __instance, string __0, ILiveStream __1, out object? __state)
     {
-        __state = null; Monitor.Enter(Registration); var scope = new RegistrationScope();
+        __state = null;
+        var scope = PersonalYouTubeTransferLease.EnterMonitor(Registration, Current.Value?.Request.CancellationToken ?? default);
         try
         {
             var frame = Current.Value; var lease = frame?.NativeActive == true ? frame.Lease : null;
@@ -191,11 +187,11 @@ internal static partial class PersonalYouTubeLiveGate
             }
             __state = scope;
         }
-        catch { scope.Release(); throw Missing(); }
+        catch { scope.Dispose(); throw Missing(); }
     }
-    private static void AfterRegister(object? __state) { (__state as RegistrationScope)?.Release(); }
+    private static void AfterRegister(object? __state) { (__state as IDisposable)?.Dispose(); }
     private static Exception? RegisterFailed(Exception? __exception, object? __state)
-    { (__state as RegistrationScope)?.Release(); return __exception; }
+    { (__state as IDisposable)?.Dispose(); return __exception; }
     private static void BeforeNativeInfo(string __0)
     {
         if (Internal.Value > 0) return;

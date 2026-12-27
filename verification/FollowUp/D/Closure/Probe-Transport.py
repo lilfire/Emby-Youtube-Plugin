@@ -19,7 +19,7 @@ p.add_argument('--metadata-transports', action='store_true')
 p.add_argument('--verb-matrix', action='store_true')
 p.add_argument('--hls-verbs-only', action='store_true')
 p.add_argument('--range-matrix', action='store_true')
-p.add_argument('--matrix', choices=('clients','routes','providers'))
+p.add_argument('--matrix', choices=('clients','routes','providers','providerio'))
 a = p.parse_args()
 assert a.port == (18182 if a.platform == 'Linux' else 18180)
 assert not a.matrix or not any((a.range_matrix,a.source_boundaries,a.hls_chain,a.verb_matrix,a.other_hls,a.metadata_transports))
@@ -71,7 +71,7 @@ control_sources += [harness.with_name('FixturePaths.py')]
 if a.matrix:
     import sys
     import importlib
-    matrix = importlib.import_module({'clients':'ClientPlayback','routes':'NativeRoutes','providers':'NativeProviders'}[a.matrix])
+    matrix = importlib.import_module({'clients':'ClientPlayback','routes':'NativeRoutes','providers':'NativeProviders','providerio':'NativeProviderPressure'}[a.matrix])
     control_sources += [harness.parent/name for name in matrix.CONTROLS]
 control_hashes={path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in control_sources}
 
@@ -124,7 +124,7 @@ def request(path, token=admin, method='GET', body=None, headers=None):
             status,payload,response_headers=head_wire(path,h)
             return status,payload,None,response_headers
         try:
-            response = urllib.request.urlopen(urllib.request.Request(base+path, data=data, headers=h, method=method), timeout=15)
+            response = urllib.request.urlopen(urllib.request.Request(base+path, data=data, headers=h, method=method), timeout=90 if a.matrix=='providerio' else 15)
         except urllib.error.HTTPError as error: response = error
         with response:
             status = response.status; response_headers = dict(response.headers)
@@ -284,7 +284,7 @@ try:
         call('YouTubePlugin/MyProfile', users[owner]['Token'], 'POST', {'ExpectedRevision': 0, 'Channels': ['UC'+'a'*22]})
         library = next(x for x in state['Libraries'] if x['Owner'] == owner)
         source = library['Folder'].rstrip('/')+'/PrivateNativeVideo_'+owner+'_client.mp4' if a.platform == 'Linux' else str(pathlib.Path(library['Folder'])/('PrivateNativeVideo_'+owner+'_client.mp4'))
-        if a.matrix in ('providers','routes'): matrix.prepare(sys.modules[__name__],owner,source,login['SessionInfo']['Id'])
+        if a.matrix in ('providers','providerio','routes'): matrix.prepare(sys.modules[__name__],owner,source,login['SessionInfo']['Id'])
         published[owner] = call('FollowUpB/Publish', method='POST', body={'OwnerUserId': user['UserId'], 'Source': str(source), 'VideoId': 'DNative'+owner.upper()+'001'})
         assert published[owner]['ContentProofRecorded']
         users[owner]['Hash'] = digest(file_read(published[owner]['VideoPath']))
@@ -341,6 +341,11 @@ try:
         assert length > 4096
         cases = [('SuffixOne','bytes=-1',length-1,length-1),
             ('SuffixSeventeen','bytes=-17',length-17,length-1),
+            ('Suffix128','bytes=-128',length-128,length-1),
+            ('InitialByte','bytes=0-0',0,0),
+            ('ClippedEnd','bytes=128-'+str(length+17),128,length-1),
+            ('MultipleBeyondFirst','bytes='+str(length)+'-,32-47',32,47),
+            ('MultipleEmptySuffixFirst','bytes=-0,64-79',64,79),
             ('Suffix4096','bytes=-4096',length-4096,length-1),
             ('SuffixBeyondLength','bytes=-'+str(length+4096),0,length-1),
             ('MultipleDisjoint','bytes=0-15,32-47',0,15),
@@ -373,6 +378,20 @@ try:
         public_source = library['Folder'].rstrip('/\\')+'/PrivateNativeVideo_a_client.mp4'
         status,payload,_,_ = request('Videos/'+str(library['VideoId'])+'/stream.mp4?Static=true',users['b']['Token'])
         check('Ordinary native public source remains exact after ranges',status == 200 and digest(payload) == digest(file_read(public_source)))
+        assert payload==expected, 'Compare public and private readers on identical synthetic inputs'
+        for tag,header,start,end in [('suffix','bytes=-128',length-128,length-1),
+                                     ('multiple','bytes=32-47,0-15',32,47),('bounded','bytes=64-79',64,79)]:
+            status,data,_,fields=request('Videos/'+str(library['VideoId'])+'/stream.mp4?Static=true',
+                                         users['b']['Token'],headers={'Range':header})
+            if tag=='suffix' and data==expected[:129]: start,end=0,128
+            path=artifacts/('public-'+tag+'.bin')
+            path.write_bytes(data)
+            info={k.lower():v for k,v in fields.items() if k.lower() in ('content-range','content-length','accept-ranges')}
+            check('Public native range control',status==206 and data==expected[start:end+1] and
+                  info.get('content-range')=='bytes '+str(start)+'-'+str(end)+'/'+str(length)
+                  and info.get('content-length')==str(len(data)) and info.get('accept-ranges')=='bytes',
+                  Case=tag,Actor='b',RequestedRange=header,ExpectedStart=start,ExpectedEnd=end,Headers=info,
+                  Status=status,Bytes=len(data),ReceivedArtifact=path.relative_to(fixture).as_posix(),ReceivedSHA256=digest(data))
     if a.verb_matrix and not a.hls_verbs_only:
         check('All GET alternative-entry negatives deny private bytes, references and validators',
             all(row['ForeignIsolation'] for row in rows if 'ForeignIsolation' in row and row['Actor']!='a'))

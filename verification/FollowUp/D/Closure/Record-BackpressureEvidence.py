@@ -3,8 +3,9 @@ import argparse, hashlib, json, pathlib
 root=pathlib.Path(__file__).resolve().parents[4]
 p=argparse.ArgumentParser(); p.add_argument('--fixture',type=pathlib.Path,required=True); p.add_argument('--output',type=pathlib.Path,required=True)
 a=p.parse_args(); fixture=a.fixture.resolve(strict=True)
+from FixturePaths import owned as owned_fixture
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
-external_owned=fixture.parent==external and fixture.name.startswith('d-closure-pressure-20261027-') and fixture.name.removeprefix('d-closure-pressure-20261027-').isdigit()
+external_owned=owned_fixture(fixture,'d-closure-pressure-20261027-') and fixture.name.removeprefix('d-closure-pressure-20261027-').isdigit()
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or external_owned) and not a.output.exists()
 result=json.loads((fixture/'backpressure.json').read_text(encoding='utf-8-sig'))
 assert result['Completed'] and not result['DClosed'] and result['SourcesUnchanged'] and result['RealTCP'] and result['ReaderObservationOnly']

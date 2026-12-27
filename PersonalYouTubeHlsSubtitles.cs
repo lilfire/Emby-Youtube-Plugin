@@ -60,7 +60,7 @@ internal static partial class PersonalYouTubeLiveGate
         var index = frame.CaptionIndex ?? throw Missing();
         EmbeddedTrack(frame, index);
         var source = frame.Source ?? throw Missing();
-        var encoder = Plugin.ResolveService<IMediaEncoder>()?.EncoderPath ?? throw Missing();
+        var encoder = Plugin.ResolveService<IFfmpegManager>()?.FfmpegConfiguration?.EncoderPath ?? throw Missing();
         if (!Path.IsPathFullyQualified(encoder) || !File.Exists(encoder)) throw Missing();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(frame.Request.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(30));

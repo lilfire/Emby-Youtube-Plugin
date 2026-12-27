@@ -32,7 +32,9 @@ internal sealed class PersonalYouTubeSyncLedger
         _gate = Gates.GetOrAdd(_path, _ => new());
     }
     private static bool HashValid(string value) => value is { Length: 64 } && value.All(Uri.IsHexDigit);
-    private static string Sha(Stream stream) { using var hash = SHA256.Create(); return Convert.ToHexString(hash.ComputeHash(stream)); }
+    // Cleanup of a quarantined job must not hold the provenance document
+    // while reading all its files. Serialize retries for the same job only.
+    private static readonly object[] CleanupGates = Enumerable.Range(0, 64).Select(_ => new object()).ToArray();
     private string ItemDirectory(Identity identity) => Path.Combine(_syncRoot,
         identity.JobId.ToString(CultureInfo.InvariantCulture), identity.JobItemId.ToString(CultureInfo.InvariantCulture));
     private static bool Inside(string root, string path) => Path.GetFullPath(path).StartsWith(
@@ -138,15 +140,15 @@ internal sealed class PersonalYouTubeSyncLedger
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
-    internal Entry[] Read() { lock (_gate) return Load().Entries; }
+    internal Entry[] Read() { using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Load().Entries; }
     internal Entry? Find(long jobItemId) => Read().SingleOrDefault(entry => entry.Identity.JobItemId == jobItemId);
     // Commit intent before any native conversion or file creation. Historical
     // identities are never rebound, even after cleanup and native DB deletion.
-    internal Entry Begin(Identity identity)
+    internal Entry Begin(Identity identity, CancellationToken token = default)
     {
         var entry = new Entry(identity, ItemDirectory(identity), "Preparing", Array.Empty<Output>(), DirectoryToken: Guid.NewGuid().ToString("N"));
         Validate(entry);
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate, token))
         {
             var document = Load();
             var prior = document.Entries.SingleOrDefault(value => value.Identity.JobItemId == identity.JobItemId);
@@ -184,31 +186,45 @@ internal sealed class PersonalYouTubeSyncLedger
         return string.Equals(reader.ReadToEnd(), entry.DirectoryToken, StringComparison.Ordinal)
             && PersonalYouTubeDirectoryIdentity.Read(path) == entry.DirectoryIdentity;
     }
-    internal Entry Attest(long jobItemId, IEnumerable<(string Path, bool Original)> paths)
+    internal Entry Attest(long jobItemId, IEnumerable<(string Path, bool Original)> paths, CancellationToken token = default)
     {
-        lock (_gate)
+        Entry Preparing()
         {
-            var document = Load(); var entry = document.Entries.Single(value => value.Identity.JobItemId == jobItemId);
+            using var admission = PersonalYouTubeTransferLease.EnterMonitor(_gate, token);
+            var entry = Load().Entries.Single(value => value.Identity.JobItemId == jobItemId);
             if (entry.State != "Preparing") throw new InvalidDataException("Sync output is not awaiting attestation.");
             if (!OwnsDirectory(entry, entry.Directory)) throw new InvalidDataException("Sync directory ownership changed.");
-            var outputs = new List<Output>();
-            foreach (var value in paths)
-            {
-                var path = Path.GetFullPath(value.Path);
-                if (value.Original ? !Comparer.Equals(path, entry.Identity.SourcePath) : !Inside(entry.Directory, path))
-                    throw new InvalidDataException("Unexpected Sync output path.");
-                NoLinks(path);
-                using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                outputs.Add(new(path, file.Length, Sha(file), value.Original));
-            }
+            return entry;
+        }
+        var current = Preparing();
+        var budget = new PersonalYouTubeTransferLease.MediaBudget(token);
+        var outputs = new List<Output>();
+        foreach (var value in paths)
+        {
+            budget.Check();
+            var path = Path.GetFullPath(value.Path);
+            if (value.Original ? !Comparer.Equals(path, current.Identity.SourcePath) : !Inside(current.Directory, path))
+                throw new InvalidDataException("Unexpected Sync output path.");
+            NoLinks(path);
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            outputs.Add(new(path, file.Length, budget.Digest(file), value.Original));
+        }
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate, token))
+        {
+            var document = Load(); var entry = document.Entries.Single(value => value.Identity.JobItemId == jobItemId);
+            if (!SameEntry(current, entry) || !OwnsDirectory(entry, entry.Directory))
+                throw new InvalidDataException("Sync output changed during attestation.");
+            budget.Check();
             var next = entry with { State = "Ready", Outputs = outputs.ToArray() }; Validate(next);
             Save(document with { Entries = document.Entries.Select(value => value == entry ? next : value).ToArray() });
             return next;
         }
     }
+    private static bool SameEntry(Entry a, Entry b)
+        => a with { Outputs = b.Outputs } == b && a.Outputs.SequenceEqual(b.Outputs);
     internal void Revoke(Func<Identity, bool> predicate)
     {
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var document = Load();
             Save(document with { Entries = document.Entries.Select(entry => entry.State is not ("Purged" or "Purging") && predicate(entry.Identity)
@@ -220,9 +236,11 @@ internal sealed class PersonalYouTubeSyncLedger
     // Preflight the entire subtree so a nested link cannot cause partial purge.
     internal bool Purge(long jobItemId)
     {
-        lock (_gate)
+        using var cleanup = PersonalYouTubeTransferLease.EnterMonitor(CleanupGates[(int)(jobItemId & 63)]);
+        Entry entry;
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
-            var document = Load(); var entry = document.Entries.Single(value => value.Identity.JobItemId == jobItemId);
+            var document = Load(); entry = document.Entries.Single(value => value.Identity.JobItemId == jobItemId);
             if (entry.State == "Purged") return true;
             if (entry.State is not ("Revoked" or "Purging")) throw new InvalidOperationException("Revoke before Sync cleanup.");
             NoLinks(entry.Directory);
@@ -236,6 +254,9 @@ internal sealed class PersonalYouTubeSyncLedger
                 // crash cannot orphan the moved directory outside the journal.
                 Save(document); entry = next;
             }
+        }
+        var budget = new PersonalYouTubeTransferLease.MediaBudget(CancellationToken.None);
+        {
             var cleanupPath = entry.CleanupPath!; NoLinks(cleanupPath);
             if (Directory.Exists(entry.Directory))
             {
@@ -252,6 +273,7 @@ internal sealed class PersonalYouTubeSyncLedger
                     NoLinks(directory);
                     foreach (var child in Directory.EnumerateFileSystemEntries(directory))
                     {
+                        budget.Check();
                         NoLinks(child);
                         if (!Inside(cleanupPath, child)) throw new InvalidDataException("Unexpected Sync cleanup location.");
                         if (Directory.Exists(child)) { Inspect(child); directories.Add(child); }
@@ -274,14 +296,19 @@ internal sealed class PersonalYouTubeSyncLedger
                     var quarantined = Path.Combine(cleanupPath, Path.GetRelativePath(entry.Directory, output.Path));
                     if (!File.Exists(quarantined)) continue;
                     using var file = new FileStream(quarantined, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    if (file.Length != output.Length || Sha(file) != output.Sha256) return false;
+                    if (file.Length != output.Length || budget.Digest(file) != output.Sha256) return false;
                 }
                 foreach (var file in files) { NoLinks(file); File.Delete(file); }
                 foreach (var directory in directories) { NoLinks(directory); Directory.Delete(directory); }
                 NoLinks(cleanupPath); Directory.Delete(cleanupPath);
             }
+        }
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        {
+            var document = Load(); var recorded = document.Entries.Single(value => value.Identity.JobItemId == jobItemId);
+            if (!SameEntry(entry, recorded) || Directory.Exists(entry.Directory) || Directory.Exists(entry.CleanupPath!)) return false;
             var purged = entry with { State = "Purged" };
-            Save(document with { Entries = document.Entries.Select(value => value == entry ? purged : value).ToArray() });
+            Save(document with { Entries = document.Entries.Select(value => value == recorded ? purged : value).ToArray() });
             return true;
         }
     }

@@ -60,7 +60,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     internal PersonalYouTubeJobView Read(Guid owner)
     {
         if(owner == Guid.Empty) throw new ArgumentException("Owner required.");
-        lock(_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var path = StatusPath(owner);
             PersonalYouTubeJobView? view;
@@ -74,7 +74,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     }
     internal void Notify(Guid owner)
     {
-        lock(_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             if(_disposed) return;
             _slots.TryGetValue(owner, out var previous);
@@ -134,7 +134,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     }
     private void Update(Guid owner, Slot slot, string state, int done, int total, long? library = null, string? error = null)
     {
-        lock(_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             if(_disposed || !_slots.TryGetValue(owner, out var current) || current != slot) return;
             slot.View.State = state; slot.View.CompletedVideos = done; slot.View.TotalVideos = total;
@@ -159,7 +159,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         }
     }
     internal Task DrainAsync()
-    { lock(_gate) return Task.WhenAll(_slots.Values.Select(slot => slot.Task)); }
+    { using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Task.WhenAll(_slots.Values.Select(slot => slot.Task)); }
     public void Dispose()
     {
         lock(_gate)

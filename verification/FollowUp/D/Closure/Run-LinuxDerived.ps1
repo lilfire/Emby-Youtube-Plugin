@@ -1,9 +1,9 @@
 param([Parameter(Mandatory=$true)][ValidatePattern('\A[a-z0-9-]{3,20}\z')][string]$Suffix,
     [ValidateSet('dynamic','universal','adaptive','legacy')][string[]]$Transport=@(),[switch]$RevokeOnly,
-    [ValidateSet('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0')][string]$Image='emby/embyserver:4.10.1.0')
+    [ValidateSet('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0')][string]$Image='codex-emby-d-verified:4.10.1.0')
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
-$destination=Join-Path 'D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019' "d-closure-linux-derived-20261027-$Suffix"
+$destination=Join-Path $DStorage "d-closure-linux-derived-20261027-$Suffix"
 $container="codex-emby-d-derived-$Suffix"
 $output=Join-Path $destination 'derived-backpressure.json'
 & python (Join-Path $PSScriptRoot 'Prepare-Linux.py') --baseline $DSharedBaseline --destination $destination --image $Image

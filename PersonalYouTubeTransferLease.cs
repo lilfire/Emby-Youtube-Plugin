@@ -11,6 +11,79 @@ internal static class PersonalYouTubeTransferLease
     {
         internal WaitTimeoutException() : base("Personal owner is busy.") { }
     }
+    // Synchronous admission only. Keep Monitor re-entrancy and the original
+    // gate identity. Nothing awaiting native I/O may keep a monitor across
+    // an await. Be idempotent for Harmony postfix + finalizer execution.
+    private sealed class MonitorLease : IDisposable
+    {
+        private object? _gate;
+        internal MonitorLease(object gate) => _gate = gate;
+        public void Dispose()
+        {
+            var gate = Interlocked.Exchange(ref _gate, null);
+            if (gate != null) Monitor.Exit(gate);
+        }
+    }
+    internal static IDisposable EnterMonitor(object gate, CancellationToken token = default)
+    {
+        var start = Environment.TickCount64;
+        token.ThrowIfCancellationRequested();
+        while (true)
+        {
+            var remaining = (long)MaximumWait.TotalMilliseconds - (Environment.TickCount64 - start);
+            if (remaining <= 0) throw new WaitTimeoutException();
+            var slice = token.CanBeCanceled ? Math.Min(50, remaining) : remaining;
+            if (Monitor.TryEnter(gate, (int)slice))
+            {
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    return new MonitorLease(gate);
+                }
+                catch { Monitor.Exit(gate); throw; }
+            }
+            token.ThrowIfCancellationRequested();
+        }
+    }
+    internal static async Task WaitForAdmission(SemaphoreSlim gate, CancellationToken token)
+    {
+        if (!await gate.WaitAsync(MaximumWait, token).ConfigureAwait(false)) throw new WaitTimeoutException();
+        if (!token.IsCancellationRequested) return;
+        gate.Release();
+        token.ThrowIfCancellationRequested();
+    }
+    // A finite budget for synchronous private media I/O. A native Read or
+    // Write already in the kernel cannot be preempted safely. Observe the
+    // deadline and request cancellation on both sides of bounded chunks.
+    internal readonly struct MediaBudget
+    {
+        private readonly CancellationToken _token;
+        private readonly long _deadline;
+        internal MediaBudget(CancellationToken token)
+        {
+            _token = token;
+            _deadline = Environment.TickCount64 + 120000;
+        }
+        internal void Check()
+        {
+            _token.ThrowIfCancellationRequested();
+            if (Environment.TickCount64 >= _deadline) throw new IOException("Private media operation timed out.");
+        }
+        internal string Digest(Stream input)
+        {
+            using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+            var buffer = new byte[65536];
+            while (true)
+            {
+                Check();
+                var count = input.Read(buffer, 0, buffer.Length);
+                Check();
+                if (count == 0) return Convert.ToHexString(hash.GetHashAndReset());
+                hash.AppendData(buffer, 0, count);
+            }
+        }
+    }
+
     private sealed class Entry { internal readonly SemaphoreSlim Semaphore = new(1, 1); internal int Waiting; }
     private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, Entry>> Roots = new(StringComparer.OrdinalIgnoreCase);
     internal sealed record State(bool Held, int Waiting);

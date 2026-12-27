@@ -7,8 +7,9 @@ p.add_argument('--fixture', type=pathlib.Path, required=True)
 p.add_argument('--output', type=pathlib.Path, required=True)
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
-storage = pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-assert fixture.parent == storage and fixture.name.startswith(('d-closure-verbs-20261027-', 'd-closure-linux-derived-20261027-'))
+from FixturePaths import owned as owned_fixture
+storage= pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
+assert owned_fixture(fixture,'d-closure-verbs-20261027-', 'd-closure-linux-derived-20261027-')
 assert a.output.resolve().parent == pathlib.Path(__file__).resolve().parent and not a.output.exists()
 native = fixture/'native-races.json'
 data = json.loads(native.read_text(encoding='utf-8-sig'))

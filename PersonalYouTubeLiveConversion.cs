@@ -50,9 +50,24 @@ internal static partial class PersonalYouTubeLiveGate
         var contentType = container switch { "mp3" => "audio/mpeg", "aac" => "audio/aac", "flac" => "audio/flac",
             "wav" => "audio/wav", "ogg" or "opus" => "audio/ogg", "webm" => audio ? "audio/webm" : "video/webm",
             _ => audio ? "audio/mp4" : "video/mp4" };
-        var conversion = new Conversion(_ledger!.Begin(identity), lease, frame.Request.CancellationToken, container, contentType);
-        if (!lease.Conversions.TryAdd(id, conversion)) throw Missing();
-        return conversion;
+        var cancel = frame.Request.CancellationToken;
+        var entry = _ledger!.Begin(identity, cancel);
+        try
+        {
+            using var admission = PersonalYouTubeTransferLease.EnterMonitor(lease.Gate, cancel);
+            if (lease.Closed) throw Missing();
+            var conversion = new Conversion(entry, lease, cancel, container, contentType);
+            if (lease.Conversions.TryAdd(id, conversion)) return conversion;
+            conversion.EndRequestOwnership();
+            conversion.Cancellation.Dispose();
+            throw Missing();
+        }
+        catch
+        {
+            _ledger.Revoke(job => job == identity);
+            _ledger.Purge(id);
+            throw;
+        }
     }
     private static void BeforeConversion(object __0, string __1, ref CancellationToken __2)
     {
@@ -142,14 +157,13 @@ internal static partial class PersonalYouTubeLiveGate
         if (Get(runner, "IsRunning") is not false || Get(runner, "LastExitCode") is not int exitCode || exitCode != 0) throw Missing();
         string digest;
         using (var output = new FileStream(conversion.Path, FileMode.Open, FileAccess.Read, FileShare.Read))
-        using (var hash = SHA256.Create())
-        { conversion.Length = output.Length; digest = Convert.ToHexString(hash.ComputeHash(output)); }
+        { conversion.Length = output.Length; digest = new PersonalYouTubeTransferLease.MediaBudget(conversion.Cancellation.Token).Digest(output); }
         if (conversion.Length <= 0) throw Missing();
         conversion.Input = PersonalYouTubeSyncInput.Create(conversion.Path, conversion.Length, digest,
-            System.IO.Path.Combine(conversion.Directory, ".private-inputs"), () => frame.Allowed() && conversion.Current(false));
+            System.IO.Path.Combine(conversion.Directory, ".private-inputs"), () => frame.Allowed() && conversion.Current(false), conversion.Cancellation.Token);
         var paths = new List<(string Path, bool Original)> { (conversion.Path, false) };
         if (OperatingSystem.IsWindows()) paths.Add((conversion.Input.NativePath, false));
-        var attested = _ledger!.Attest(conversion.Identity.JobItemId, paths);
+        var attested = _ledger!.Attest(conversion.Identity.JobItemId, paths, conversion.Cancellation.Token);
         if (attested.Outputs.Any(output => output.Length != conversion.Length || output.Sha256 != digest)) throw Missing();
         conversion.Ready = true;
         if (!frame.Allowed() || !conversion.Current()) throw Missing();

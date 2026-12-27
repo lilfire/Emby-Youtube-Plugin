@@ -17,13 +17,13 @@ STOP_ROUTES = {'DELETE':'Videos/ActiveEncodings','POST':'Videos/ActiveEncodings/
 OPTIONS = dict(EnableDirectPlay=True, EnableDirectStream=True, EnableTranscoding=True, DeviceProfile=PROFILE)
 VIDEO = '&VideoCodec=mpeg4&AudioCodec=aac&VideoBitrate=2000000&AudioBitrate=128000&MaxWidth=128&MaxHeight=72&AllowVideoStreamCopy=false&AllowAudioStreamCopy=false'
 
-def prepare(p, owner, source, session):
+def prepare(p, owner, source, session, size='320x180'):
     if owner == 'a':
         options = p.call('System/Configuration/encoding')
         options['EncodingThreadCount'] = 2
         p.call('System/Configuration/encoding',method='POST',body=options)
         p.check('Native fixture bounds encoding threads',p.call('System/Configuration/encoding')['EncodingThreadCount']==2)
-        command = ['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=s=320x180:r=25:d=30',
+        command = ['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=s='+size+':r=25:d=30',
             '-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-t','30','-c:v','libx264','-threads','2','-preset','ultrafast',
             '-crf','18','-pix_fmt','yuv420p','-c:a','aac','-y',source]
         if p.a.platform=='Linux':

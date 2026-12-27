@@ -157,7 +157,7 @@ internal static class PersonalYouTubeNativeSourceBarrier
     }
     internal static IDisposable Begin(bool waitForReaders = true)
     {
-        lock (Gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(Gate))
         {
             if (_readers > 0 && (!waitForReaders || ReaderContext.Value?.Active == true))
                 throw new IOException("Native source write conflicts with active list output.");
@@ -178,7 +178,7 @@ internal static class PersonalYouTubeNativeSourceBarrier
     }
     internal static IDisposable EnterRead(long version)
     {
-        lock (Gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(Gate))
         {
             if (!IsCurrent(version) || _waiting > 0) throw new IOException("Native source snapshot expired.");
             _readers++;

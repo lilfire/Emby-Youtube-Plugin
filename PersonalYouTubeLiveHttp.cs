@@ -67,8 +67,8 @@ internal static partial class PersonalYouTubeLiveGate
             || _history!.Contains(PersonalYouTubeLiveHistory.ReferenceKind.Open, openToken)) throw Missing();
         var item = _library!.GetItemById(frame.ItemId) ?? throw Missing();
         var task = (Task<IEnumerable<MediaSourceInfo>>)DynamicSources!.Invoke(_manager,
-            new object?[] { item, frame.Credential.User(), Get(frame.Dto, "DeviceProfile"), false, CancellationToken.None })!;
-        var sources = await task.ConfigureAwait(false);
+            new object?[] { item, frame.Credential.User(), Get(frame.Dto, "DeviceProfile"), false, frame.Request.CancellationToken })!;
+        var sources = await task.WaitAsync(PersonalYouTubeTransferLease.MaximumWait, frame.Request.CancellationToken).ConfigureAwait(false);
         if (!frame.Allowed() || !sources.Any(source => source.OpenToken == openToken && !PrivatePath(source.Path))) throw Missing();
     }
     internal static bool BeforeExecute(object dto, IRequest request, ref Task<object> result, out object? state)
@@ -116,7 +116,7 @@ internal static partial class PersonalYouTubeLiveGate
                         frame.HlsSession ??= new(credential, frame.Source);
                         frame.Lease = HlsLease(frame);
                     }
-                    else { created = CreateFileLease(frame.Source, credential, consumer); frame.Lease = created; }
+                    else { created = CreateFileLease(frame.Source, credential, consumer, request.CancellationToken); frame.Lease = created; }
                     if (mode == "HlsCachedBytes") PrepareCachedHls(frame);
                     else if (frame.Fragments == null || frame.FragmentLeader) PrepareLiveReader(frame);
                 }
@@ -129,7 +129,7 @@ internal static partial class PersonalYouTubeLiveGate
                     if (!Offers.TryGetValue(token, out var offer) || offer.Expires <= DateTimeOffset.UtcNow || !offer.Credential.Same(credential)
                         || offer.Consumer != consumer || offer.Source.SourceId != itemId || !SourceCurrent(offer.Source, credential)) throw Missing();
                     if (!Offers.TryRemove(token, out var consumed) || !ReferenceEquals(consumed, offer)) throw Missing();
-                    created = CreateLease(offer); frame.Lease = created; frame.Source = offer.Source; frame.Offered = offer;
+                    created = CreateLease(offer, request.CancellationToken); frame.Lease = created; frame.Source = offer.Source; frame.Offered = offer;
                     Set(dto, "OpenToken", offer.NativeToken);
                 }
                 else
@@ -174,7 +174,7 @@ internal static partial class PersonalYouTubeLiveGate
         catch (Exception error)
         {
             if (prepared != null) Abort(prepared);
-            if (created != null) { created.NativeEnded.TrySetResult(true); _ = CloseLease(created); }
+            if (created != null) { created.NativeEnded.TrySetResult(true); _ = BeginCloseLease(created); }
             Volatile.Write(ref _lastFailure, "Before:" + error.GetBaseException().GetType().Name);
             Interlocked.Increment(ref _denied); result = Task.FromException<object>(Missing()); return false;
         }
@@ -182,9 +182,8 @@ internal static partial class PersonalYouTubeLiveGate
     internal static void Restore(Frame frame) { if (ReferenceEquals(Current.Value, frame)) Current.Value = frame.Previous; }
     private static void RestorePlaylistEncoding(Frame frame)
     {
-        if (frame.PlaylistEncoding == null) return;
-        frame.Request.Headers.Set("Accept-Encoding", frame.PlaylistEncoding);
-        frame.PlaylistEncoding = null;
+        var encoding = Interlocked.Exchange(ref frame.PlaylistEncoding, null);
+        if (encoding != null) frame.Request.Headers.Set("Accept-Encoding", encoding);
     }
     internal static void Abort(Frame frame)
     {
@@ -198,13 +197,39 @@ internal static partial class PersonalYouTubeLiveGate
             _ledger!.Revoke(identity => identity == converted.Identity);
             converted.Produced.TrySetResult(true);
         }
-        if (frame.Mode is "Open" or "FileBytes" or "HlsBytes" or "HlsLive" or "HlsCachedBytes" && frame.Lease != null) { frame.Lease.NativeEnded.TrySetResult(true); _ = CloseLease(frame.Lease); }
+        if (frame.Mode is "Open" or "FileBytes" or "HlsBytes" or "HlsLive" or "HlsCachedBytes" && frame.Lease != null) { frame.Lease.NativeEnded.TrySetResult(true); _ = BeginCloseLease(frame.Lease); }
     }
     internal static Task<object> AfterExecute(Task<object> task, Frame frame)
     {
         Restore(frame);
         if (frame.Mode == "Open" && frame.Lease != null) _ = SignalNativeEnd(task, frame.Lease);
-        return CompleteHttp(task, frame);
+        return WaitForHttp(CompleteHttp(task, frame), frame);
+    }
+    private static async Task<object> WaitForHttp(Task<object> completion, Frame frame)
+    {
+        var limit = frame.Converted == null ? PersonalYouTubeTransferLease.MaximumWait : TimeSpan.FromMinutes(2);
+        try
+        {
+            return await completion.WaitAsync(limit, frame.Request.CancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is TimeoutException or OperationCanceledException)
+        {
+            // The native task retains its own handles until it actually
+            // leaves CompleteHttp. Never signal Produced just for a timeout.
+            frame.Abandoned = true;
+            _ = DrainLateResult(completion);
+            if (frame.Lease != null && (frame.Mode is "Open" or "FileBytes" or "HlsLive"
+                || frame.FragmentLeader || frame.Converted is { Ready: false }))
+                _ = BeginCloseLease(frame.Lease);
+            RestorePlaylistEncoding(frame);
+            PersonalYouTubeItemListGate.DiscardPrivateResult(null, frame.Request.Response);
+            throw Missing();
+        }
+    }
+    private static async Task DrainLateResult(Task<object> completion)
+    {
+        try { PersonalYouTubeItemListGate.DiscardPrivateResult(await completion.ConfigureAwait(false), null); }
+        catch (Exception) { /* CompleteHttp records native failures and owns cleanup. */ }
     }
     private static async Task SignalNativeEnd(Task task, LiveLease lease)
     {
@@ -256,7 +281,7 @@ internal static partial class PersonalYouTubeLiveGate
                 var outputs = new List<(string Path, bool Original)> { (lease.Source.Path, true) };
                 stage = "Attestation";
                 if (OperatingSystem.IsWindows()) outputs.Add((lease.Input!.NativePath, false));
-                _ledger!.Attest(lease.Identity.JobItemId, outputs); lease.Ready = true;
+                _ledger!.Attest(lease.Identity.JobItemId, outputs, frame.Request.CancellationToken); lease.Ready = true;
                 if (!lease.Current()) throw Missing();
                 result = new LiveStreamResponse { MediaSource = PublicSource(response.MediaSource, lease) };
                 Interlocked.Increment(ref _opened);
@@ -288,9 +313,11 @@ internal static partial class PersonalYouTubeLiveGate
             Volatile.Write(ref _lastFailure, "Complete:" + frame.Mode + ":" + stage + ":" + frame.Boundary + ":" + failure.GetType().Name
                 + ":" + failure.TargetSite?.DeclaringType?.FullName + "." + failure.TargetSite?.Name);
             PersonalYouTubeStaticSourceGate.Abort(frame.FileScope);
-            PersonalYouTubeItemListGate.DiscardPrivateResult(result, frame.Request.Response);
+            PersonalYouTubeItemListGate.DiscardPrivateResult(result, frame.Abandoned ? null : frame.Request.Response);
             if (frame.Mode == "Open" && frame.Lease != null) await CloseLease(frame.Lease).ConfigureAwait(false);
-            if (frame.Mode is "FileBytes" or "HlsBytes" or "HlsLive" or "HlsCachedBytes" && frame.Lease != null) _ = CloseLease(frame.Lease);
+            if (frame.Mode is "FileBytes" or "HlsLive" || frame.FragmentLeader
+                || frame.Mode == "HlsBytes" && frame.Fragments == null && frame.CaptionIndex == null)
+                if (frame.Lease != null) _ = BeginCloseLease(frame.Lease);
             throw Missing();
         }
         finally

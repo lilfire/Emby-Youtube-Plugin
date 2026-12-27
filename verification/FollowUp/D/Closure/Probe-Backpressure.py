@@ -9,8 +9,9 @@ p.add_argument('--platform',choices=('Linux','Windows'),default='Linux')
 p.add_argument('--load-seconds',type=int,default=300)
 a=p.parse_args(); fixture=a.fixture.resolve(strict=True)
 linux=a.platform=='Linux'
+from FixturePaths import owned as owned_fixture
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
-external_owned=fixture.parent==external and fixture.name.startswith('d-closure-pressure-20261027-') and fixture.name.removeprefix('d-closure-pressure-20261027-').isdigit()
+external_owned=owned_fixture(fixture,'d-closure-pressure-20261027-') and fixture.name.removeprefix('d-closure-pressure-20261027-').isdigit()
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or external_owned) and 0<=a.load_seconds<=600
 if linux: assert a.container and a.container.startswith('codex-emby-d-source-')
 output=fixture/'backpressure.json'; assert not output.exists()
@@ -48,7 +49,8 @@ def call(path,token=admin,method='GET',body=None):
 def check(name,passed,**details):
     with lock: rows.append(dict(Check=name,Passed=bool(passed),**details))
     assert passed,name
-def docker(*args): return subprocess.check_output(['docker',*args],stderr=subprocess.PIPE)
+from docker_control import command as docker_command
+def docker(*args): return subprocess.check_output(docker_command(list(args)),stderr=subprocess.PIPE,timeout=30)
 def windows_read_shared(path):
     # Observe a complete old/new file without denying the server's atomic
     # replacement, unlike the CRT's ordinary read sharing on Windows.
@@ -213,7 +215,7 @@ finally:
         if profile['State']!='Deleted': call('YouTubePlugin/MyProfile/Delete',users[owner]['Token'],'POST',{'ExpectedRevision':profile['Revision']})
         if owner in published:
             call('FollowUpB/Retire',method='POST',body={'OwnerUserId':users[owner]['Id']}); cleanup[owner+'Retired']=True
-            absent=subprocess.run(['docker','exec',a.container,'test','-e',published[owner]['VideoPath']],stdout=subprocess.DEVNULL).returncode if linux else int(not pathlib.Path(published[owner]['VideoPath']).exists())
+            absent=subprocess.run(docker_command(['exec',a.container,'test','-e',published[owner]['VideoPath']]),stdout=subprocess.DEVNULL,timeout=20).returncode if linux else int(not pathlib.Path(published[owner]['VideoPath']).exists())
             assert absent in (0,1); cleanup[owner+'PrivateSourceAbsentBeforeStop']=absent==1
     if published:
         entries=ledger(); cleanup['AllVideoBindingsPurged']=all(entry['State']=='Purged' for entry in entries)

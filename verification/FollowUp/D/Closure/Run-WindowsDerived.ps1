@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $storage='D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019'
-$destination=Join-Path $storage ('d-closure-derived-20261027-'+$Suffix)
+$destination=Join-Path $DStorage ('d-closure-derived-20261027-'+$Suffix)
 $asset=Join-Path $storage ('d-derived-assets-20261027-'+$AssetSet+'/PrivateNativeVideo_noise_client.mp4')
 & python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline $DSharedBaseline --destination $destination --port 18180 --disable-hardware-detection
 if($LASTEXITCODE -ne 0){throw 'D Windows preparation failed'}

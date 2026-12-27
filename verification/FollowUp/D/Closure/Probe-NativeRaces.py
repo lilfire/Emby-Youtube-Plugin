@@ -13,8 +13,9 @@ p.add_argument('--private-volume')
 p.add_argument('--extended-io', action='store_true')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
-storage = pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-assert fixture.parent == storage and fixture.name.startswith(('d-closure-verbs-20261027-', 'd-closure-linux-derived-20261027-'))
+from FixturePaths import owned as owned_fixture
+storage= pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
+assert owned_fixture(fixture,'d-closure-verbs-20261027-', 'd-closure-linux-derived-20261027-')
 linux = a.platform == 'Linux'
 if linux:
     assert a.container and a.container.startswith('codex-emby-d-source-')

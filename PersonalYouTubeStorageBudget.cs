@@ -14,7 +14,7 @@ internal sealed class PersonalYouTubeStorageBudget : IDisposable
     {
         var root = Path.GetFullPath(directory);
         var gate = Gates.GetOrAdd(root, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(token).ConfigureAwait(false);
+        await PersonalYouTubeTransferLease.WaitForAdmission(gate, token).ConfigureAwait(false);
         return new(root, gate);
     }
     internal long DownloadAllowance(long storageLimit, long collectionLimit)

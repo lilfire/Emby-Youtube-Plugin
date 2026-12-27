@@ -87,7 +87,7 @@ internal sealed class PersonalYouTubePrivateScopes
         if (prepared.OwnerUserId == Guid.Empty || prepared.CollectionId == Guid.Empty || prepared.GenerationId == Guid.Empty
             || root == Guid.Empty || aliases?.Any(alias => alias.InternalId <= 0 || alias.ItemId == Guid.Empty) == true)
             throw new ArgumentException("Private scope identities required.");
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var doc = Load();
             var scopes = doc.Scopes.ToDictionary(scope => scope.Generation);
@@ -101,7 +101,7 @@ internal sealed class PersonalYouTubePrivateScopes
     {
         if (owner == Guid.Empty || collection == Guid.Empty || generation == Guid.Empty || alias.InternalId <= 0 || alias.ItemId == Guid.Empty)
             throw new ArgumentException("Private cache origin required.");
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var doc = Load(); var scopes = doc.Scopes.ToDictionary(scope => scope.Generation);
             scopes.TryGetValue(generation, out var old);
@@ -118,7 +118,7 @@ internal sealed class PersonalYouTubePrivateScopes
     // An incomplete/new authority cannot recover a corrupt legacy journal.
     internal Snapshot Reconcile(PersonalYouTubeNativeBindings.Binding[] bindings, PersonalYouTubePublicationJournal.Entry[] entries)
     {
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var doc = Load();
             var scopes = doc.Scopes.ToDictionary(scope => scope.Generation);
@@ -147,7 +147,7 @@ internal sealed class PersonalYouTubePrivateScopes
     }
     internal Snapshot ReadComplete()
     {
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var doc = Load();
             if (!doc.Complete) throw new InvalidDataException("Private scope migration incomplete.");

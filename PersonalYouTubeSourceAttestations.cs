@@ -53,25 +53,25 @@ internal sealed class PersonalYouTubeSourceAttestations
             throw new InvalidDataException("Conflicting original-content identities.");
         return document;
     }
-    internal Entry? Find(long sourceId) { lock (_gate) return Load().Entries.SingleOrDefault(entry => entry.SourceId == sourceId); }
+    internal Entry? Find(long sourceId) { using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Load().Entries.SingleOrDefault(entry => entry.SourceId == sourceId); }
     internal Entry? FindPath(string path)
     {
         var canonical = System.IO.Path.GetFullPath(path);
-        lock (_gate) return Load().Entries.SingleOrDefault(entry =>
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Load().Entries.SingleOrDefault(entry =>
             string.Equals(System.IO.Path.GetFullPath(entry.Path), canonical, Comparison));
     }
-    internal void Register(IEnumerable<Entry> entries)
+    internal void Register(IEnumerable<Entry> entries) => RegisterCancellable(entries, CancellationToken.None);
+    internal void RegisterCancellable(IEnumerable<Entry> entries, CancellationToken token)
     {
         var additions = entries.ToArray();
         foreach (var entry in additions)
         {
             Validate(entry); PersonalYouTubeSyncLedger.NoLinks(entry.Path);
             using var input = new FileStream(entry.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using var sha = SHA256.Create();
-            if (input.Length != entry.Length || Convert.ToHexString(sha.ComputeHash(input)) != entry.Sha256)
+            if (input.Length != entry.Length || new PersonalYouTubeTransferLease.MediaBudget(token).Digest(input) != entry.Sha256)
                 throw new InvalidDataException("Published original-content mismatch.");
         }
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate, token))
         {
             var document = Load(); var next = document.Entries.ToList();
             foreach (var entry in additions)

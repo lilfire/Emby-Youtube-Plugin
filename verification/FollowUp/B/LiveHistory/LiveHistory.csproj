@@ -3,6 +3,7 @@
   <ItemGroup>
     <Compile Include="../../../../PersonalYouTubeLiveHistory.cs" Link="PersonalYouTubeLiveHistory.cs" />
     <Compile Include="../../../../PersonalYouTubeSyncLedger.cs" Link="PersonalYouTubeSyncLedger.cs" />
+    <Compile Include="../../../../PersonalYouTubeTransferLease.cs" Link="PersonalYouTubeTransferLease.cs" />
     <Compile Include="../../../../PersonalYouTubeDirectoryIdentity.cs" Link="PersonalYouTubeDirectoryIdentity.cs" />
   </ItemGroup>
 </Project>

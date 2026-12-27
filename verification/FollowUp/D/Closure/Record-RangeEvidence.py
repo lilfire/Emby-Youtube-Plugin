@@ -7,8 +7,9 @@ p.add_argument('--fixture', type=pathlib.Path, required=True)
 p.add_argument('--output', type=pathlib.Path, required=True)
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
-storage = pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-assert fixture.parent == storage and fixture.name.startswith(('d-closure-verbs-20261027-', 'd-closure-linux-derived-20261027-'))
+from FixturePaths import owned as owned_fixture
+storage= pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
+assert owned_fixture(fixture,'d-closure-verbs-20261027-', 'd-closure-linux-derived-20261027-')
 assert not a.output.exists() and a.output.resolve().parent == pathlib.Path(__file__).resolve().parent
 native = fixture/'transport-baseline.json'
 result = json.loads(native.read_text(encoding='utf-8-sig'))
@@ -41,6 +42,11 @@ assert length > 4096 and original[4:8] == b'ftyp'
 expected = {
     'SuffixOne': ('bytes=-1', length-1, length-1),
     'SuffixSeventeen': ('bytes=-17', length-17, length-1),
+    'Suffix128': ('bytes=-128',length-128,length-1),
+    'InitialByte': ('bytes=0-0',0,0),
+    'ClippedEnd': ('bytes=128-'+str(length+17),128,length-1),
+    'MultipleBeyondFirst': ('bytes='+str(length)+'-,32-47',32,47),
+    'MultipleEmptySuffixFirst': ('bytes=-0,64-79',64,79),
     'Suffix4096': ('bytes=-4096', length-4096, length-1),
     'SuffixBeyondLength': ('bytes=-'+str(length+4096), 0, length-1),
     'MultipleDisjoint': ('bytes=0-15,32-47', 0, 15),
@@ -50,14 +56,14 @@ expected = {
 templates = {family+'/{id}/'+ending for family in ('Videos','Audio')
     for ending in ('stream.mp4?Static=true','stream?Static=true','original')} | {'Items/{id}/Download'}
 rows = result['Observations']
-assert len(rows) == 254 and all(row['Pass'] for row in rows if 'Pass' in row)
+assert len(rows) == 397 and all(row['Pass'] for row in rows if 'Pass' in row)
 baseline = [row for row in rows if 'Route' in row and 'Actor' in row and 'Label' not in row]
 assert len(baseline) == 28 and {row['Route'] for row in baseline} == templates
 for row in baseline:
     if row['Actor'] == 'a': assert row['Status'] == 200 and row['MatchesOriginal']
     else: assert row['ForeignIsolation'] and row['Status'] in (401,403,404) and not row['EntityHeaders']
 ranges = [row for row in rows if row.get('Label', '').startswith('Native byte range ')]
-assert len(ranges) == 224
+assert len(ranges) == 364
 seen = set()
 for row in ranges:
     label = row['Label'].removeprefix('Native byte range ')
@@ -82,6 +88,18 @@ for row in ranges:
         assert not (len(payload) >= 8 and payload[4:8] == b'ftyp')
     if label.startswith('Multiple'): assert row['MultiplePolicy'] == 'First requested satisfiable range'
 assert len(seen) == len(expected)*len(templates)*4
+public = [r for r in rows if r.get('Label')=='Public native range control']
+assert len(public)==3 and {r['Case'] for r in public}=={'suffix','multiple','bounded'}
+for row in public:
+    path=(fixture/row['ReceivedArtifact']).resolve(strict=True)
+    assert path.is_relative_to(fixture/'received-ranges') and sha(path)==row['ReceivedSHA256']
+    expected_ranges={'suffix':('bytes=-128',[(0,128),(length-128,length-1)]),
+                     'multiple':('bytes=32-47,0-15',[(32,47)]),'bounded':('bytes=64-79',[(64,79)])}
+    query,allowed=expected_ranges[row['Case']]
+    start,end=row['ExpectedStart'],row['ExpectedEnd']
+    assert (start,end) in allowed and row['RequestedRange']==query and row['Status']==206
+    assert row['Bytes']==end-start+1 and path.read_bytes()==original[start:end+1]
+    assert row['Headers']=={'accept-ranges':'bytes','content-range':f'bytes {start}-{end}/{length}','content-length':str(end-start+1)}
 assert sum(row.get('Label') == 'Ordinary native public source remains exact after ranges' for row in rows) == 1
 if linux:
     export = json.loads((fixture/'private-export.json').read_text())
@@ -102,4 +120,4 @@ result.update(ValidatedObservations=len(rows), NativeResultSHA256=sha(native), R
     MultipleRangePolicy='One satisfiable requested range is returned with its exact single-part Content-Range; no multipart claim.',
     Remaining=['Actual client playback and additional codecs', 'All remaining D1-D7 requirements and consolidated final regression'])
 a.output.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
-print('Verified 254 range/authority controls, including 224 preserved HTTP range responses; D remains open.')
+print('Verified 397 range and authority controls, covering 364 private and three public range responses.')

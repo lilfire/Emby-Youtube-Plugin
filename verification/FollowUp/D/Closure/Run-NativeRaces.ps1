@@ -6,7 +6,7 @@ $repo=$DRepository
 $linux=$Platform -eq 'Linux'
 if($linux -and $RestartChecks){throw 'Persistent Linux restart checks require Run-NativeRecovery.ps1'}
 $prefix=if($linux){'d-closure-linux-derived-20261027-'}else{'d-closure-verbs-20261027-'}
-$destination=Join-Path 'D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019' ($prefix+$Suffix)
+$destination=Join-Path $DStorage ($prefix+$Suffix)
 $native=Join-Path $destination 'native-races.json'
 $probe=Join-Path $PSScriptRoot 'Probe-NativeRaces.py'
 if($linux){

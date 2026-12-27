@@ -83,7 +83,7 @@ def verify(fixture,output):
         ledgers[kind] = dict(Purged=len(entries),SHA256=sha(path))
     rows = r['Observations']
     assert rows and all(x['Pass'] is True for x in rows)
-    verify_matrix = {'clients':clients,'providers':providers,'routes':routes}[r['Matrix']]
+    verify_matrix = {'clients':clients,'providers':providers,'routes':routes,'providerio':providerio}[r['Matrix']]
     verify_matrix(fixture,rows,attestations,ledgers)
     r.update(ValidatedObservations=len(rows),NativeResultSHA256=sha(native),TerminalLedgers=ledgers,
              FixtureName=fixture.name,OriginalAttestationsSHA256=sha(proofs),
@@ -184,6 +184,39 @@ def providers(fixture,rows,attestations,ledgers):
         assert Counter(x['Reason'] for x in group(label) if x['Status'] in (401,403,404))==Counter(Close=2,DELETE=1,POST=1,DeleteProfile=1)
     assert len(group('Unused offer revoked with profile'))==1
 
+
+def providerio(fixture,rows,attestations,ledgers):
+    def group(label):
+        return [row for row in rows if row['Label']==label]
+    stages={'reset-one','reset-two','close','delete'}
+    source=attestations['a']
+    assert source['Length']>=8*1024*1024 and ledgers['live']['Purged']==3
+    assert len(group('Provider progress observer installed'))==1
+    length=source['Length']
+    assert {r['Stage'] for r in group('Provider reader plateaus before EOF') if r['Length']==length
+            and 128<=r['Position']<length and r['SteadySamples']>=4}==stages
+    assert {r['Stage'] for r in group('Foreign live read denied while provider active')
+            if r['Status'] in (401,403,404) and not r['EntityHeaders']}==stages
+    assert {r['Stage'] for r in group('Provider reader remains stalled during B and public access')}==stages
+    assert {r['Stage'] for r in group('Provider survives TCP reset with exact retry')
+            if r['Status']==206 and r['Bytes']==8192}=={'reset-one','reset-two'}
+    assert {r['Stage'] for r in group('Mutation returns while provider is stalled')
+            if 0<=r['ElapsedSeconds']<5}=={'close','delete'}
+    public=group('Public range remains exact during provider IO')
+    assert len(public)==6 and {r['Stage'] for r in public if r['Status']==206 and r['Bytes']==4096}==stages|{'after-close','after-delete'}
+    assert len({r['SHA256'] for r in public})==1
+    for item, count in [('a',1),('b',6)]:
+        matches=[r for r in group('Owner receives exact live provider bytes') if r['Item']==item]
+        assert len(matches)==count
+        assert all(r['SHA256']==r['ExpectedSHA256']==attestations[item]['Sha256'] for r in matches)
+    prefixes=group('Stopped provider sends only the authorized buffered prefix')
+    assert {r['Stage'] for r in prefixes}=={'close','delete'}
+    for prefix in prefixes:
+        file=body_path(fixture,prefix['Artifact'])
+        assert sha(file)==prefix['SHA256']==prefix['ExpectedSHA256']
+        assert 128<=prefix['Bytes']==file.stat().st_size<=prefix['Bound'] and prefix['Bytes']<prefix['Length']==length
+    assert {(x['Item'],x['Opens'],x['Closes']) for x in group('Each pressured provider closes once')}=={('a',2,2),('b',1,1)}
+    assert group('All pressured provider leases purged')[0]['Purged']==3
 
 def routes(fixture,rows,attestations,ledgers):
     import csv

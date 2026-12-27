@@ -82,7 +82,7 @@ internal sealed class PersonalYouTubeNativeBindings
         // before reading the profile; it never acquires them in reverse order.
         return _profiles.PublishIfCurrent(snapshot, () =>
         {
-            lock (_gate)
+            using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
             {
                 var doc = Load();
                 var next = doc.Items.ToList();
@@ -108,11 +108,11 @@ internal sealed class PersonalYouTubeNativeBindings
             guid = itemId;
         // Always load even for an unknown/malformed alias: missing required
         // ledger must not become an Unknown/public fallback.
-        lock (_gate) return Load().Items.SingleOrDefault(item => number == item.InternalId || guid == item.ItemId);
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Load().Items.SingleOrDefault(item => number == item.InternalId || guid == item.ItemId);
     }
     // One validated read of the ledger for a single list request. Decisions
     // are identical to DecideItem; profiles are read at most once per owner.
-    internal Ledger ReadLedger() { Binding[] items; lock (_gate) items = Load().Items; return new(this, items); }
+    internal Ledger ReadLedger() { Binding[] items; using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) items = Load().Items; return new(this, items); }
     internal sealed class Ledger
     {
         private readonly PersonalYouTubeNativeBindings _bindings;
@@ -175,7 +175,7 @@ internal sealed class PersonalYouTubeNativeBindings
     internal AccessSnapshot ReadAccessSnapshot(Guid authenticatedOwner)
     {
         Binding[] items;
-        lock (_gate) items = Load().Items;
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) items = Load().Items;
         PersonalYouTubeStore.View? profile = null;
         if (authenticatedOwner != Guid.Empty)
         {

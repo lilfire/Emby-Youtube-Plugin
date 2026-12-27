@@ -39,7 +39,15 @@ try
 {
     if (args.Contains("--transfer-leases"))
     {
+        var concurrent = new List<string>();
+        var bounded = AdmissionChecks.Run(root, (label, passed) =>
+        {
+            if (!passed) throw new Exception(label);
+            concurrent.Add(label);
+        });
         await TransferLeaseChecks.Run(root, Check);
+        await bounded;
+        rows.AddRange(concurrent);
         completed = true;
         return;
     }

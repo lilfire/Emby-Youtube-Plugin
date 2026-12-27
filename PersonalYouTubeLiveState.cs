@@ -144,11 +144,12 @@ internal static partial class PersonalYouTubeLiveGate
         internal int? CaptionIndex;
         internal Stream? HlsBodyReader;
         internal volatile bool NativeActive = true;
+        internal volatile bool Abandoned;
         internal Frame(IRequest request, object dto, Credential credential, string mode, long itemId, string consumer)
         { Request = request; Dto = dto; Credential = credential; Mode = mode; ItemId = itemId; Consumer = consumer; Previous = Current.Value; }
         internal bool Allowed()
         {
-            if (!Snapshot().Installed || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed || !Credential.Current()) return false;
+            if (Abandoned || !Snapshot().Installed || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed || !Credential.Current()) return false;
             bool CurrentSource() => (Source == null || SourceCurrent(Source, Credential))
                 && (Lease == null || (Mode == "Close" ? Lease.Credential.Same(Credential) : Lease.Current(Mode != "Open")));
             if (OutputEpoch == null) return CurrentSource();
@@ -226,7 +227,7 @@ internal static partial class PersonalYouTubeLiveGate
         return lease.Input != null && !string.IsNullOrEmpty(lease.RawId) && streams.TryGetValue(lease.RawId, out var stream)
             && ReferenceEquals(stream, lease.NativeStream) && SamePath(stream.MediaSource.Path, lease.Input.NativePath);
     }
-    private static LiveLease CreateLease(Offer offer)
+    private static LiveLease CreateLease(Offer offer, CancellationToken cancel)
     {
         if (!SourceCurrent(offer.Source, offer.Credential) || !Guid.TryParse(offer.Consumer, out var consumer) || consumer == Guid.Empty) throw Missing();
         var id = Interlocked.Increment(ref _sequence); if (id <= 0) throw Missing();
@@ -238,25 +239,40 @@ internal static partial class PersonalYouTubeLiveGate
         if (!Consumers.TryAdd(lease.ConsumerKey, lease)) throw Missing();
         try
         {
-            var entry = _ledger!.Begin(identity);
+            var entry = _ledger!.Begin(identity, cancel);
             lease.Input = PersonalYouTubeSyncInput.Create(proof.Path, proof.Length, proof.Sha256,
-                Path.Combine(entry.Directory, ".private-inputs"), () => lease.Current(false));
+                Path.Combine(entry.Directory, ".private-inputs"), () => lease.Current(false), cancel);
             if (!Leases.TryAdd(lease.OpaqueId, lease)) throw Missing();
             return lease;
         }
         catch { lease.Closed = true; lease.Input?.Dispose(); Consumers.TryRemove(lease.ConsumerKey, out _); _ledger!.Revoke(value => value == identity); _ledger.Purge(id); throw; }
     }
     private static Task CloseLease(LiveLease lease)
+        => BeginCloseLease(lease).WaitAsync(PersonalYouTubeTransferLease.MaximumWait);
+
+    // Closing immediately removes authority. The gate only elects one cleanup
+    // owner. A caller can stop waiting without releasing a pathname while a
+    // native provider or FFmpeg can still open it.
+    private static Task BeginCloseLease(LiveLease lease)
     {
-        lock (lease.Gate) return lease.CloseTask ??= CloseLeaseCore(lease);
+        using (PersonalYouTubeTransferLease.EnterMonitor(lease.Gate))
+        {
+            if (lease.CloseTask != null) return lease.CloseTask;
+            lease.Closed = true;
+            lease.CloseTask = Task.Run(() => CloseLeaseCore(lease));
+            _ = lease.CloseTask.ContinueWith(task => Volatile.Write(ref _lastFailure,
+                "Close:" + task.Exception!.GetBaseException().GetType().Name),
+                CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+            return lease.CloseTask;
+        }
     }
     private static async Task CloseLeaseCore(LiveLease lease)
     {
-        lease.Closed = true;
         lease.Cancellation.Cancel();
-        _ledger!.Revoke(identity => identity == lease.Identity);
-        foreach (var conversion in lease.Conversions.Values)
-            _ledger.Revoke(identity => identity == conversion.Identity);
+        var jobs = lease.Conversions.Values.Select(c => c.Identity).Append(lease.Identity).ToHashSet();
+        try { _ledger!.Revoke(jobs.Contains); }
+        catch (Exception error) { Volatile.Write(ref _lastFailure, "Revoke:" + error.GetType().Name); }
+        await lease.NativeEnded.Task.ConfigureAwait(false);
         try
         {
             if (!string.IsNullOrEmpty(lease.RawId)) await BypassAsync(() => (Task)NativeClose!.Invoke(_manager, new object[] { lease.RawId, lease.Consumer })!).ConfigureAwait(false);
@@ -267,7 +283,6 @@ internal static partial class PersonalYouTubeLiveGate
             // Native ffprobe/FFmpeg opens the frozen pathname separately.
             // Keep its handle alive through native construction, even after
             // revocation, so Linux cannot reuse its descriptor for other data.
-            await lease.NativeEnded.Task.ConfigureAwait(false);
             foreach (var conversion in lease.Conversions.Values)
             {
                 await StopConversion(conversion).ConfigureAwait(false);
@@ -289,7 +304,7 @@ internal static partial class PersonalYouTubeLiveGate
         if (lease.ProviderStream != null && Interlocked.Exchange(ref lease.ProviderClosed, 1) == 0)
             await lease.ProviderStream.Close().ConfigureAwait(false);
     }
-    private static async void Sweep(object? state)
+    private static void Sweep(object? state)
     {
         if (Interlocked.Exchange(ref _sweeping, 1) != 0) return;
         try
@@ -299,14 +314,18 @@ internal static partial class PersonalYouTubeLiveGate
                 if (!group.Key.Current())
                 {
                     foreach (var entry in group) HlsReferences.TryRemove(entry.Key, out _);
-                    if (group.Key.Lease != null) await CloseLease(group.Key.Lease).ConfigureAwait(false);
+                    if (group.Key.Lease != null) _ = BeginCloseLease(group.Key.Lease);
                 }
             foreach (var offer in Offers.Values.Where(offer => offer.Expires <= now || !SourceCurrent(offer.Source, offer.Credential))) Offers.TryRemove(offer.Token, out _);
             foreach (var lease in Leases.Values)
                 if (!lease.Current(lease.Ready) || now.UtcTicks - Interlocked.Read(ref lease.LastUsed) > TimeSpan.FromMinutes(2).Ticks)
-                    try { await CloseLease(lease).ConfigureAwait(false); } catch (Exception error) { Volatile.Write(ref _lastFailure, "Close:" + error.GetBaseException().GetType().Name); }
+                    _ = BeginCloseLease(lease);
             foreach (var entry in _ledger!.Read().Where(entry => entry.State is "Revoked" or "Purging"))
-                try { _ledger.Purge(entry.Identity.JobItemId); } catch (IOException) { }
+            {
+                var job = entry.Identity.JobItemId;
+                if (Leases.Values.Any(lease => lease.Identity.JobItemId == job || lease.Conversions.ContainsKey(job))) continue;
+                try { _ledger.Purge(job); } catch (IOException) { }
+            }
         }
         catch (Exception error) { Volatile.Write(ref _lastFailure, "Sweep:" + error.GetBaseException().GetType().Name); }
         finally { Volatile.Write(ref _sweeping, 0); }

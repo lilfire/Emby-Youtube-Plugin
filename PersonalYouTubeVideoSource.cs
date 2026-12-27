@@ -48,15 +48,15 @@ internal static class PersonalYouTubeVideoSource
         var identity = new PersonalYouTubeSyncLedger.Identity(owner, proof.Collection, proof.Generation,
             sourceId, proof.SourceGuid, id, id, owner.ToString("N"), "NativeStaticVideo",
             proof.Path, proof.Length, proof.Sha256);
-        var entry = root.Ledger.Begin(identity);
+        var entry = root.Ledger.Begin(identity, cancel);
         PersonalYouTubeSyncInput? frozen = null;
         try
         {
             frozen = PersonalYouTubeSyncInput.Create(proof.Path, proof.Length, proof.Sha256,
-                Path.Combine(entry.Directory, ".private-inputs"), Current);
+                Path.Combine(entry.Directory, ".private-inputs"), Current, cancel);
             var outputs = new List<(string Path, bool Original)> { (proof.Path, true) };
             if (OperatingSystem.IsWindows()) outputs.Add((frozen.NativePath, false));
-            root.Ledger.Attest(id, outputs);
+            root.Ledger.Attest(id, outputs, cancel);
             if (!Current()) throw new UnauthorizedAccessException("Original source revoked.");
             var bound = new Bound(frozen, root, id, proof.Length, identity,
                 Current,
@@ -105,10 +105,10 @@ internal static class PersonalYouTubeVideoSource
         public Task<StreamHandler> Open(long offset, long count, CancellationToken cancel)
         {
             cancel.ThrowIfCancellationRequested();
-            lock (_gate)
+            using (PersonalYouTubeTransferLease.EnterMonitor(_gate, cancel))
             {
                 if (!ReadCurrent() || offset < 0 || offset > Length) throw new ResourceNotFoundException("Media source not found.");
-                var stream = _input.OpenRead();
+                var stream = _input.OpenRead(cancel);
                 try
                 {
                     if (stream.Length != Length) throw new InvalidDataException("Frozen source length changed.");

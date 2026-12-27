@@ -32,7 +32,7 @@ internal sealed class PersonalYouTubeInitialRefresh
         if (owner == Guid.Empty || maxVideos is < 1 or > 10000 || maxTotalBytes < maxVideoBytes)
             throw new ArgumentException("Invalid personal refresh budget.");
         var gate = Jobs.GetOrAdd(_directory + "|" + owner.ToString("N"), _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await PersonalYouTubeTransferLease.WaitForAdmission(gate, cancellationToken).ConfigureAwait(false);
         var buffered = new List<PersonalYouTubeVideoBuffer.BufferedVideo>();
         try
         {

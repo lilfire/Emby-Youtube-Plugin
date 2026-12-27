@@ -69,7 +69,7 @@ internal sealed class PersonalYouTubeLiveHistory
     internal void Remember(ReferenceKind kind, string reference)
     {
         var entry = new Entry(kind, Digest(kind, reference));
-        lock (_gate)
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var document = Load();
             if (document.Entries.Contains(entry)) return;
@@ -86,7 +86,7 @@ internal sealed class PersonalYouTubeLiveHistory
     internal bool Contains(ReferenceKind kind, string reference)
     {
         var digest = Digest(kind, reference);
-        lock (_gate) return Load().Entries.Any(entry => entry.Kind == kind && entry.Digest == digest);
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Load().Entries.Any(entry => entry.Kind == kind && entry.Digest == digest);
     }
-    internal int Count { get { lock (_gate) return Load().Entries.Length; } }
+    internal int Count { get { using (PersonalYouTubeTransferLease.EnterMonitor(_gate)) return Load().Entries.Length; } }
 }

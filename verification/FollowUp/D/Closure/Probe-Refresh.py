@@ -11,8 +11,9 @@ p.add_argument('--container')
 p.add_argument('--derived', action='store_true')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
+from FixturePaths import owned as owned_fixture
 storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or fixture.parent==storage and fixture.name.startswith(('d-closure-refresh-20261027-','d-closure-linux-derived-20261027-'))
+assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or owned_fixture(fixture,'d-closure-refresh-20261027-','d-closure-linux-derived-20261027-')
 output = fixture/'refresh-runtime.json'
 assert not output.exists()
 linux = a.platform == 'Linux'

@@ -1,5 +1,6 @@
 param([string]$Fixture='verification/FollowUp/D/Closure/bin/win-refresh-001',[switch]$Derived)
 $ErrorActionPreference='Stop'
+. (Join-Path $PSScriptRoot 'Locations.ps1')
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $destination=if([IO.Path]::IsPathRooted($Fixture)){[IO.Path]::GetFullPath($Fixture)}else{[IO.Path]::GetFullPath((Join-Path $repo $Fixture))}
 $storage='D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019'
@@ -7,6 +8,10 @@ $external=[IO.Path]::GetFullPath($storage)
 if(-not $destination.StartsWith((Join-Path $PSScriptRoot 'bin')+[IO.Path]::DirectorySeparatorChar) -and
     -not ((Split-Path $destination -Parent) -eq $external -and (Split-Path $destination -Leaf) -match '\Ad-closure-refresh-20261027-[a-z0-9-]+\z')){throw 'Owned D fixture required'}
 if(Test-Path (Join-Path $destination 'refresh-runtime.json')){throw 'Preserve previous evidence'}
+if(-not (Test-Path -LiteralPath $destination)){
+    & python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline $DSharedBaseline --destination $destination --port 18180 --disable-hardware-detection
+    if($LASTEXITCODE -ne 0){throw 'Fresh D fixture preparation failed'}
+}
 $env:PERSONAL_YOUTUBE_TEST_ROOT=$destination
 $env:PERSONAL_YOUTUBE_TEST_PORT='18180'
 $env:PERSONAL_YOUTUBE_TEST_HEAP_LIMIT='0x18000000'
