@@ -12,10 +12,17 @@ internal static class PersonalYouTubeSourceAuthorityStamp
         var files = new[] { "native-reference-bindings.json", "native-reference-bindings.required", "publication-journal.json",
             "publication-journal.required", "private-source-scopes.json", "private-source-scopes.required" }
             .Concat(owner.HasValue ? new[] { owner.Value.ToString("N") + ".json" } : Array.Empty<string>());
+        var journals = Path.Combine(directory, "publication-owners");
+        if (Directory.Exists(journals))
+        {
+            PersonalYouTubeSyncLedger.NoLinks(journals);
+            files = files.Concat(Directory.EnumerateFiles(journals).OrderBy(path => path, StringComparer.Ordinal));
+        }
         foreach (var name in files)
         {
             var path = Path.Combine(directory, name);
             if (!File.Exists(path)) { hash.AppendData(new byte[] { 0 }); continue; }
+            PersonalYouTubeSyncLedger.NoLinks(path);
             var bytes = File.ReadAllBytes(path);
             hash.AppendData(new byte[] { 1 }); hash.AppendData(BitConverter.GetBytes(bytes.Length)); hash.AppendData(bytes);
         }

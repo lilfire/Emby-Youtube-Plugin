@@ -36,7 +36,8 @@ internal static class Program
         var completed = false;
         try
         {
-            Identity(); Mismatches(); Recovery(); Cleanup(); Restore(); HookAvailability();
+            Identity(); Mismatches(); OwnerRecovery(); Recovery(); Cleanup(); Restore(); HookAvailability();
+            if (args.Contains("--bounded-volume")) BoundedVolume();
             foreach (var phase in new[] { "Waiting", "Buffering", "Preparing", "Reserved", "Publishing", "Active", "Cleaning" })
                 await Crash(phase);
             completed = true;
@@ -61,6 +62,51 @@ internal static class Program
         }
         Console.WriteLine($"E completed: {Rows.Count} observations, {Skips.Count} skipped; test data removed.");
     }
+    private static void BoundedVolume()
+    {
+        // Only the isolated, explicitly sized tmpfs supplied by the E runner.
+        const string volume = "/e-bounded";
+        if (!OperatingSystem.IsLinux() || !File.ReadLines("/proc/self/mountinfo").Any(line =>
+            line.Contains(" /e-bounded ") && line.Contains(" - tmpfs ")))
+            throw new InvalidOperationException("Expected a dedicated tmpfs.");
+        var disk = new DriveInfo(volume);
+        if (disk.TotalSize > 8 * 1024 * 1024 || Directory.EnumerateFileSystemEntries(volume).Any())
+            throw new InvalidOperationException("Expected a fresh bounded volume.");
+        var c = new Case(Path.Combine(volume, "fixture"));
+        c.ActivateB();
+        c.Journal.Begin(c.Sa);
+        c.Journal.ReserveRootIdentity(c.Sa, c.Ra.ItemId);
+        c.Bindings.Register(c.Sa, new[] { c.Ra, c.Va });
+        c.FilesA();
+        ControlsBeforeActivation(c);
+        var journal = Path.Combine(c.Root, "publication-journal.json");
+        var initial = File.ReadAllBytes(journal);
+        var filler = Path.Combine(volume, "fill");
+        try
+        {
+            using (var file = File.Create(filler))
+            {
+                var block = new byte[4096];
+                while (disk.AvailableFreeSpace >= block.Length) file.Write(block);
+                file.Flush(true);
+            }
+            Check("disk.full", disk.AvailableFreeSpace == 0, "Dedicated tmpfs exhausted", true);
+            Check("disk.activation", DiskFailure(() => c.Journal.Activate(c.Sa, c.Ra))
+                && initial.SequenceEqual(File.ReadAllBytes(journal)) && !Directory.EnumerateFiles(c.Root, "*.tmp").Any(),
+                "Failed journal write preserves the previous document and removes the temporary", true);
+            ControlsBeforeActivation(c);
+        }
+        finally { File.Delete(filler); }
+        Check("disk.retry", c.Journal.Activate(c.Sa, c.Ra), "Retry after freeing the volume completes activation", true);
+        Controls(c, "disk.recovered");
+    }
+    private static void ControlsBeforeActivation(Case c)
+    {
+        Check("disk.preparing", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
+            && c.Decide(c.Va, c.Ra, c.B, c.MediaA) == Access.Denied
+            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed,
+            "A remains preparing and B retains access", true);
+    }
     private static void Controls(Case c, string phase)
     {
         Check(phase + ".owner", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Allowed, "Owner A allowed", true);
@@ -82,8 +128,18 @@ internal static class Program
             "Detached bound child denied without active root ancestry", true);
         Check("identity.same-name-new-account", c.Decide(c.Va, c.Ra, Guid.NewGuid(), c.MediaA) == Access.Denied,
             "New account GUID cannot inherit owner identity", true);
+        var derived = new Item(1001, Guid.NewGuid());
+        c.Bindings.RegisterDerived(c.Sa, new[] { derived });
+        Check("identity.derived", c.Journal.DecideSources(derived, Array.Empty<Item>(), c.A, Array.Empty<string>()) == Access.Allowed
+            && c.Journal.DecideSources(derived, Array.Empty<Item>(), c.B, Array.Empty<string>()) == Access.Denied,
+            "Derived identity is bound to its owner's active generation", true);
         c.Profiles.Delete(c.A, c.Profiles.Read(c.A).Revision);
         var fresh = new PersonalYouTubePublicationJournal(c.Root);
+        Check("identity.derived-revoked", fresh.DecideSources(derived, Array.Empty<Item>(), c.A, Array.Empty<string>()) == Access.Denied
+            && fresh.DeniedRegisteredIds(c.A).Contains(derived.InternalId), "Revocation denies the old derived reference and query", true);
+        Check("identity.reused-native-id", fresh.DecideSources(new Item(c.Va.InternalId, Guid.NewGuid()), Array.Empty<Item>(), c.B, Array.Empty<string>()) == Access.Denied
+            && fresh.DecideSources(new Item(1002, c.Va.ItemId), Array.Empty<Item>(), c.B, Array.Empty<string>()) == Access.Denied,
+            "A reused numeric ID or GUID cannot become public or transfer to B", true);
         Check("identity.retired", fresh.DecideAbsentReference(unknown.InternalId.ToString()) == Access.Denied
             && fresh.DecideAbsentReference(unknown.ItemId.ToString("D")) == Access.Denied,
             "Registered old aliases stay denied without new snapshot", true);
@@ -101,10 +157,11 @@ internal static class Program
         var doc = JsonNode.Parse(saved)!;
         doc["Entries"] = new JsonArray(doc["Entries"]!.AsArray().Where(n => n!["OwnerUserId"]!.GetValue<Guid>() != c.A).Select(n => n!.DeepClone()).ToArray());
         File.WriteAllText(journalPath, doc.ToJsonString());
-        Check("mismatch.missing-entry-own", c.Journal.DecideSources(c.Va, new[] { c.Ra }, c.A, Array.Empty<string>()) == Access.Allowed,
-            "Valid journal missing A entry permits bound A child without private physical source", false);
-        Check("mismatch.missing-entry-list", !c.Journal.DeniedRegisteredIds(c.A).Contains(c.Va.InternalId),
-            "Missing A journal entry not added to owner's pre-query denial IDs", false);
+        Check("mismatch.missing-entry-own", c.Journal.DecideSources(c.Va, new[] { c.Ra }, c.A, Array.Empty<string>()) == Access.Denied,
+            "Missing A entry denies the bound child without a physical source", true);
+        Check("mismatch.missing-entry-list", c.Journal.DeniedRegisteredIds(c.A).Contains(c.Va.InternalId),
+            "Missing A entry excludes the child before query", true);
+        ResolverControls(c, "missing-entry", Access.Denied);
         Check("mismatch.missing-entry-path", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied,
             "Private media source compensates for missing journal entry only when supplied", true);
         Check("mismatch.missing-entry-foreign", c.Journal.DecideSources(c.Va, new[] { c.Ra }, c.B, Array.Empty<string>()) == Access.Denied,
@@ -115,30 +172,37 @@ internal static class Program
         var aEntry = doc["Entries"]!.AsArray().Single(n => n!["OwnerUserId"]!.GetValue<Guid>() == c.A)!;
         aEntry["OwnerUserId"] = Guid.NewGuid(); File.WriteAllText(journalPath, doc.ToJsonString());
         Check("mismatch.owner-entry", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
-            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed, "Owner mismatch quarantines A and preserves B", true);
+            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Denied, "Conflicting scope and journal owners quarantine both collections", false);
         File.WriteAllText(journalPath, saved);
+        ResolverControls(c, "restored", Access.Allowed);
         doc = JsonNode.Parse(saved)!;
         aEntry = doc["Entries"]!.AsArray().Single(n => n!["OwnerUserId"]!.GetValue<Guid>() == c.A)!;
         aEntry["CreationRevision"] = c.Sa.Revision + 10; File.WriteAllText(journalPath, doc.ToJsonString());
         Check("mismatch.revision-resume", c.Lifecycle.ReadActive(c.Sa) == null, "Publication revision mismatch rejects resume", true);
-        Check("mismatch.revision-access", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Allowed
-            && c.Decide(c.Va, c.Ra, c.B, c.MediaA) == Access.Denied, "Revision mismatch is not quarantined at journal access boundary", false);
+        Check("mismatch.revision-access", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
+            && c.Decide(c.Va, c.Ra, c.B, c.MediaA) == Access.Denied, "Revision mismatch denies both owner and foreign access", true);
+        ResolverControls(c, "revision", Access.Denied);
+        Check("mismatch.revision-publication", Throws<InvalidOperationException>(() => c.Journal.Begin(c.Sa))
+            && Throws<InvalidOperationException>(() => c.Journal.Activate(c.Sa, c.Ra)), "Stale active publication cannot be reused", true);
         File.WriteAllText(journalPath, "{");
-        Check("mismatch.corrupt-global", Throws<InvalidDataException>(() => c.Decide(c.Vb, c.Rb, c.B, c.MediaB)),
+        Check("mismatch.corrupt-global", c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Denied,
             "Global corrupt journal blocks unaffected B too", false);
         File.WriteAllText(journalPath, saved);
         var profile = Path.Combine(c.Root, c.A.ToString("N") + ".json"); var profileSaved = File.ReadAllText(profile);
         File.WriteAllText(profile, "{");
         Check("mismatch.corrupt-profile-A", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "Corrupt A profile denies A", true);
         Check("mismatch.corrupt-profile-B", c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed, "B access survives corrupt A profile", true);
-        Check("mismatch.corrupt-startup", Throws<InvalidDataException>(() => c.Lifecycle.RepairInterrupted()),
-            "One corrupt profile aborts RepairInterrupted; JobRuntime.Start disposes all jobs on this exception", false);
+        c.Proxy.Items.Remove(c.Rb.InternalId);
+        c.Lifecycle.RepairInterrupted();
+        Check("mismatch.corrupt-startup", File.ReadAllText(profile) == "{" && !c.Profiles.IsCurrent(c.Sb),
+            "Repair preserves corrupt A and still rotates B after native root loss", true);
+        c.Proxy.Add(c.Rb, c.Vb, c.MediaB, "bbbbbbbbbbb.mp4");
         File.WriteAllText(profile, profileSaved);
         var marker = Path.Combine(c.Root, "publication-journal.required"); File.Delete(marker);
-        Check("mismatch.marker", Throws<InvalidDataException>(() => c.Decide(c.Va, c.Ra, c.A, c.MediaA)), "Missing required marker fails closed", true);
+        Check("mismatch.marker", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "Missing required marker fails closed", true);
         File.WriteAllBytes(marker, new byte[] { 1 });
         File.Delete(journalPath);
-        Check("mismatch.missing-journal", Throws<InvalidDataException>(() => c.Decide(c.Va, c.Ra, c.A, c.MediaA)), "Missing required journal fails closed", true);
+        Check("mismatch.missing-journal", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "Missing required journal fails closed", true);
         File.WriteAllText(journalPath, saved);
         // A directory at the rename target reproduces an OS write failure, not ENOSPC.
         var f = New("journal-write-failure");
@@ -147,6 +211,57 @@ internal static class Program
         Check("mismatch.write-failure-temp", !Directory.EnumerateFiles(f.Root, "*.tmp").Any(), "Failed journal write cleans temporary file", true);
         Check("mismatch.write-failure-marker", File.Exists(Path.Combine(f.Root, "publication-journal.required"))
             && Throws<InvalidDataException>(() => f.Journal.Entries()), "Failed first journal write leaves fail-closed marker", true);
+    }
+    private static void ResolverControls(Case c, string phase, Access expected)
+    {
+        var resolver = new PersonalYouTubeNativeAccess(c.Root, c.Library);
+        var a = new User { Id = c.A, InternalId = 1, Policy = new() };
+        var b = new User { Id = c.B, InternalId = 2, Policy = new() };
+        var denied = resolver.DeniedRegisteredIds(a);
+        Check("resolver." + phase + ".A",
+            resolver.DecideReference(c.Va.InternalId.ToString(), a) == expected
+            && resolver.DecideReference(c.Ra.ItemId.ToString("N"), a) == expected
+            && denied.Contains(c.Va.InternalId) == (expected == Access.Denied)
+            && denied.Contains(c.Ra.InternalId) == (expected == Access.Denied),
+            "Native resolver and pre-query exclusions agree for A root and child", true);
+        Check("resolver." + phase + ".B",
+            resolver.DecideReference(c.Va.ItemId.ToString("N"), b) == Access.Denied
+            && resolver.DecideReference(c.Va.InternalId.ToString(), null) == Access.Denied
+            && resolver.DecideReference(c.Vb.InternalId.ToString(), b) == Access.Allowed
+            && !resolver.DeniedRegisteredIds(b).Contains(c.Vb.InternalId)
+            && denied.Contains(c.Vb.InternalId), "Foreign and anonymous denied, B retains own access", true);
+    }
+    private static void OwnerRecovery()
+    {
+        var c = New("partitioned");
+        c.ActivateBoth();
+        c.Journal.MigrateOwners();
+        c.Journal.MigrateOwners();
+        Controls(c, "migration");
+        var path = Path.Combine(c.Root, "publication-owners", c.A.ToString("N") + ".json");
+        var saved = File.ReadAllBytes(path);
+        var stamp = PersonalYouTubeSourceAuthorityStamp.Read(c.Root, c.A);
+        File.WriteAllText(path, "{");
+        Check("partition.corrupt-A", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
+            && c.Journal.DeniedRegisteredIds(c.A).Contains(c.Va.InternalId)
+            && PersonalYouTubeSourceAuthorityStamp.Read(c.Root, c.A) != stamp, "Corrupt owner journal revokes A and invalidates cached proofs", true);
+        Check("partition.keep-B", c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed
+            && c.Lifecycle.ReadActive(c.Sb) != null, "B retains access and resume", true);
+        Check("partition.no-overwrite", Throws<InvalidDataException>(() => c.Journal.Begin(c.Sa))
+            && File.ReadAllText(path) == "{", "A cannot recreate a damaged journal", true);
+        File.Delete(path);
+        Check("partition.missing", Throws<InvalidDataException>(() => c.Journal.Begin(c.Sa))
+            && c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "Required missing journal denies A", true);
+        File.WriteAllBytes(path, saved);
+        Controls(c, "migration.restored");
+        var profile = Path.Combine(c.Root, c.A.ToString("N") + ".json");
+        File.WriteAllText(profile, "{");
+        using var jobs = new PersonalYouTubeJobs(c.Root, (snapshot, _, _) =>
+            Task.FromResult(c.Lifecycle.ReadActive(snapshot)!));
+        jobs.Recover();
+        jobs.DrainAsync().GetAwaiter().GetResult();
+        Check("partition.jobs", jobs.Read(c.B).State == "Ready" && jobs.Read(c.A).State == "Idle",
+            "Corrupt A does not stop B's scheduled job", true);
     }
     private static void Recovery()
     {
@@ -162,8 +277,26 @@ internal static class Program
         var staging = orphan.Staging(orphan.Sa); Directory.CreateDirectory(staging); File.WriteAllText(Path.Combine(staging, "orphan00001.mp4"), "synthetic");
         orphan.Profiles.Delete(orphan.A, orphan.Profiles.Read(orphan.A).Revision);
         orphan.Lifecycle.CleanupAsync(orphan.A, default).GetAwaiter().GetResult();
-        Check("recovery.pre-journal-orphan", File.Exists(Path.Combine(staging, "orphan00001.mp4")),
-            "Retired staging created before Begin is not discovered by journal-only CleanupAsync", false);
+        Check("recovery.pre-journal-orphan", !Directory.Exists(Path.GetDirectoryName(staging)),
+            "Deleted profile identifies its staging even before Begin", true);
+        var other = orphan.Staging(orphan.Sb);
+        Directory.CreateDirectory(other);
+        var untouched = Path.Combine(other, "staging0002.mp4");
+        File.WriteAllText(untouched, "B");
+        orphan.Lifecycle.CleanupAsync(orphan.A, default).GetAwaiter().GetResult();
+        Check("recovery.pre-journal-retry", File.ReadAllText(untouched) == "B",
+            "Retry leaves B staging intact", true);
+        var recreated = New("pre-journal-recreated");
+        var previous = recreated.Staging(recreated.Sa);
+        Directory.CreateDirectory(previous);
+        File.WriteAllText(Path.Combine(previous, "orphan00001.mp4"), "synthetic");
+        var deleted = recreated.Profiles.Delete(recreated.A, recreated.Sa.Revision);
+        recreated.Profiles.Save(recreated.A, deleted.Revision, recreated.Sa.Channels, "synthetic-key-A", false);
+        var current = recreated.Staging(recreated.Profiles.Prepare(recreated.A));
+        Directory.CreateDirectory(current);
+        recreated.Lifecycle.CleanupAsync(recreated.A, default).GetAwaiter().GetResult();
+        Check("recovery.recreated", !Directory.Exists(previous) && Directory.Exists(current),
+            "Only the retired staging generation is removed after recreation", true);
     }
     private static void Cleanup()
     {
@@ -184,6 +317,35 @@ internal static class Program
             && File.Exists(Path.Combine(unexpected.MediaA, "unmanaged.txt")), "Unexpected media retained for explicit handling", true);
         Check("cleanup.non-atomic", !unexpected.Proxy.Items.ContainsKey(unexpected.Ra.InternalId) && Directory.Exists(unexpected.MediaA),
             "Native removal precedes disk rejection; cleanup is retryable, not atomic", null);
+        Check("cleanup.unknown-B", unexpected.Lifecycle.ReadActive(unexpected.Sb) != null
+            && unexpected.Decide(unexpected.Va, unexpected.Ra, unexpected.A, unexpected.MediaA) == Access.Denied,
+            "A remains revoked and B stays available during disk rejection", true);
+        File.Move(Path.Combine(unexpected.MediaA, "unmanaged.txt"), Path.Combine(unexpected.Root, "retained.txt"));
+        unexpected.Lifecycle.CleanupAsync(unexpected.A, default).GetAwaiter().GetResult();
+        Check("cleanup.retry-after-native-removal", !Directory.Exists(unexpected.MediaA)
+            && File.ReadAllText(Path.Combine(unexpected.Root, "retained.txt")) == "synthetic"
+            && unexpected.Lifecycle.ReadActive(unexpected.Sb) != null,
+            "After moving the unknown file aside, retry removes only managed A media", true);
+        var changed = New("cleanup-directory-replaced");
+        changed.ActivateBoth();
+        changed.Profiles.Delete(changed.A, changed.Sa.Revision);
+        var original = changed.MediaA + ".original";
+        var replacement = Path.Combine(changed.MediaA, "replacement.mp4");
+        changed.Proxy.AfterRemoval = () =>
+        {
+            Directory.Move(changed.MediaA, original);
+            Directory.CreateDirectory(changed.MediaA);
+            File.WriteAllText(replacement, "preserve");
+        };
+        Check("cleanup.directory-replaced", Throws<InvalidDataException>(() =>
+            changed.Lifecycle.CleanupAsync(changed.A, default).GetAwaiter().GetResult())
+            && File.ReadAllText(replacement) == "preserve" && Directory.Exists(original)
+            && changed.Lifecycle.ReadActive(changed.Sb) != null, "Native removal cannot redirect cleanup to another directory", true);
+        Directory.Move(changed.MediaA, changed.MediaA + ".replacement");
+        Directory.Move(original, changed.MediaA);
+        changed.Lifecycle.CleanupAsync(changed.A, default).GetAwaiter().GetResult();
+        Check("cleanup.directory-retry", !Directory.Exists(changed.MediaA)
+            && File.Exists(Path.Combine(changed.MediaA + ".replacement", "replacement.mp4")), "Retry after restoration preserves unrelated files", true);
         var outside = Path.Combine(Base, "link-target"); Directory.CreateDirectory(outside);
         File.WriteAllText(Path.Combine(outside, "sentinel000.mp4"), "synthetic");
         var linked = New("cleanup-link");
@@ -197,16 +359,16 @@ internal static class Program
                 && File.Exists(Path.Combine(outside, "sentinel000.mp4")), "Generation directory link rejected; outside sentinel intact", true);
         }
         finally { Directory.Delete(gen); }
-        // The configured storage directory itself is excluded from the loop in
-        // ValidateDirectory. This separate test uses only a disposable target.
+        // Test the configured root separately with a disposable target.
         var storageLink = Path.Combine(Base, "storage-link"); Directory.CreateSymbolicLink(storageLink, outside);
         var owner = Guid.NewGuid(); var collection = Guid.NewGuid(); var generation = Guid.NewGuid();
         var taskPath = Path.Combine(outside, "buffer", owner.ToString("N"), collection.ToString("N"), generation.ToString("N"), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(taskPath); var file = Path.Combine(taskPath, "outside0001.mp4"); File.WriteAllText(file, "synthetic");
         try
         {
-            new PersonalYouTubeLifecycle(storageLink, linked.Library, null).DeleteStaging(owner, collection, generation);
-            Check("cleanup.storage-root-link", !File.Exists(file), "Configured storage root symlink is followed; target staging deleted", false);
+            var lifecycle = new PersonalYouTubeLifecycle(storageLink, linked.Library, null);
+            Check("cleanup.storage-root-link", Throws<InvalidDataException>(() => lifecycle.DeleteStaging(owner, collection, generation))
+                && File.Exists(file), "Configured root link rejected; target staging intact", true);
         }
         finally { Directory.Delete(storageLink); }
     }
@@ -369,6 +531,7 @@ public class LibraryProxy : DispatchProxy
     internal Dictionary<long, BaseItem> Items = new();
     private Dictionary<long, string> Sources = new();
     internal int AddCalls;
+    internal Action? AfterRemoval;
     internal void Add(Item root, Item video, string path, string filename)
     {
         Items[root.InternalId] = new CollectionFolder { InternalId = root.InternalId, Id = root.ItemId };
@@ -380,6 +543,7 @@ public class LibraryProxy : DispatchProxy
         switch (method!.Name)
         {
             case "GetItemById": return args![0] is long id ? Items.GetValueOrDefault(id) : Items.Values.SingleOrDefault(i => i.Id == (Guid)args![0]!);
+            case "GetCollectionFolders": return Array.Empty<Folder>();
             case "GetItemList":
                 var query = (InternalItemsQuery)args![0]!;
                 return Items.Values.Where(i => query.AncestorIds.Contains(i.ParentId)).ToArray();
@@ -394,7 +558,10 @@ public class LibraryProxy : DispatchProxy
                 }).ToArray();
                 var array = Array.CreateInstance(element, values.Length); for (var i = 0; i < values.Length; i++) array.SetValue(values[i], i);
                 return method.ReturnType.IsArray ? array : Activator.CreateInstance(method.ReturnType, array);
-            case "RemoveVirtualFolder": Items.Remove((long)args![0]!); return null;
+            case "RemoveVirtualFolder":
+                Items.Remove((long)args![0]!);
+                AfterRemoval?.Invoke();
+                return null;
             case "AddVirtualFolder": AddCalls++; throw new Exception("Unprotected native call reached adapter");
             default: throw new NotSupportedException(method.Name);
         }

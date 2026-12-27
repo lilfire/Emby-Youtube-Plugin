@@ -14,6 +14,7 @@ internal static class PersonalYouTubeNativeCreationHook
     private static readonly object Gate = new();
     private static MethodInfo? _native;
     private static Type? _harmonyType;
+    private static PersonalYouTubeNativeMemberHistory? _history;
     internal sealed record State(bool ContractMatched, bool Installed, string RuntimeType, string Error);
     private static State _state = new(false, false, "", "NotInitialized");
     internal static State Snapshot()
@@ -86,6 +87,18 @@ internal static class PersonalYouTubeNativeCreationHook
         {
             if (!_state.Installed || _native?.DeclaringType != library.GetType() || !HasOwnPrefix())
                 throw new InvalidOperationException("Verified native private creation guard is unavailable.");
+        }
+    }
+    internal static void TrackMembers(ILibraryManager library, string directory)
+    {
+        lock (Gate)
+        {
+            if (_history != null) return;
+            RequireAvailable(library);
+            _history = new PersonalYouTubeNativeMemberHistory(directory);
+            library.ItemAdded += _history.Observe;
+            library.ItemUpdated += _history.Observe;
+            library.ItemRemoved += _history.Observe;
         }
     }
     private static void BeforeCreate(BaseItem __0)

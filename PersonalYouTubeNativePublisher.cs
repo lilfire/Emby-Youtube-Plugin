@@ -20,6 +20,14 @@ internal sealed class PersonalYouTubeNativePublisher
     internal PersonalYouTubeNativePublisher(string directory, ILibraryManager library)
     { _directory = Path.GetFullPath(directory); _library = library; }
 
+    private void RequirePublicationControls()
+    {
+        PersonalYouTubeNativeCreationHook.RequireAvailable(_library);
+        var list = PersonalYouTubeItemListGate.Snapshot();
+        if (!list.Installed || !list.SourceBarrierInstalled || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed)
+            throw new InvalidOperationException("Verified personal publication controls are unavailable.");
+    }
+
     internal PreparingLibrary CreatePreparingLibrary(PersonalYouTubeStore.Prepared snapshot, string name)
         => CreatePreparingLibraryCancellable(snapshot, name, CancellationToken.None);
     internal PreparingLibrary CreatePreparingLibraryCancellable(PersonalYouTubeStore.Prepared snapshot, string name, CancellationToken cancellationToken)
@@ -27,7 +35,8 @@ internal sealed class PersonalYouTubeNativePublisher
         if (string.IsNullOrWhiteSpace(name) || name.Length > 128
             || name.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || name.Any(char.IsControl))
             throw new ArgumentException("Invalid personal library name.");
-        PersonalYouTubeNativeCreationHook.RequireAvailable(_library);
+        RequirePublicationControls();
+        PersonalYouTubeSyncLedger.NoLinks(_directory);
         var profiles = new PersonalYouTubeStore(_directory);
         using var lease = PersonalYouTubeTransferLease.EnterCancellable(_directory, snapshot.OwnerUserId, cancellationToken);
         // Save/Delete use the same owner lease. Do not hold the profile-store
@@ -35,6 +44,7 @@ internal sealed class PersonalYouTubeNativePublisher
         // on another thread and must not deadlock library creation.
         if (!profiles.IsCurrent(snapshot)) throw new InvalidOperationException("Personal library profile changed.");
         using var creation = new PersonalYouTubeNativeCreation(_directory).Open(snapshot);
+        PersonalYouTubeSyncLedger.NoLinks(creation.MediaPath);
         Directory.CreateDirectory(creation.MediaPath);
         var options = new LibraryOptions {
             ContentType = "homevideos", EnableRealtimeMonitor = false, SaveLocalMetadata = false,
@@ -59,14 +69,17 @@ internal sealed class PersonalYouTubeNativePublisher
         if (videos.Length == 0 || videos.Select(video => video.VideoId).Distinct().Count() != videos.Length)
             throw new ArgumentException("Distinct buffered videos required.");
         using var lease = PersonalYouTubeTransferLease.EnterCancellable(_directory, snapshot.OwnerUserId, cancellationToken);
+        RequirePublicationControls();
         var profiles = new PersonalYouTubeStore(_directory);
         var journal = new PersonalYouTubePublicationJournal(_directory);
         var bindings = new PersonalYouTubeNativeBindings(_directory);
         if (!profiles.IsCurrent(snapshot)) throw new InvalidOperationException("Personal publication profile changed.");
-        var entry = journal.Pending().SingleOrDefault(value => value.GenerationId == snapshot.GenerationId);
+        var entry = journal.Entries(snapshot.OwnerUserId).SingleOrDefault(value => value.GenerationId == snapshot.GenerationId && value.State == "Preparing");
         if (entry == null || entry.OwnerUserId != snapshot.OwnerUserId || entry.CollectionId != snapshot.CollectionId
-            || entry.ReservedRootId != preparing.Root.ItemId || journal.MediaPath(entry) != preparing.MediaPath)
+            || entry.CreationRevision != snapshot.Revision || entry.ReservedRootId != preparing.Root.ItemId
+            || journal.MediaPath(entry) != preparing.MediaPath)
             throw new InvalidOperationException("Personal preparing library unavailable.");
+        PersonalYouTubeSyncLedger.NoLinks(preparing.MediaPath);
         var root = _library.GetItemById(preparing.Root.InternalId);
         var binding = bindings.Find(preparing.Root.InternalId.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (root is not CollectionFolder || root.Id != preparing.Root.ItemId || binding == null
@@ -171,7 +184,13 @@ internal sealed class PersonalYouTubeNativePublisher
                 item.InternalId, item.Id, Path.GetFullPath(item.Path), buffered.Bytes, buffered.SHA256);
         }), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!bindings.Register(snapshot, identities) || !journal.Activate(snapshot, preparing.Root))
+        if (!bindings.Register(snapshot, identities))
+            throw new InvalidOperationException("Personal native publication profile changed.");
+        // Native indexing can run for minutes. Recheck the actual patches
+        // after indexing and registration, immediately before granting access.
+        RequirePublicationControls();
+        PersonalYouTubeSyncLedger.NoLinks(preparing.MediaPath);
+        if (!journal.Activate(snapshot, preparing.Root))
             throw new InvalidOperationException("Personal native publication profile changed.");
         return indexed.Select(item => new NativeItem(item.InternalId, item.Id)).ToArray();
     }

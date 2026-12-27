@@ -77,6 +77,11 @@ internal sealed class PersonalYouTubeStore
             return doc == null ? new(owner, Guid.Empty, Guid.Empty, 0, 0, "Absent", Array.Empty<string>(), false) : PublicView(doc);
         }
     }
+    internal Guid[] RetiredGenerations(Guid owner)
+    {
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+            return Load(owner)?.Retired.Select(generation => generation.GenerationId).ToArray() ?? Array.Empty<Guid>();
+    }
     internal View Save(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey)
         => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, false);
     internal View SaveForRefresh(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey)
@@ -105,7 +110,7 @@ internal sealed class PersonalYouTubeStore
                 doc.Retired = doc.Retired.Append(doc.Current).ToArray();
                 doc.Current = new() { CollectionId = doc.Current.CollectionId, GenerationId = Guid.NewGuid() };
             }
-            else if(replacePublished && new PersonalYouTubePublicationJournal(_root).Entries().Any(entry => entry.GenerationId == doc.Current.GenerationId))
+            else if(replacePublished && new PersonalYouTubePublicationJournal(_root).Entries(owner).Any(entry => entry.GenerationId == doc.Current.GenerationId))
             {
                 var key = apiKey == null && !clearApiKey ? Decrypt(doc) : null;
                 var old = doc.Current;

@@ -1,5 +1,98 @@
 # E – native eierskap, journal og gjenoppretting
 
+## Oppfølging 27. desember 2026
+
+Kildegrunnlag `fb02270` med E-integrasjonen i
+`C:/Users/lilfire/.codex/worktrees/97d9/Emby-Youtube-Plugin`.
+Produksjons-DLL `F943AF2590D3AB45B5C3790C29629419B7DEF82D9EA291CD75FA8A4E94807772`.
+[Kontroller, kildehasher og opprydding](EVIDENCE-20261227.json) ·
+[Integrasjonsnotat](RECOVERY-INTEGRATION.md).
+
+| Krav | Resultat og avgrensning |
+|---|---|
+| E1 | Aktiv journalpost, eier, samling, generasjon, revisjon og bundet rot må stemme. Manglende post og avvikende revisjon sperrer oppslag uten kildebane, spørringer, aktivering og gjenopptakelse. B og vanlig bibliotek virker. |
+| E2 | `RepairInterrupted` og `Jobs.Recover` isolerer uleselige profiler. Ved oppstart migreres gamle journaler til validerte eierfiler. En ødelagt A-fil sperrer A. B kan lese og gjenoppta jobben. Skade på felles identitetsregister eller ukjent lagringsformat gir felles sperre. |
+| E3 | En video opprettet og slettet før neste inventarlesing beholdt sperring på både nummer og GUID. Flytting av video og fysisk forelder sperret tilgang. Ved tilbakeflytting ble opprinnelig tilgang gjenopprettet. Kontosletting avviste gammel HLS-referanse, også etter omstart. ID-gjenbruk er prøvd med SDK-adapter, uten tvungen gjenbruk i Emby-databasen. |
+| E4 | Faktisk Emby og lokal katalog med yt-dlp. Avbrudd ved kø, katalog, starten av buffering, delvis nedlastet fil, publisering, flush før atomisk journalbytte, aktiv journal før Ready og opprydding. B beholdt samme ID og innhold. Full disk ble prøvd i et eget Linux-volum. Frakobling av fysisk disk er ikke prøvd. |
+| E5 | Sletting før Begin og sletting med nyoppretting før opprydding bruker eksakt generasjon fra profilen. Ukjente filer bevares. Etter at en ukjent fil flyttes til side, kan en ny kjøring fullføre oppryddingen selv om roten allerede er fjernet. |
+| E6 | Lagringsrot og overordnede kataloger valideres. Bytte av mediemappen under native rotfjerning avvises på begge plattformer. Linux avviste begge lenkene. Windows tillot ikke opprettelse av testlenkene. Kontrollen er ikke en atomisk garanti mot alle samtidige filbytter. |
+| E7 | Fire faktiske Harmony-krokutfall stanset publisering. Tap av skriverkrok etter native indeksering og registrering, før aktivering, ga fortsatt Preparing. Test av ufullstendig installasjon fjernet skriverkroken før oppstart av jobbtjenesten. Den dekker ikke alle mulige delvise installasjoner i Emby-oppstarten. |
+| E8 | En konsistent eldre sikkerhetskopi gjeninnførte slettet A i Windows og Linux. Feil krypteringsnøkkel avvises ved klargjøring. Aktivt lokalt innhold følger profil og journal og er fortsatt tilgjengelig i komponentprøven. |
+
+### Migrering og feilisolasjon
+
+Før oppstart av jobber validerer `MigrateOwners` den gamle journalen og
+identitetsregisteret. Den skriver eierfiler under `publication-owners`,
+med eier-ID, sjekksum og en markør som angir at filen er påkrevd.
+Først når alle filene er skrevet, byttes `publication-journal.required`
+atomisk fra 1 til 2. Gammel journal fjernes etter byttet. En avbrutt
+migrering før byttet skal lese den gamle journalen. Historiske bindinger
+og sperrede ID-er beholdes. Sjekksummen oppdager skader, men gir ingen
+beskyttelse mot en administrator som endrer både innhold og sjekksum.
+
+Den felles klassifiseringen er uavhengig av tilgangsavgjørelsen. En
+manglende eller uleselig eierfil kan ikke gi adgang. En skadet gammel
+fellesjournal skal ikke migreres ved å gjette eierskap. Uavhengig
+klassifisering holder private referanser sperret til en gyldig kopi er
+tilbake. Oppgraderingsverktøy og eldre scripts som leser den gamle
+filen direkte må oppdateres før distribusjon.
+
+### Gjenoppretting og nøkkel
+
+En gammel full kopi gjenoppretter også den gamle tilgangstilstanden.
+Før en slik kopi tas i bruk må senere tilbakekallinger avstemmes mot en
+historikk utenfor kopien, eller samlingene godkjennes på nytt. E har
+ingen slik ekstern tilbakekallingshistorikk. Den testede modellen lar
+nøkkeltap sperre nye katalogjobber. Lokal tilgang følger gjeldende
+profil, journal, kilde og Emby-identitet. Dette er et valg som må
+avklares før utrulling sammen med F og J.
+
+### Prøver og avgrensning
+
+Sluttmatrisen ga **922 beståtte serverkontroller i 20 isolerte kjøringer**
+med samme produksjons-DLL. Alle 229 profil- og lagringskontroller og
+75 G-kontroller besto. Opprydding av serverprosesser, containere, volumer
+og testdata er kontrollert. Serverkontrollene bekrefter også den
+observerte gjenåpningen av slettet innhold ved full tilbakeføring.
+
+[Native-Journal.py](Native-Journal.py) bruker en kopi av den stoppede
+testbasen og testadapterne fra B og D. Emby 4.10.1.0 kjører på loopback
+18273 i Linux og 18275 i Windows. Jobbprøvene bruker simulert katalog,
+lokalt generert video og faktiske yt-dlp, Node og FFmpeg.
+[JobTiming.cs](Fixture/JobTiming.cs) styrer avbruddsøyeblikket.
+[PublicationControls.cs](Fixture/PublicationControls.cs) fjerner én
+krok i testserveren. [MemberEvents.cs](Fixture/MemberEvents.cs)
+oppretter og sletter en midlertidig video med native bibliotekoperasjoner.
+Produksjonskode håndterer journal, autentisering og tilgang.
+
+Komponentprøvene ga 114 observasjoner i Windows og 124 i Linux.
+To Windows-lenkeprøver ble hoppet over. Linux-prøven fylte en 4 MiB
+tmpfs. Mislykket aktivering beholdt forrige journal byte for byte.
+Ny aktivering lyktes etter frigjøring av plass. Den tidligere
+Windows-feilen ved avbrudd under flush ble sporet til lange stier
+ved katalogidentifikasjon. Den rettede varianten bruker utvidet
+Windows-sti. Den første hendelsesloggen registrerte også en flyttet
+video under en ny eier. Rettelsen bevarer den eksisterende bindingen.
+
+Byggutdata ligger i `bin/Release/net6.0`, `verification/FollowUp/E/bin`
+og de respektive prosjektmappene for testadapterne. Mellomfiler ligger
+i hvert prosjekts `obj`. Ingen installasjon på Lilflix, endring av
+`main` eller redigering av den delte oppgavelisten.
+
+### Gjentakelse
+
+Bygg `E.csproj`, `Fixture/Fixture.csproj`, `../D/Closure/Fixture/Fixture.csproj`
+og `../../PersonalChannels/PersonalChannels.csproj` i Release fra samme
+arbeidsmappe. Kjør `python verification/FollowUp/E/Native-Journal.py` uten
+flagg for journal og oppstart, og separat med `--members`, `--account`,
+`--jobs`, `--download`, `--phases`, `--hooks`, `--indexed`, `--partial`
+og `--backup`. Legg til `--windows` for Windows.
+Komponentprøven tar en egen resultatmappe som første argument.
+Linux-prøven med `--bounded-volume` krever en ny, tom tmpfs på
+`/e-bounded` med maksimalt 8 MiB.
+
+## Historikk fra 14. oktober 2026
+
 Undersøkt 2026-10-14 på commit
 `e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7`, plugin `2.0.10-alpha.1`
 (assembly `2.0.10.0`). Produksjons-DLL SHA-256:

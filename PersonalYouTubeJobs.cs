@@ -188,14 +188,27 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         foreach(var path in Directory.EnumerateFiles(_directory, "*.json"))
         {
             if(!Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var owner)) continue;
-            var profile = _profiles.Read(owner);
+            PersonalYouTubeStore.View profile;
+            try { profile = _profiles.Read(owner); }
+            catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                YouTubeChannel.LogPublic("[YT] Personal job recovery skipped an unreadable profile.");
+                continue;
+            }
             PersonalYouTubeJobView status;
             // One unreadable status file must not stop recovery for every
             // owner. A fresh job overwrites it.
             try { status = Read(owner); }
             catch(InvalidDataException) { Notify(owner); continue; }
-            if(status.State == "Ready" && status.ProfileRevision == profile.Revision && (_readyValid == null || _readyValid(owner, status))) continue;
-            Notify(owner);
+            try
+            {
+                if(status.State == "Ready" && status.ProfileRevision == profile.Revision && (_readyValid == null || _readyValid(owner, status))) continue;
+                Notify(owner);
+            }
+            catch (System.Security.Cryptography.CryptographicException)
+            {
+                YouTubeChannel.LogPublic("[YT] Personal job recovery skipped a profile with an invalid key.");
+            }
         }
     }
     internal Task DrainAsync()

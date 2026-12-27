@@ -187,6 +187,8 @@ namespace Emby.YouTubePlugin
                     : "[YT] Personal native creation unavailable: " + creationGuard.Error);
                 if (Plugin.DataPath != null)
                 {
+                    if (creationGuard.Installed)
+                        PersonalYouTubeNativeCreationHook.TrackMembers(_libraryManager, Path.Combine(Plugin.DataPath, "youtube-personal"));
                     var serviceGate = PersonalYouTubeServiceReferenceGate.Install(_httpServer, _libraryManager, _authorization,
                         Path.Combine(Plugin.DataPath, "youtube-personal"), _personalResults);
                     YouTubeChannel.LogPublic(serviceGate.Installed

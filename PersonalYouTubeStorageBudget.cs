@@ -220,7 +220,18 @@ internal sealed class PersonalYouTubeStorageBudget : IDisposable
     {
         var profiles = new PersonalYouTubeStore(directory);
         return new PersonalYouTubePublicationJournal(directory).Entries().Where(entry => entry.State == "Active").Any(entry =>
-        { var view = profiles.Read(entry.OwnerUserId); return view.State == "Draft" && view.GenerationId == entry.GenerationId; });
+        {
+            try
+            {
+                var view = profiles.Read(entry.OwnerUserId);
+                return view.State == "Draft" && view.GenerationId == entry.GenerationId;
+            }
+            catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
+            {
+                // Unknown ownership cannot prove that the volume is disposable.
+                return true;
+            }
+        });
     }
     // Startup must not replace intact collections while their volume is away.
     internal static bool VolumeAvailable(string directory)

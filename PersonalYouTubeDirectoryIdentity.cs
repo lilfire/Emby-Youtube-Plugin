@@ -21,7 +21,13 @@ internal static class PersonalYouTubeDirectoryIdentity
         PersonalYouTubeSyncLedger.NoLinks(path);
         if (OperatingSystem.IsWindows())
         {
-            using var handle = CreateFileW(Path.GetFullPath(path), 0, 7, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
+            var fullPath = Path.GetFullPath(path);
+            // Staging includes four GUIDs below the server's data directory.
+            // CreateFileW needs the extended path form beyond MAX_PATH.
+            if (fullPath.Length >= 260 && !fullPath.StartsWith(@"\\?\", StringComparison.Ordinal))
+                fullPath = fullPath.StartsWith(@"\\", StringComparison.Ordinal)
+                    ? @"\\?\UNC\" + fullPath.Substring(2) : @"\\?\" + fullPath;
+            using var handle = CreateFileW(fullPath, 0, 7, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
             if (handle.IsInvalid) throw new IOException("Cannot identify Sync directory.");
             var buffer = Marshal.AllocHGlobal(24);
             try
