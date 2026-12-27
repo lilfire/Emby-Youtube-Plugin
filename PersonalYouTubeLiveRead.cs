@@ -108,7 +108,8 @@ internal static partial class PersonalYouTubeLiveGate
         private void Check()
         {
             _frame.Request.CancellationToken.ThrowIfCancellationRequested();
-            if (!_frame.Allowed() || _frame.Lease?.Current(true, true) != true || _frame.Converted is { } converted && !converted.Current())
+            if (!_frame.Allowed() || (_frame.Lease != null ? !_frame.Lease.Current(true, true)
+                : !ReferenceEquals(_frame.HlsBodyReader, this)) || _frame.Converted is { } converted && !converted.Current())
             {
                 try { PersonalYouTubeItemListGate.DiscardPrivateResult(null, _frame.Request.Response); } catch { }
                 throw Missing();

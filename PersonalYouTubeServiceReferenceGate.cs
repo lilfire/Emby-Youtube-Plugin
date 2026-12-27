@@ -261,7 +261,9 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             var supplied = __1.GetType().GetProperty("UserId")?.GetValue(__1)?.ToString();
             if (!string.IsNullOrEmpty(supplied) && (!Guid.TryParse(supplied, out var subject) || user == null || subject != user.Id))
                 throw new ResourceNotFoundException("Item not found.");
-            if (user == null) throw new ResourceNotFoundException("Item not found.");
+            var token = _authorization!.GetAuthorizationInfo(__2).Token;
+            if (user == null || !PersonalYouTubeItemListGate.RequestMatchesPrincipal(__2, user.Id, user.InternalId, token))
+                throw new ResourceNotFoundException("Item not found.");
             lease = PersonalYouTubeTransferLease.TryEnterCancellable(_directory!, user.Id, LeaseTimeout, __2.CancellationToken) ?? throw new ResourceNotFoundException("Item not found.");
             var video = __1.GetType().FullName is "Emby.Server.MediaEncoding.Api.Progressive.GetVideoStream"
                 or "Emby.Server.MediaEncoding.Api.Progressive.GetProgressiveAudioStream";
@@ -272,7 +274,6 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             var sourceId = (video || download || asset) && !namedImage ? (string?)__1.GetType().GetProperty("MediaSourceId")!.GetValue(__1) ?? "" : "";
             var liveStreamId = video ? (string?)__1.GetType().GetProperty("LiveStreamId")!.GetValue(__1) ?? "" : "";
             var access = _access!;
-            var token = _authorization!.GetAuthorizationInfo(__2).Token;
             bool Allowed() => PersonalYouTubeItemListGate.UserTokenActive(token,user.InternalId) && (video || download || (asset && !string.IsNullOrEmpty(sourceId))
                 ? access.DecideStaticVideoSource(reference, user, download || asset || isStatic, sourceId, liveStreamId)
                 : access.DecideReference(reference, user)) == Access.Allowed;

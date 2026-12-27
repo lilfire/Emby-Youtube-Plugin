@@ -102,6 +102,17 @@ internal static partial class PersonalYouTubeLiveGate
                 _harmony.GetMethods().Single(method => method.Name == "Patch" && method.GetParameters().Length == 5)
                     .Invoke(harmony, new object?[] { move, null, null, adapterPatch, null });
                 Hooks.Add((move, transpiler, "Transpilers"));
+                stage = "AudioHlsAdapter";
+                var command = Native("Emby.Server.MediaEncoding.Encoder.TranscodingCommandBuilder")
+                    .GetMethod("HlsGetCommandLineArguments", All)!;
+                if (Hash(command) != "58648B109E1EDF814888AA5037E6787DD6DD6FF9BA5FA55426B9A48942AEA964") throw Missing();
+                var audio = adapterAssembly.GetType("Emby.YouTubePlugin.RuntimeAdapters.AudioHlsAdapter", true)!;
+                audio.GetField("PrivateAudio")!.SetValue(null, (Func<object, bool>)IsPrivateAudioHls);
+                var guard = audio.GetMethod("GuardAudio")!;
+                var guardPatch = Activator.CreateInstance(patchType, guard)!;
+                _harmony.GetMethods().Single(method => method.Name == "Patch" && method.GetParameters().Length == 5)
+                    .Invoke(harmony, new object?[] { command, null, null, guardPatch, null });
+                Hooks.Add((command, guard, "Transpilers"));
                 var add = manager.GetMethod("AddOrUpdateStream", All)!;
                 const string addHash = "7F85D0E32E261CC841A3880F2687FBFCB0F7148BDF89C1E6D141219499DF0AD1";
                 Hook(add, addHash, nameof(BeforeRegister), "Prefixes");

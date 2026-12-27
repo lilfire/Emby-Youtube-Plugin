@@ -21,7 +21,8 @@ internal static partial class PersonalYouTubeLiveGate
         internal bool Current() => DateTimeOffset.UtcNow.UtcTicks - Interlocked.Read(ref LastUsed) <= TimeSpan.FromMinutes(2).Ticks
             && SourceCurrent(Source, Credential) && (Lease == null || Lease.Current());
     }
-    private sealed record HlsReference(HlsSession Session, string Target, Conversion? OutputOwner = null, string? OutputPath = null);
+    private sealed record HlsReference(HlsSession Session, string Target, Conversion? OutputOwner = null, string? OutputPath = null,
+        FragmentGroup? Fragments = null, int? CaptionIndex = null);
     private static readonly ConcurrentDictionary<string, HlsReference> HlsReferences = new(StringComparer.Ordinal);
     private static bool HlsManifest(object dto) => dto.GetType().FullName is
         "Emby.Server.MediaEncoding.Api.Hls.GetMasterHlsVideoPlaylist"
@@ -60,13 +61,6 @@ internal static partial class PersonalYouTubeLiveGate
     }
     private static void ValidateHlsReference(Frame frame)
     {
-        foreach (var key in new[] { "api_key", "X-Emby-Token" })
-        {
-            var query = frame.Request.QueryString[key];
-            if (query != null && query != frame.Credential.Token) throw Missing();
-        }
-        var header = frame.Request.Headers.Get("X-Emby-Token");
-        if (header != null && header != frame.Credential.Token) throw Missing();
         var token = frame.Request.QueryString[HlsReferenceParameter];
         if (string.IsNullOrEmpty(token))
         {
@@ -79,6 +73,14 @@ internal static partial class PersonalYouTubeLiveGate
             || !reference.Session.Credential.Same(frame.Credential) || reference.Session.Source != frame.Source
             || reference.Target != HlsTarget(HlsUri(frame.Request.RawUrl))) throw Missing();
         frame.HlsSession = reference.Session;
+        if (reference.CaptionIndex is int track)
+        {
+            if (frame.Mode != "HlsBytes" || Get(frame.Dto, "SegmentContainer") as string != "vtt"
+                || Get(frame.Dto, "SegmentId") as string != "0") throw Missing();
+            frame.CaptionIndex = track;
+            frame.Lease = reference.Session.Lease;
+        }
+        if (reference.Fragments != null) BindFragmentRequest(frame, reference.Fragments);
         if (HlsLegacy(frame.Dto))
         {
             if (reference.OutputOwner?.Current() != true || reference.OutputPath == null) throw Missing();
@@ -110,6 +112,7 @@ internal static partial class PersonalYouTubeLiveGate
         if (!playlist.StartsWith("#EXTM3U", StringComparison.Ordinal)) throw Missing();
         var session = frame.HlsSession ??= new(frame.Credential, frame.Source);
         var issued = new List<string>();
+        FragmentGroup? fragments = null;
         string Reference(string value)
         {
             if (issued.Count >= 8192) throw Missing();
@@ -127,7 +130,10 @@ internal static partial class PersonalYouTubeLiveGate
                 if (!outputOwner.Current() || _ledger!.Find(outputOwner.Identity.JobItemId)?.Outputs
                     .Any(output => SamePath(output.Path, outputPath)) != true) throw Missing();
             }
-            if (!HlsReferences.TryAdd(token, new(session, HlsTarget(uri), outputOwner, outputPath))) throw Missing();
+            var fragment = parts.Length == offset + 5 && parts[offset+2] == "hls1" && parts[offset+3] == "main"
+                && Regex.IsMatch(parts[^1], @"\A(?:(?:init|[0-9]{1,10})\.(?:mp4|m4s)|[0-9]{1,10}\.(?:ts|aac))\z");
+            if (!HlsReferences.TryAdd(token, new(session, HlsTarget(uri), outputOwner, outputPath,
+                fragment ? fragments ??= new FragmentGroup(Path.GetExtension(parts[^1]) is ".mp4" or ".m4s") : null, frame.CaptionIndex))) throw Missing();
             issued.Add(token);
             // Query-only players send no authentication headers on their next
             // request. Keep an explicitly supplied, validated query credential
@@ -156,10 +162,26 @@ internal static partial class PersonalYouTubeLiveGate
                 return Regex.Replace(clean, "URI=\"([^\"]+)\"", match => "URI=\"" + Reference(match.Groups[1].Value) + "\"");
             }));
             if (!frame.Allowed()) throw Missing();
-            return _results!.GetResult(frame.Request, Encoding.UTF8.GetBytes(rewritten), "application/vnd.apple.mpegurl",
-                new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" });
+            return HlsBody(frame, Encoding.UTF8.GetBytes(rewritten), "application/vnd.apple.mpegurl");
         }
         catch { foreach (var token in issued) HlsReferences.TryRemove(token, out _); throw; }
+    }
+    private static object HlsBody(Frame frame, byte[] bytes, string contentType)
+    {
+        if (frame.Request.Verb == "HEAD")
+            return _results!.GetResult(frame.Request, Array.Empty<byte>(), contentType,
+                new Dictionary<string, string> { ["Cache-Control"] = "no-store, private",
+                    ["Content-Length"] = bytes.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+        // Do not retain the mutation lock behind a slow playlist or caption
+        // client. The actual response stream checks authority every 64 KiB.
+        var reader = new LiveReader(new MemoryStream(bytes, writable: false), bytes.LongLength, frame, false);
+        frame.HlsBodyReader = reader;
+        var writer = _results!.GetResult(frame.Request, (Stream)reader, contentType,
+            new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" });
+        if (writer.GetType().FullName != "Emby.Server.Implementations.HttpServer.StreamWriter"
+            || writer.GetType().GetField("SourceStream", All)?.GetValue(writer) is not MediaBrowser.Model.IO.StreamHandler handler
+            || !ReferenceEquals(handler.Stream, reader)) throw Missing();
+        return writer;
     }
     private static void CaptureLivePlaylist(object __instance, object __0, object __1, string __2, int __3, System.Reflection.MethodBase __originalMethod)
     {
@@ -215,6 +237,8 @@ internal static partial class PersonalYouTubeLiveGate
             if (filename != Path.GetFileName(filename)) throw Missing();
             completed.Add(filename);
         }
+        if (Get(conversion.NativeState, "SegmentContainer") is "mp4" or "m4s")
+            return FinalizeFragmentPlaylist(conversion, media, completed);
         return media.Count > 0 && media.SetEquals(completed);
     }
     private static async Task<object> CompleteLiveHls(Frame frame, object result)
@@ -222,7 +246,7 @@ internal static partial class PersonalYouTubeLiveGate
         var conversion = frame.Converted ?? throw Missing();
         frame.NativeOutput = conversion.Path;
         await FreezeHlsSegment(frame).ConfigureAwait(false);
-        var text = frame.NativeHlsPlaylist?.Invoke() ?? throw Missing();
+        var text = conversion.FragmentPlaylist ?? frame.NativeHlsPlaylist?.Invoke() ?? throw Missing();
         return CompleteHlsManifest(frame, result, text);
     }
     private static void PrepareCachedHls(Frame frame)
@@ -235,7 +259,7 @@ internal static partial class PersonalYouTubeLiveGate
     }
     private static Task<object> CachedHlsResult(Frame frame) => _results!.GetStaticFileResult(frame.Request,
         new MediaBrowser.Controller.Net.StaticFileResultOptions { Path = frame.NativeOutput!,
-            ContentType = Path.GetExtension(frame.NativeOutput) == ".aac" ? "audio/aac" : "video/mp2t",
+            ContentType = HlsMediaType(frame, frame.NativeOutput!, "video/mp2t"),
             ResponseHeaders = new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" } });
     private static Task<MediaBrowser.Model.IO.StreamHandler> OpenCachedHls(Frame frame, string path, long offset, long count, CancellationToken token)
     {
@@ -261,6 +285,7 @@ internal static partial class PersonalYouTubeLiveGate
     private static bool HlsOutputAllowed(Frame frame, string path)
     {
         if (!frame.Allowed() || frame.Converted is not { } conversion || !conversion.Current(false)) return false;
+        if (frame.FragmentOutput) return conversion.Current() && frame.NativeOutput != null && SamePath(path, frame.NativeOutput);
         if (conversion.Input != null && SamePath(path, conversion.Input.NativePath)) return true;
         var segment = Get(frame.Dto, "SegmentId") as string ?? "";
         if (!Regex.IsMatch(segment, "\\A(?:init|[0-9]{1,10})\\z")) return false;
@@ -275,6 +300,7 @@ internal static partial class PersonalYouTubeLiveGate
     {
         token.ThrowIfCancellationRequested();
         if (!HlsOutputAllowed(frame, path)) throw Missing();
+        if (frame.FragmentOutput) return await OpenCachedHls(frame, path, offset, count, token).ConfigureAwait(false);
         await FreezeHlsSegment(frame).ConfigureAwait(false);
         var input = frame.Converted!.Input!;
         return await OpenLiveInput(frame, frame.Lease!, input.NativePath, offset, count, token, SamePath(path, input.NativePath)).ConfigureAwait(false);
@@ -309,6 +335,11 @@ internal static partial class PersonalYouTubeLiveGate
         var attested = _ledger!.Attest(conversion.Identity.JobItemId, paths);
         if (attested.Outputs.Where(output => SamePath(output.Path, frame.NativeOutput) || SamePath(output.Path, conversion.Input.NativePath))
             .Any(output => output.Length != conversion.Length || output.Sha256 != digest)) throw Missing();
+        // The initiating request owns production, but a fully attested set is
+        // shared by later authenticated requests in this same HLS lease. A
+        // normal TCP close after sending init must not revoke every segment.
+        // Each reader still observes its own cancellation and lease authority.
+        conversion.EndRequestOwnership();
         conversion.Ready = true;
         if (!frame.Allowed() || !conversion.Current()) throw Missing();
     }
@@ -325,7 +356,13 @@ internal static partial class PersonalYouTubeLiveGate
         { content.SetValue(result, null); handler.Dispose(); }
         if (Interlocked.Exchange(ref conversion.CompletedCallback, 1) == 0)
             ((Get(result, "OnComplete") ?? result.GetType().GetField("OnComplete", All)?.GetValue(result)) as Action)?.Invoke();
-        conversion.ContentType = Get(result, "ContentType") as string ?? "video/mp2t";
+        if (frame.Fragments != null)
+        {
+            if (!frame.FragmentLeader || frame.Fragments.NeedsInit && conversion.FragmentPlaylist == null || !conversion.Current()) throw Missing();
+            frame.Fragments.Completed.TrySetResult(conversion);
+            return await FragmentResult(frame).ConfigureAwait(false);
+        }
+        conversion.ContentType = HlsMediaType(frame, frame.NativeOutput!, Get(result, "ContentType") as string ?? "video/mp2t");
         var frozen = conversion.Input ?? throw Missing();
         return await _results!.GetStaticFileResult(frame.Request, new MediaBrowser.Controller.Net.StaticFileResultOptions {
             Path = frozen.NativePath, ContentType = conversion.ContentType,

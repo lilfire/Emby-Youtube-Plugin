@@ -138,6 +138,11 @@ internal static partial class PersonalYouTubeLiveGate
         internal HlsSession? HlsSession;
         internal Func<string>? NativeHlsPlaylist;
         internal string? PlaylistEncoding;
+        internal FragmentGroup? Fragments;
+        internal string? FragmentName;
+        internal bool FragmentLeader, FragmentOutput;
+        internal int? CaptionIndex;
+        internal Stream? HlsBodyReader;
         internal volatile bool NativeActive = true;
         internal Frame(IRequest request, object dto, Credential credential, string mode, long itemId, string consumer)
         { Request = request; Dto = dto; Credential = credential; Mode = mode; ItemId = itemId; Consumer = consumer; Previous = Current.Value; }
@@ -268,6 +273,7 @@ internal static partial class PersonalYouTubeLiveGate
                 await StopConversion(conversion).ConfigureAwait(false);
                 await conversion.Produced.Task.ConfigureAwait(false);
                 conversion.Input?.Dispose();
+                conversion.EndRequestOwnership();
                 conversion.Cancellation.Dispose();
                 try { _ledger.Purge(conversion.Identity.JobItemId); } catch (IOException) { }
             }

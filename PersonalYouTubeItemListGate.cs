@@ -752,6 +752,19 @@ internal static partial class PersonalYouTubeItemListGate
         => RegisterWriterWithSource(writer, owner, allowed, null, null, revocableBody);
     // Active, non-expired access token of this account (revocation, logout and
     // account deletion all deactivate it).
+    // Some native stream DTOs do not expose UserId or DeviceId. A principal
+    // authenticated by Emby must still match claims sent on the wire.
+    internal static bool RequestMatchesPrincipal(IRequest request, Guid user, long number, string? token)
+    {
+        var subject = request.QueryString["UserId"];
+        if (subject != null && (!Guid.TryParse(subject, out var parsed) || parsed != user)) return false;
+        var device = request.QueryString["DeviceId"];
+        if (device != null && device != ActiveTokenDevice(token, number)) return false;
+        foreach (var name in new[] { "api_key", "X-Emby-Token" })
+            if (request.QueryString[name] is string value && value != token) return false;
+        var header = request.Headers.Get("X-Emby-Token");
+        return header == null || header == token;
+    }
     internal static bool UserTokenActive(string? token, long userInternalId)
     {
         if (string.IsNullOrWhiteSpace(token) || _authentications == null || userInternalId <= 0) return false;

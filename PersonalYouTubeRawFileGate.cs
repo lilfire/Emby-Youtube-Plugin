@@ -80,6 +80,8 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             if (original == null) throw new ResourceNotFoundException("Item not found.");
             var auth = _authorization!.GetAuthorizationInfo(request);
             var user = auth.User ?? throw new ResourceNotFoundException("Item not found.");
+            if (!PersonalYouTubeItemListGate.RequestMatchesPrincipal(request, user.Id, user.InternalId, auth.Token))
+                throw new ResourceNotFoundException("Item not found.");
             bool Allowed() => PersonalYouTubeItemListGate.UserTokenActive(auth.Token, user.InternalId)
                 && _access!.DecideStaticVideoSource(reference, user, true, "", "") == Access.Allowed
                 && _access.StaticVideoPathAllowed(reference, user, "", path);

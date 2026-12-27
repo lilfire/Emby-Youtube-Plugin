@@ -16,19 +16,23 @@ internal static partial class PersonalYouTubeLiveGate
         internal readonly string Path, Directory;
         internal string ContentType;
         internal readonly CancellationTokenSource Cancellation;
+        private readonly CancellationTokenRegistration _requestAbort;
         internal readonly TaskCompletionSource<bool> Produced = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal object? NativeState, NativeJob;
         internal object? Options;
         internal PersonalYouTubeSyncInput? Input;
         internal long Length;
+        internal string? FragmentPlaylist;
         internal int CompletedCallback;
         internal volatile bool Ready;
         internal Conversion(PersonalYouTubeSyncLedger.Entry entry, LiveLease lease, CancellationToken cancel, string container, string contentType)
         {
             Identity = entry.Identity; Lease = lease; Directory = entry.Directory; Path = System.IO.Path.Combine(Directory, "output." + container);
             ContentType = contentType;
-            Cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancel, lease.Cancellation.Token);
+            Cancellation = CancellationTokenSource.CreateLinkedTokenSource(lease.Cancellation.Token);
+            _requestAbort = cancel.Register(static source => ((CancellationTokenSource)source!).Cancel(), Cancellation);
         }
+        internal void EndRequestOwnership() => _requestAbort.Dispose();
         internal bool Current(bool ready = true) => !Cancellation.IsCancellationRequested && Lease.Current()
             && _ledger!.Find(Identity.JobItemId) is { } entry && entry.Identity == Identity
             && entry.State == (Ready ? "Ready" : "Preparing") && (!ready || Ready);

@@ -79,6 +79,8 @@ internal static partial class PersonalYouTubeLiveGate
             if (!Snapshot().Installed || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed) throw Missing();
             var auth = _authorization!.GetAuthorizationInfo(request);
             var user = auth.User ?? throw Missing();
+            if (!PersonalYouTubeItemListGate.RequestMatchesPrincipal(request, user.Id, user.InternalId, auth.Token))
+                throw Missing();
             var session = _sessionContext!.GetSession(request);
             var credential = new Credential(user, auth.Token, session);
             if (!credential.Current()) throw Missing();
@@ -91,6 +93,8 @@ internal static partial class PersonalYouTubeLiveGate
             var itemId = mode is "Discovery" or "Bytes" or "FileBytes" or "HlsManifest" or "HlsBytes" or "HlsLive" or "HlsCachedBytes" ? _access!.ResolveInternalId(Get(dto, "Id") as string ?? "") : Number(Get(dto, "ItemId"));
             var consumer = Consumer(dto, request);
             if (mode is "FileBytes" or "HlsManifest" or "HlsBytes" or "HlsLive" or "HlsCachedBytes" && string.IsNullOrEmpty(consumer)) consumer = Guid.NewGuid().ToString("N");
+            if (request.QueryString["ConsumerId"] is string claim
+                && (!Guid.TryParse(claim, out var suppliedConsumer) || suppliedConsumer.ToString("N") != consumer)) throw Missing();
             BindClaims(dto, credential, consumer);
             var frame = new Frame(request, dto, credential, mode, itemId, consumer); prepared = frame;
             if (mode == "Discovery")
@@ -105,7 +109,7 @@ internal static partial class PersonalYouTubeLiveGate
                     || _access!.DecideStaticVideoSource(itemId.ToString(System.Globalization.CultureInfo.InvariantCulture), user, true,
                         Get(dto, "MediaSourceId") as string ?? "", "") != Access.Allowed) throw Missing();
                 if (mode is "HlsManifest" or "HlsBytes" or "HlsLive" or "HlsCachedBytes") ValidateHlsReference(frame);
-                if (mode != "HlsManifest")
+                if (mode != "HlsManifest" && frame.CaptionIndex == null)
                 {
                     if (mode is "HlsBytes" or "HlsLive" or "HlsCachedBytes")
                     {
@@ -113,7 +117,8 @@ internal static partial class PersonalYouTubeLiveGate
                         frame.Lease = HlsLease(frame);
                     }
                     else { created = CreateFileLease(frame.Source, credential, consumer); frame.Lease = created; }
-                    if (mode == "HlsCachedBytes") PrepareCachedHls(frame); else PrepareLiveReader(frame);
+                    if (mode == "HlsCachedBytes") PrepareCachedHls(frame);
+                    else if (frame.Fragments == null || frame.FragmentLeader) PrepareLiveReader(frame);
                 }
             }
             else if (mode == "Open")
@@ -149,7 +154,7 @@ internal static partial class PersonalYouTubeLiveGate
                 else if (_history!.Contains(PersonalYouTubeLiveHistory.ReferenceKind.Live, id)) throw Missing();
             }
             if (!frame.Allowed()) throw Missing();
-            if (mode is "HlsManifest" or "HlsLive"
+            if ((mode is "HlsManifest" or "HlsLive" || frame.CaptionIndex.HasValue)
                 && request.Headers.Get("Accept-Encoding") is { Length: > 0 } encoding)
             {
                 // The native writer can compress the manifest before returning
@@ -160,6 +165,9 @@ internal static partial class PersonalYouTubeLiveGate
                 if (request.Headers.Get("Accept-Encoding") != "identity") throw Missing();
             }
             Current.Value = frame; state = frame;
+            if (mode == "HlsManifest" && SubtitleManifest(frame)) { result = SubtitlePlaylist(frame); return false; }
+            if (frame.CaptionIndex.HasValue) { result = CaptionResult(frame); return false; }
+            if (frame.Fragments != null && !frame.FragmentLeader) { result = FragmentResult(frame); return false; }
             if (mode == "HlsCachedBytes") { result = CachedHlsResult(frame); return false; }
             return true;
         }
@@ -180,6 +188,7 @@ internal static partial class PersonalYouTubeLiveGate
     }
     internal static void Abort(Frame frame)
     {
+        if (frame.FragmentLeader) frame.Fragments?.Completed.TrySetResult(null);
         RestorePlaylistEncoding(frame);
         Restore(frame); frame.NativeActive = false; PersonalYouTubeStaticSourceGate.Abort(frame.FileScope);
         PersonalYouTubeStaticSourceGate.End(frame.FileScope);
@@ -235,7 +244,8 @@ internal static partial class PersonalYouTubeLiveGate
             if (frame.Mode is "Bytes" or "FileBytes" && frame.Converted != null)
                 result = await CompleteConversion(frame, result).ConfigureAwait(false);
             if (frame.Mode == "HlsManifest") result = CompleteHlsManifest(frame, result);
-            if (frame.Mode == "HlsBytes") result = await CompleteHlsSegment(frame, result).ConfigureAwait(false);
+            if (frame.Mode == "HlsBytes" && frame.CaptionIndex == null && (frame.Fragments == null || frame.FragmentLeader))
+                result = await CompleteHlsSegment(frame, result).ConfigureAwait(false);
             if (frame.Mode == "HlsLive") result = await CompleteLiveHls(frame, result).ConfigureAwait(false);
             if (frame.Mode == "Open" && frame.Lease is { } lease)
             {
@@ -269,7 +279,7 @@ internal static partial class PersonalYouTubeLiveGate
             if (!frame.Allowed()) throw Missing();
             var fileAllowed = frame.FileScope == null ? null : PersonalYouTubeStaticSourceGate.ProtectResult(frame.FileScope, result!);
             PersonalYouTubeItemListGate.RegisterWriter(result!, frame.Credential.UserId,
-                () => frame.Allowed() && (fileAllowed?.Invoke() ?? true), frame.FileScope != null);
+                () => frame.Allowed() && (fileAllowed?.Invoke() ?? true), frame.FileScope != null || frame.HlsBodyReader != null);
             return result!;
         }
         catch (Exception error)
@@ -285,6 +295,7 @@ internal static partial class PersonalYouTubeLiveGate
         }
         finally
         {
+            if (frame.FragmentLeader) frame.Fragments?.Completed.TrySetResult(null);
             RestorePlaylistEncoding(frame);
             if (frame.Converted is { } converted)
             {

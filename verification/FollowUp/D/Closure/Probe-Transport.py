@@ -284,7 +284,7 @@ try:
         call('YouTubePlugin/MyProfile', users[owner]['Token'], 'POST', {'ExpectedRevision': 0, 'Channels': ['UC'+'a'*22]})
         library = next(x for x in state['Libraries'] if x['Owner'] == owner)
         source = library['Folder'].rstrip('/')+'/PrivateNativeVideo_'+owner+'_client.mp4' if a.platform == 'Linux' else str(pathlib.Path(library['Folder'])/('PrivateNativeVideo_'+owner+'_client.mp4'))
-        if a.matrix == 'providers': matrix.prepare(sys.modules[__name__],owner,source,login['SessionInfo']['Id'])
+        if a.matrix in ('providers','routes'): matrix.prepare(sys.modules[__name__],owner,source,login['SessionInfo']['Id'])
         published[owner] = call('FollowUpB/Publish', method='POST', body={'OwnerUserId': user['UserId'], 'Source': str(source), 'VideoId': 'DNative'+owner.upper()+'001'})
         assert published[owner]['ContentProofRecorded']
         users[owner]['Hash'] = digest(file_read(published[owner]['VideoPath']))

@@ -82,7 +82,7 @@ def verify(fixture,output):
         ledgers[kind] = dict(Purged=len(entries),SHA256=sha(path))
     rows = r['Observations']
     assert rows and all(x['Pass'] is True for x in rows)
-    verify_matrix = {'clients':clients,'providers':providers}[r['Matrix']]
+    verify_matrix = {'clients':clients,'providers':providers,'routes':routes}[r['Matrix']]
     verify_matrix(fixture,rows,attestations,ledgers)
     r.update(ValidatedObservations=len(rows),NativeResultSHA256=sha(native),TerminalLedgers=ledgers,
              FixtureName=fixture.name,OriginalAttestationsSHA256=sha(proofs),
@@ -182,6 +182,74 @@ def providers(fixture,rows,attestations,ledgers):
                   'Former provider close invalid','Former provider open invalid'):
         assert Counter(x['Reason'] for x in group(label) if x['Status'] in (401,403,404))==Counter(Close=2,DELETE=1,POST=1,DeleteProfile=1)
     assert len(group('Unused offer revoked with profile'))==1
+
+
+def routes(fixture,rows,attestations,ledgers):
+    import csv
+    group = lambda label:[x for x in rows if x['Label']==label]
+    with (HERE.parent/'ROUTES.csv').open(encoding='utf-8-sig') as file:
+        declared={(x['Route'],x['Verbs']) for x in csv.DictReader(file)}
+    stop={('/Videos/ActiveEncodings','DELETE'),('/Videos/ActiveEncodings/Delete','POST')}
+    assert len(declared)==38 and stop.issubset(declared)
+    private = {key:[] for key in declared-stop}
+    for row in rows:
+        pair = (row.get('Route'),row.get('Verb'))
+        if pair in private: private[pair].append(row)
+    for pair,checks in private.items():
+        owners = [x for x in checks if x['Actor']=='a' and x['Status'] in (200,206)]
+        assert owners, pair
+        for owner in owners:
+            negative = [x for x in checks if x['Label']=='Private denial' and x['Case']==owner['Case']]
+            assert {x['Actor'] for x in negative}=={'b','anonymous','serverkey','forged','retired'}, (pair,owner['Case'])
+            if pair[1]=='GET':
+                for field in ('UserId','DeviceId'):
+                    assert any(x['Actor']=='a' and x['Case']==owner['Case']+'-conflict-'+field and x['Label']=='Private denial'
+                               for x in checks), (pair,owner['Case'],field)
+    for x in group('Private denial'):
+        assert x['Status'] in (401,403,404) and not x['EntityHeaders'] and x['Bytes']<=1024
+        if x['Verb']=='HEAD':assert x['Bytes']==0
+    for x in group('Owner HEAD'):
+        assert x['Status']==200 and x['Bytes']==0
+        if x['ExpectedLength']!=None:assert int(x['ContentLength'])==x['ExpectedLength']
+    for x in group('Native OPTIONS'):
+        assert x['Bytes']==0 and x['Status'] in (200,204,401,403,404,405)
+    for x in group('Owner exact original'):
+        assert x['Bytes']==attestations['a']['Length'] and x['SHA256']==x['ExpectedSHA256']==attestations['a']['Sha256']
+    for family in ('Videos','Audio'):
+        for case in ('numeric-original','guid-original','numeric-original.mp4','guid-original.mp4'):
+            assert any(x['Case']==case and x['Route'].startswith('/'+family+'/') for x in group('Owner exact original'))
+    assert len(group('Owner universal audio'))==2
+    for x in group('Owner universal audio'):artifact(fixture,x['DecodedResponse'],['mp3'])
+    assert {x['Verb'] for x in group('Owner native discovery') if x['SourceCount']==x['MatchedCount']==1}=={'GET','POST'}
+    assert Counter(x['Item'] for x in group('Surviving original control') if x['Status']==200 and x['SHA256']==
+        attestations['b' if x['Item']=='b' else 'a']['Sha256'])==Counter(b=2,public=2)
+    assert len(group('Production profile retired with issued references outstanding'))==1
+    assert len(group('Raw original suffix'))==1 and group('Raw original suffix')[0]['Bytes']==128
+    playlists = group('Owner HLS playlist')
+    assert len(playlists)==14 and all(x['References']>0 and x['Status']==200 for x in playlists)
+    parts = {}
+    for row in group('Owner HLS segment'):
+        file = body_path(fixture,row['Artifact'],'received-routes')
+        assert sha(file)==row['SHA256'] and file.stat().st_size==row['Bytes']>0
+        parts[row['Artifact']]=file.read_bytes()
+        if row['Caption']:
+            assert parts[row['Artifact']].startswith(b'WEBVTT') and b'FixtureBlueCaption' in parts[row['Artifact']] and b'EndOfCue' in parts[row['Artifact']]
+    assert {x['Case'] for x in group('Owner HLS segment') if x['Caption']}=={'subtitles','live_subtitles'}
+    assert {x['Case'] for x in group('Decoded full HLS rendition')}=={family+'-'+kind+'-'+container
+        for family in ('Videos','Audio') for kind in ('master','live') for container in ('mp4','ts')}
+    for row in group('Decoded full HLS rendition'):
+        data = [parts[part] for part in row['Parts']]
+        expected = ['aac','h264'] if row['Case'].startswith('Videos') else ['aac']
+        if row['Case'].endswith('-mp4'):
+            assert len(data)>=3 and data[0][4:8]==b'ftyp' and b'moov' in data[0]
+            assert all(b'moof' in part and b'mdat' in part for part in data[1:])
+        if '-master-' in row['Case']:
+            parallel,=[x for x in group('Concurrent out-of-order adaptive fetch') if x['Case']==row['Case']]
+            assert parallel['ReverseOrderSHA256']==[hashlib.sha256(part).hexdigest().upper() for part in reversed(data)]
+        decoded=row['DecodedResponse']
+        assert b''.join(data)==body_path(fixture,decoded['Artifact']).read_bytes()
+        artifact(fixture,decoded,expected)
+    assert len(group('Concurrent out-of-order adaptive fetch'))==4
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
