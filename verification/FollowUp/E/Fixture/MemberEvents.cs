@@ -11,6 +11,8 @@ namespace FollowUpBFixture;
 public sealed class EMemberEvents : IReturn<object>
 {
     public long ItemId { get; set; }
+    public bool Keep { get; set; }
+    public bool DifferentPath { get; set; }
 }
 
 public sealed partial class FixtureService
@@ -25,7 +27,7 @@ public sealed partial class FixtureService
             || item.Path != (string)Get(proof, "Path")!)
             throw new ArgumentException("An isolated published A video is required.");
         var folder = item.GetParent() as Folder ?? throw new InvalidOperationException();
-        var path = Path.Combine(Path.GetDirectoryName(item.Path)!, "EGrowth0001.mp4");
+        var path = Path.Combine(Path.GetDirectoryName(item.Path)!, request.DifferentPath ? "EGrowth0002.mp4" : "EGrowth0001.mp4");
         File.Copy(item.Path, path);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
         var refresh = new MetadataRefreshOptions(_files) { MetadataRefreshMode = MetadataRefreshMode.FullRefresh };
@@ -34,6 +36,8 @@ public sealed partial class FixtureService
             .OfType<Video>().Single(video => video.Path == path);
         var id = child.InternalId;
         var guid = child.Id;
+        if (request.Keep)
+            return new { Number = id.ToString(), Guid = guid.ToString("N") };
         // No HTTP inventory or fixture ownership snapshot between creation
         // and removal. Both aliases must be classified from native events.
         _library.DeleteItem(child, new DeleteOptions { DeleteFileLocation = true });

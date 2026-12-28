@@ -262,6 +262,17 @@ internal static class Program
         jobs.DrainAsync().GetAwaiter().GetResult();
         Check("partition.jobs", jobs.Read(c.B).State == "Ready" && jobs.Read(c.A).State == "Idle",
             "Corrupt A does not stop B's scheduled job", true);
+        var damaged = New("damaged-key");
+        var view = damaged.Profiles.Save(damaged.B, damaged.Sb.Revision, Array.Empty<string>(), null, true);
+        var key = Path.Combine(damaged.Root, "encryption.key");
+        File.WriteAllBytes(key, Array.Empty<byte>());
+        using var recovered = new PersonalYouTubeJobs(damaged.Root, (_, _, _) => throw new InvalidOperationException());
+        recovered.Recover();
+        recovered.DrainAsync().GetAwaiter().GetResult();
+        Check("partition.truncated-key", recovered.Read(damaged.A).State == "Idle"
+            && recovered.Read(damaged.B).State == "WaitingForSettings"
+            && recovered.Read(damaged.B).ProfileRevision == view.Revision && new FileInfo(key).Length == 0,
+            "Broken key blocks preparation but does not stop a profile with no key", true);
     }
     private static void Recovery()
     {
@@ -350,27 +361,49 @@ internal static class Program
         File.WriteAllText(Path.Combine(outside, "sentinel000.mp4"), "synthetic");
         var linked = New("cleanup-link");
         var gen = Path.GetDirectoryName(linked.Staging(linked.Sa))!; Directory.CreateDirectory(Path.GetDirectoryName(gen)!);
-        try { Directory.CreateSymbolicLink(gen, outside); }
-        catch (Exception e) when (e is UnauthorizedAccessException or IOException)
-        { Skips.Add("cleanup.symlink: OS denied link creation"); Skips.Add("cleanup.storage-root-link: OS denied link creation"); return; }
+        var linkType = CreateDirectoryLink(gen, outside);
         try
         {
             Check("cleanup.symlink", Throws<InvalidDataException>(() => linked.Lifecycle.DeleteStaging(linked.A, linked.Sa.CollectionId, linked.Sa.GenerationId))
-                && File.Exists(Path.Combine(outside, "sentinel000.mp4")), "Generation directory link rejected; outside sentinel intact", true);
+                && File.Exists(Path.Combine(outside, "sentinel000.mp4")), $"Generation {linkType} rejected; outside sentinel intact", true);
         }
         finally { Directory.Delete(gen); }
         // Test the configured root separately with a disposable target.
-        var storageLink = Path.Combine(Base, "storage-link"); Directory.CreateSymbolicLink(storageLink, outside);
+        var storageLink = Path.Combine(Base, "storage-link");
         var owner = Guid.NewGuid(); var collection = Guid.NewGuid(); var generation = Guid.NewGuid();
         var taskPath = Path.Combine(outside, "buffer", owner.ToString("N"), collection.ToString("N"), generation.ToString("N"), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(taskPath); var file = Path.Combine(taskPath, "outside0001.mp4"); File.WriteAllText(file, "synthetic");
+        linkType = CreateDirectoryLink(storageLink, outside);
         try
         {
             var lifecycle = new PersonalYouTubeLifecycle(storageLink, linked.Library, null);
             Check("cleanup.storage-root-link", Throws<InvalidDataException>(() => lifecycle.DeleteStaging(owner, collection, generation))
-                && File.Exists(file), "Configured root link rejected; target staging intact", true);
+                && File.Exists(file), $"Configured root {linkType} rejected; target staging intact", true);
         }
         finally { Directory.Delete(storageLink); }
+    }
+    private static string CreateDirectoryLink(string path, string target)
+    {
+        try
+        {
+            Directory.CreateSymbolicLink(path, target);
+            return "symlink";
+        }
+        catch (Exception error) when (OperatingSystem.IsWindows() && error is UnauthorizedAccessException or IOException)
+        {
+            // Windows permits a directory junction without the symlink privilege.
+            var start = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
+            start.ArgumentList.Add("-NoProfile");
+            start.ArgumentList.Add("-NonInteractive");
+            start.ArgumentList.Add("-Command");
+            start.ArgumentList.Add("New-Item -ItemType Junction -Path '" + path.Replace("'", "''")
+                + "' -Target '" + target.Replace("'", "''") + "' -ErrorAction Stop | Out-Null");
+            using var process = Process.Start(start)!;
+            if (!process.WaitForExit(10000) || process.ExitCode != 0 ||
+                (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0)
+                throw new IOException("Cannot create test junction.");
+            return "junction";
+        }
     }
     private static void Restore()
     {

@@ -1,0 +1,240 @@
+{
+  "BaseCommit": "60c4b90",
+  "PluginSHA256": "C57EA432CDF81EC72042107FDBE437ECC5DD090FC1FB658FBFC0396494C9BE55",
+  "SourceSHA256": {
+    "PersonalYouTubeDirectoryIdentity.cs": "38FE413A9A36D66982825E9E5E697E6C8BAA60B7152A664E4AA6513C11231715",
+    "PersonalYouTubeJobs.cs": "0123093AF158AEEA731BDE078D1011497874114D7A068A2A6545C74BF830DBC2",
+    "PersonalYouTubeLifecycle.cs": "8A41356E7A1F208ABE4D3FFC8C34F46211176F66A7D80A45BBC56B8EBFB6FBA3",
+    "PersonalYouTubeNativeCreationHook.cs": "203E92382BD32EF80872C2F1142CD147F0CE9D86AE5C6B7DC6CBA1A5E337D16E",
+    "PersonalYouTubeNativeMemberHistory.cs": "DCB5EA578B00131F043A0B503456004B9A77CC303CC81D0CDED23CFC8AF95CE7",
+    "PersonalYouTubeNativePublisher.cs": "35D46DE91BCFBE2C710BB04CF56308EFBBEACC4DF680E3D046BAAEE5FECDA541",
+    "PersonalYouTubePublicationJournal.cs": "7A5F2525ED5859A8B1219270BBEC0CDE8B51FD92FA0DA83F9EED77DA14F5D470",
+    "PersonalYouTubeSourceAuthorityStamp.cs": "64144460FCFFB573E15804F433E8E42026A5ADB961860B345B60D7439872D97E",
+    "PersonalYouTubeStorageBudget.cs": "477D667C5B2C5515E4F17801D0CA0E6288E573F2422BD31918AA029CE76FD801",
+    "PersonalYouTubeStore.cs": "01F3D01E02DB1563A6B3FC2EFDE453BFA299DA92C60369E716A07A105C52AB9A",
+    "PluginEntryPoint.cs": "06FFEAC73ED6C1FF27F339C2B5C6CBF3CA2CEF299C2E0CB59637BE22A3726D6F",
+    "verification/FollowUp/E/Program.cs": "CC7D481F5741364EDCBDFF65A340460EE78B3AAF10C9D72C8D81B5168DA52BCD",
+    "verification/FollowUp/E/E.csproj": "51E4FF5A680108F34C5A2DE75E4A69F9D6C59304A84A7F3884935E8B6631777C",
+    "verification/FollowUp/E/Native-Journal.py": "8F601FB82150483171862D8D090FEB541F7A4042D771399A56BD2A0CFD792893",
+    "verification/FollowUp/E/Fixture/JobTiming.cs": "3648078E01319C12EE09EDCC2467C9EAE7164CF2E5AE3C2EF6A56B93AE58D1FB",
+    "verification/FollowUp/E/Fixture/MemberEvents.cs": "8A4F47C983D120FDCB821C89C23E823597F6DC92C920177FA0DFBBBA257C393B",
+    "verification/FollowUp/E/Fixture/PublicationControls.cs": "7F7C115C2A13FD60C4DC9F8D0ECE2E44E42064DBF68D167FC14263B6D2A93E29",
+    "verification/FollowUp/E/Fixture/Fixture.csproj": "227DF2813E6F88A54DB075019661FA45F7AC775582E7BEADE4C8FE913F964B93"
+  },
+  "Components": [
+    {
+      "Platform": "Windows",
+      "Runtime": "8.0.22",
+      "TestSHA256": "1B8AB1F29432D946CB5E57BF123763E5C4B5D11881C0F8E9DB8E199CA1257388",
+      "Checks": 117,
+      "Skipped": [],
+      "Links": [
+        "Generation junction rejected; outside sentinel intact",
+        "Configured root junction rejected; target staging intact"
+      ],
+      "Unmet": [
+        "identity.unseen-removed",
+        "mismatch.owner-entry",
+        "mismatch.corrupt-global",
+        "restore.replays-revocation",
+        "restore.key-access"
+      ],
+      "TestDataGone": true
+    },
+    {
+      "Platform": "Linux",
+      "Runtime": "8.0.34",
+      "TestSHA256": "1B8AB1F29432D946CB5E57BF123763E5C4B5D11881C0F8E9DB8E199CA1257388",
+      "Checks": 125,
+      "Skipped": [],
+      "Links": [
+        "Generation symlink rejected; outside sentinel intact",
+        "Configured root symlink rejected; target staging intact"
+      ],
+      "Unmet": [
+        "identity.unseen-removed",
+        "mismatch.owner-entry",
+        "mismatch.corrupt-global",
+        "restore.replays-revocation",
+        "restore.key-access"
+      ],
+      "TestDataGone": true
+    }
+  ],
+  "Native": [
+    {
+      "Scenario": "GuidReuse",
+      "Platform": "Linux",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18273,
+      "Run": "emby-e-e55e28797af6",
+      "FixtureSHA256": "0E9766DE3167DC2EC06D396FE099721D2991F0AA5ECE4F8F465331FAC9D398A5",
+      "Checks": 53,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": true
+    },
+    {
+      "Scenario": "GuidReuse",
+      "Platform": "Windows",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18275,
+      "Run": "emby-e-04061ddf0b26",
+      "FixtureSHA256": "0E9766DE3167DC2EC06D396FE099721D2991F0AA5ECE4F8F465331FAC9D398A5",
+      "Checks": 53,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": null
+    },
+    {
+      "Scenario": "Journal",
+      "Platform": "Linux",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18273,
+      "Run": "emby-e-59f6b885615a",
+      "FixtureSHA256": "024419B2EF74D575F247C6196C3DB4F7AAB86A7F1B675BE48B940A30431748AC",
+      "Checks": 174,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": true
+    },
+    {
+      "Scenario": "Journal",
+      "Platform": "Windows",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18275,
+      "Run": "emby-e-04ca4954f592",
+      "FixtureSHA256": "024419B2EF74D575F247C6196C3DB4F7AAB86A7F1B675BE48B940A30431748AC",
+      "Checks": 174,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": null
+    },
+    {
+      "Scenario": "KeyLoss",
+      "Platform": "Linux",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18273,
+      "Run": "emby-e-03491e6841ce",
+      "FixtureSHA256": "024419B2EF74D575F247C6196C3DB4F7AAB86A7F1B675BE48B940A30431748AC",
+      "Checks": 55,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": true
+    },
+    {
+      "Scenario": "KeyLoss",
+      "Platform": "Windows",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18275,
+      "Run": "emby-e-db2215f177cb",
+      "FixtureSHA256": "024419B2EF74D575F247C6196C3DB4F7AAB86A7F1B675BE48B940A30431748AC",
+      "Checks": 55,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": null
+    },
+    {
+      "Scenario": "NumericReuse",
+      "Platform": "Linux",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18273,
+      "Run": "emby-e-56a97f282aa0",
+      "FixtureSHA256": "0E9766DE3167DC2EC06D396FE099721D2991F0AA5ECE4F8F465331FAC9D398A5",
+      "Checks": 53,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": true
+    },
+    {
+      "Scenario": "NumericReuse",
+      "Platform": "Windows",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18275,
+      "Run": "emby-e-4f2ec3a69025",
+      "FixtureSHA256": "0E9766DE3167DC2EC06D396FE099721D2991F0AA5ECE4F8F465331FAC9D398A5",
+      "Checks": 53,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": null
+    },
+    {
+      "Scenario": "Restore",
+      "Platform": "Linux",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18273,
+      "Run": "emby-e-2fb49c6eeb93",
+      "FixtureSHA256": "024419B2EF74D575F247C6196C3DB4F7AAB86A7F1B675BE48B940A30431748AC",
+      "Checks": 49,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": true
+    },
+    {
+      "Scenario": "Restore",
+      "Platform": "Windows",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18275,
+      "Run": "emby-e-c068956315ac",
+      "FixtureSHA256": "024419B2EF74D575F247C6196C3DB4F7AAB86A7F1B675BE48B940A30431748AC",
+      "Checks": 49,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": null
+    },
+    {
+      "Scenario": "VolumeLoss",
+      "Platform": "Linux",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18273,
+      "Run": "emby-e-ccb92a3c50f2",
+      "FixtureSHA256": "024419B2EF74D575F247C6196C3DB4F7AAB86A7F1B675BE48B940A30431748AC",
+      "Checks": 21,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": true
+    },
+    {
+      "Scenario": "VolumeLoss",
+      "Platform": "Windows",
+      "EmbyVersion": "4.10.1.0",
+      "Port": 18275,
+      "Run": "emby-e-ea711f957abe",
+      "FixtureSHA256": "024419B2EF74D575F247C6196C3DB4F7AAB86A7F1B675BE48B940A30431748AC",
+      "Checks": 21,
+      "Failed": [],
+      "PluginUnchanged": true,
+      "FixtureGone": true,
+      "ContainerGone": true,
+      "VolumeGone": null
+    }
+  ],
+  "NativeChecks": 810,
+  "NativeFailures": 0,
+  "Regressions": {
+    "Store": 229,
+    "G": 75
+  }
+}

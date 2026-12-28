@@ -195,19 +195,19 @@ internal sealed class PersonalYouTubeJobs : IDisposable
                 YouTubeChannel.LogPublic("[YT] Personal job recovery skipped an unreadable profile.");
                 continue;
             }
-            PersonalYouTubeJobView status;
-            // One unreadable status file must not stop recovery for every
-            // owner. A fresh job overwrites it.
-            try { status = Read(owner); }
-            catch(InvalidDataException) { Notify(owner); continue; }
             try
             {
+                // A fresh job overwrites an unreadable status file. Preparing
+                // that job still needs the same per-owner failure boundary.
+                PersonalYouTubeJobView status;
+                try { status = Read(owner); }
+                catch (InvalidDataException) { Notify(owner); continue; }
                 if(status.State == "Ready" && status.ProfileRevision == profile.Revision && (_readyValid == null || _readyValid(owner, status))) continue;
                 Notify(owner);
             }
-            catch (System.Security.Cryptography.CryptographicException)
+            catch (Exception error) when (error is System.Security.Cryptography.CryptographicException or InvalidDataException)
             {
-                YouTubeChannel.LogPublic("[YT] Personal job recovery skipped a profile with an invalid key.");
+                YouTubeChannel.LogPublic("[YT] Personal job recovery skipped an unreadable owner state.");
             }
         }
     }

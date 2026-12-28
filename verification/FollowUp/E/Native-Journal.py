@@ -25,10 +25,14 @@ INDEXED = '--indexed' in sys.argv
 PARTIAL = '--partial' in sys.argv
 DOWNLOAD = '--download' in sys.argv
 BACKUP = '--backup' in sys.argv
+KEY_LOSS = '--key-loss' in sys.argv
+VOLUME_LOSS = '--volume-loss' in sys.argv
 PHASES = '--phases' in sys.argv
-MEMBERS = '--members' in sys.argv
+REUSE = '--reuse' in sys.argv
+NUMERIC_REUSE = '--numeric-reuse' in sys.argv
+MEMBERS = '--members' in sys.argv or REUSE or NUMERIC_REUSE
 ACCOUNT = '--account' in sys.argv
-JOBS = '--jobs' in sys.argv or HOOKS or PHASES or INDEXED or PARTIAL or DOWNLOAD
+JOBS = '--jobs' in sys.argv or HOOKS or PHASES or INDEXED or PARTIAL or DOWNLOAD or VOLUME_LOSS
 PORT = 18275 if WINDOWS else 18273
 PRIVATE = '/config/data/youtube-personal'
 VOLUME = NAME + '-private'
@@ -193,7 +197,7 @@ def probe(fixture, restart, backup):
     for account in state['Users']:
         owner = account['Owner']
         profile = dict(ExpectedRevision=0, Channels=['UC' + 'a'*22])
-        if BACKUP:
+        if BACKUP or KEY_LOSS and owner == 'a':
             profile['ApiKey'] = 'isolated-e-synthetic-' + owner
         call('YouTubePlugin/MyProfile', owner, profile)
         source = next(lib['Folder'] for lib in state['Libraries'] if lib['Owner'] == owner)
@@ -202,6 +206,24 @@ def probe(fixture, restart, backup):
         users[owner]['Content'] = read(published[owner]['VideoPath'])
         check('Published ' + owner, published[owner]['ContentProofRecorded'])
     controls('baseline', True)
+    if KEY_LOSS:
+        private = str(fixture / 'data/data/youtube-personal') if WINDOWS else PRIVATE
+        key = private + '/encryption.key'
+        saved = read(key)
+        try:
+            for label, replacement in (('Wrong key', os.urandom(len(saved))), ('Truncated key', b'')):
+                write(key, replacement)
+                restart()
+                controls(label, True)
+                check(label + ' worker', call('YouTubePlugin/PersonalServerStatus')['WorkerRunning'])
+                check(label + ' B job', call('YouTubePlugin/MyJob', 'b')['State'] != 'Disabled')
+                check(label + ' no key regeneration', read(key) == replacement)
+        finally:
+            write(key, saved)
+        restart()
+        controls('Restored key', True)
+        check('Worker after key restoration', call('YouTubePlugin/PersonalServerStatus')['WorkerRunning'])
+        return
     if ACCOUNT:
         source = published['a']['VideoId']
         policy = call('Users/' + users['a']['Id'])['Policy']
@@ -235,6 +257,38 @@ def probe(fixture, restart, backup):
         for alias in (event['Number'], event['Guid']):
             for owner in ('a', 'b'):
                 check('Transient alias denied ' + owner, request('Users/' + users[owner]['Id'] + '/Items/' + alias, owner)[0] in (401, 403, 404))
+        if REUSE:
+            recreated = call('FollowUpE/MemberEvents', body={'ItemId': int(published['a']['VideoId']), 'Keep': True})
+            reused = [key for key in ('Number', 'Guid') if event[key] == recreated[key]]
+            check('Native identity reused: ' + ', '.join(reused), bool(reused))
+            for owner in ('a', 'b'):
+                for alias in (event['Number'], event['Guid'], recreated['Number'], recreated['Guid']):
+                    check('Recreated member denied ' + owner, request('Users/' + users[owner]['Id'] + '/Items/' + alias, owner)[0] in (401, 403, 404))
+                ids = {str(item['Id']) for item in call('Items?Recursive=true&IncludeItemTypes=Video&Limit=200', owner)['Items']}
+                check('No unbound item in list ' + owner, recreated['Number'] not in ids)
+        if NUMERIC_REUSE:
+            import sqlite3
+            from contextlib import closing
+            def reuse_id():
+                # Reset only the disposable server's allocation counter for
+                # the just-deleted child. Never edit any existing item row.
+                db_path = fixture / ('data/data/library.db' if WINDOWS else 'data/library.db')
+                assert db_path.resolve().is_relative_to(HERE / 'bin') and fixture.name == 'server'
+                number = int(event['Number'])
+                with closing(sqlite3.connect(db_path)) as db, db:
+                    maximum = db.execute('SELECT max(Id) FROM MediaItems').fetchone()[0]
+                    sequence = db.execute("SELECT seq FROM sqlite_sequence WHERE name='MediaItems'").fetchone()[0]
+                    check('Deleted child was last allocation', maximum < number and sequence == number)
+                    db.execute("UPDATE sqlite_sequence SET seq=? WHERE name='MediaItems'", (number - 1,))
+            restart(offline=reuse_id)
+            recreated = call('FollowUpE/MemberEvents', body={
+                'ItemId': int(published['a']['VideoId']), 'Keep': True, 'DifferentPath': True})
+            check('Emby reused number with a new GUID', event['Number'] == recreated['Number'] and event['Guid'] != recreated['Guid'])
+            for owner in ('a', 'b'):
+                for alias in (event['Number'], event['Guid'], recreated['Guid']):
+                    check('Reused number denied ' + owner, request('Users/' + users[owner]['Id'] + '/Items/' + alias, owner)[0] in (401, 403, 404))
+                ids = {str(item['Id']) for item in call('Items?Recursive=true&IncludeItemTypes=Video&Limit=200', owner)['Items']}
+                check('No reused number in list ' + owner, event['Number'] not in ids)
         controls('after growth', True)
         restart()
         controls('after growth restart', True)
@@ -383,6 +437,36 @@ def exercise_jobs(fixture, users, call, request, read, restart):
     b = ready('b')
     status, original = media(b, 'b')
     check('B media before interruption', status == 200 and len(original) > 1024)
+    if VOLUME_LOSS:
+        save('a', 'a')
+        a = ready('a')
+        check('A before volume loss', media(a, 'a') == (200, original))
+        revisions = {owner: call('YouTubePlugin/MyProfile', owner)['Revision'] for owner in users}
+        def switch_volume(restore):
+            source, target = ('offline-media', 'media') if restore else ('media', 'offline-media')
+            if WINDOWS:
+                (pathlib.Path(private) / source).rename(pathlib.Path(private) / target)
+            else:
+                run('docker', 'run', '--rm', '--network', 'none', '--mount', f'type=volume,source={VOLUME},target=/private',
+                    '--entrypoint', '/bin/mv', IMAGE, '/private/' + source, '/private/' + target)
+        restart(offline=lambda: switch_volume(False))
+        start_worker()
+        for owner, video in (('a', a), ('b', b)):
+            deadline = time.monotonic() + 25
+            while time.monotonic() < deadline:
+                job = call('YouTubePlugin/MyJob', owner)
+                if job['State'] == 'Failed':
+                    break
+                time.sleep(.15)
+            check(owner + ' storage unavailable', job['State'] == 'Failed' and job['ErrorCode'] == 'StorageUnavailable')
+            check(owner + ' unavailable media denied', media(video, owner)[0] in (401, 403, 404))
+            check(owner + ' revision retained', call('YouTubePlugin/MyProfile', owner)['Revision'] == revisions[owner])
+        restart(offline=lambda: switch_volume(True))
+        start_worker()
+        for owner, video in (('a', a), ('b', b)):
+            check(owner + ' returned volume', ready(owner) == video and media(video, owner) == (200, original))
+        call(runtime, body=dict(Action='Stop'))
+        return
     if DOWNLOAD:
         call('FollowUpE/JobTiming', body=dict(Phase='Download', OwnerUserId=users['a']['Id']))
         save('a', 'a')

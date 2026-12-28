@@ -1,5 +1,53 @@
 # E – native eierskap, journal og gjenoppretting
 
+## Oppfølging 28. desember 2026
+
+Kildegrunnlag `60c4b90` med retting i `PersonalYouTubeJobs.Recover`.
+På den nye DLL-en besto **810 serverkontroller i 12 isolerte kjøringer**
+på Emby 4.10.1.0 i Windows og Linux. Alle 229 profil- og lagringskontroller
+og 75 G-kontroller besto. Komponentprøvene ga 117 observasjoner i Windows
+og 125 i Linux, uten hoppede prøver. [Bevis for denne kandidaten](EVIDENCE-20261228.json)
+
+- **E2 og E8.** En tom nøkkelfil stanset jobbtjenesten på begge plattformer.
+  Oppstart behandler nå feil ved klargjøring og gjenopptakelse per eier,
+  også når uleselig jobbstatus utløser ny jobb. Med feil eller tom nøkkel
+  beholdt B sin jobbstatus og tjenesten var i drift. Nøkkelen ble ikke
+  erstattet. Lokale videoer med gyldig profil og journal var fortsatt
+  tilgjengelige for eierne. Fremmede og anonyme ble avvist. Etter
+  tilbakelegging av nøkkelen fungerte begge samlingene.
+- **E3.** Ny indeksering av samme sti ga samme GUID og nytt nummer.
+  I en separat prøve ble telleren for `MediaItems` i den stoppede
+  testdatabasen satt tilbake ett trinn etter at siste tildelte barn var
+  slettet. Emby ga en annen video samme nummer og ny GUID. Ingen aktive
+  rader ble endret. Begge identitetene ble avvist for A og B, og den
+  ubundne videoen var utelatt fra spørringene. De to opprinnelige
+  videoene fungerte også etter omstart.
+- **E4.** Mediemappen ble flyttet til en midlertidig sti mens serveren
+  var stoppet. Begge jobber meldte `StorageUnavailable`, avspilling ble
+  avvist og profilrevisjonene ble beholdt. Da mappen kom tilbake, brukte
+  begge eiere samme native ID og fikk byteidentisk innhold. Prøven
+  simulerte utilgjengelig lagring med en mappeflytting.
+- **E6.** Windows avviste generasjons- og rotkoblinger av typen
+  `junction`. Linux avviste tilsvarende symbolske lenker. Begge
+  kontrollene bevarte filene utenfor den administrerte mappen.
+- **E8.** En ny full gjenoppretting av eldre database, kontoer, policy,
+  journal, nøkkel og mediefiler gjenåpnet A sin slettede video på begge
+  plattformer. Gjenoppretting krever en ekstern tilbakekallingshistorikk
+  eller ny godkjenning før samlingen åpnes. Dette er fortsatt en
+  beslutning for produksjon sammen med F og J.
+
+Kjør `Native-Journal.py` med `--reuse`, `--numeric-reuse`, `--key-loss`
+eller `--volume-loss` for disse prøvene. Legg til `--windows` for Windows.
+To avbrutte testkjøringer etterlot låste SQLite-filer. Testen lukker nå
+tilkoblingen før omstart. Begge mappene ble flyttet til papirkurven.
+De fullførte kjøringene bekreftet at testdata, serverprosesser,
+containere og volumer var fjernet.
+
+De 922 kontrollene fra 27. desember gjelder forrige DLL. Dagens prøver
+omfatter journal, oppstart, identitetsgjenbruk, nøkkel, lagring og
+sikkerhetskopi. Krokutfall og prosessavbrudd er dokumentert på
+forrige kandidat.
+
 ## Oppfølging 27. desember 2026
 
 Kildegrunnlag `fb02270` med E-integrasjonen i
