@@ -7,6 +7,9 @@ namespace Emby.YouTubePlugin
     public class PluginConfiguration : BasePluginConfiguration
     {
         public bool PersonalYouTubeAlphaEnabled { get; set; }
+        // Optional absolute lifetime for the five personal API routes.
+        // Zero uses Emby's active-token policy without an additional limit.
+        public int PersonalYouTubeProfileSessionMaxAgeDays { get; set; }
         public string PersonalYouTubeDownloaderPath { get; set; } = "";
         public string PersonalYouTubeFfmpegPath { get; set; } = "";
         public string PersonalYouTubeNodePath { get; set; } = "";

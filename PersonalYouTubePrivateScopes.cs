@@ -48,10 +48,10 @@ internal sealed class PersonalYouTubePrivateScopes
     }
     private void Persist(Document doc)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        PersonalYouTubeStorage.CreateDirectory(Path.GetDirectoryName(_path)!);
         if (!File.Exists(_marker))
         {
-            using var marker = new FileStream(_marker, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var marker = PersonalYouTubeStorage.Create(_marker);
             marker.WriteByte(1); marker.Flush(true);
         }
         var temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -59,13 +59,13 @@ internal sealed class PersonalYouTubePrivateScopes
         var bytes = JsonSerializer.SerializeToUtf8Bytes(doc);
         try
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var file = PersonalYouTubeStorage.Create(temporary))
             { file.Write(bytes); file.Flush(true); }
             File.Move(temporary, _path, true);
             // A crash between these replacements is a detectable torn index,
             // never an older classification accepted as current. Publication
             // cannot proceed until both durable writes have completed.
-            using (var marker = new FileStream(markerTemporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var marker = PersonalYouTubeStorage.Create(markerTemporary))
             { marker.Write(Encoding.ASCII.GetBytes(Convert.ToHexString(SHA256.HashData(bytes)))); marker.Flush(true); }
             File.Move(markerTemporary, _marker, true);
         }

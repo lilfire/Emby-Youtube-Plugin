@@ -48,6 +48,7 @@ internal sealed class PersonalYouTubeLifecycle
         var profiles = new PersonalYouTubeStore(_directory);
         var journal = new PersonalYouTubePublicationJournal(_directory);
         journal.MigrateOwners();
+        VerifyRestore();
         foreach(var path in Directory.EnumerateFiles(_directory, "*.json"))
         {
             if(!Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var owner)) continue;
@@ -72,6 +73,56 @@ internal sealed class PersonalYouTubeLifecycle
             if(entry.State == "Preparing" || ReadActive(snapshot) == null)
                 profiles.SaveForRefresh(owner, view.Revision, view.Channels, null, false);
         }
+    }
+    internal void VerifyRestore()
+    {
+        var request = Path.Combine(_directory, "restore-media.request");
+        if (!File.Exists(request)) return;
+        var journal = new PersonalYouTubePublicationJournal(_directory);
+        journal.MigrateOwners();
+        PersonalYouTubeSyncLedger.NoLinks(request);
+        if (new FileInfo(request).Length != 0) throw new InvalidDataException("Invalid restore request.");
+        var proofs = new PersonalYouTubeSourceAttestations(_directory);
+        var bindings = new PersonalYouTubeNativeBindings(_directory);
+        var verified = new List<(PersonalYouTubePublicationJournal.Entry Entry, string Identity)>();
+        foreach (var entry in journal.Entries().Where(entry => entry.State == "Active"))
+        {
+            var media = journal.MediaPath(entry);
+            if (!Directory.Exists(media)) continue;
+            ValidateDirectory(media, "media");
+            var identity = PersonalYouTubeDirectoryIdentity.Read(media);
+            var root = entry.Root!.Value;
+            var folder = _library.GetVirtualFolders().SingleOrDefault(item => item.ItemId == root.InternalId.ToString());
+            var binding = bindings.Find(root.InternalId.ToString());
+            if (_library.GetItemById(root.InternalId) is not CollectionFolder native || native.Id != root.ItemId ||
+                folder?.Locations.Length != 1 || Path.GetFullPath(folder.Locations[0]) != media ||
+                binding == null || binding.ItemId != root.ItemId || binding.OwnerUserId != entry.OwnerUserId ||
+                binding.CollectionId != entry.CollectionId || binding.GenerationId != entry.GenerationId)
+                throw new InvalidDataException("Restored native root mismatch.");
+            var files = Directory.GetFileSystemEntries(media);
+            var videos = _library.GetItemList(new InternalItemsQuery { AncestorIds = new[] { root.InternalId }, Recursive = true })
+                .OfType<Video>().ToArray();
+            if (files.Length == 0 || files.Length != videos.Length)
+                throw new InvalidDataException("Incomplete restored media.");
+            foreach (var video in videos)
+            {
+                var proof = proofs.Find(video.InternalId);
+                var item = bindings.Find(video.InternalId.ToString());
+                if (proof == null || item == null || item.ItemId != video.Id || item.OwnerUserId != entry.OwnerUserId ||
+                    item.CollectionId != entry.CollectionId || item.GenerationId != entry.GenerationId ||
+                    proof.SourceGuid != video.Id || proof.Owner != entry.OwnerUserId || proof.Collection != entry.CollectionId ||
+                    proof.Generation != entry.GenerationId || Path.GetFullPath(video.Path) != proof.Path || !files.Contains(proof.Path))
+                    throw new InvalidDataException("Restored video mismatch.");
+                PersonalYouTubeSyncLedger.NoLinks(proof.Path);
+                using var input = File.OpenRead(proof.Path);
+                using var hash = System.Security.Cryptography.SHA256.Create();
+                if (input.Length != proof.Length || Convert.ToHexString(hash.ComputeHash(input)) != proof.Sha256)
+                    throw new InvalidDataException("Restored video content mismatch.");
+            }
+            verified.Add((entry, identity));
+        }
+        foreach (var (entry, identity) in verified) journal.ConfirmRestoredDirectory(entry, identity);
+        File.Delete(request);
     }
     internal Task CleanupAsync(Guid owner, CancellationToken token)
     {

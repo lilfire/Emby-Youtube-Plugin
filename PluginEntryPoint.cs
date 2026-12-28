@@ -193,7 +193,7 @@ namespace Emby.YouTubePlugin
                         PersonalYouTubeRecoveryHistory.Attach(Path.Combine(Plugin.DataPath, "youtube-personal"));
                         historyReady = true;
                     }
-                    catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+                    catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or System.Security.Cryptography.CryptographicException)
                     {
                         YouTubeChannel.LogPublic("[YT] Personal recovery history unavailable. Private access is blocked.");
                     }
@@ -218,6 +218,11 @@ namespace Emby.YouTubePlugin
                             try { _personalJobs = PersonalYouTubeJobRuntime.Start(personalDirectory, _libraryManager, personalFiles, Plugin.Instance.Options, users: _userManager); }
                             catch(Exception) { YouTubeChannel.LogPublic("[YT] Personal job recovery failed; inspect alpha status."); }
                         }
+                    }
+                    if (historyReady && _personalJobs == null)
+                    {
+                        try { _personalJobs = PersonalYouTubeJobRuntime.StartCleanup(Path.Combine(Plugin.DataPath, "youtube-personal"), _libraryManager, _userManager); }
+                        catch (Exception) { YouTubeChannel.LogPublic("[YT] Personal account cleanup unavailable."); }
                     }
                 }
             }

@@ -1,5 +1,114 @@
 # F — profiler, nøkler og brukeridentitet
 
+## Sluttkontroll 28. desember 2026
+
+**Alle sju punkter er lukket.** [Sluttmanifestet](FINAL-20261228.json) viser
+kontrollene, oppryddingen og SHA-256 for én produksjons-DLL bygget på
+`fc6f716` med F-endringene. De ti isolerte serverkjøringene brukte Emby
+4.10.1.0, port 18285 på Windows og 18283 på Linux. Arbeidsmappen var
+`C:/Users/lilfire/.codex/worktrees/f883/Emby-Youtube-Plugin`. Byggene lå i
+`bin/Release/net6.0` og testprosjektenes egne `bin` og `obj`.
+Hver kjøring hadde egne serverdata, medier og ekstern historikk.
+
+| Kontroll | Windows | Linux |
+|---|---:|---:|
+| Profil- og diagnostikkruter | 159 | 159 |
+| Forsinket transport, deaktivering og sletting | 33 | 36 |
+| Samlet sikkerhetskopi og gjenoppretting | 27 | 32 |
+| Servernøkkelrotasjon | 16 | 19 |
+| Kontosletting med nedlasting avslått | 19 | 22 |
+| Lager og katalog | 44 | 41 |
+
+**522 serverkontroller og 85 lagerkontroller besto.** I tillegg besto 229
+profilkontroller, 126 E-kontroller og 75 G-kontroller i Windows.
+Oppryddingen bekreftet at testserverne, volumene og de midlertidige
+servermappene var borte. Testene brukte syntetiske Google-svar og lokalt
+generert video med yt-dlp, Node og FFmpeg. HTTP-autentisering, kontoer,
+profil, arbeider, publisering, bibliotek og avspilling var produksjonskode.
+Testadapteren styrte transportpauser og tidspunktet for en sesjons utstedelse.
+
+### Resultater og driftsgrenser
+
+1. **Kontosletting.** `UserDeleted` trekker tilbake profilen og varsler
+   eierens kø. Oppstart finner også manglende kontoer. Oppryddingen fjerner
+   kryptert API-nøkkel, kanaler, bibliotekrot, medier, staging og attesterte
+   avledede filer. En slettet profil beholder identitetene som trengs for
+   å sperre gamle referanser. Oppryddingen virker også med nedlasting avslått.
+   En ny konto med samme navn fikk egen GUID, tom profil og 404 på A-videoen.
+2. **Gjenoppretting.** En stoppet kopi omfattet kontoer, policy, native
+   bibliotek, profil, nøkkel, journal, bindinger og medier. Etter sletting
+   og tilbakeføring med samme GUID forble A slettet, også etter ny omstart.
+   B beholdt ID, profil og videobyter. En endret fil med samme lengde og en
+   feil rot-GUID ble avvist i komponentprøvene.
+3. **Samtidighet.** Forsinkede svar fra `playlistItems` ble holdt mens
+   A ble deaktivert og senere slettet. Arbeideren kansellerte A. B fullførte
+   sin egen pågående jobb. En lagt inn stagingfil ble fjernet sammen med
+   sin generasjonsmappe. Etter reaktivering startet A med et nytt lagringskall.
+4. **Filrettigheter.** Emby kjørte som UID 1001 i Docker med egne
+   private volumer. Alle undersøkte mapper og filer hadde 0700 og 0600.
+   UID 2000 ble nektet innsyn i profilen, nøkkelen, mediene og backupen.
+   På Windows ble tilgangslisten kontrollert mot tjenestens SID og et
+   begrenset token fra samme konto fikk avslag ved lesing. J dekker
+   øvrige Emby-databaser, tjenestekontoer og tilbakeføring til eldre plugin.
+5. **Nøkler.** Lageret autentiserer tidligere profiler før det oppretter
+   `encryption.key.id`. Feil eller manglende nøkkel sperrer nye skriveroperasjoner
+   med hemmeligheter. Sletting kan fortsatt fjerne nøkkelmaterialet. Prøvene
+   dekket avbrudd ved klargjøring og ferdigstilling ved å legge tilbake de
+   respektive mellomtilstandene. Rotasjon bevarte begge eiernes revisjoner,
+   generasjoner og avspilling. En ny jobb brukte den omkrypterte nøkkelen.
+6. **Prosessgrense.** Serveren holder `.writer.lock` gjennom hele levetiden.
+   En annen prosess ble avvist under `PublishIfCurrent` og mellom jobber,
+   og kunne skrive etter frigjøring. Kravet er én server per datamappe på
+   et filsystem med fungerende eksklusive fillåser.
+7. **Sesjon og body.** Alle fem rutene kontrollerer aktuell konto og aktivt
+   token. Testene brukte anonyme, gyldige, tidsutløpte, deaktiverte,
+   tilbakekalte og slettede sesjoner. Rå ugyldige og for store forespørsler
+   ga 400 og 413 ved gyldig sesjon, og 401 ved avvist sesjon. Fremmed
+   identitet i body ble avvist. Spørringsparametre endret ikke eieren.
+   Administrator fikk 200 på diagnostikk og vanlig bruker 403.
+
+### Vedlikehold
+
+- **Sikkerhetskopi.** Stopp Emby og bruk en dedikert, adgangsbegrenset
+  mappe. På Windows kjøres [Protect-Backup.ps1](Protect-Backup.ps1) mot
+  backupmappen under riktig konto før kopiering. På Linux brukes
+  `umask 077` og en privat mappe med 0700. Kontroller 0600 på arkivet.
+  Utelat `.writer.lock`. Behold den nyeste eksterne historikken i
+  `EMBY_YOUTUBE_HISTORY_ROOT` eller den etablerte standardplasseringen.
+  En tilbakeføring av historikken sammen med en eldre kopi kan oppheve
+  tilbakekallinger. Behold samme datasti og tjenestekonto.
+- **Gjenoppretting.** Legg tilbake én sammenhengende kopi med serveren
+  stoppet. Opprett en tom `restore-media.request` i `data/youtube-personal`
+  når kopieringen har gitt mediemappene ny identitet. Ved oppstart
+  kontrolleres native rot, bindinger, kildestier, lengder og SHA-256 før
+  nye katalogidentiteter registreres. Ved avvik beholdes forespørselen.
+  Kontroller at den er fjernet før ordinær drift.
+- **Rotasjon.** Stopp serveren, ta en privat kopi og opprett en tom
+  `rotate-encryption-key.request` i samme mappe. Ved oppstart verifiseres
+  profilene, nye krypterte verdier klargjøres og servernøkkelen erstattes
+  atomisk. Ved avbrudd beholdes forespørselen for videre behandling.
+  Kontroller at den er fjernet og at begge eierne kan starte en oppdatering.
+  En eldre nøkkel må bare gjenopprettes sammen med de tilhørende profilene.
+- **Sesjonsalder.** `PersonalYouTubeProfileSessionMaxAgeDays` i pluginens
+  XML er valgfri. Standardverdien 0 følger Emby. Testserveren brukte 30
+  dager og et aktivt token med utstedelsesdato 31 dager tilbake. Grensen
+  gjelder de fem rutene. Emby kan gjenbruke et eldre token ved innlogging
+  fra samme enhet. Bruk et nytt token etter utløp.
+
+### Reproduksjon
+
+Bygg `verification/PersonalChannels/PersonalChannels.csproj` og
+`verification/FollowUp/F/Fixture/Fixture.csproj` i Release. Kjør
+`python verification/FollowUp/F/Run-Closure.py --windows` og samme
+kommando uten `--windows` for Linux. Disse bruker den eksisterende
+stoppede WatchState-fixturen, D-verktøyene og Docker-imaget
+`codex-emby-d-verified:4.10.1.0`. Kjør `StoreChecks.csproj` i Release på
+Windows og publiser den som selvstendig linux-x64 for en isolert .NET 8
+container med UID 1001, `umask 022` og uten nettverk. Sluttprøven brukte
+samme produksjons-DLL i begge miljøer.
+
+## Historisk undersøkelse 14. oktober 2026
+
 Undersøkt 2026-10-14. Produksjonskode og Lilflix er uendret. Undersøkelsen er
 utført; full godkjenning av F er fortsatt åpen for punktene nedenfor.
 

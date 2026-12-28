@@ -9,13 +9,18 @@ if(args.Length > 0 && args[0] == "child")
 {
     var childStore = new PersonalYouTubeStore(args[1]);
     var owner = Guid.Parse(args[2]);
-    var view = childStore.Read(owner);
-    childStore.Save(owner, view.Revision, view.Channels, "synthetic-rotated-child", false);
+    try
+    {
+        var view = childStore.Read(owner);
+        childStore.Save(owner, view.Revision, view.Channels, "synthetic-rotated-child", false);
+    }
+    catch (IOException) { Environment.ExitCode = 3; }
     return;
 }
 var artifact = Path.GetFullPath("verification/FollowUp/F/bin");
 Directory.CreateDirectory(artifact);
-var root = Path.Combine(artifact, "store-" + Guid.NewGuid().ToString("N"));
+var server = Path.Combine(artifact, "store-" + Guid.NewGuid().ToString("N"));
+var root = Path.Combine(server, "data", "youtube-personal");
 var rows = new List<object>();
 bool complete = false;
 void Check(string name, bool pass) { rows.Add(new { Label = name, Passed = pass }); if(!pass) throw new Exception(name); }
@@ -38,7 +43,22 @@ try
     var aOriginal = File.ReadAllText(aPath); var bOriginal = File.ReadAllText(bPath); var key = File.ReadAllBytes(keyPath);
     if(!OperatingSystem.IsWindows())
     {
-        rows.Add(new { Label = "Production-created Unix permissions", DirectoryMode = File.GetUnixFileMode(root).ToString(), KeyMode = File.GetUnixFileMode(keyPath).ToString(), ProfileMode = File.GetUnixFileMode(aPath).ToString(), Classification = "Measured permissions; no hardening assertion" });
+        Check("Private Unix directory and files", (int)File.GetUnixFileMode(root) == 448 &&
+            (int)File.GetUnixFileMode(keyPath) == 384 && (int)File.GetUnixFileMode(aPath) == 384);
+    }
+    else
+    {
+        var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+        foreach (var path in new[] { root, keyPath, aPath })
+        {
+            System.Security.AccessControl.FileSystemSecurity acl = path == root
+                ? new DirectoryInfo(path).GetAccessControl() : new FileInfo(path).GetAccessControl();
+            var rules = acl.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier));
+            Check("Windows ACL restricted to server identity", acl.AreAccessRulesProtected &&
+                rules.Count == 1 && rules[0]!.IdentityReference.Equals(sid));
+        }
+        Check("Windows restricted token receives access denied on key and profile",
+            WindowsReadProbe.Denied(keyPath) && WindowsReadProbe.Denied(aPath));
     }
     Check("Identical secret has randomized ciphertext and distinct collection", JsonNode.Parse(aOriginal)!["Current"]!["EncryptedApiKey"]!.ToString() != JsonNode.Parse(bOriginal)!["Current"]!["EncryptedApiKey"]!.ToString() && store.Read(a).CollectionId != store.Read(b).CollectionId);
     var corrupt = JsonNode.Parse(aOriginal)!;
@@ -94,24 +114,92 @@ try
     }
     store.Save(a, store.Read(a).Revision, new[] { channel }, "synthetic-shared", false);
     var prepared = store.Prepare(a);
-    bool childChanged = false;
-    var publication = store.PublishIfCurrent(prepared, () => {
+    int Child()
+    {
         var executable = Environment.ProcessPath!;
         var info = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         if(Path.GetFileNameWithoutExtension(executable) == "dotnet") info.ArgumentList.Add(typeof(Handler).Assembly.Location);
         info.ArgumentList.Add("child"); info.ArgumentList.Add(root); info.ArgumentList.Add(a.ToString());
         using var process = Process.Start(info)!;
         if(!process.WaitForExit(10000)) { process.Kill(true); throw new Exception("Child timeout"); }
-        childChanged = process.ExitCode == 0;
-    });
-    Check("Separate process can save while parent publication holds process-local gate", publication && childChanged && !store.IsCurrent(prepared));
+        return process.ExitCode;
+    }
+    var publication = store.PublishIfCurrent(prepared, () => Check("Second writer excluded during publication", Child() == 3));
+    Check("Publication retains current snapshot", publication && store.IsCurrent(prepared));
+    Check("Next process can write after release", Child() == 0 && !store.IsCurrent(prepared));
     Check("Separate process A write preserves B", File.ReadAllText(bPath) == bOriginal);
+    var history = Path.Combine(artifact, "history-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        PersonalYouTubeRecoveryHistory.Attach(root, history);
+        Check("Server excludes another process even between jobs", Child() == 3);
+        var snapshot = store.Prepare(a);
+        var request = Path.Combine(root, "rotate-encryption-key.request");
+        var keyMarker = keyPath + ".id";
+        File.Delete(keyMarker);
+        File.WriteAllBytes(keyPath, RandomNumberGenerator.GetBytes(32));
+        Reject("Legacy migration rejects an unrelated server key", () => store.Save(Guid.NewGuid(), 0, snapshot.Channels, "wrong", false));
+        Check("No key marker written on failed migration", !File.Exists(keyMarker));
+        File.WriteAllBytes(keyPath, key);
+        store.Save(a, snapshot.Revision, snapshot.Channels, null, false);
+        Check("Legacy key migration authenticates both owners", File.ReadAllBytes(keyMarker).SequenceEqual(SHA256.HashData(key)));
+        snapshot = store.Prepare(a);
+        File.WriteAllBytes(request, Array.Empty<byte>());
+        File.WriteAllText(aPath, "{");
+        Reject("Damaged profile prevents rotation", store.RotateIfRequested);
+        Check("Failed rotation preserves old key and B", File.ReadAllBytes(keyPath).SequenceEqual(key) && store.Prepare(b).ApiKey == "synthetic-shared");
+        File.WriteAllText(aPath, aOriginal);
+        Check("Stale profile cannot be reactivated", store.Read(a).State == "Deleted" && !store.IsCurrent(old));
+        store.Save(a, store.Read(a).Revision, snapshot.Channels, "synthetic-again", false);
+        snapshot = store.Prepare(a);
+        var before = File.ReadAllText(aPath);
+        store.RotateIfRequested();
+        var next = File.ReadAllBytes(keyPath);
+        var rotatedA = File.ReadAllText(aPath);
+        var rotatedB = File.ReadAllText(bPath);
+        Check("Rotation commits new key and both ciphertexts", !next.SequenceEqual(key) && !File.Exists(request)
+            && File.ReadAllText(aPath) != before && File.ReadAllText(bPath) != bOriginal);
+        Check("Rotation preserves identities and both secrets", store.IsCurrent(snapshot) && store.Prepare(a).ApiKey == "synthetic-again"
+            && store.Prepare(b).ApiKey == "synthetic-shared");
+        var staged = JsonNode.Parse(before)!;
+        staged["Current"]!["PendingApiKey"] = JsonNode.Parse(rotatedA)!["Current"]!["EncryptedApiKey"]!.DeepClone();
+        File.WriteAllText(aPath, staged.ToJsonString());
+        File.WriteAllBytes(request, SHA256.HashData(next));
+        store.RotateIfRequested();
+        Check("Interrupted promotion resumes without rotating again", File.ReadAllBytes(keyPath).SequenceEqual(next) &&
+            File.ReadAllText(aPath) == rotatedA && File.ReadAllText(bPath) == rotatedB && !File.Exists(request));
+        File.WriteAllBytes(keyPath, key);
+        Reject("Old server key rejects new ciphertext", () => store.Prepare(a));
+        Reject("Wrong key cannot overwrite existing credentials", () => store.Save(a, snapshot.Revision, snapshot.Channels, "replacement", false));
+        Reject("Wrong server key cannot enroll a new owner", () => store.Save(Guid.NewGuid(), 0, snapshot.Channels, "replacement", false));
+        File.WriteAllBytes(keyPath, next);
+        File.WriteAllText(aPath, before);
+        Reject("Old ciphertext rejects new server key", () => store.Prepare(a));
+        File.WriteAllBytes(keyPath, key);
+        File.WriteAllBytes(keyMarker, SHA256.HashData(key));
+        Check("Matching profile and key recover after rotation", store.Prepare(a).ApiKey == "synthetic-again");
+        File.WriteAllText(aPath, staged.ToJsonString());
+        File.WriteAllText(bPath, bOriginal);
+        File.WriteAllBytes(request, SHA256.HashData(next));
+        store.RotateIfRequested();
+        Check("Interrupted staging restarts with the authoritative original key", !File.Exists(request) &&
+            store.Prepare(a).ApiKey == "synthetic-again" && store.Prepare(b).ApiKey == "synthetic-shared");
+        File.Delete(keyPath);
+        Check("Account revocation works with missing key", store.RevokeAccount(a) && store.Read(a).State == "Deleted"
+            && !store.Read(a).HasApiKey && !store.IsCurrent(snapshot) && !File.Exists(keyPath));
+        CryptographicOperations.ZeroMemory(next);
+    }
+    finally
+    {
+        PersonalYouTubeStorage.For(root).Detach();
+        if (Directory.Exists(history)) Directory.Delete(history, true);
+    }
     CryptographicOperations.ZeroMemory(key);
     complete = true;
 }
 finally
 {
-    if(Directory.Exists(root)) Directory.Delete(root, true);
+    if(Directory.Exists(server)) Directory.Delete(server, true);
     File.WriteAllText(Path.Combine(artifact, "store-results.json"), JsonSerializer.Serialize(new { Completed = complete, TestDataGone = !Directory.Exists(root), Observations = rows }, new JsonSerializerOptions { WriteIndented = true }));
 }
 Console.WriteLine("F store/catalog checks: " + rows.Count);

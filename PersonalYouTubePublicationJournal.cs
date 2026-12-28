@@ -155,7 +155,7 @@ internal sealed class PersonalYouTubePublicationJournal
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var file = PersonalYouTubeStorage.Create(temporary))
             { file.Write(bytes); file.Flush(true); }
             File.Move(temporary, path, true);
         }
@@ -180,7 +180,7 @@ internal sealed class PersonalYouTubePublicationJournal
             var ledger = _bindings.ReadLedger();
             new PersonalYouTubePrivateScopes(Path.GetDirectoryName(_path)!).Reconcile(ledger.Items, legacy.Entries);
             PersonalYouTubeSyncLedger.NoLinks(_owners);
-            Directory.CreateDirectory(_owners);
+            PersonalYouTubeStorage.CreateDirectory(_owners);
             foreach (var group in legacy.Entries.GroupBy(entry => entry.OwnerUserId))
                 SaveOwner(group.Key, new(1, group.ToArray()));
             Replace(_marker, new byte[] { 2 });
@@ -194,10 +194,10 @@ internal sealed class PersonalYouTubePublicationJournal
             SaveOwner(owner, document);
             return;
         }
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        PersonalYouTubeStorage.CreateDirectory(Path.GetDirectoryName(_path)!);
         if (!File.Exists(_marker))
         {
-            using var marker = new FileStream(_marker, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var marker = PersonalYouTubeStorage.Create(_marker);
             marker.Write(new byte[] { 1 }); marker.Flush(true);
         }
         Replace(_path, JsonSerializer.SerializeToUtf8Bytes(document));
@@ -279,6 +279,20 @@ internal sealed class PersonalYouTubePublicationJournal
         => DecideSources(item, ancestors, authenticatedOwner, string.IsNullOrEmpty(actualPath) ? Array.Empty<string>() : new[] { actualPath });
     // The native resolver has established absence. Retired/reserved identities
     // must still be private; no missing native object can grant owner access.
+    // A stopped-server backup creates new filesystem objects. Only the
+    // explicit restore path may replace an identity after content verification.
+    internal void ConfirmRestoredDirectory(Entry verified, string identity)
+    {
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        {
+            var doc = LoadOwner(verified.OwnerUserId);
+            if (!doc.Entries.Contains(verified) || verified.State != "Active" ||
+                PersonalYouTubeDirectoryIdentity.Read(MediaPath(verified)) != identity)
+                throw new InvalidDataException("Restored publication changed.");
+            SaveOwner(verified.OwnerUserId, new(1, doc.Entries.Select(entry =>
+                entry == verified ? entry with { MediaIdentity = identity } : entry).ToArray()));
+        }
+    }
     internal Access DecideAbsentReference(string reference)
     {
         long? number = null; Guid? guid = null;

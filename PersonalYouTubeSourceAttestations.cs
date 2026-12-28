@@ -80,7 +80,7 @@ internal sealed class PersonalYouTubeSourceAttestations
                 if (prior.Any(value => value != entry)) throw new InvalidDataException("Historical original-content conflict.");
                 if (prior.Length == 0) next.Add(entry);
             }
-            PersonalYouTubeSyncLedger.NoLinks(_root); Directory.CreateDirectory(_root);
+            PersonalYouTubeSyncLedger.NoLinks(_root); PersonalYouTubeStorage.CreateDirectory(_root);
             if (!File.Exists(_marker)) Write(_marker, new byte[] { 1 }, false);
             var bytes = JsonSerializer.SerializeToUtf8Bytes(new Document(1, next.ToArray()));
             Write(_path, bytes, true); Write(_marker, System.Text.Encoding.ASCII.GetBytes(Convert.ToHexString(SHA256.HashData(bytes))), true);
@@ -91,7 +91,7 @@ internal sealed class PersonalYouTubeSourceAttestations
         var temporary = replace ? path + "." + Guid.NewGuid().ToString("N") + ".tmp" : path;
         try
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var file = PersonalYouTubeStorage.Create(temporary))
             { file.Write(bytes); file.Flush(true); }
             if (replace) File.Move(temporary, path, true);
         }

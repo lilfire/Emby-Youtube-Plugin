@@ -50,18 +50,18 @@ internal sealed class PersonalYouTubeNativeBindings
     }
     private void Persist(Document document)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        PersonalYouTubeStorage.CreateDirectory(Path.GetDirectoryName(_path)!);
         // Record the obligation before the ledger. A crash between the two
         // leaves an unavailable ledger, rather than treating private IDs as public.
         if (!File.Exists(_marker))
         {
-            using var marker = new FileStream(_marker, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using var marker = PersonalYouTubeStorage.Create(_marker);
             marker.Write(new byte[] { 1 }); marker.Flush(true);
         }
         var temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var file = PersonalYouTubeStorage.Create(temporary))
             { file.Write(JsonSerializer.SerializeToUtf8Bytes(document)); file.Flush(true); }
             File.Move(temporary, _path, true);
         }

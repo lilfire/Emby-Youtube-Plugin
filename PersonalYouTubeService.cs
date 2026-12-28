@@ -1,5 +1,7 @@
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Net;
+using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Security;
 using MediaBrowser.Model.Services;
 using System.Net;
 using System.Security.Cryptography;
@@ -62,12 +64,17 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     private readonly IAuthorizationContext _authorization;
     private readonly PersonalYouTubeStore _store;
     private readonly IHttpResultFactory _results;
+    private readonly IUserManager _users;
+    private readonly IAuthenticationRepository _tokens;
     public IRequest Request { get; set; } = null!;
-    public PersonalYouTubeService(IAuthorizationContext authorization, IApplicationPaths paths, IHttpResultFactory results)
+    public PersonalYouTubeService(IAuthorizationContext authorization, IApplicationPaths paths, IHttpResultFactory results,
+        IUserManager users, IAuthenticationRepository tokens)
     {
         _authorization = authorization;
         _store = new(Path.Combine(paths.DataPath, "youtube-personal"));
         _results = results;
+        _users = users;
+        _tokens = tokens;
     }
     private sealed class ProfileFailure : Exception
     {
@@ -77,7 +84,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         { Status = status; Code = code; }
     }
     private static Exception Error(HttpStatusCode status, string code, string message) => new ProfileFailure(status, code, message);
-    private async Task<object> Respond(Func<Task<PersonalYouTubeProfileView>> action)
+    private async Task<object> Respond<T>(Func<Task<T>> action) where T : class
     {
         object payload; var status = HttpStatusCode.OK;
         try { payload = await action().ConfigureAwait(false); }
@@ -90,10 +97,29 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     }
     private Guid Owner()
     {
-        var user = _authorization.GetAuthorizationInfo(Request).User;
-        if (user == null || user.Policy.IsDisabled || user.Id == Guid.Empty)
+        var auth = _authorization.GetAuthorizationInfo(Request);
+        var user = auth.User;
+        if (user == null || user.Policy.IsDisabled || user.Id == Guid.Empty || string.IsNullOrEmpty(auth.Token))
             throw Error(HttpStatusCode.Unauthorized, "AuthenticationRequired", "Authentication required.");
-        return user.Id;
+        var live = _users.GetUserById(user.Id.ToString("N"));
+        var tokens = _tokens.Get(new AuthenticationInfoQuery { AccessToken = auth.Token, IsActive = true }).Items;
+        var maxDays = Plugin.Instance?.Options.PersonalYouTubeProfileSessionMaxAgeDays ?? 0;
+        if (live == null || live.Policy.IsDisabled || live.InternalId != user.InternalId ||
+            tokens.Length != 1 || !tokens[0].IsActive || tokens[0].UserId != live.InternalId ||
+            !string.Equals(tokens[0].AccessToken, auth.Token, StringComparison.Ordinal) ||
+            maxDays < 0 || maxDays > 0 && (DateTimeOffset.UtcNow - tokens[0].DateCreated).TotalDays >= maxDays)
+            throw Error(HttpStatusCode.Unauthorized, "AuthenticationRequired", "Authentication required.");
+        return live.Id;
+    }
+    private Guid ReadOwner()
+    {
+        var owner = Owner();
+        var length = Request.Headers["Content-Length"];
+        if (long.TryParse(length, out var size) && size > 32768)
+            throw Error(HttpStatusCode.RequestEntityTooLarge, "ProfileTooLarge", "Profile body too large.");
+        if (size != 0 || !string.IsNullOrEmpty(Request.Headers["Transfer-Encoding"]))
+            throw Error(HttpStatusCode.BadRequest, "InvalidProfile", "Unexpected request body.");
+        return owner;
     }
     private static PersonalYouTubeProfileView View(PersonalYouTubeStore.View value) => new()
     {
@@ -126,30 +152,25 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         { throw Error(HttpStatusCode.ServiceUnavailable, "ProfileUnavailable", "Personal profile storage unavailable."); }
     }
     public Task<object> Get(GetPersonalYouTubeProfile request) => Respond(() => {
-        var owner = Owner();
+        var owner = ReadOwner();
         return Task.FromResult(Execute(() => _store.Read(owner)));
     });
-    public object Get(GetPersonalYouTubeJob request)
+    public Task<object> Get(GetPersonalYouTubeJob request) => Respond(() =>
     {
-        var owner = Owner();
+        var owner = ReadOwner();
         PersonalYouTubeJobView view;
         try { view = PersonalYouTubeJobs.Current?.Read(owner) ?? new() { OwnerUserId = owner, State = "Disabled" }; }
         catch(Exception error) when(error is IOException or InvalidDataException or UnauthorizedAccessException)
         { view = new() { OwnerUserId = owner, State = "Failed", ErrorCode = "StatusUnavailable" }; }
-        return _results.GetResult(Request, JsonSerializer.SerializeToUtf8Bytes(view), "application/json",
-            new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" });
-    }
-    public object Get(GetPersonalYouTubeServerStatus request)
+        return Task.FromResult<object>(view);
+    });
+    public Task<object> Get(GetPersonalYouTubeServerStatus request) => Respond(() =>
     {
-        var user = _authorization.GetAuthorizationInfo(Request).User;
-        if(user == null || user.Policy.IsDisabled || !user.Policy.IsAdministrator)
-        {
-            Request.Response.StatusCode = (int)HttpStatusCode.Forbidden;
-            return _results.GetResult(Request, JsonSerializer.SerializeToUtf8Bytes(new { ErrorCode = "AdministratorRequired" }), "application/json",
-                new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" });
-        }
+        var user = _users.GetUserById(ReadOwner().ToString("N"));
+        if(user == null || !user.Policy.IsAdministrator)
+            throw Error(HttpStatusCode.Forbidden, "AdministratorRequired", "Administrator required.");
         var options = Plugin.Instance?.Options;
-        return _results.GetResult(Request, JsonSerializer.SerializeToUtf8Bytes(new {
+        return Task.FromResult<object>(new {
             AlphaEnabled = options?.PersonalYouTubeAlphaEnabled == true,
             WorkerRunning = PersonalYouTubeJobs.Current != null,
             Creation = PersonalYouTubeNativeCreationHook.Snapshot(),
@@ -162,8 +183,8 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
             Live = PersonalYouTubeLiveGate.Snapshot(),
             MediaToolsAvailable = options != null && new[] { options.PersonalYouTubeDownloaderPath, options.PersonalYouTubeFfmpegPath, options.PersonalYouTubeNodePath }
                 .All(path => Path.IsPathRooted(path) && File.Exists(path))
-        }), "application/json", new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" });
-    }
+        });
+    });
     private sealed class Input
     {
         public long? ExpectedRevision { get; set; }
@@ -203,6 +224,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     public Task<object> Post(SavePersonalYouTubeProfile request) => Respond(async () => {
         var owner = Owner();
         var input = await ReadInput(request.RequestStream, false, Request.CancellationToken).ConfigureAwait(false);
+        if (Owner() != owner) throw Error(HttpStatusCode.Unauthorized, "AuthenticationRequired", "Authentication required.");
         var view = Execute(() => _store.SaveCancellable(owner, input.ExpectedRevision!.Value, input.Channels!,
             input.ApiKey, input.ClearApiKey, PersonalYouTubeJobs.Current != null, Request.CancellationToken));
         PersonalYouTubeJobs.Current?.Notify(owner);
@@ -211,6 +233,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     public Task<object> Post(DeletePersonalYouTubeProfile request) => Respond(async () => {
         var owner = Owner();
         var input = await ReadInput(request.RequestStream, true, Request.CancellationToken).ConfigureAwait(false);
+        if (Owner() != owner) throw Error(HttpStatusCode.Unauthorized, "AuthenticationRequired", "Authentication required.");
         var view = Execute(() => _store.DeleteCancellable(owner, input.ExpectedRevision!.Value, Request.CancellationToken));
         PersonalYouTubeJobs.Current?.Notify(owner);
         return view;

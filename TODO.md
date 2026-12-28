@@ -1,6 +1,6 @@
 # TODO: personlig YouTube etter lukket alfa
 
-Oppdatert 2026-12-28 (sluttprøven for E). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
+Oppdatert 2026-12-28 (sluttprøven for F). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
 Alfaen er installert og aktivert på Lilflix. Denne listen er en arbeidsfordeling
 for videre undersøkelser, ikke en godkjenning av full skjerming eller alle klienter.
 
@@ -191,39 +191,18 @@ besto 1 226 serverkontroller i 26 isolerte kjøringer med samme DLL.
 - [x] E7. Krokutfall etter jobbstart og før aktivering hindrer publisering.
 - [x] E8. Separat historikk bevarer tilbakekalling ved gjenoppretting av eldre Emby-data. Nøkkeltap stopper nye katalogjobber. Gyldig lokalt innhold følger eierens aktive publikasjon.
 
-## F. Profiler, nøkler og brukeridentitet — P0/P1
+## F. Profiler, nøkler og brukeridentitet — lukket
 
-Undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/F/REPORT.md),
-[58 native integrasjonsobservasjoner](verification/FollowUp/F/INTEGRATION-EVIDENCE.json)
-og separate Windows-/Linux-lagerbevis i samme mappe. Produksjonskode og Lilflix
-er uendret. Ferdige undersøkelser er flyttet til rapporten; F er fortsatt åpent.
+**F1–F7 er fullført 28. desember 2026.** 522 serverkontroller på Emby
+4.10.1.0 i Windows og Linux, 85 lagerkontroller og 430 regresjonskontroller
+besto på samme produksjons-DLL. [Rapport](verification/FollowUp/F/REPORT.md)
+· [Sluttmanifest](verification/FollowUp/F/FINAL-20261228.json)
 
-- [ ] Implementer varig tilbakekalling og fysisk opprydding etter native
-  kontosletting sammen med E/G. Prøven avviser gamle sesjoner og ny konto med
-  samme navn/ny GUID, men gammel profil med kryptert nøkkel og media blir liggende.
-- [ ] Prøv samlet backup/restore av profil, nøkkel, journal, bindingsdata og
-  native bibliotek, inkludert gjenopprettet konto med samme GUID. Et gammelt
-  matchende profil-/nøkkelpar gjenaktiverer gammelt snapshot i lagerprøven.
-- [ ] Utvid timingprøvene til forsinket katalogtransport gjennom native
-  arbeider, kontosletting/deaktivering under arbeid og A-tilbakekalling mens B
-  arbeider. Native publiseringslease og sent katalogsvar er prøvd hver for seg.
-- [ ] Håndhev/valider private lagrings- og backuprettigheter sammen med J.
-  Linux-lageret oppretter 0755/0644 ved umask 0022; Windows-nøkkelen arver brede
-  lokale ACL-er i testmiljøet. Prøv annen OS-bruker og faktisk Docker-serverkonto.
-- [ ] Definer sikker servernøkkelrotasjon/migrering og mismatch-håndtering.
-  Nøkkeltap, korrupt ciphertext, profilnøkkelrotasjon og matchende nøkkelrestore
-  er prøvd; kontrollert rotasjon av selve krypteringsnøkkelen gjenstår.
-- [ ] Håndhev én skriver per datamappe eller implementer prøvd flerprosess-
-  koordinering. Separat prosess kan lagre mens PublishIfCurrent holder sin
-  prosesslokale lås; atomisk filbytte er ikke en samlet publiseringstransaksjon.
-- [ ] Fullfør tidsutløpt sesjon og rå malformed/oversized bodymatrise for alle
-  profil-/diagnostikkruter i siste integrasjon. Manipulert identitet, anonym,
-  deaktivert, revokert og slettet konto er prøvd med positiv eier-/adminkontroll.
-
-Ferdig når identitet, hemmeligheter og generasjoner er verifisert gjennom
-den komplette produksjonskjeden, med eksplisitte begrensninger for restore/flerprosess.
-Startkilder: PRODUCTION-PROFILE-STORE, PRODUCTION-PROFILE-SERVICE og
-PERSONAL-ISOLATION-REQUIREMENTS; sistnevntes prototypepunkter er historiske.
+Sletting av konto fjerner nøkkel, kanalvalg, mediefiler, staging og aktiv
+bibliotekrot. En tom profil med generasjonsidentiteter bevarer sperrene.
+Ved tilbakeføring må separat tilbakekallingshistorikk beholdes. F dekker
+pluginens datamappe og den kontrollerte sikkerhetskopien. J følger opp
+Emby-databaser, øvrige lagringssteder og tilbakeføring til eldre plugin.
 
 ## G. Jobber, Google, videobuffer og lagringsgrenser — P1/P2
 

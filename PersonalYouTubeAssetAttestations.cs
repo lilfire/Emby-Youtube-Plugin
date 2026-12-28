@@ -35,11 +35,11 @@ internal sealed class PersonalYouTubeAssetAttestations
     }
     private void Save(Document document)
     {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_path)!);
+        PersonalYouTubeStorage.CreateDirectory(System.IO.Path.GetDirectoryName(_path)!);
         var temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var file = PersonalYouTubeStorage.Create(temporary))
             { file.Write(JsonSerializer.SerializeToUtf8Bytes(document)); file.Flush(true); }
             File.Move(temporary, _path, true);
         }

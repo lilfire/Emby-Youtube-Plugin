@@ -1,4 +1,7 @@
 using System.Text.Json;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Library;
+using MediaBrowser.Model.Events;
 
 namespace Emby.YouTubePlugin;
 
@@ -43,6 +46,8 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     // Status that could not be written, for example on a full volume.
     private readonly Dictionary<Guid, PersonalYouTubeJobView> _unsaved = new();
     private bool _disposed;
+    private IUserManager? _users;
+    private bool _cleanupOnly;
     internal static PersonalYouTubeJobs? Current { get; set; }
     internal PersonalYouTubeJobs(string directory,
         Func<PersonalYouTubeStore.Prepared, Action<string, int, int>, CancellationToken, Task<PersonalYouTubeInitialRefresh.Result>> execute,
@@ -59,11 +64,11 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     private void Write(PersonalYouTubeJobView view)
     {
         var path = StatusPath(view.OwnerUserId);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        PersonalYouTubeStorage.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using(var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using(var file = PersonalYouTubeStorage.Create(temporary))
             { file.Write(JsonSerializer.SerializeToUtf8Bytes(view)); file.Flush(true); }
             File.Move(temporary, path, true);
         }
@@ -117,6 +122,37 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             state = new() { Current = next };
             _owners[owner] = state;
             state.Loop = Task.Run(() => LoopAsync(owner, state));
+        }
+    }
+    internal void ObserveAccounts(IUserManager users, bool cleanupOnly = false)
+    {
+        _users = users;
+        _cleanupOnly = cleanupOnly;
+        users.UserDeleted += AccountDeleted;
+        if (!cleanupOnly) users.UserPolicyUpdated += PolicyChanged;
+    }
+    private void AccountDeleted(object? sender, GenericEventArgs<User> args)
+    {
+        if (_cleanupOnly && Current != null) return;
+        var owner = args.Argument.Id;
+        try
+        {
+            if (_profiles.RevokeAccount(owner)) Notify(owner);
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            YouTubeChannel.LogPublic("[YT] Account cleanup pending recovery.");
+        }
+    }
+    private void PolicyChanged(object? sender, GenericEventArgs<User> args)
+    {
+        if (!args.Argument.Policy.IsDisabled) return;
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        {
+            if (!_owners.TryGetValue(args.Argument.Id, out var state) ||
+                (state.Waiting ?? state.Current).View.State == "Cleaning") return;
+            Retire(state.Current);
+            state.Waiting?.Cancellation.Cancel();
         }
     }
     private async Task LoopAsync(Guid owner, Owner state)
@@ -189,7 +225,14 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         {
             if(!Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var owner)) continue;
             PersonalYouTubeStore.View profile;
-            try { profile = _profiles.Read(owner); }
+            try
+            {
+                var user = _users?.GetUserById(owner.ToString("N"));
+                if (_users != null && user == null) _profiles.RevokeAccount(owner);
+                profile = _profiles.Recover(owner);
+                if (_cleanupOnly && profile.State != "Deleted") continue;
+                if (user?.Policy.IsDisabled == true && profile.State != "Deleted") continue;
+            }
             catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
             {
                 YouTubeChannel.LogPublic("[YT] Personal job recovery skipped an unreadable profile.");
@@ -202,7 +245,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
                 PersonalYouTubeJobView status;
                 try { status = Read(owner); }
                 catch (InvalidDataException) { Notify(owner); continue; }
-                if(status.State == "Ready" && status.ProfileRevision == profile.Revision && (_readyValid == null || _readyValid(owner, status))) continue;
+                if(profile.State == "Draft" && status.State == "Ready" && status.ProfileRevision == profile.Revision && (_readyValid == null || _readyValid(owner, status))) continue;
                 Notify(owner);
             }
             catch (Exception error) when (error is System.Security.Cryptography.CryptographicException or InvalidDataException)
@@ -219,6 +262,11 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         {
             if(_disposed) return;
             _disposed = true;
+            if (_users != null)
+            {
+                _users.UserDeleted -= AccountDeleted;
+                if (!_cleanupOnly) _users.UserPolicyUpdated -= PolicyChanged;
+            }
             if(ReferenceEquals(Current, this)) Current = null;
         }
         _lifetime.Cancel();

@@ -5,6 +5,23 @@ namespace Emby.YouTubePlugin;
 
 internal static class PersonalYouTubeJobRuntime
 {
+    // Turning the alpha off stops downloads. Native account removal and
+    // recovery of outstanding deletions still have to run.
+    internal static PersonalYouTubeJobs StartCleanup(string directory, ILibraryManager library, IUserManager users)
+    {
+        var lifecycle = new PersonalYouTubeLifecycle(directory, library, users);
+        var jobs = new PersonalYouTubeJobs(directory, (_, _, _) => throw new InvalidOperationException("Refresh disabled."),
+            lifecycle.CleanupAsync);
+        try
+        {
+            if (File.Exists(Path.Combine(directory, "restore-media.request")) && PersonalYouTubeStorageBudget.VolumeAvailable(directory))
+                lifecycle.VerifyRestore();
+            jobs.ObserveAccounts(users, cleanupOnly: true);
+            jobs.Recover();
+            return jobs;
+        }
+        catch { jobs.Dispose(); throw; }
+    }
     internal static PersonalYouTubeJobs Start(string directory, ILibraryManager library, IFileSystem files,
         PluginConfiguration configuration, HttpClient? catalogClient = null, IUserManager? users = null)
     {
@@ -69,6 +86,7 @@ internal static class PersonalYouTubeJobRuntime
         PersonalYouTubeJobs.Current = jobs;
         try
         {
+            if (users != null) jobs.ObserveAccounts(users);
             PersonalYouTubeToolProcess.KillAbandoned(directory);
             // A temporarily absent volume must not retire intact collections.
             if(PersonalYouTubeStorageBudget.VolumeAvailable(directory)) { lifecycle.RepairInterrupted(); SweepStaging(directory, lifecycle); }

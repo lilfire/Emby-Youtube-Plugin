@@ -68,7 +68,7 @@ internal sealed class PersonalYouTubeVideoBuffer
 
         var stage = System.IO.Path.Combine(_directory, "buffer", snapshot.OwnerUserId.ToString("N"),
             snapshot.CollectionId.ToString("N"), snapshot.GenerationId.ToString("N"), Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(stage);
+        PersonalYouTubeStorage.CreateDirectory(stage);
         var retained = false;
         try
         {
@@ -89,6 +89,7 @@ internal sealed class PersonalYouTubeVideoBuffer
             // yt-dlp reports a skipped oversized download as success.
             if (!File.Exists(path)) throw new PersonalYouTubeJobFailure(
                 (result.Output + result.Error).Contains("larger than max-filesize", StringComparison.OrdinalIgnoreCase) ? "VideoTooLarge" : FailureCode(result.Error));
+            PersonalYouTubeStorage.Restrict(path, false);
             if (new FileInfo(path).Length > maxBytes) throw new PersonalYouTubeJobFailure("VideoTooLarge");
             await ValidateAsync(path, cancellationToken).ConfigureAwait(false);
             using var input = File.OpenRead(path);

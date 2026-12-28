@@ -45,7 +45,7 @@ internal sealed class PersonalYouTubeNativePublisher
         if (!profiles.IsCurrent(snapshot)) throw new InvalidOperationException("Personal library profile changed.");
         using var creation = new PersonalYouTubeNativeCreation(_directory).Open(snapshot);
         PersonalYouTubeSyncLedger.NoLinks(creation.MediaPath);
-        Directory.CreateDirectory(creation.MediaPath);
+        PersonalYouTubeStorage.CreateDirectory(creation.MediaPath);
         var options = new LibraryOptions {
             ContentType = "homevideos", EnableRealtimeMonitor = false, SaveLocalMetadata = false,
             TypeOptions = new[] { new TypeOptions { Type = "Video", MetadataFetchers = Array.Empty<string>(), ImageFetchers = Array.Empty<string>() } },
@@ -117,7 +117,7 @@ internal sealed class PersonalYouTubeNativePublisher
             var destination = Path.Combine(preparing.MediaPath, video.VideoId + ".mp4");
             PersonalYouTubeSyncLedger.NoLinks(destination);
             using var source = new FileStream(video.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.Asynchronous);
-            using var target = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous);
+            using var target = PersonalYouTubeStorage.Create(destination, 65536, FileOptions.Asynchronous);
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var bytes = new byte[65536]; long copied = 0; int read;
             while ((read = await source.ReadAsync(bytes.AsMemory(), cancellationToken).ConfigureAwait(false)) > 0)

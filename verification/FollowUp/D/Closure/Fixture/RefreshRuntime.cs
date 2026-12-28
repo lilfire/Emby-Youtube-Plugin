@@ -114,8 +114,9 @@ public sealed partial class FixtureService
 
 // The catalog and fixed input URL are controlled. Runtime, profile API,
 // scheduler, yt-dlp process, VideoBuffer and native publication are production.
-internal sealed class DRefreshCatalog : HttpMessageHandler
+internal sealed partial class DRefreshCatalog : HttpMessageHandler
 {
+    static partial void BeforeResponse(string channel, CancellationToken cancellationToken);
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -137,6 +138,7 @@ internal sealed class DRefreshCatalog : HttpMessageHandler
                 snippet = new { channelId = channel, title = "D actual downloader fixture", description = "Locally generated silent test pattern." } } } };
         }
         else throw new InvalidOperationException("Unexpected catalog route.");
+        if (uri.AbsolutePath.EndsWith("/playlistItems", StringComparison.Ordinal)) BeforeResponse(channel, cancellationToken);
         DRefreshBoundary.Catalog(channel, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(query["key"]))));
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") });
     }

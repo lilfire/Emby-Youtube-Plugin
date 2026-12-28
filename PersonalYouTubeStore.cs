@@ -1,7 +1,7 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace Emby.YouTubePlugin;
@@ -21,6 +21,8 @@ internal sealed class PersonalYouTubeStore
         public long KeyRevision { get; set; }
         public string[] Channels { get; set; } = Array.Empty<string>();
         public string? EncryptedApiKey { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? PendingApiKey { get; set; }
     }
     internal sealed class Document
     {
@@ -30,13 +32,12 @@ internal sealed class PersonalYouTubeStore
         public Generation Current { get; set; } = new();
         public Generation[] Retired { get; set; } = Array.Empty<Generation>();
     }
-    private static readonly ConcurrentDictionary<string, object> Gates = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _root;
-    private readonly object _gate;
+    private readonly PersonalYouTubeStorage _storage;
     internal PersonalYouTubeStore(string directory)
     {
-        _root = Path.GetFullPath(directory);
-        _gate = Gates.GetOrAdd(_root, _ => new object());
+        _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
+        _storage = PersonalYouTubeStorage.For(_root);
     }
     private string ProfilePath(Guid owner)
     {
@@ -46,9 +47,10 @@ internal sealed class PersonalYouTubeStore
     private static bool ValidChannels(string[]? channels) => channels != null && channels.Length <= 100
         && channels.All(value => value != null && Regex.IsMatch(value, @"\AUC[A-Za-z0-9_-]{22}\z"))
         && channels.Distinct(StringComparer.Ordinal).Count() == channels.Length;
-    private Document? Load(Guid owner, bool enrolling = false)
+    private Document? Load(Guid owner, bool enrolling = false, bool scrub = false)
     {
         var path = ProfilePath(owner);
+        PersonalYouTubeSyncLedger.NoLinks(path);
         if (!File.Exists(path)) return null;
         Document doc;
         try { doc = JsonSerializer.Deserialize<Document>(File.ReadAllText(path)) ?? throw new InvalidDataException(); }
@@ -57,10 +59,11 @@ internal sealed class PersonalYouTubeStore
             || doc.Retired == null || doc.Current.CollectionId == Guid.Empty || doc.Current.GenerationId == Guid.Empty
             || doc.Current.State is not ("Draft" or "Deleted") || doc.Current.KeyRevision < 0
             || !ValidChannels(doc.Current.Channels)
+            || doc.Current.PendingApiKey != null && doc.Current.EncryptedApiKey == null
             || doc.Current.EncryptedApiKey != null && (doc.Current.KeyRevision == 0 || doc.Current.State == "Deleted")
             || doc.Current.State == "Deleted" && doc.Current.Channels.Length != 0
             || doc.Retired.Any(value => value == null || value.CollectionId != doc.Current.CollectionId
-                || value.GenerationId == Guid.Empty || value.State != "Deleted" || value.EncryptedApiKey != null
+                || value.GenerationId == Guid.Empty || value.State != "Deleted" || value.EncryptedApiKey != null || value.PendingApiKey != null
                 || value.KeyRevision < 0 || value.Channels == null || value.Channels.Length != 0)
             || doc.Retired.Select(value => value.GenerationId).Append(doc.Current.GenerationId).Distinct().Count() != doc.Retired.Length + 1)
             throw new InvalidDataException("Invalid personal YouTube profile ownership or lifecycle.");
@@ -69,9 +72,12 @@ internal sealed class PersonalYouTubeStore
         {
             // Keep the restored generation's identity for cleanup, but never
             // allow its credentials or content to be used again.
+            bool needsWrite = scrub && doc.Current.State != "Deleted";
             doc.Current.State = "Deleted";
             doc.Current.EncryptedApiKey = null;
+            doc.Current.PendingApiKey = null;
             doc.Current.Channels = Array.Empty<string>();
+            if (needsWrite) Replace(path, JsonSerializer.SerializeToUtf8Bytes(doc));
         }
         return doc;
     }
@@ -80,7 +86,9 @@ internal sealed class PersonalYouTubeStore
         doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null);
     internal View Read(Guid owner)
     {
-        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        if (!File.Exists(ProfilePath(owner)))
+            return new(owner, Guid.Empty, Guid.Empty, 0, 0, "Absent", Array.Empty<string>(), false);
+        using (_storage.Enter())
         {
             var doc = Load(owner);
             return doc == null ? new(owner, Guid.Empty, Guid.Empty, 0, 0, "Absent", Array.Empty<string>(), false) : PublicView(doc);
@@ -88,12 +96,12 @@ internal sealed class PersonalYouTubeStore
     }
     internal View ReadForEnrollment(Guid owner)
     {
-        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        using (_storage.Enter())
             return PublicView(Load(owner, true) ?? throw new InvalidDataException("Missing profile during enrollment."));
     }
     internal Guid[] RetiredGenerations(Guid owner)
     {
-        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        using (_storage.Enter())
             return Load(owner)?.Retired.Select(generation => generation.GenerationId).ToArray() ?? Array.Empty<Guid>();
     }
     internal View Save(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey)
@@ -113,11 +121,12 @@ internal sealed class PersonalYouTubeStore
             || clearApiKey && apiKey != null)
             throw new ArgumentException("Invalid API key update.");
         using var transfer = PersonalYouTubeTransferLease.EnterCancellable(_root, owner, cancellationToken);
-        using (PersonalYouTubeTransferLease.EnterMonitor(_gate, cancellationToken))
+        using (_storage.Enter(cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var doc = Load(owner);
             if ((doc?.Revision ?? 0) != expectedRevision) throw new InvalidOperationException("Profile revision changed.");
+            var retainedKey = doc?.Current.EncryptedApiKey != null ? Decrypt(doc) : null;
             doc ??= new Document { OwnerUserId = owner, Current = new() { CollectionId = Guid.NewGuid(), GenerationId = Guid.NewGuid() } };
             if (doc.Current.State == "Deleted")
             {
@@ -126,7 +135,7 @@ internal sealed class PersonalYouTubeStore
             }
             else if(replacePublished && new PersonalYouTubePublicationJournal(_root).Entries(owner).Any(entry => entry.GenerationId == doc.Current.GenerationId))
             {
-                var key = apiKey == null && !clearApiKey ? Decrypt(doc) : null;
+                var key = apiKey == null && !clearApiKey ? retainedKey : null;
                 var old = doc.Current;
                 doc.Retired = doc.Retired.Append(new Generation { CollectionId = old.CollectionId, GenerationId = old.GenerationId, State = "Deleted", KeyRevision = old.KeyRevision }).ToArray();
                 doc.Current = new Generation { CollectionId = old.CollectionId, GenerationId = Guid.NewGuid(), KeyRevision = old.KeyRevision };
@@ -137,6 +146,7 @@ internal sealed class PersonalYouTubeStore
             {
                 doc.Current.KeyRevision = checked(doc.Current.KeyRevision + 1);
                 doc.Current.EncryptedApiKey = apiKey == null ? null : Encrypt(doc, apiKey);
+                doc.Current.PendingApiKey = null;
             }
             doc.Revision = checked(doc.Revision + 1);
             cancellationToken.ThrowIfCancellationRequested();
@@ -149,25 +159,47 @@ internal sealed class PersonalYouTubeStore
     internal View DeleteCancellable(Guid owner, long expectedRevision, CancellationToken cancellationToken)
     {
         using var transfer = PersonalYouTubeTransferLease.EnterCancellable(_root, owner, cancellationToken);
-        using (PersonalYouTubeTransferLease.EnterMonitor(_gate, cancellationToken))
+        using (_storage.Enter(cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var doc = Load(owner) ?? throw new InvalidOperationException("Profile unavailable.");
             if (doc.Revision != expectedRevision) throw new InvalidOperationException("Profile revision changed.");
             if (doc.Current.State == "Deleted") return PublicView(doc);
-            doc.Current.State = "Deleted";
-            doc.Current.Channels = Array.Empty<string>();
-            doc.Current.EncryptedApiKey = null;
-            doc.Current.KeyRevision = checked(doc.Current.KeyRevision + 1);
-            doc.Revision = checked(doc.Revision + 1);
+            Revoke(doc);
             cancellationToken.ThrowIfCancellationRequested();
             Persist(doc);
             return PublicView(doc);
         }
     }
+    // Account removal must work even when the key is lost. Retain only the
+    // generation identities needed for authorized cleanup and stale IDs.
+    internal bool RevokeAccount(Guid owner)
+    {
+        using var scope = _storage.Enter();
+        var doc = Load(owner, scrub: true);
+        if (doc == null) return false;
+        if (doc.Current.State == "Deleted") return true;
+        Revoke(doc);
+        Persist(doc);
+        return true;
+    }
+    internal View Recover(Guid owner)
+    {
+        using var scope = _storage.Enter();
+        return PublicView(Load(owner, scrub: true) ?? throw new InvalidDataException("Missing profile during recovery."));
+    }
+    private static void Revoke(Document doc)
+    {
+        doc.Current.State = "Deleted";
+        doc.Current.Channels = Array.Empty<string>();
+        doc.Current.EncryptedApiKey = null;
+        doc.Current.PendingApiKey = null;
+        doc.Current.KeyRevision = checked(doc.Current.KeyRevision + 1);
+        doc.Revision = checked(doc.Revision + 1);
+    }
     internal Prepared Prepare(Guid owner)
     {
-        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        using (_storage.Enter())
         {
             var doc = Load(owner) ?? throw new InvalidOperationException("Profile unavailable.");
             if (doc.Current.State != "Draft") throw new InvalidOperationException("Profile unavailable.");
@@ -177,7 +209,7 @@ internal sealed class PersonalYouTubeStore
     }
     internal bool IsCurrent(Prepared request)
     {
-        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        using (_storage.Enter())
         {
             return MatchesCurrent(request);
         }
@@ -197,7 +229,7 @@ internal sealed class PersonalYouTubeStore
     internal bool PublishIfCurrent(Prepared request, Action publish)
     {
         ArgumentNullException.ThrowIfNull(publish);
-        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        using (_storage.Enter())
         {
             if (!MatchesCurrent(request)) return false;
             publish();
@@ -206,19 +238,24 @@ internal sealed class PersonalYouTubeStore
     }
     private void Persist(Document doc)
     {
-        Directory.CreateDirectory(_root);
-        var key = Key(true);
-        CryptographicOperations.ZeroMemory(key);
-        var path = ProfilePath(doc.OwnerUserId);
+        if (doc.Current.State != "Deleted")
+        {
+            var key = Key(true);
+            CryptographicOperations.ZeroMemory(key);
+        }
+        Replace(ProfilePath(doc.OwnerUserId), JsonSerializer.SerializeToUtf8Bytes(doc),
+            () => PersonalYouTubeRecoveryHistory.For(_root)?.Record(PublicView(doc)));
+    }
+    private static void Replace(string path, byte[] bytes, Action? beforeCommit = null)
+    {
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(doc);
-            using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var file = PersonalYouTubeStorage.Create(temporary))
             { file.Write(bytes); file.Flush(true); }
             // Advance the external authority before the profile becomes
             // visible. A crash between the two writes can only revoke.
-            PersonalYouTubeRecoveryHistory.For(_root)?.Record(PublicView(doc));
+            beforeCommit?.Invoke();
             File.Move(temporary, path, true);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
@@ -226,29 +263,111 @@ internal sealed class PersonalYouTubeStore
     private byte[] Key(bool create)
     {
         var path = Path.Combine(_root, "encryption.key");
+        var marker = path + ".id";
+        PersonalYouTubeSyncLedger.NoLinks(path);
+        PersonalYouTubeSyncLedger.NoLinks(marker);
         if (!File.Exists(path) && create)
         {
-            Directory.CreateDirectory(_root);
-            if (Directory.EnumerateFiles(_root, "*.json").Any())
+            if (File.Exists(marker) || Directory.EnumerateFiles(_root, "*.json").Any(file => Guid.TryParseExact(Path.GetFileNameWithoutExtension(file), "N", out _)))
                 throw new InvalidDataException("Existing profile encryption key unavailable.");
             var bytes = RandomNumberGenerator.GetBytes(32);
             try
             {
-                using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                file.Write(bytes); file.Flush(true);
+                Replace(path, bytes);
+                Replace(marker, SHA256.HashData(bytes));
             }
             finally { CryptographicOperations.ZeroMemory(bytes); }
         }
         if (!File.Exists(path)) throw new InvalidDataException("Profile encryption key unavailable.");
         var key = File.ReadAllBytes(path);
-        if (key.Length != 32) { CryptographicOperations.ZeroMemory(key); throw new InvalidDataException("Invalid profile encryption key."); }
-        return key;
+        try
+        {
+            if (key.Length != 32) throw new InvalidDataException("Invalid profile encryption key.");
+            var digest = SHA256.HashData(key);
+            if (create && !File.Exists(marker))
+            {
+                // Legacy stores have no key identity. Establish it only after
+                // authenticating the existing credentials under the old key.
+                foreach (var doc in Profiles().Where(doc => doc.Current.EncryptedApiKey != null))
+                    Decrypt(doc, key);
+                Replace(marker, digest);
+            }
+            if (File.Exists(marker) && !File.ReadAllBytes(marker).SequenceEqual(digest))
+            {
+                var request = Path.Combine(_root, "rotate-encryption-key.request");
+                if (!File.Exists(request) || !File.ReadAllBytes(request).SequenceEqual(digest))
+                    throw new CryptographicException("Profile encryption key mismatch.");
+            }
+            return key;
+        }
+        catch { CryptographicOperations.ZeroMemory(key); throw; }
+    }
+
+    private IEnumerable<Document> Profiles()
+    {
+        foreach (var path in Directory.EnumerateFiles(_root, "*.json"))
+        {
+            if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var owner)) continue;
+            yield return Load(owner) ?? throw new InvalidDataException("Missing profile.");
+        }
+    }
+
+    // An operator places an empty request in the stopped server's private
+    // directory. The key replacement is the only commit point. Until then
+    // every profile still has its authenticated original ciphertext.
+    internal void RotateIfRequested()
+    {
+        using var scope = _storage.Enter();
+        var request = Path.Combine(_root, "rotate-encryption-key.request");
+        if (!File.Exists(request)) return;
+        var expected = File.ReadAllBytes(request);
+        if (expected.Length is not (0 or 32)) throw new InvalidDataException("Invalid key rotation request.");
+        var current = Key(false);
+        try
+        {
+            var profiles = Profiles().ToArray();
+            foreach (var doc in profiles.Where(doc => doc.Current.EncryptedApiKey != null)) Decrypt(doc, current);
+            if (!expected.SequenceEqual(SHA256.HashData(current)))
+            {
+                var next = RandomNumberGenerator.GetBytes(32);
+                try
+                {
+                    Replace(request, SHA256.HashData(next));
+                    foreach (var doc in profiles.Where(doc => doc.Current.EncryptedApiKey != null))
+                    {
+                        var secret = Decrypt(doc, current);
+                        doc.Current.PendingApiKey = Encrypt(doc, secret, next);
+                        if (Decrypt(doc, next, doc.Current.PendingApiKey) != secret)
+                            throw new CryptographicException("Key rotation verification failed.");
+                        Replace(ProfilePath(doc.OwnerUserId), JsonSerializer.SerializeToUtf8Bytes(doc));
+                    }
+                    Replace(Path.Combine(_root, "encryption.key"), next);
+                }
+                finally { CryptographicOperations.ZeroMemory(next); }
+            }
+            var marker = Path.Combine(_root, "encryption.key.id");
+            Replace(marker, File.ReadAllBytes(request));
+            foreach (var doc in profiles.Where(doc => doc.Current.PendingApiKey != null))
+            {
+                doc.Current.EncryptedApiKey = doc.Current.PendingApiKey;
+                doc.Current.PendingApiKey = null;
+                Replace(ProfilePath(doc.OwnerUserId), JsonSerializer.SerializeToUtf8Bytes(doc));
+            }
+            File.Delete(request);
+        }
+        finally { CryptographicOperations.ZeroMemory(current); }
     }
     private static byte[] AssociatedData(Document doc) => Encoding.UTF8.GetBytes(FormattableString.Invariant(
         $"personal-youtube:v1:{doc.OwnerUserId:N}:{doc.Current.CollectionId:N}:{doc.Current.GenerationId:N}:{doc.Current.KeyRevision}"));
     private string Encrypt(Document doc, string secret)
     {
-        var key = Key(true); var plain = Encoding.UTF8.GetBytes(secret);
+        var key = Key(true);
+        try { return Encrypt(doc, secret, key); }
+        finally { CryptographicOperations.ZeroMemory(key); }
+    }
+    private static string Encrypt(Document doc, string secret, byte[] key)
+    {
+        var plain = Encoding.UTF8.GetBytes(secret);
         try
         {
             var nonce = RandomNumberGenerator.GetBytes(12); var cipher = new byte[plain.Length]; var tag = new byte[16];
@@ -256,22 +375,36 @@ internal sealed class PersonalYouTubeStore
             aes.Encrypt(nonce, plain, cipher, tag, AssociatedData(doc));
             return Convert.ToBase64String(nonce.Concat(tag).Concat(cipher).ToArray());
         }
-        finally { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(plain); }
+        finally { CryptographicOperations.ZeroMemory(plain); }
     }
     private string? Decrypt(Document doc)
     {
         if (doc.Current.EncryptedApiKey == null) return null;
+        var key = Key(false);
+        try { return Decrypt(doc, key); }
+        finally { CryptographicOperations.ZeroMemory(key); }
+    }
+    private static string Decrypt(Document doc, byte[] key)
+    {
+        try { return Decrypt(doc, key, doc.Current.EncryptedApiKey!); }
+        catch (CryptographicException) when (doc.Current.PendingApiKey != null)
+        {
+            return Decrypt(doc, key, doc.Current.PendingApiKey);
+        }
+    }
+    private static string Decrypt(Document doc, byte[] key, string encrypted)
+    {
         byte[] bytes;
-        try { bytes = Convert.FromBase64String(doc.Current.EncryptedApiKey); }
+        try { bytes = Convert.FromBase64String(encrypted); }
         catch (FormatException) { throw new InvalidDataException("Invalid encrypted profile key."); }
         if (bytes.Length < 29 || bytes.Length > 284) throw new InvalidDataException("Invalid encrypted profile key.");
-        var key = Key(false); var plain = new byte[bytes.Length - 28];
+        var plain = new byte[bytes.Length - 28];
         try
         {
             using var aes = new AesGcm(key);
             aes.Decrypt(bytes.AsSpan(0, 12), bytes.AsSpan(28), bytes.AsSpan(12, 16), plain, AssociatedData(doc));
             return Encoding.UTF8.GetString(plain);
         }
-        finally { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(plain); }
+        finally { CryptographicOperations.ZeroMemory(plain); }
     }
 }

@@ -58,7 +58,7 @@ def check(label, passed):
         raise AssertionError(label)
 
 
-def prepare(work, fixture):
+def prepare(work, fixture, configure=None):
     # Use fresh copies of the setup scripts with E paths and port. Never run
     # the D scripts against another worktree's build or mutable server data.
     scripts = work / 'setup'
@@ -68,8 +68,10 @@ def prepare(work, fixture):
         source = (SETUP / name).read_text(encoding='utf-8')
         source = source.replace('pathlib.Path(__file__).resolve().parents[4]', f'pathlib.Path({str(ROOT)!r})')
         source = source.replace("root/'verification/FollowUp/D/Closure/bin'", f'pathlib.Path({str(work)!r})')
-        source = source.replace("startswith('codex-emby-d-')", "startswith('emby-e-')").replace('18182', str(PORT))
-        source = source.replace('codex-emby-d-private-[a-z0-9-]{3,20}', NAME + '-private')
+        source = source.replace("startswith('codex-emby-d-')", f"startswith('{NAME}')").replace('18182', str(PORT))
+        source = source.replace('codex-emby-d-private-[a-z0-9-]{3,20}', VOLUME)
+        if configure:
+            source = source.replace('verification/FollowUp/D/Closure/Fixture/', 'verification/FollowUp/F/Fixture/')
         if WINDOWS and name == 'Linux-Clients.py':
             source = source[:source.index('inspection =')] + "expected_version = '4.10.1.0'\n" + source[source.index('token = json.loads'):]
             source = source.replace("'/config/d-native-media/'", "str(fixture / 'media') + '/'")
@@ -94,11 +96,13 @@ def prepare(work, fixture):
         shutil.copyfile(baseline / 'data/plugins/configurations/Emby.YouTubePlugin.xml', config)
     settings = ET.parse(config)
     settings.getroot().find('PersonalYouTubeAlphaEnabled').text = 'false' if JOBS else 'true'
+    if configure:
+        configure(settings.getroot())
     settings.write(config, encoding='utf-8', xml_declaration=True)
     if JOBS or MEMBERS:
         data = fixture / ('data/data' if WINDOWS else 'data')
         (data / 'followup-d-refresh.fixture').write_bytes(b'isolated-d-refresh\n')
-        if HOOKS or PHASES or MEMBERS or INDEXED or PARTIAL or DOWNLOAD:
+        if HOOKS or PHASES or MEMBERS or INDEXED or PARTIAL or DOWNLOAD or configure:
             (data / 'followup-e.fixture').write_bytes(b'isolated-e')
             extension = HERE / 'Fixture/bin/Release/net6.0/FollowUpBFixture.dll'
             shutil.copyfile(extension, fixture / ('data/plugins' if WINDOWS else 'plugins') / extension.name)
@@ -116,7 +120,7 @@ def prepare(work, fixture):
     return scripts
 
 
-def probe(fixture, restart, backup):
+def probe(fixture, restart, backup, exercise=None):
     state = json.loads((fixture / 'client-state.json').read_text())
     admin = json.loads((fixture / 'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
     users, published = {}, {}
@@ -124,13 +128,16 @@ def probe(fixture, restart, backup):
     def request(path, owner='admin', body=None, method=None):
         token = admin if owner == 'admin' else users[owner]['Token'] if owner else None
         device = body['Username'].rsplit('-', 1)[-1] if path == 'Users/AuthenticateByName' else owner
+        if exercise and path == 'Users/AuthenticateByName':
+            device = uuid.uuid4().hex
         headers = {'Authorization': f'MediaBrowser Client="E",Device="Isolated",DeviceId="e-{device}",Version="1"'}
         if token:
             headers['X-Emby-Token'] = token
         if body is not None:
             headers['Content-Type'] = 'application/json'
         url = f'http://127.0.0.1:{PORT}/emby/{path}'
-        req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None, headers=headers, method=method)
+        data = body if isinstance(body, bytes) else json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
             response = urllib.request.urlopen(req, timeout=25)
         except urllib.error.HTTPError as error:
@@ -185,12 +192,18 @@ def probe(fixture, restart, backup):
         status, body = request('Videos/' + ordinary['VideoId'] + '/stream.mp4?Static=true', 'b')
         check(label + ' ordinary', status == 200 and body == read(ordinary['Folder'] + '/PrivateNativeVideo_a_client.mp4'))
 
+    if exercise:
+        common = pathlib.Path(run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip())
+        credentials = json.loads((common.parent / 'verification/WatchState/bin/emby-isolated/test-credentials.json').read_text(encoding='utf-8-sig'))
+        admin = call('Users/AuthenticateByName', None, dict(Username=credentials['Name'], Pw=credentials['Password']))['AccessToken']
     software = call('FollowUpB/SoftwareFixture', body={})
     check('Native update tasks pinned', software['Installed'] and software['NativeUpdateTasksPinned'])
     for account in state['Users']:
         owner = account['Owner']
         login = call('Users/AuthenticateByName', None, dict(Username=account['Name'], Pw=''))
         users[owner] = dict(Id=account['UserId'], Token=login['AccessToken'])
+    if exercise:
+        return exercise(fixture, users, call, request, read, restart, backup)
     if JOBS:
         return exercise_jobs(fixture, users, call, request, read, restart)
     check('Worker active', call('YouTubePlugin/PersonalServerStatus')['WorkerRunning'])
@@ -364,7 +377,7 @@ def probe(fixture, restart, backup):
     controls('revoked after restart', False)
 
 
-def exercise_jobs(fixture, users, call, request, read, restart):
+def exercise_jobs(fixture, users, call, request, read, restart, exercise=None):
     common = pathlib.Path(run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()).parent
     runtime = 'FollowUpD/RefreshRuntime'
     private = str(fixture / 'data/data/youtube-personal') if WINDOWS else PRIVATE
@@ -420,6 +433,8 @@ def exercise_jobs(fixture, users, call, request, read, restart):
     def media(item, owner):
         return request('Videos/' + item + '/stream.mp4?Static=true', owner)
 
+    if exercise:
+        return exercise(private, start_worker, save, ready, media, entries)
     if PARTIAL:
         check('Incomplete installation', call('FollowUpE/PublicationControl', body={'Control': 'writer', 'BeforeWorker': True})['Detected'])
         start_worker()
@@ -603,7 +618,7 @@ def exercise_jobs(fixture, users, call, request, read, restart):
     call(runtime, body=dict(Action='Stop'))
 
 
-def main():
+def main(configure=None, exercise=None):
     output = HERE / 'bin' / (NAME + '.json')
     output.parent.mkdir(exist_ok=True)
     expected = digest(PLUGIN)
@@ -613,8 +628,10 @@ def main():
     base.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=base, prefix='native-') as directory:
         work = pathlib.Path(directory).resolve()
+        if configure:
+            run('powershell', '-NoProfile', '-File', str(HERE / 'Protect-Backup.ps1'), str(work))
         fixture = work / 'server'
-        scripts = prepare(work, fixture)
+        scripts = prepare(work, fixture, configure)
         installed = fixture / ('data/plugins' if WINDOWS else 'plugins') / PLUGIN.name
         result['FixtureSHA256'] = digest(installed.with_name('FollowUpBFixture.dll'))
         check('Installed plugin', digest(installed) == expected)
@@ -669,33 +686,61 @@ def main():
                 stored = work / 'backup'
                 if restore:
                     fixture.rename(work / 'revoked')
-                    shutil.copytree(stored, fixture)
+                    shutil.copytree(stored, fixture, ignore=shutil.ignore_patterns('.writer.lock'))
                 else:
-                    shutil.copytree(fixture, stored)
+                    shutil.copytree(fixture, stored, ignore=shutil.ignore_patterns('.writer.lock'))
+                if configure and WINDOWS:
+                    target = fixture if restore else stored
+                    if restore:
+                        (target / 'data/data/youtube-personal/restore-media.request').touch()
+                    run('powershell', '-NoProfile', '-File', str(HERE / 'Protect-Backup.ps1'), str(target / 'data/data/youtube-personal'))
                 if not WINDOWS:
                     # The Linux private store is on its own Docker volume.
                     mount = f'type=volume,source={VOLUME},target=/private'
                     archive = work / 'private.tar'
-                    command = ['docker', 'run', '--rm', '-i', '--network', 'none', '--mount', mount,
-                               '--entrypoint', '/bin/sh', IMAGE, '-c']
+                    command = ['docker', 'run', '--rm', '-i', '--network', 'none', '--mount', mount]
+                    if configure:
+                        command.extend(['--user', '1001:1001', '--mount', f'type=volume,source={NAME}-backup,target=/backup'])
+                    command.extend(['--entrypoint', '/bin/sh', IMAGE, '-c'])
+                    if configure:
+                        if restore:
+                            run(*command, 'umask 077 && cd /private && tar -xf /backup/private.tar && touch restore-media.request')
+                        else:
+                            run(*command, 'umask 077 && chmod 700 /backup && cd /private && tar --exclude=.writer.lock -cf /backup/private.tar .')
+                            check('Private backup permissions', run(*command, 'stat -c %a /backup /backup/private.tar').split() == [b'700', b'600'])
+                            run('docker', 'run', '--rm', '--user', '2000:2000', '--network', 'none', '--mount',
+                                f'type=volume,source={NAME}-backup,target=/backup,readonly', '--entrypoint', '/bin/sh',
+                                IMAGE, '-c', 'test ! -x /backup && test ! -r /backup/private.tar')
+                            check('Backup inaccessible to other OS user', True)
+                        return
                     if restore:
-                        run(*command, 'cd /private && tar -xf -', data=archive.read_bytes())
+                        run(*command, 'umask 077 && cd /private && tar -xf -', data=archive.read_bytes())
                     else:
-                        archive.write_bytes(run(*command, 'cd /private && tar -cf - .'))
+                        archive.write_bytes(run(*command, 'cd /private && tar --exclude=.writer.lock -cf - .'))
             restart(offline=copy)
 
         try:
             if not WINDOWS:
                 run('docker', 'volume', 'create', VOLUME)
                 volume = True
+                history = f'type=bind,source={work / "history"},target=/history'
+                if configure:
+                    history = f'type=volume,source={NAME}-history,target=/history'
+                    run('docker', 'volume', 'create', NAME + '-history')
+                    run('docker', 'volume', 'create', NAME + '-backup')
                 mounts = ['--mount', f'type=bind,source={fixture},target=/config',
                           '--mount', f'type=volume,source={VOLUME},target={PRIVATE}',
-                          '--mount', f'type=bind,source={work / "history"},target=/history']
+                          '--mount', history]
                 (work / 'history').mkdir()
                 if JOBS:
                     common = pathlib.Path(run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()).parent
                     tools = common / 'verification/FollowUp/J/bin/tools'
                     mounts += ['--mount', f'type=bind,source={tools},target=/d-tools,readonly']
+                if configure:
+                    run('docker', 'run', '--rm', '--network', 'none', '--mount', mounts[3], '--mount', mounts[5],
+                        '--mount', f'type=volume,source={NAME}-backup,target=/backup',
+                        '--entrypoint', '/bin/chown', IMAGE, '1001:1001', PRIVATE, '/history', '/backup')
+                    mounts.extend(['--user', '1001:1001', '-e', 'HOME=/tmp'])
                 run('docker', 'create', '--name', NAME, '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
                     '--cpus', '2', '--memory', '2048m', '-e', 'DOTNET_GCHeapHardLimit=0x18000000',
                     '-e', 'EMBY_YOUTUBE_HISTORY_ROOT=/history',
@@ -704,21 +749,24 @@ def main():
                     '-ffmpeg', '/bin/ffmpeg', '-ffprobe', '/bin/ffprobe', '-noautorunwebapp', '-nosplash', '-service')
                 created = True
             start()
-            if JOBS and not WINDOWS:
+            if JOBS and not WINDOWS and not configure:
                 run('docker', 'exec', NAME, 'chmod', '755', *('/config/personal-tools/' + tool for tool in ('yt-dlp','node','ffmpeg','ffprobe')))
             setup_args = ['python', str(scripts / 'Linux-Clients.py'), '--fixture', str(fixture), '--container', NAME]
             if not WINDOWS:
                 setup_args += ['--private-volume', VOLUME]
             setup = subprocess.run(setup_args, capture_output=True, timeout=180)
             if setup.returncode:
-                raise RuntimeError('Client setup: ' + setup.stderr.decode(errors='replace').splitlines()[-1][:160])
-            probe(fixture, restart, backup)
+                raise RuntimeError('Client setup: ' + str(setup.stderr.decode(errors='replace').splitlines()[-3:])[:350])
+            probe(fixture, restart, backup, exercise)
             result['Completed'] = True
         finally:
             if created:
                 run('docker', 'rm', '-f', NAME)
             if volume:
                 run('docker', 'volume', 'rm', VOLUME)
+                if configure:
+                    run('docker', 'volume', 'rm', NAME + '-history')
+                    run('docker', 'volume', 'rm', NAME + '-backup')
                 result['VolumeGone'] = not run('docker', 'volume', 'ls', '--filter', 'name=' + VOLUME, '-q')
             if process:
                 stop()

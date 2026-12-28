@@ -214,6 +214,8 @@ internal sealed class PersonalYouTubeStorageBudget : IDisposable
         var identity = Guid.NewGuid().ToString("N");
         File.WriteAllText(actualPath, identity);
         File.WriteAllText(expectedPath, identity);
+        PersonalYouTubeStorage.Restrict(actualPath, false);
+        PersonalYouTubeStorage.Restrict(expectedPath, false);
         return true;
     }
     private static bool HasPublished(string directory)

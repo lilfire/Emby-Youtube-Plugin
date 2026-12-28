@@ -46,12 +46,14 @@ internal sealed class PersonalYouTubeRecoveryHistory
         var history = new PersonalYouTubeRecoveryHistory(root, storage);
         PersonalYouTubeSyncLedger.NoLinks(root);
         PersonalYouTubeSyncLedger.NoLinks(history._directory);
-        Directory.CreateDirectory(root);
+        var writer = PersonalYouTubeStorage.For(root);
+        writer.Attach();
+        Directory.CreateDirectory(history._directory);
+        PersonalYouTubeStorage.RestrictTree(history._directory);
         if (!File.Exists(history._marker) && !File.Exists(history._externalMarker))
         {
             // Enroll the validated profiles once, before the native gates
             // accept requests. A missing external copy cannot re-enroll them.
-            Directory.CreateDirectory(history._directory);
             var store = new PersonalYouTubeStore(root);
             foreach (var path in Directory.EnumerateFiles(root, "*.json"))
             {
@@ -71,6 +73,7 @@ internal sealed class PersonalYouTubeRecoveryHistory
         }
         history.ValidateInstallation();
         Instances[root] = history;
+        new PersonalYouTubeStore(root).RotateIfRequested();
     }
 
     internal static PersonalYouTubeRecoveryHistory? For(string directory)
@@ -123,7 +126,7 @@ internal sealed class PersonalYouTubeRecoveryHistory
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var file = PersonalYouTubeStorage.Create(temp))
             {
                 file.Write(bytes);
                 file.Flush(true);

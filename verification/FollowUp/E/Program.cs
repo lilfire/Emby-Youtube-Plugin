@@ -36,7 +36,7 @@ internal static class Program
         var completed = false;
         try
         {
-            Identity(); Mismatches(); OwnerRecovery(); Recovery(); Cleanup(); Restore(); HookAvailability();
+            Identity(); Mismatches(); OwnerRecovery(); Recovery(); Cleanup(); Restore(); VerifyRestoredMedia(); HookAvailability();
             if (args.Contains("--bounded-volume")) BoundedVolume();
             foreach (var phase in new[] { "Waiting", "Buffering", "Preparing", "Reserved", "Publishing", "Active", "Cleaning" })
                 await Crash(phase);
@@ -49,6 +49,7 @@ internal static class Program
             if (!Path.GetFullPath(Base).StartsWith(output + Path.DirectorySeparatorChar)) throw new Exception("Unsafe test root");
             if (Directory.EnumerateFileSystemEntries(Base, "*", SearchOption.AllDirectories)
                 .Any(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)) throw new Exception("Link left in test root");
+            PersonalYouTubeStorage.For(Path.Combine(Base, "restore/data/youtube-personal")).Detach();
             Directory.Delete(Base, true);
             var dll = typeof(PersonalYouTubeService).Assembly.Location;
             File.WriteAllText(Path.Combine(output, "EVIDENCE.json"), JsonSerializer.Serialize(new {
@@ -468,6 +469,35 @@ internal static class Program
         Check("restore.unsupported-version", Throws<InvalidDataException>(() => c.Journal.Entries()), "No migration from unsupported journal version; fails closed", true);
         File.WriteAllText(path, saved);
     }
+    private static void VerifyRestoredMedia()
+    {
+        var c = New("verified-restore"); c.ActivateBoth();
+        var proofs = new PersonalYouTubeSourceAttestations(c.Root);
+        proofs.Register(new[] { Proof(c.Sa, c.Va), Proof(c.Sb, c.Vb) });
+        PersonalYouTubeSourceAttestations.Entry Proof(PersonalYouTubeStore.Prepared owner, Item video)
+        {
+            var source = c.Proxy.Items[video.InternalId].Path;
+            var bytes = File.ReadAllBytes(source);
+            return new(owner.OwnerUserId, owner.CollectionId, owner.GenerationId, video.InternalId, video.ItemId,
+                source, bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)));
+        }
+        c.Journal.MigrateOwners();
+        var restoreRequest = Path.Combine(c.Root, "restore-media.request");
+        File.WriteAllBytes(restoreRequest, Array.Empty<byte>());
+        var aVideo = c.Proxy.Items[c.Va.InternalId].Path;
+        var original = File.ReadAllBytes(aVideo);
+        File.WriteAllText(aVideo, "synthetic-X");
+        Check("restore.tampered", Throws<InvalidDataException>(c.Lifecycle.VerifyRestore) && File.Exists(restoreRequest),
+            "A same-length replacement does not pass restore attestation", true);
+        File.WriteAllBytes(aVideo, original);
+        c.Proxy.Items[c.Rb.InternalId].Id = Guid.NewGuid();
+        Check("restore.root-guid", Throws<InvalidDataException>(c.Lifecycle.VerifyRestore) && File.Exists(restoreRequest),
+            "A mismatched native root GUID cannot be rebound", true);
+        c.Proxy.Items[c.Rb.InternalId].Id = c.Rb.ItemId;
+        c.Lifecycle.VerifyRestore();
+        Check("restore.verified", !File.Exists(restoreRequest) && c.Lifecycle.ReadActive(c.Sb) != null,
+            "Matching media and bindings complete explicit restore verification", true);
+    }
     private static void HookAvailability()
     {
         var c = New("hook");
@@ -541,7 +571,8 @@ internal static class Program
     private static void Copy(string from, string to)
     {
         Directory.CreateDirectory(to);
-        foreach (var file in Directory.EnumerateFiles(from)) File.Copy(file, Path.Combine(to, Path.GetFileName(file)), true);
+        foreach (var file in Directory.EnumerateFiles(from).Where(file => Path.GetFileName(file) != ".writer.lock"))
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)), true);
         foreach (var directory in Directory.EnumerateDirectories(from)) Copy(directory, Path.Combine(to, Path.GetFileName(directory)));
     }
     private sealed record Identities(Guid A, Guid B, Item Ra, Item Va, Item Rb, Item Vb);

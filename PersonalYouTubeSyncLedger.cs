@@ -101,14 +101,14 @@ internal sealed class PersonalYouTubeSyncLedger
     }
     private void Save(Document document)
     {
-        NoLinks(_root); Directory.CreateDirectory(_root); NoLinks(_root);
+        NoLinks(_root); PersonalYouTubeStorage.CreateDirectory(_root); NoLinks(_root);
         if (!File.Exists(_marker)) DurableWrite(_marker, new byte[] { 1 });
         var bytes = JsonSerializer.SerializeToUtf8Bytes(document);
         Replace(_path, bytes); Replace(_marker, System.Text.Encoding.ASCII.GetBytes(Convert.ToHexString(SHA256.HashData(bytes))));
     }
     private static void DurableWrite(string path, byte[] bytes)
     {
-        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        using var file = PersonalYouTubeStorage.Create(path);
         file.Write(bytes); file.Flush(true);
     }
     private static void Replace(string path, byte[] bytes)
@@ -326,7 +326,7 @@ internal sealed class PersonalYouTubeSyncLedger
             && OwnsDirectory(current, current.Directory) && allowed(entry.Identity);
         if (entry.State != "Ready" || output == null || !Current()) throw new UnauthorizedAccessException("Sync output unavailable.");
         NoLinks(output.Path);
-        var spoolRoot = Path.Combine(_root, "sync-readers"); NoLinks(spoolRoot); Directory.CreateDirectory(spoolRoot); NoLinks(spoolRoot);
+        var spoolRoot = Path.Combine(_root, "sync-readers"); NoLinks(spoolRoot); PersonalYouTubeStorage.CreateDirectory(spoolRoot); NoLinks(spoolRoot);
         var spool = new FileStream(Path.Combine(spoolRoot, Guid.NewGuid().ToString("N")), FileMode.CreateNew,
             FileAccess.ReadWrite, FileShare.None, 65536, FileOptions.DeleteOnClose | FileOptions.SequentialScan);
         try

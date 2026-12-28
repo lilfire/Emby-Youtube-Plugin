@@ -57,7 +57,7 @@ internal sealed class PersonalYouTubeLiveHistory
     }
     private static void DurableWrite(string path, byte[] bytes)
     {
-        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        using var file = PersonalYouTubeStorage.Create(path);
         file.Write(bytes); file.Flush(true);
     }
     private static void Replace(string path, byte[] bytes)
@@ -73,7 +73,7 @@ internal sealed class PersonalYouTubeLiveHistory
         {
             var document = Load();
             if (document.Entries.Contains(entry)) return;
-            PersonalYouTubeSyncLedger.NoLinks(_root); Directory.CreateDirectory(_root);
+            PersonalYouTubeSyncLedger.NoLinks(_root); PersonalYouTubeStorage.CreateDirectory(_root);
             PersonalYouTubeSyncLedger.NoLinks(_root);
             // Commit the obligation before the first history file. An
             // interrupted write must never make remembered private IDs public.
