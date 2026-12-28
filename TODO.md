@@ -1,6 +1,6 @@
 # TODO: personlig YouTube etter lukket alfa
 
-Oppdatert 2026-12-28 (sluttprøven for F). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
+Oppdatert 2026-12-28 (sluttprøvene for F og H). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
 Alfaen er installert og aktivert på Lilflix. Denne listen er en arbeidsfordeling
 for videre undersøkelser, ikke en godkjenning av full skjerming eller alle klienter.
 
@@ -213,44 +213,21 @@ Opprinnelig undersøkelse: [rapport](verification/FollowUp/G/REPORT.md).
 Ferdig når feilmønstre gir riktig eierstatus, begrenset ressursbruk,
 kontrollert opprydding og gjenoppretting uten hemmelighets-/nøkkelfallback.
 
-## H. Faktiske klienter — P1
+## H. Faktiske klienter — lukket innenfor prøvd omfang
 
-Undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/H/REPORT.md),
-[konkret klientmatrise](verification/FollowUp/H/CLIENTS.csv), faktiske web-/
-stue-TV-observasjoner og portable eier-/fremmed-/tilbakekallingsbevis i samme
-mappe. Webs HomeSections/Sections utleverer fremmede biblioteksnavn og
-videotitler; vanlige Views-/detalj-/statiske videokontroller avviser fremmed
-tilgang. Stue-TV 1.8.54g/Android 12 spiller begge eieres eget innhold og
-skjuler A etter lagret profilsletting. H sin separate Windows-server og
-prøvedata er ryddet; TV/nettverk er tilbakeført. Produksjonskode og Lilflix
-er uendret av H. Avgrensede resultater finnes i rapporten; H er fortsatt åpent.
+[Rapport](verification/FollowUp/H/REPORT.md) og [klientmatrise](verification/FollowUp/H/INTEGRATED-CLIENTS.csv)
+fra 28. desember 2026. Én DLL bestod 133 kontroller på Windows, 133 på
+Linux i Docker og 35 med ekte Google, Docker og Edge. Den tidligere
+hjemmelekkasjen er lukket i prøven. To nye feil ble rettet i arbeidskopien.
+Hjemmesiden fikk 404 etter fysisk opprydding, og første kall ved omstart
+kunne vise et fremmed biblioteksnavn før listekontrollen var klar.
 
-- [ ] Lukk påvist web-hjemmelekkasje sammen med A: HomeSections,
-  smalllibrarytiles og latestmedia-seksjoner trenger eget eier-/generasjons-,
-  kilde-/skriver- og telling/paging-bevis. Prøv øvrige seksjonstyper separat.
-- [ ] Undersøk 404 på webklientens egen thumbnail og prøv bildevisning med
-  fungerende eierkontroll. Gjenta klientmatrisen på integrert DLL etter rettelser.
-- [ ] Test Android mobil og nyere Android TV. Pi har Android 16/2.5.03g,
-  men var ikke del av avtalt TV-prøve. Øvrige tilgjengelige versjoner gjenstår.
-- [ ] Test iPhone/iPad, Apple TV og native Samsung/LG-TV etter avtalt tilgang.
-  Disse mangler faktisk prøve i klientmatrisen; fravær er ikke støtteavslag.
-- [ ] Prøv virkelig Google → Docker → klientavspilling samlet. Eksisterende
-  TV-bevis bruker Windows-backend og historisk bufret video, separat fra
-  ekte Google i Docker. H gjør ingen ekte Google-katalogforespørsel.
-- [ ] Utvid korte video-/SRT-/pauseprøver til seek og varig resume etter
-  app-/serverrestart, øvrige spor og feilstatus. Fysisk lyd er ikke hørt;
-  aktiv track alene, særlig samplet gain -inf, er ikke en lydgodkjenning.
-- [ ] Prøv gamle native TV-referanser og klientcache etter tilbakekalling,
-  samt aktive overføringer sammen med D. Nye A-webdetaljer/statiske kall
-  og TV-hjem etter lagret profilsletting er prøvd med fungerende B-kontroll.
-- [ ] For download-/Sync-klienter: verifiser filoverføring fra serveren
-  sammen med B. Allerede lagrede frakoblede kopier har annet omfang.
-- [ ] Avklar hvor personlige innstillinger kan åpnes: meny/skjema er prøvd
-  i Emby-web, ikke dokumentert som native innstillingsside i hver app.
-
-Ferdig når hver klient/versjon/backend har egne positive og negative prøver,
-eller tydelig «uverifisert/ikke støttet» med konkret årsak.
-Startkilder: BROWSER-ALPHA-RESULT, ANDROIDTV-ALPHA-RESULT og KNOWN-LIMITS.
+Edge gjenopptok avspilling etter nettleser- og serveromstart. Tilbakekalling
+stoppet aktiv levering. B sin Sync-klient bekreftet hele originalfilen og
+kunne lese den lokale kopien etter sletting. Vanlig Emby Web sender
+miniatyrkallet uten legitimasjon og får 404. Samme bilde ble vist med
+autentisert kall. Matrisen angir hvilke fysiske klienter og native apper
+som fortsatt er uverifisert, med årsak. Lilflix er uendret.
 
 ## I. Brukerflyt, administratoroppsett og metadata — lukket
 

@@ -1,9 +1,127 @@
 # H – faktiske klienter
 
-Undersøkt 2026-10-14. Faktisk Emby-web og stue-TV er prøvd mot en egen
-Windows Emby 4.10.1.0-instans på port 18108. Undersøkelsen er levert;
-**H er fortsatt åpent for rettelser og manglende klient-/Docker-bevis**.
-En konkret web-lekkasje er reprodusert gjennom nye serverforespørsler.
+## Integrert prøve 28. desember 2026
+
+**H er lukket innenfor dokumentert klientomfang.** Alle 301 kontroller
+bestod på én DLL. De to ordinære kontoene fikk riktig hjemmeside og
+avspilling før og etter omstart. Etter sletting av A forble B sitt
+bibliotek tilgjengelig for B. A og B fikk avslag på A sine gamle lenker.
+
+| Kjøring | Kontroller | Måling |
+|---|---:|---|
+| [Windows](INTEGRATED-WINDOWS.json) | 133 | Lagret 11,61 s, gjenopptatt ved 11,61 s |
+| [Linux i Docker](INTEGRATED-LINUX.json) | 133 | Lagret 10,99 s, gjenopptatt ved 10,99 s |
+| [Ekte Google → Docker → Edge](INTEGRATED-GOOGLE.json) | 35 | 16 bilder ved 0,51 s i en 36 s video, 25,27 s fra klikk til måling |
+
+Den [oppdaterte klientmatrisen](INTEGRATED-CLIENTS.csv) gjelder den nye
+prøven. Den opprinnelige [matrisen](CLIENTS.csv) og oktoberresultatene
+nedenfor dokumenterer den eldre DLL-en. H sin avgrensning er den prøvde
+kombinasjonen av klient, server og transport. Uverifiserte kombinasjoner har
+en konkret årsak i matrisen.
+
+**Hjemmeside.** Den opprinnelige lekkasjen var borte på `3488dd1`. Etter
+at arbeideren fysisk fjernet A sitt bibliotek, returnerte imidlertid
+`HomeSections` 404 på begge serverne. Loggen viste `GetHomeSections` i
+fasen `coverage`. Det skjedde også når klienten prøvde igjen i 45 sekunder.
+Eierens gamle lenker var avvist, og B kunne fortsatt hente sin egen video.
+
+Rettelsen i `PersonalYouTubeItemListGate.cs` tar med avviste registrerte ID-er
+ved opprettelsen av filteret for mappe- og hjemmesidekilder. En slettet ID
+kan fortsatt finnes i historikken etter at den er borte fra den native
+inventarlisten. Filteret bruker samme sett for oppslag og dekning. Det
+siste skriverleddet kontrollerer fortsatt aktuell tilgang før utsending.
+Endringene i A sin modul og det delte oppstartspunktet ligger i H sin
+arbeidskopi for gjennomgang ved integrasjon.
+
+**Oppstart.** Etter den første rettelsen fikk begge brukerne igjen 200 på
+hjemmesiden etter sletting. Den første forespørselen etter omstart viste
+likevel navnet på B sitt bibliotek til A. I en egen reproduksjon var
+telleverket for listeforespørsler fortsatt null etter det svaret. Neste
+forespørsel ble telt og filtrert riktig. Referansekontrollen var klar før
+listekontrollen. `PluginEntryPoint.Run` installerer nå listekontrollen
+før referansekontrollen. Prøven sender første forespørsel så snart
+referansekontrollen melder klar. Tidsrommet før pluginens oppstart
+er uverifisert.
+
+**Seksjoner.** Hver innlogget bruker fikk bare egne og offentlige
+biblioteker. Fremmed `latestmedia` ga 404. På `smalllibrarytiles` ga
+`Limit=1` hele den filtrerte listen også med `StartIndex=1` og med
+startindeks lik antallet fliser. På `latestmedia` ga første side ett
+element og neste side null. `TotalRecordCount` fulgte antall returnerte
+elementer. `resume` hadde en positiv kontroll etter avspilling.
+`resumeaudio` og `onnow` hadde ingen aktuelle lyd- eller TV-kilder.
+
+**Bilder.** I Edge sendte Emby Web en forespørsel om eget primærbilde med
+størrelse, tagg og kvalitet, uten autentiseringsheader, informasjonskapsel
+eller token i URL-en. Den fikk 404. I samme nettleser hentet prøven nøyaktig
+samme URL med eierens token i en header, dekodet bildet og leste en blå
+piksel fra et lerret. Begge eiere fikk egne originaler og skalerte PNG-er
+med 200. Fremmed og anonym tilgang ga 404. Den vanlige webklientens
+miniatyrbilde mangler fortsatt. En klient som skal vise private bilder
+må autentisere selve bildekallet.
+
+**Prøveoppsett.** [Run-H.py](Run-H.py) bruker E sitt isolerte serveroppsett,
+B sin publiseringsadapter og nedlastingsklient samt D sin leserobservatør.
+Windows og Linux bruker egne testdata og Emby 4.10.1.0 på henholdsvis
+18305 og 18303. Google-prøven bruker 18307. Edge kjører på Windows.
+Begge testbrukerne har brede bibliotekrettigheter. Mediene er lokalt
+genererte 120-sekunders MP4-filer
+med to AAC-spor. Google-prøven bruker i stedet vanlig produksjonsarbeider,
+ekte katalog og yt-dlp. Ingen endringer ble gjort på Lilflix.
+
+**Avspilling og innstillinger.** Edge 159.0.4402.78 viste begge AAC-sporene
+på detaljsiden. Tastaturprøven pauset, søkte frem og startet igjen. Etter
+stopp ble posisjonen lest tilbake fra Emby. En ny Edge-prosess åpnet
+samme detaljside etter serveromstart og valgte Resume. Den personlige
+innstillingssiden `YouTubePersonalSettings-alpha1` viste A sin lagrede
+kanal og tomt nøkkelfelt. Den tidligere menyprøven fant siden under
+Preferences → YouTube. Sporbytte, fysisk lyd, ny SRT-prøve og native
+appenes innstillingsmenyer er uverifisert. En tidligere Google-prøve med
+en 293-sekunders video fikk tidsavbrudd ved 25 s på et direkte HTTP-kall.
+En ny prøve med samme video manglet fremdrift etter 30 s i nettleseren.
+Sluttprøven brukte en kortere video. Oppstartstiden er en observasjon
+for denne videoen og denne maskinen.
+
+**Tilbakekalling og Sync.** D sin observatør målte 65 536 leste byte da
+profilen ble slettet. Begge klientene mottok akkurat disse 65 536 bytene,
+identiske med starten av originalen, før overføringen stoppet. A sin
+gamle detaljside viste `Item not found.` ved ny innlasting. B sin
+[nedlastingsklient](../B/DownloadClient.py) lastet ned hele originalen,
+bekreftet overføringen og sammenlignet SHA-256 med publisert fil.
+Fremmed filtilgang og kvittering ble avvist. Etter sletting kunne
+klienten lese den lokale kopien uten serverkontakt. Serveren avviste
+ny levering også etter omstart. Dette gjelder testklienten og
+originalformatet. Native TV-cache og offisielle nedlastingsapper er
+uverifisert. ADB viste ingen enheter, og det var ingen ny avtalt TV-prøve.
+
+**Bygg og opprydding.** Arbeidskopi `C:/Users/lilfire/.codex/worktrees/1eeb/Emby-Youtube-Plugin`,
+grunnlag `3488dd13942b3d782699c01843d13f2f55a9af96` med de to endringene
+ovenfor. Bygget brukte lokale `bin/Release/net6.0` og `obj` for hvert
+prosjekt. Produksjons-DLL SHA-256
+`295A8DF6E93CCED0411184A947713F0EBD1665DCEC21C1EB3858367A87CE8BBD`.
+Hver kjøring sammenlignet installert DLL med bygget før og etter prøven.
+Bevisfilene inneholder også kilde- og skripthasher fra arbeidskopien
+med CRLF i C# og LF i `Run-H.py`. De midlertidige
+servermappene, klientkopiene, containerne og volumene er borte.
+Ingen av testportene lyttet etter opprydding.
+
+Reproduksjon fra egen arbeidskopi med prosjektets stoppede testserver,
+lokale Docker-verktøy, Python 3.13 med Playwright, Edge og FFmpeg.
+Google-varianten krever `G_GOOGLE_KEY_A` i miljøet og bruker ekte kvote.
+
+```powershell
+dotnet build verification/PersonalChannels/PersonalChannels.csproj -c Release
+dotnet build verification/FollowUp/D/Closure/Fixture/Fixture.csproj -c Release
+python verification/FollowUp/H/Run-H.py --windows
+python verification/FollowUp/H/Run-H.py
+python verification/FollowUp/H/Run-H.py --google
+```
+
+## Historisk undersøkelse 14. oktober 2026
+
+Faktisk Emby-web og stue-TV ble prøvd mot en egen Windows Emby 4.10.1.0-instans
+på port 18108. En konkret web-lekkasje ble reprodusert gjennom nye
+serverforespørsler. Dette var utgangspunktet for den integrerte prøven.
 
 ## Versjon og testinngang
 

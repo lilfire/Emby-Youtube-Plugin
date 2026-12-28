@@ -429,6 +429,15 @@ internal static partial class PersonalYouTubeItemListGate
             deniedIds.UnionWith(deniedMetadata);
             var metadataMs = ElapsedMs(started) - scanMs - ordinaryMs;
             var denied = inventory.Select(item => item.InternalId).Where(deniedIds.Contains).Distinct().ToArray();
+            // Folder and home sources also have to exclude retired IDs absent
+            // from the current inventory. Capture them before filtering so
+            // the writer can still reject any later change in authority.
+            if (dto is "GetHomeSections" or "GetSectionItems" or "GetMediaFolders"
+                or "GetSelectableMediaFolders" or "GetRootFolder" or "GetAncestors")
+            {
+                deniedIds.UnionWith(_access.DeniedRegisteredIds(user));
+                denied = deniedIds.ToArray();
+            }
             deniedCount = denied.Length;
             var scope = new Scope(user, serviceToken, dto, denied, __2, (__1.GetType().FullName == "Emby.Api.GetSuggestedItems" || similar), __1.GetType().FullName == "Emby.Api.UserLibrary.GetTags", libraries);
             scope.PreparationRead=preparationRead;

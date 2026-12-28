@@ -199,16 +199,18 @@ namespace Emby.YouTubePlugin
                     }
                     if (creationGuard.Installed)
                         PersonalYouTubeNativeCreationHook.TrackMembers(_libraryManager, Path.Combine(Plugin.DataPath, "youtube-personal"));
-                    var serviceGate = PersonalYouTubeServiceReferenceGate.Install(_httpServer, _libraryManager, _authorization,
-                        Path.Combine(Plugin.DataPath, "youtube-personal"), _personalResults);
-                    YouTubeChannel.LogPublic(serviceGate.Installed
-                        ? "[YT] Audited personal item service gate installed."
-                        : "[YT] Personal item service gate unavailable: " + serviceGate.Error);
+                    // Install list filtering before the reference gate can report
+                    // readiness to clients reconnecting during server startup.
                     var listGate = PersonalYouTubeItemListGate.Install(_httpServer, _libraryManager, _authorization,
                         Path.Combine(Plugin.DataPath, "youtube-personal"), _personalResults, _authentications);
                     YouTubeChannel.LogPublic(listGate.Installed
                         ? "[YT] Audited personal item-list gate installed."
                         : "[YT] Personal item-list gate unavailable: " + listGate.Error);
+                    var serviceGate = PersonalYouTubeServiceReferenceGate.Install(_httpServer, _libraryManager, _authorization,
+                        Path.Combine(Plugin.DataPath, "youtube-personal"), _personalResults);
+                    YouTubeChannel.LogPublic(serviceGate.Installed
+                        ? "[YT] Audited personal item service gate installed."
+                        : "[YT] Personal item service gate unavailable: " + serviceGate.Error);
                     if(historyReady && Plugin.Instance?.Options.PersonalYouTubeAlphaEnabled == true && creationGuard.Installed && serviceGate.Installed && listGate.Installed)
                     {
                         var personalDirectory = Path.Combine(Plugin.DataPath, "youtube-personal");

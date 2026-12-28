@@ -1,0 +1,594 @@
+{
+  "EmbyVersion": "4.10.1.0",
+  "Platform": "Windows",
+  "PluginSHA256": "295A8DF6E93CCED0411184A947713F0EBD1665DCEC21C1EB3858367A87CE8BBD",
+  "Port": 18305,
+  "Observations": [
+    {
+      "Check": "Installed plugin",
+      "Passed": true
+    },
+    {
+      "Check": "Native update tasks pinned",
+      "Passed": true
+    },
+    {
+      "Check": "Native version",
+      "Passed": true
+    },
+    {
+      "Check": "a native folders and download enabled",
+      "Passed": true
+    },
+    {
+      "Check": "b native folders and download enabled",
+      "Passed": true
+    },
+    {
+      "Check": "Live catalog worker",
+      "Passed": true
+    },
+    {
+      "Check": "a private binding",
+      "Passed": true
+    },
+    {
+      "Check": "b private binding",
+      "Passed": true
+    },
+    {
+      "Check": "a own detail and foreign denial",
+      "Passed": true
+    },
+    {
+      "Check": "a foreign media",
+      "Passed": true
+    },
+    {
+      "Check": "a published bytes",
+      "Passed": true
+    },
+    {
+      "Check": "a native upload",
+      "Passed": true
+    },
+    {
+      "Check": "a image original",
+      "Passed": true
+    },
+    {
+      "Check": "a image ?MaxWidth=80&MaxHeight=45&Format=png",
+      "Passed": true
+    },
+    {
+      "Check": "b own detail and foreign denial",
+      "Passed": true
+    },
+    {
+      "Check": "b foreign media",
+      "Passed": true
+    },
+    {
+      "Check": "b published bytes",
+      "Passed": true
+    },
+    {
+      "Check": "b native upload",
+      "Passed": true
+    },
+    {
+      "Check": "b image original",
+      "Passed": true
+    },
+    {
+      "Check": "b image ?MaxWidth=80&MaxHeight=45&Format=png",
+      "Passed": true
+    },
+    {
+      "Check": "Active a home available",
+      "Passed": true
+    },
+    {
+      "Check": "Active a home sources",
+      "Passed": true
+    },
+    {
+      "Check": "Active a home excludes private name b",
+      "Passed": true
+    },
+    {
+      "Check": "Active a smalllibrarytiles filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Active a tiles",
+      "Passed": true
+    },
+    {
+      "Check": "a tile page 0",
+      "Passed": true
+    },
+    {
+      "Check": "a tile page 1",
+      "Passed": true
+    },
+    {
+      "Check": "a tile page 7",
+      "Passed": true
+    },
+    {
+      "Check": "Active a resume filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Active a resumeaudio filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Active a onnow filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "a latest own",
+      "Passed": true
+    },
+    {
+      "Check": "a latest next page",
+      "Passed": true
+    },
+    {
+      "Check": "Active a latest denied b",
+      "Passed": true
+    },
+    {
+      "Check": "Active b home available",
+      "Passed": true
+    },
+    {
+      "Check": "Active b home sources",
+      "Passed": true
+    },
+    {
+      "Check": "Active b home excludes private name a",
+      "Passed": true
+    },
+    {
+      "Check": "Active b smalllibrarytiles filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Active b tiles",
+      "Passed": true
+    },
+    {
+      "Check": "b tile page 0",
+      "Passed": true
+    },
+    {
+      "Check": "b tile page 1",
+      "Passed": true
+    },
+    {
+      "Check": "b tile page 7",
+      "Passed": true
+    },
+    {
+      "Check": "Active b resume filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Active b resumeaudio filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Active b onnow filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Active b latest denied a",
+      "Passed": true
+    },
+    {
+      "Check": "b latest own",
+      "Passed": true
+    },
+    {
+      "Check": "b latest next page",
+      "Passed": true
+    },
+    {
+      "Check": "a web home",
+      "Passed": true
+    },
+    {
+      "Check": "a web tiles",
+      "Passed": true
+    },
+    {
+      "Check": "a web detail",
+      "Passed": true
+    },
+    {
+      "Check": "Two audio tracks",
+      "Passed": true
+    },
+    {
+      "Check": "Unauthenticated web thumbnail 404",
+      "Passed": true
+    },
+    {
+      "Check": "Same URL authenticated and rendered blue",
+      "Passed": true
+    },
+    {
+      "Check": "a web playback",
+      "Passed": true
+    },
+    {
+      "Check": "Pause seek resume",
+      "Passed": true
+    },
+    {
+      "Check": "Plugin before restart",
+      "Passed": true
+    },
+    {
+      "Check": "Position persisted across server restart",
+      "Passed": true
+    },
+    {
+      "Check": "Resume contains A",
+      "Passed": true
+    },
+    {
+      "Check": "a web home",
+      "Passed": true
+    },
+    {
+      "Check": "a web tiles",
+      "Passed": true
+    },
+    {
+      "Check": "a web detail",
+      "Passed": true
+    },
+    {
+      "Check": "Web personal settings",
+      "Passed": true
+    },
+    {
+      "Check": "Web resumed after browser and server restart",
+      "Passed": true
+    },
+    {
+      "Check": "b web home",
+      "Passed": true
+    },
+    {
+      "Check": "b web tiles",
+      "Passed": true
+    },
+    {
+      "Check": "b web detail",
+      "Passed": true
+    },
+    {
+      "Check": "b web playback",
+      "Passed": true
+    },
+    {
+      "Check": "Web rejected A detail for B",
+      "Passed": true
+    },
+    {
+      "Check": "B client original and acknowledgement",
+      "Passed": true
+    },
+    {
+      "Check": "Foreign Sync file denied",
+      "Passed": true
+    },
+    {
+      "Check": "Foreign Sync acknowledgement denied",
+      "Passed": true
+    },
+    {
+      "Check": "Active owner stream",
+      "Passed": true
+    },
+    {
+      "Check": "Reader inside source",
+      "Passed": true
+    },
+    {
+      "Check": "Revoked stream stops at valid prefix",
+      "Passed": true
+    },
+    {
+      "Check": "Profile deletion persisted",
+      "Passed": true
+    },
+    {
+      "Check": "Web rejected old detail for A",
+      "Passed": true
+    },
+    {
+      "Check": "a old 8889",
+      "Passed": true
+    },
+    {
+      "Check": "a old original.mp4",
+      "Passed": true
+    },
+    {
+      "Check": "a old Primary",
+      "Passed": true
+    },
+    {
+      "Check": "a old File",
+      "Passed": true
+    },
+    {
+      "Check": "b old 8889",
+      "Passed": true
+    },
+    {
+      "Check": "b old original.mp4",
+      "Passed": true
+    },
+    {
+      "Check": "b old Primary",
+      "Passed": true
+    },
+    {
+      "Check": "b old File",
+      "Passed": true
+    },
+    {
+      "Check": "B still plays",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a home available",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a home sources",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a home excludes private name b",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a home excludes private name a",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a smalllibrarytiles filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a tiles",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a resume filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a resumeaudio filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a onnow filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a latest denied a",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted a latest denied b",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted b home available",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted b home sources",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted b home excludes private name a",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted b smalllibrarytiles filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted b tiles",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted b resume filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted b resumeaudio filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted b onnow filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Deleted b latest denied a",
+      "Passed": true
+    },
+    {
+      "Check": "b latest own",
+      "Passed": true
+    },
+    {
+      "Check": "b latest next page",
+      "Passed": true
+    },
+    {
+      "Check": "Offline client retained own copy",
+      "Passed": true
+    },
+    {
+      "Check": "Plugin before restart",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a home available",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a home sources",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a home excludes private name b",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a home excludes private name a",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a smalllibrarytiles filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a tiles",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a resume filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a resumeaudio filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a onnow filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a latest denied a",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted a latest denied b",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted b home available",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted b home sources",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted b home excludes private name a",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted b smalllibrarytiles filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted b tiles",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted b resume filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted b resumeaudio filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted b onnow filtered count and references",
+      "Passed": true
+    },
+    {
+      "Check": "Restarted b latest denied a",
+      "Passed": true
+    },
+    {
+      "Check": "b latest own",
+      "Passed": true
+    },
+    {
+      "Check": "b latest next page",
+      "Passed": true
+    },
+    {
+      "Check": "Sync still denied after restart",
+      "Passed": true
+    }
+  ],
+  "FixtureSHA256": "78742EB1FE7B228B02642DF7579A26C1DCD483ED9AAF2492880011E0AF0A4A13",
+  "Completed": true,
+  "ContainerGone": true,
+  "PluginUnchanged": true,
+  "FixtureGone": true,
+  "Measurements": {
+    "aTiles": 7,
+    "bTiles": 7,
+    "Edge": "159.0.4402.78",
+    "AuthenticatedImage": [
+      200,
+      160,
+      90,
+      0,
+      0,
+      254,
+      255
+    ],
+    "aPlayback": {
+      "Time": 0.510002,
+      "Frames": 12,
+      "Width": 320,
+      "Height": 180,
+      "Duration": 120,
+      "StartupSeconds": 4.06
+    },
+    "Seek": [
+      0.521052,
+      11.79315
+    ],
+    "SavedTicks": 116105669,
+    "RestartPosition": 11.610566,
+    "bPlayback": {
+      "Time": 0.513937,
+      "Frames": 12,
+      "Width": 320,
+      "Height": 180,
+      "Duration": 120,
+      "StartupSeconds": 3.9
+    },
+    "SyncBytes": 2190576,
+    "Transfer": {
+      "AtRevocation": 65536,
+      "Received": 65536,
+      "Source": 2190576
+    }
+  },
+  "Google": false,
+  "SourceBase": "3488dd13942b3d782699c01843d13f2f55a9af96",
+  "Changes": {
+    "PersonalYouTubeItemListGate.cs": "10ED3D4C39BA2242349D7A2E8E294A92272B4CBD98D753858A04D4D80075D091",
+    "PluginEntryPoint.cs": "E7CD3F933191A297E4B5E22F7AD56FD1CA16A5696CA83D3A3DC4EA2148C3A51C"
+  },
+  "RunnerSHA256": "9AEB1A752E686D41CFB4F9F842FEDB472103E4ED328C8668746F7F699621E445"
+}

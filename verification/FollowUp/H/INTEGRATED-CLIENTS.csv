@@ -1,0 +1,16 @@
+Client,Version,Platform,Backend,Catalog,Status,Reason
+Emby Web,4.10.1.0 in Edge 159.0.4402.78,Windows,Windows 4.10.1.0,Synthetic two-owner publication,Tested with limitation,Private home and playback controls passed. Stock thumbnail request lacks credentials and receives 404.
+Emby Web,4.10.1.0 in Edge 159.0.4402.78,Windows,Linux Docker 4.10.1.0,Synthetic two-owner publication,Tested with limitation,Private home and playback controls passed. Stock thumbnail request lacks credentials and receives 404.
+Emby Web,4.10.1.0 in Edge 159.0.4402.78,Windows,Linux Docker 4.10.1.0,Real Google and yt-dlp,Tested,One published video with owner playback and foreign rejection. No physical TV was used.
+B DownloadClient.py,Python 3.13,Windows,Windows 4.10.1.0,Synthetic,Tested,Native original download and ACK. Foreign file and ACK denied. Offline copy retained.
+B DownloadClient.py,Python 3.13,Windows,Linux Docker 4.10.1.0,Synthetic,Tested,Native original download and ACK. Foreign file and ACK denied. Offline copy retained.
+Emby Android TV living room,1.8.54g,Android 12,Windows 4.10.1.0,Historical buffered sample,Unverified on integrated build,No connected ADB device or new TV slot. October observations apply only to the old DLL.
+Emby Android TV Pi,2.5.03g,Android 16,Not tested,Not tested,Unverified,No connected ADB device or Pi test slot.
+Emby Android mobile,Not measured,Android,Not tested,Not tested,Unverified,No connected mobile device in ADB.
+Emby iPhone,Not measured,iOS,Not tested,Not tested,Unverified,No connected iPhone or agreed test access.
+Emby iPad,Not measured,iPadOS,Not tested,Not tested,Unverified,No connected iPad or agreed test access.
+Emby Apple TV,Not measured,tvOS,Not tested,Not tested,Unverified,No connected Apple TV or agreed test access.
+Emby Samsung TV,Not measured,Tizen,Not tested,Not tested,Unverified,No connected Samsung native app or agreed test access.
+Emby LG TV,Not measured,webOS,Not tested,Not tested,Unverified,No connected LG native app or agreed test access.
+Official Emby download app,Not measured,Not measured,Not tested,Not tested,Unverified,No paired official download app. The B client is a protocol test client.
+Emby Web,4.10.1.0 in Chrome 154,Windows,Windows 4.10.1.0,Historical buffered sample,Unverified on integrated build,October Chrome observations are for the older DLL. New web runs used Edge.
