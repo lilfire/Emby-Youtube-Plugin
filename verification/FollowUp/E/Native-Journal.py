@@ -303,10 +303,14 @@ def probe(fixture, restart, backup):
         call('YouTubePlugin/MyProfile/Delete', 'a', dict(ExpectedRevision=revision))
         controls('revoked before restore', False)
         backup(True)
-        controls('older backup', True)
+        controls('older backup', False)
         check('Native accounts and policies restored', all(call('Users/' + users[o]['Id'])['Policy'] == policies[o] for o in users))
-        check('Restored worker and encrypted profile', call('YouTubePlugin/PersonalServerStatus')['WorkerRunning']
-              and call('YouTubePlugin/MyProfile', 'a')['HasApiKey'])
+        check('Restored worker and B encrypted profile', call('YouTubePlugin/PersonalServerStatus')['WorkerRunning']
+              and call('YouTubePlugin/MyProfile', 'b')['HasApiKey'])
+        restored = call('YouTubePlugin/MyProfile', 'a')
+        check('Restored A requires new approval', restored['State'] == 'Deleted' and not restored['HasApiKey'])
+        restart()
+        controls('older backup after restart', False)
         return
     for action in ('VideoParent', 'PhysicalParent'):
         def mutate(operation):
@@ -623,7 +627,8 @@ def main():
                 executable = fixture / 'server/system/EmbyServer.exe'
                 process = subprocess.Popen([str(executable), '-programdata', str(fixture / 'data'),
                     '-noautorunwebapp', '-nosplash', '-service'], cwd=executable.parent,
-                    env=dict(os.environ, DOTNET_GCHeapHardLimit='0x18000000'), creationflags=subprocess.CREATE_NO_WINDOW,
+                    env=dict(os.environ, DOTNET_GCHeapHardLimit='0x18000000', EMBY_YOUTUBE_HISTORY_ROOT=str(work / 'history')),
+                    creationflags=subprocess.CREATE_NO_WINDOW,
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             else:
                 run('docker', 'start', NAME)
@@ -684,13 +689,16 @@ def main():
                 run('docker', 'volume', 'create', VOLUME)
                 volume = True
                 mounts = ['--mount', f'type=bind,source={fixture},target=/config',
-                          '--mount', f'type=volume,source={VOLUME},target={PRIVATE}']
+                          '--mount', f'type=volume,source={VOLUME},target={PRIVATE}',
+                          '--mount', f'type=bind,source={work / "history"},target=/history']
+                (work / 'history').mkdir()
                 if JOBS:
                     common = pathlib.Path(run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()).parent
                     tools = common / 'verification/FollowUp/J/bin/tools'
                     mounts += ['--mount', f'type=bind,source={tools},target=/d-tools,readonly']
                 run('docker', 'create', '--name', NAME, '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
                     '--cpus', '2', '--memory', '2048m', '-e', 'DOTNET_GCHeapHardLimit=0x18000000',
+                    '-e', 'EMBY_YOUTUBE_HISTORY_ROOT=/history',
                     '-e', 'DOTNET_GCConserveMemory=9', '-p', f'127.0.0.1:{PORT}:18180', *mounts,
                     '--entrypoint', '/system/EmbyServer', IMAGE, '-programdata', '/config', '-ffdetect', '/bin/ffdetect',
                     '-ffmpeg', '/bin/ffmpeg', '-ffprobe', '/bin/ffprobe', '-noautorunwebapp', '-nosplash', '-service')

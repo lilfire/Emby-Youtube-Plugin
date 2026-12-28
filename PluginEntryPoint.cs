@@ -187,6 +187,16 @@ namespace Emby.YouTubePlugin
                     : "[YT] Personal native creation unavailable: " + creationGuard.Error);
                 if (Plugin.DataPath != null)
                 {
+                    var historyReady = false;
+                    try
+                    {
+                        PersonalYouTubeRecoveryHistory.Attach(Path.Combine(Plugin.DataPath, "youtube-personal"));
+                        historyReady = true;
+                    }
+                    catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException)
+                    {
+                        YouTubeChannel.LogPublic("[YT] Personal recovery history unavailable. Private access is blocked.");
+                    }
                     if (creationGuard.Installed)
                         PersonalYouTubeNativeCreationHook.TrackMembers(_libraryManager, Path.Combine(Plugin.DataPath, "youtube-personal"));
                     var serviceGate = PersonalYouTubeServiceReferenceGate.Install(_httpServer, _libraryManager, _authorization,
@@ -199,7 +209,7 @@ namespace Emby.YouTubePlugin
                     YouTubeChannel.LogPublic(listGate.Installed
                         ? "[YT] Audited personal item-list gate installed."
                         : "[YT] Personal item-list gate unavailable: " + listGate.Error);
-                    if(Plugin.Instance?.Options.PersonalYouTubeAlphaEnabled == true && creationGuard.Installed && serviceGate.Installed && listGate.Installed)
+                    if(historyReady && Plugin.Instance?.Options.PersonalYouTubeAlphaEnabled == true && creationGuard.Installed && serviceGate.Installed && listGate.Installed)
                     {
                         var personalDirectory = Path.Combine(Plugin.DataPath, "youtube-personal");
                         var personalFiles = Plugin.ResolveService<MediaBrowser.Model.IO.IFileSystem>();

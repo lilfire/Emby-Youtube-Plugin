@@ -21,22 +21,38 @@ Følgende filer berører andre kapitler og må følge kandidaten ved integrasjon
 Ved oppstart med aktiv personlig jobbtjeneste utfører E migrering før
 jobber gjenopptas. En ny installasjon bruker samme format. Når jobbtjenesten
 er deaktivert kan gammel journal fortsatt leses. Den gamle journalen er
-autoritet til markøren før versjon 2. En uleselig gammel journal krever
+autoritet til markøren får versjon 2. En uleselig gammel journal krever
 gjenoppretting av en konsistent kopi før migrering. Etter overgangen
 kan eldre bygg som bare leser `publication-journal.json` ikke brukes
 direkte på den oppgraderte datamappen.
 
-Før en integrasjon må verktøy som leser gammel journal oppdateres.
-Dette gjelder særlig `verification/FollowUp/D/Closure/Probe-NativeRaces.py`,
-`Probe-Refresh.py`, `verification/FollowUp/J/Test-LinuxPreparingKill.py`
-og `Test-LinuxPlatform.py`. Tidligere dokumenterte D4-kontroller av
-manglende fellesjournal gjelder format 1. I format 2 gjelder samme
-sperre for felles markerings- og identitetsdata. Eierfeil prøves separat.
+Tidligere dokumenterte D4-kontroller av manglende fellesjournal gjelder
+format 1. I format 2 gjelder samme sperre for felles markerings- og
+identitetsdata. Eierfeil prøves separat. E-prøven leser journalen under
+`publication-owners/<eier>.json` og kontrollerer `Journal.Entries`.
 
-## Resterende beslutninger
+## Tilbakekalling ved gjenoppretting
 
-Full gjenoppretting av en gammel kopi kan gjenåpne tilbakekalte data.
-Tillatelse etter gjenoppretting må baseres på en separat historikk
-eller ny godkjenning. Nøkkeltap stopper nye katalogjobber. Om dette også
-skal sperre lokale videoer er et eget produktvalg. Uten en avtale med
-F og J kan man ikke erklære en utgivelse sikker mot full tilbakerulling.
+`PersonalYouTubeRecoveryHistory` lagrer siste godkjente eier, samling,
+generasjon, revisjon og tilstand i en egen katalog utenfor Emby. Standard
+er tjenestekontoens lokale programdata under
+`Emby.YouTubePlugin/recovery-history`. Bruk en vedvarende separat
+plassering med `EMBY_YOUTUBE_HISTORY_ROOT` når serveren kjører i en
+container. Katalogen skal være privat for tjenestekontoen. Hold den
+utenfor tilbakeføringen av Emby-data og behold den ved containerbytte.
+En underkatalog per absolutt datasti skiller serverinstallasjoner.
+
+Sikkerhetskopien inneholder `recovery-history.id`, som kobler den til
+den eksterne historikken. Før en profil erstattes oppdateres historikken
+med den nye tilstanden. Et avbrudd mellom de to skrivingene sperrer
+den gamle profilen. En gammel kopi med feil revisjon eller generasjon
+leses som slettet. Ny godkjenning via profilskjemaet gir ny generasjon.
+En manglende eierfil sperrer eieren. En manglende eller avvikende
+installasjonsmarkør sperrer private samlinger. Ved første oppgradering
+registreres eksisterende gyldige profiler én gang.
+
+Behold den siste historikken når en eldre sikkerhetskopi av Emby
+gjenopprettes. En samtidig tilbakeføring av begge lagrene kan ikke
+avsløres fra de tilbakeførte filene alene. Ved nøkkeltap stanser nye
+katalogjobber. Allerede publiserte lokale videoer kan spilles av så
+lenge eier, profil, historikk, journal og kilde fortsatt stemmer.

@@ -46,7 +46,7 @@ internal sealed class PersonalYouTubeStore
     private static bool ValidChannels(string[]? channels) => channels != null && channels.Length <= 100
         && channels.All(value => value != null && Regex.IsMatch(value, @"\AUC[A-Za-z0-9_-]{22}\z"))
         && channels.Distinct(StringComparer.Ordinal).Count() == channels.Length;
-    private Document? Load(Guid owner)
+    private Document? Load(Guid owner, bool enrolling = false)
     {
         var path = ProfilePath(owner);
         if (!File.Exists(path)) return null;
@@ -64,6 +64,15 @@ internal sealed class PersonalYouTubeStore
                 || value.KeyRevision < 0 || value.Channels == null || value.Channels.Length != 0)
             || doc.Retired.Select(value => value.GenerationId).Append(doc.Current.GenerationId).Distinct().Count() != doc.Retired.Length + 1)
             throw new InvalidDataException("Invalid personal YouTube profile ownership or lifecycle.");
+        var history = enrolling ? null : PersonalYouTubeRecoveryHistory.For(_root);
+        if (history != null && !history.IsCurrent(PublicView(doc)))
+        {
+            // Keep the restored generation's identity for cleanup, but never
+            // allow its credentials or content to be used again.
+            doc.Current.State = "Deleted";
+            doc.Current.EncryptedApiKey = null;
+            doc.Current.Channels = Array.Empty<string>();
+        }
         return doc;
     }
     private static View PublicView(Document doc) => new(doc.OwnerUserId, doc.Current.CollectionId,
@@ -76,6 +85,11 @@ internal sealed class PersonalYouTubeStore
             var doc = Load(owner);
             return doc == null ? new(owner, Guid.Empty, Guid.Empty, 0, 0, "Absent", Array.Empty<string>(), false) : PublicView(doc);
         }
+    }
+    internal View ReadForEnrollment(Guid owner)
+    {
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+            return PublicView(Load(owner, true) ?? throw new InvalidDataException("Missing profile during enrollment."));
     }
     internal Guid[] RetiredGenerations(Guid owner)
     {
@@ -202,6 +216,9 @@ internal sealed class PersonalYouTubeStore
             var bytes = JsonSerializer.SerializeToUtf8Bytes(doc);
             using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             { file.Write(bytes); file.Flush(true); }
+            // Advance the external authority before the profile becomes
+            // visible. A crash between the two writes can only revoke.
+            PersonalYouTubeRecoveryHistory.For(_root)?.Record(PublicView(doc));
             File.Move(temporary, path, true);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }

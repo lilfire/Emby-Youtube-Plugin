@@ -1,6 +1,6 @@
 # TODO: personlig YouTube etter lukket alfa
 
-Oppdatert 2026-12-27 (sluttprøven for D). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
+Oppdatert 2026-12-28 (sluttprøven for E). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
 Alfaen er installert og aktivert på Lilflix. Denne listen er en arbeidsfordeling
 for videre undersøkelser, ikke en godkjenning av full skjerming eller alle klienter.
 
@@ -176,54 +176,20 @@ Avgrensninger, beskrevet i rapporten:
 
 Prøvene gjelder de dokumenterte serverne, klientene og medietypene. Testingen skjedde i egne worktrees og på egne servere. Utgangspunktet er bevart i [undersøkelsen 14. oktober](verification/FollowUp/D/REPORT.md). Det tidligere statusnotatet fra hovedmappen er bevart i [historikken](verification/FollowUp/D/Closure/REPORT.md#historikk).
 
-## E. Native eierskap, journal og crash recovery — P0/P1
+## E. Native eierskap, journal og crash recovery — lukket
 
-Undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/E/REPORT.md),
-[Windows-bevis](verification/FollowUp/E/WINDOWS-EVIDENCE.json),
-[Linux-bevis](verification/FollowUp/E/LINUX-EVIDENCE.json) og kildehasher i
-samme mappe. 87/89 komponentobservasjoner og syv faktiske .NET-prosessavbrudd
-per plattform fullførte. Native bibliotek er en SDK-adapter, ikke en kjørt
-Emby-server. Produksjonskode og Lilflix er uendret. Ferdige komponentprøver
-og begrensninger finnes i rapporten; E er fortsatt åpent.
+**E1–E8 er fullført 28. desember 2026.** Emby 4.10.1.0 i Windows og Linux
+besto 1 226 serverkontroller i 26 isolerte kjøringer med samme DLL.
+[Rapport](verification/FollowUp/E/REPORT.md) · [Sluttmanifest](verification/FollowUp/E/FINAL-20261228.json) · [Gjenoppretting](verification/FollowUp/E/RECOVERY-INTEGRATION.md)
 
-- [ ] Lukk påvist journalmismatch: gyldig binding uten journal-entry kan
-  tillates for eier uten privat kildebane og mangler i query-denials.
-  Publikasjonsrevisjon avvises ved resume, men ikke i tilgangsavgjørelsen.
-  Samordne kontraktene og prøv native resolver/query med parete kontroller.
-- [ ] Lukk påvist oppstarts-/feilisolasjonsgap: korrupt A-profil avbryter
-  RepairInterrupted, og korrupt global journal sperrer også B. Bevar fail
-  closed og dokumenter en varig modell som isolerer berørte samlinger.
-- [ ] Fullfør native hendelsestiming for vekst, flytting/reparenting,
-  rot-/kontosletting og ID-gjenbruk. Komponentprøver bevarer registrerte
-  tombstones og avviser konflikter; aldri registrerte fraværende barn har
-  ingen proveniens. Prøv uten nye snapshots, også gamle avledede referanser.
-  Historisk hendelsesledger og B sin mappe-GUID-reproduksjon er prototype.
-- [ ] Fullfør faktiske Emby-jobber og native restart på begge plattformer:
-  Waiting/Preparing, Buffering, Publishing, aktivering før Ready og opprydding.
-  Nye prosessavbrudd dekker produksjonskomponentgrenser med bibliotekadapter,
-  ikke downloader, native database, brukerpolicy eller avbrudd midt i flush.
-  Utvid journalens påviste rename-feil til disk-/volumfeil og senere I/O.
-- [ ] Lukk påvist orphan-gap for tilbakekalt staging opprettet før Begin,
-  som journalbasert CleanupAsync ikke finner. Definer trygg retry ved native
-  rotfjerning før diskavslag og håndtering av ukjente filer med fungerende B.
-- [ ] Lukk påvist Linux-lenkehull: selve konfigurert lagringsrot kontrolleres
-  ikke og kan følges under staging-sletting. Generasjonslenke avvises i prøven;
-  Windows-lenkeprøver er skipped. Prøv også path-/symlink-/inodebytte mellom
-  validering, native mutasjon og sletting, samt øvrige foreldreløse kopier.
-- [ ] Verifiser faktisk runtime-tap av creation/service/list-/skriverkroker
-  og delvis installasjon på siste produksjonsbygg, også etter jobbstart og
-  før aktivering. SDK-adapteren bekrefter bare avslag når creation-krok er
-  utilgjengelig før oppretting; eldre hook-loss-bevis bruker testbro.
-- [ ] Prøv samlet backup/restore med faktisk native DB, kontoer og policy.
-  Avklar at eldre konsistent backup kan gjeninnføre slettet generasjon, og
-  om nøkkeltap skal sperre allerede aktivt lokalt innhold. Komponentrestore
-  og avslag på ukjent journalversjon er prøvd; migrasjon og full native
-  mismatch-håndtering gjenstår sammen med F/G/J.
-
-Ferdig når hver feilfase har en gjentakbar gjenopprettings-/sperremodell,
-ingen ubundet privat publisering og fungerende kontroll for annen eier.
-Startkilder: FollowUp/E/REPORT, NATIVE-MEMBER-EVENT-PERSISTENCE, NATIVE-GROWTH-WHOLE-ROOT-DELETION,
-PRODUCTION-NATIVE-BINDINGS, PRODUCTION-NATIVE-CREATION-HOOK og Docker-sluttrapporten.
+- [x] E1. Resolver, spørring, aktivering og gjenopptakelse krever samsvar mellom binding, journal og profilrevisjon.
+- [x] E2. Uleselige profiler og eierjournaler isoleres. Gammel fellesjournal valideres før migrering.
+- [x] E3. Native hendelser, flytting, sletting, ID-gjenbruk og gamle HLS-referanser er prøvd.
+- [x] E4. Jobber, avbrudd, omstart, diskfeil og gjenoppretting er prøvd på begge plattformer.
+- [x] E5. Opprydding dekker staging før Begin, nyoppretting, ukjente filer og gjentatte forsøk.
+- [x] E6. Katalogkoblinger og mediemappebytte sperres, også ved nytt forsøk.
+- [x] E7. Krokutfall etter jobbstart og før aktivering hindrer publisering.
+- [x] E8. Separat historikk bevarer tilbakekalling ved gjenoppretting av eldre Emby-data. Nøkkeltap stopper nye katalogjobber. Gyldig lokalt innhold følger eierens aktive publikasjon.
 
 ## F. Profiler, nøkler og brukeridentitet — P0/P1
 

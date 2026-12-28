@@ -143,8 +143,14 @@ internal static class Program
         Check("identity.retired", fresh.DecideAbsentReference(unknown.InternalId.ToString()) == Access.Denied
             && fresh.DecideAbsentReference(unknown.ItemId.ToString("D")) == Access.Denied,
             "Registered old aliases stay denied without new snapshot", true);
-        Check("identity.unseen-removed", fresh.DecideAbsentReference(Guid.NewGuid().ToString("N")) == Access.Unknown,
-            "Never-registered, already absent descendant has no durable provenance; not proof of HTTP leakage", false);
+        var transient = new Video { InternalId = 1003, Id = Guid.NewGuid(), Path = Path.Combine(c.MediaA, "transient01.mp4") };
+        var history = new PersonalYouTubeNativeMemberHistory(c.Root);
+        history.Observe(c.Library, new ItemChangeEventArgs(c.Library) { Item = transient, Parent = c.Proxy.Items[c.Ra.InternalId] });
+        Check("identity.unseen-removed", fresh.DecideAbsentReference(transient.Id.ToString("N")) == Access.Denied
+            && fresh.DecideAbsentReference(transient.InternalId.ToString()) == Access.Denied,
+            "A transient child observed by the event handler stays private without a new inventory", true);
+        Check("identity.unknown-public", fresh.DecideAbsentReference(Guid.NewGuid().ToString("N")) == Access.Unknown,
+            "An unrelated absent identifier has no private provenance", true);
         Check("identity.reuse", Throws<InvalidOperationException>(() => c.Bindings.Register(c.Sb, new[] { new Item(unknown.InternalId, Guid.NewGuid()) }))
             && Throws<InvalidOperationException>(() => c.Bindings.Register(c.Sb, new[] { new Item(998, unknown.ItemId) })),
             "Numeric ID and GUID reuse rejected independently", true);
@@ -172,7 +178,8 @@ internal static class Program
         var aEntry = doc["Entries"]!.AsArray().Single(n => n!["OwnerUserId"]!.GetValue<Guid>() == c.A)!;
         aEntry["OwnerUserId"] = Guid.NewGuid(); File.WriteAllText(journalPath, doc.ToJsonString());
         Check("mismatch.owner-entry", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
-            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Denied, "Conflicting scope and journal owners quarantine both collections", false);
+            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Denied && Throws<InvalidDataException>(c.Journal.MigrateOwners),
+            "An ambiguous legacy journal fails closed and cannot be migrated", true);
         File.WriteAllText(journalPath, saved);
         ResolverControls(c, "restored", Access.Allowed);
         doc = JsonNode.Parse(saved)!;
@@ -185,8 +192,9 @@ internal static class Program
         Check("mismatch.revision-publication", Throws<InvalidOperationException>(() => c.Journal.Begin(c.Sa))
             && Throws<InvalidOperationException>(() => c.Journal.Activate(c.Sa, c.Ra)), "Stale active publication cannot be reused", true);
         File.WriteAllText(journalPath, "{");
-        Check("mismatch.corrupt-global", c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Denied,
-            "Global corrupt journal blocks unaffected B too", false);
+        Check("mismatch.corrupt-global", c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Denied
+            && Throws<InvalidDataException>(c.Journal.MigrateOwners) && File.ReadAllText(journalPath) == "{",
+            "Malformed legacy shared journal cannot grant access or be silently rewritten", true);
         File.WriteAllText(journalPath, saved);
         var profile = Path.Combine(c.Root, c.A.ToString("N") + ".json"); var profileSaved = File.ReadAllText(profile);
         File.WriteAllText(profile, "{");
@@ -241,6 +249,11 @@ internal static class Program
         var path = Path.Combine(c.Root, "publication-owners", c.A.ToString("N") + ".json");
         var saved = File.ReadAllBytes(path);
         var stamp = PersonalYouTubeSourceAuthorityStamp.Read(c.Root, c.A);
+        var wrongOwner = JsonNode.Parse(saved)!;
+        wrongOwner["Owner"] = c.B;
+        File.WriteAllText(path, wrongOwner.ToJsonString());
+        Check("partition.owner-conflict", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
+            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed, "An owner mismatch in the partitioned journal isolates A", true);
         File.WriteAllText(path, "{");
         Check("partition.corrupt-A", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
             && c.Journal.DeniedRegisteredIds(c.A).Contains(c.Va.InternalId)
@@ -352,6 +365,9 @@ internal static class Program
             changed.Lifecycle.CleanupAsync(changed.A, default).GetAwaiter().GetResult())
             && File.ReadAllText(replacement) == "preserve" && Directory.Exists(original)
             && changed.Lifecycle.ReadActive(changed.Sb) != null, "Native removal cannot redirect cleanup to another directory", true);
+        Check("cleanup.replaced-retry", Throws<InvalidDataException>(() =>
+            new PersonalYouTubeLifecycle(changed.Root, changed.Library, null).CleanupAsync(changed.A, default).GetAwaiter().GetResult())
+            && File.ReadAllText(replacement) == "preserve", "A fresh cleanup cannot adopt a replacement directory", true);
         Directory.Move(changed.MediaA, changed.MediaA + ".replacement");
         Directory.Move(original, changed.MediaA);
         changed.Lifecycle.CleanupAsync(changed.A, default).GetAwaiter().GetResult();
@@ -407,24 +423,46 @@ internal static class Program
     }
     private static void Restore()
     {
-        var c = New("restore"); c.ActivateBoth(); Controls(c, "restore.baseline");
+        var c = New("restore/data/youtube-personal"); c.ActivateBoth();
+        var history = Path.Combine(Base, "history");
+        PersonalYouTubeRecoveryHistory.Attach(c.Root, history);
+        Controls(c, "restore.baseline");
         var backup = Path.Combine(Base, "backup"); Copy(c.Root, backup);
-        c.Profiles.Delete(c.A, c.Profiles.Read(c.A).Revision);
-        Check("restore.deleted-before", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "Current deletion denies A", true);
         Copy(backup, c.Root);
         Check("restore.coherent", new PersonalYouTubeStore(c.Root).Prepare(c.A).ApiKey == "synthetic-key-A"
             && c.Lifecycle.ReadActive(c.Sa) != null && c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Allowed,
             "Coherent file backup restores key, profile, binding and journal against matching adapter native state", true);
-        Check("restore.replays-revocation", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Allowed,
-            "Older coherent backup reactivates previously deleted generation; no external monotonic revocation anchor", false);
+        c.Profiles.Delete(c.A, c.Profiles.Read(c.A).Revision);
+        Check("restore.deleted-before", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "Current deletion denies A", true);
+        Copy(backup, c.Root);
+        Check("restore.replays-revocation", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
+            && c.Profiles.Read(c.A).State == "Deleted" && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed,
+            "External history denies the restored deleted generation and preserves B", true);
+        var reopened = c.Profiles.Save(c.A, c.Profiles.Read(c.A).Revision, c.Sa.Channels, "synthetic-key-A", false);
+        Check("restore.new-generation", reopened.GenerationId != c.Sa.GenerationId && c.Profiles.Read(c.A).State == "Draft"
+            && c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "New consent cannot reactivate the old generation", true);
+        var record = Directory.EnumerateFiles(history, c.A.ToString("N") + ".json", SearchOption.AllDirectories).Single();
+        var recordBytes = File.ReadAllBytes(record);
+        File.Delete(record);
+        Check("restore.missing-history", Throws<InvalidDataException>(() => c.Profiles.Read(c.A))
+            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed, "Missing owner record fails closed without blocking B", true);
+        File.WriteAllBytes(record, recordBytes);
+        var marker = Path.Combine(c.Root, "recovery-history.id");
+        File.Delete(marker);
+        Copy(backup, c.Root);
+        File.Delete(marker);
+        PersonalYouTubeRecoveryHistory.Attach(c.Root, history);
+        Check("restore.pre-upgrade", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
+            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed,
+            "Restoration without a local marker cannot re-enroll an old profile", true);
         var keyPath = Path.Combine(c.Root, "encryption.key"); var key = File.ReadAllBytes(keyPath);
         File.WriteAllBytes(keyPath, RandomNumberGenerator.GetBytes(key.Length));
-        Check("restore.key-mismatch", Throws<CryptographicException>(() => c.Profiles.Prepare(c.A)), "Wrong encryption key prevents preparation", true);
-        Check("restore.key-access", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Allowed,
-            "Access decision does not decrypt key; key mismatch does not quarantine already active native media", false);
+        Check("restore.key-mismatch", Throws<CryptographicException>(() => c.Profiles.Prepare(c.B)), "Wrong encryption key prevents preparation", true);
+        Check("restore.key-access", c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed,
+            "Existing local playback remains available with valid ownership and publication", true);
         File.WriteAllBytes(keyPath, key); CryptographicOperations.ZeroMemory(key);
-        c.Proxy.Items[c.Ra.InternalId] = new CollectionFolder { InternalId = c.Ra.InternalId, Id = Guid.NewGuid() };
-        Check("restore.native-mismatch", c.Lifecycle.ReadActive(c.Sa) == null, "Mismatched native GUID cannot resume", true);
+        c.Proxy.Items[c.Rb.InternalId] = new CollectionFolder { InternalId = c.Rb.InternalId, Id = Guid.NewGuid() };
+        Check("restore.native-mismatch", c.Lifecycle.ReadActive(c.Sb) == null, "Mismatched native GUID cannot resume", true);
         var path = Path.Combine(c.Root, "publication-journal.json"); var saved = File.ReadAllText(path); var doc = JsonNode.Parse(saved)!;
         doc["Version"] = 2; File.WriteAllText(path, doc.ToJsonString());
         Check("restore.unsupported-version", Throws<InvalidDataException>(() => c.Journal.Entries()), "No migration from unsupported journal version; fails closed", true);

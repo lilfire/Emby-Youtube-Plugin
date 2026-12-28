@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using NativeItem = Emby.YouTubePlugin.PersonalYouTubeNativeBindings.NativeItem;
 using Access = Emby.YouTubePlugin.PersonalYouTubeNativeBindings.Access;
 
@@ -12,7 +13,8 @@ namespace Emby.YouTubePlugin;
 internal sealed class PersonalYouTubePublicationJournal
 {
     internal sealed record Entry(Guid OwnerUserId, Guid CollectionId, Guid GenerationId,
-        long CreationRevision, string State, NativeItem? Root, Guid? ReservedRootId = null);
+        long CreationRevision, string State, NativeItem? Root, Guid? ReservedRootId = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MediaIdentity = null);
     private sealed record Document(int Version, Entry[] Entries);
     private sealed record OwnerDocument(Guid Owner, Document Journal, string Digest);
     private static readonly ConcurrentDictionary<string, object> Gates = new(StringComparer.OrdinalIgnoreCase);
@@ -131,6 +133,7 @@ internal sealed class PersonalYouTubePublicationJournal
                 || entry.GenerationId == Guid.Empty || entry.CreationRevision <= 0 || entry.State is not ("Preparing" or "Active")
                 || entry.State == "Preparing" && entry.Root.HasValue
                 || entry.ReservedRootId == Guid.Empty
+                || entry.MediaIdentity != null && !PersonalYouTubeDirectoryIdentity.Valid(entry.MediaIdentity)
                 || entry.State == "Active" && (!entry.Root.HasValue || entry.Root.Value.InternalId <= 0 || entry.Root.Value.ItemId == Guid.Empty
                     || entry.ReservedRootId.HasValue && entry.ReservedRootId != entry.Root.Value.ItemId))
             || document.Entries.Select(entry => entry.GenerationId).Distinct().Count() != document.Entries.Length
@@ -138,6 +141,14 @@ internal sealed class PersonalYouTubePublicationJournal
                 != document.Entries.Count(entry => entry.ReservedRootId.HasValue))
             throw new InvalidDataException("Invalid private publication identity or state.");
         return document;
+    }
+    private string? DirectoryIdentity(Entry entry)
+    {
+        var media = MediaPath(entry);
+        var identity = Directory.Exists(media) ? PersonalYouTubeDirectoryIdentity.Read(media) : null;
+        if (entry.MediaIdentity != null && identity != entry.MediaIdentity)
+            throw new InvalidDataException("Publication media directory changed.");
+        return identity;
     }
     private static void Replace(string path, byte[] bytes)
     {
@@ -232,9 +243,11 @@ internal sealed class PersonalYouTubePublicationJournal
                     || Load().Entries.Any(entry => entry != pending && (entry.ReservedRootId == rootId || entry.Root?.ItemId == rootId))
                     || _bindings.Find(rootId.ToString("N")) != null)
                     throw new InvalidOperationException("Native root identity cannot be reserved.");
+                var identity = DirectoryIdentity(pending);
                 if (pending.ReservedRootId == rootId) return;
                 new PersonalYouTubePrivateScopes(Path.GetDirectoryName(_path)!).Remember(snapshot, rootId);
-                Persist(snapshot.OwnerUserId, new(1, doc.Entries.Select(entry => entry == pending ? entry with { ReservedRootId = rootId } : entry).ToArray()));
+                Persist(snapshot.OwnerUserId, new(1, doc.Entries.Select(entry => entry == pending
+                    ? entry with { ReservedRootId = rootId, MediaIdentity = identity } : entry).ToArray()));
             }
         });
     }
@@ -255,8 +268,10 @@ internal sealed class PersonalYouTubePublicationJournal
                     || pending.State == "Active" && pending.Root != nativeRoot
                     || pending.ReservedRootId.HasValue && pending.ReservedRootId != nativeRoot.ItemId)
                     throw new InvalidOperationException("Private root is not durably bound.");
+                var identity = DirectoryIdentity(pending);
                 if (pending.State == "Active") return;
-                Persist(snapshot.OwnerUserId, new(1, doc.Entries.Select(entry => entry == pending ? entry with { State = "Active", Root = nativeRoot } : entry).ToArray()));
+                Persist(snapshot.OwnerUserId, new(1, doc.Entries.Select(entry => entry == pending
+                    ? entry with { State = "Active", Root = nativeRoot, MediaIdentity = identity } : entry).ToArray()));
             }
         });
     }

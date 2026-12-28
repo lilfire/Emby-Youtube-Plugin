@@ -1,6 +1,46 @@
 # E – native eierskap, journal og gjenoppretting
 
-## Oppfølging 28. desember 2026
+## Sluttkontroll 28. desember 2026
+
+**E1–E8 er lukket.** Alle 1 226 serverkontrollene i 26 isolerte
+kjøringer besto. Komponentprøvene ga 123 observasjoner på Windows og
+131 på Linux, uten hoppede prøver eller uoppfylte kontroller. De 229
+profil- og lagringskontrollene og 75 G-kontrollene besto. Kandidatens
+hash ble kontrollert før og etter kjøring. Serverprosesser, containere,
+volumer og testdata ble fjernet og kontrollert.
+
+Kandidat fra `c7411fd` med E-endringene i
+`C:/Users/lilfire/.codex/worktrees/97d9/Emby-Youtube-Plugin`.
+Produksjons-DLL `78D3FE2CFB1D66BF3079673C5415C3B6DF399A1D4290BB62CBEF4A6B71DAC787`.
+[Sluttmanifest](FINAL-20261228.json) · [Lagring og integrasjon](RECOVERY-INTEGRATION.md)
+
+| Krav | Kontroll og resultat |
+|---|---|
+| E1 | Oppslag, spørringer, aktivering og gjenopptakelse krever samsvar mellom binding, aktiv journal, rot, profil og revisjon. Manglende journalpost og feil revisjon sperrer A også uten kildebane. B og vanlig bibliotek virker. |
+| E2 | En skadet profil, eierjournal eller nøkkel stanser den berørte jobben. B kan fortsette. Migreringen validerer den gamle journalen og skriver separate eierfiler før formatbyttet. En tvetydig gammel fellesjournal sperres uten omskriving. |
+| E3 | Native hendelser bevarer nummer og GUID for et barn som ble opprettet og slettet før ny inventarlesing. Flytting og tilbakeflytting av video og fysisk forelder ble prøvd. Sletting av konto og bibliotekrot sperret gamle referanser, inkludert utstedt HLS. Emby gjenbrukte GUID ved samme sti og nummer etter kontrollert tilbakestilling av telleren i den stoppede testdatabasen. Begge kollisjonene ble avvist. |
+| E4 | Faktiske Emby-jobber ble avbrutt i kø, katalog, buffering, under nedlasting, i Preparing og Publishing, ved flush av aktiveringsjournalen, etter aktivering før Ready og under opprydding. Omstart gjenopptok aktiv rot eller opprettet ny generasjon. B beholdt ID og innhold. Full Linux-tmpfs bevarte forrige journal. Ved bortfall av mediemappen ble profilene beholdt og identiske videoer var tilgjengelige etter tilbakelegging. |
+| E5 | Sletting før Begin og nyoppretting før opprydding bruker profilens validerte generasjonshistorikk. Ukjente filer bevares. Etter at en ukjent fil er flyttet, kan opprydding gjentas selv om native rot er borte. |
+| E6 | Windows-katalogkoblinger og Linux-lenker ved lagringsrot og generasjon ble avvist. Journalen lagrer identiteten til mediekatalogen ved reservasjon og aktivering. Bytte under native rotfjerning ble avvist både i første forsøk og ved ny opprydding. Originalen kunne deretter fjernes uten å berøre erstatningen. |
+| E7 | Tap av opprettings-, tjeneste-, liste- og skriverkrok etter jobbstart hindret aktivering. Tap av skriverkrok etter indeksering og registrering ga fortsatt Preparing. Ufullstendig oppsett før jobbstart ble avvist ved publisering. Etter ny oppstart fungerte publisering igjen. |
+| E8 | Den eksterne historikken hindret tilbakeføring av en slettet generasjon. Begge serverne gjenopprettet database, kontoer, policy, profil, nøkkel og media. A forble sperret, også etter en ny omstart. B beholdt tilgang. Ny godkjenning gir ny generasjon. Ved nøkkeltap er lokal avspilling tillatt for en ellers gyldig publikasjon. |
+
+Emby 4.10.1.0 kjørte på Windows og Linux med én produksjons-DLL.
+Jobbene brukte simulert katalog, lokalt generert video, yt-dlp, Node og
+FFmpeg. Emby, autentisering, journal, publisering og tilgangskontroll
+var produksjonskode. Testadapterne styrte avbrudd, hendelser og krokutfall.
+Windows brukte port 18275 og Linux 18273. Hver kjøring hadde eget
+serverområde og egen ekstern historikk. Byggene lå i arbeidsmappens
+`bin/Release` og testprosjektenes `bin` og `obj`.
+
+Gjenopprettingskontrakten forutsetter at den separate historikken
+beholdes ved tilbakeføring av Emby-data. Den nye sperren ble prøvd
+med eldre profil, manglende eierfil og eldre kopi uten lokal markør.
+Identitetskontrollen av kataloger gjelder de kontrollerte overgangene.
+En mappeflytting simulerte utilgjengelig volum. Linux-prøven med full
+disk brukte en separat 4 MiB tmpfs.
+
+## Historikk 28. desember 2026 før sluttkontrollen
 
 Kildegrunnlag `60c4b90` med retting i `PersonalYouTubeJobs.Recover`.
 På den nye DLL-en besto **810 serverkontroller i 12 isolerte kjøringer**

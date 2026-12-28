@@ -90,6 +90,8 @@ internal sealed class PersonalYouTubeLifecycle
             var media = journal.MediaPath(entry);
             ValidateDirectory(media, "media");
             var mediaIdentity = Directory.Exists(media) ? PersonalYouTubeDirectoryIdentity.Read(media) : null;
+            if (mediaIdentity != null && entry.MediaIdentity != null && mediaIdentity != entry.MediaIdentity)
+                throw new InvalidDataException("Retired media directory differs from the published directory.");
             if(root != null)
             {
                 if(root is not CollectionFolder || root.Id != (entry.Root?.ItemId ?? entry.ReservedRootId))
