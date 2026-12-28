@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Security.Cryptography;
 using Emby.YouTubePlugin;
 
@@ -15,7 +14,7 @@ internal static class AdmissionChecks
         var saved = store.Save(owner, 0, Array.Empty<string>(), null, false);
         var profile = Path.Combine(folder, owner.ToString("N") + ".json");
         var before = File.ReadAllBytes(profile);
-        var gate = typeof(PersonalYouTubeStore).GetField("_gate", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(store)!;
+        var gate = PersonalYouTubeStorage.For(folder);
         using (var outer = PersonalYouTubeTransferLease.EnterMonitor(gate))
         {
             var inner = PersonalYouTubeTransferLease.EnterMonitor(gate);

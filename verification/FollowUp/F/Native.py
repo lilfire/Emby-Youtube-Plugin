@@ -170,6 +170,16 @@ def exercise(fixture, users, call, request, read, restart, backup):
             revoke_account()
             wait(cleaned, 'A removed before restore')
             backup(True)
+            # The disabled-alpha startup still runs recovery. The service
+            # gate can be ready before that worker consumes the restore request.
+            # Let it verify the restored directories before starting D's worker.
+            marker = private + '/restore-media.request'
+            if server.WINDOWS:
+                wait(lambda: not pathlib.Path(marker).exists(), 'Startup verified restored media')
+            else:
+                wait(lambda: run('docker', 'exec', server.NAME, 'sh', '-c',
+                                 'if test ! -e "$1"; then echo verified; fi', 'check', marker).strip() == b'verified',
+                     'Startup verified restored media')
             start_worker()
             check('Same native GUID restored', uuid.UUID(call('Users/' + a)['Id']).hex == a)
             wait(cleaned, 'A restored credential scrubbed')

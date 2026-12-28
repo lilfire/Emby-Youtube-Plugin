@@ -36,5 +36,6 @@ def follow(subjects):
                     n.check(phase+' '+actor+' ancestor root count filtered',root.get('ChildCount')==len(expected),ChildCount=root.get('ChildCount'))
     n.EVIDENCE['FolderDiscoveryVerified']=True
     n.EVIDENCE['Scope']='Actual HomeSections, MediaFolders, SelectableMediaFolders, Root and Ancestors; exact own/public sources and totals, forged UserId, foreign/revoked references, profile deletion and restart. No empty-only positive controls.'
+n.PUBLISH_PRIVATE=True
 n.FOLLOW_UP=follow
 if __name__=='__main__':n.main()

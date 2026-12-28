@@ -1,5 +1,44 @@
 # H – faktiske klienter
 
+## Regresjon på main 28. desember 2026
+
+`main` ble oppdatert til `98c119f` med fast-forward. Nytt Release-bygg
+fra `G:/git/Emby-Youtube-Plugin` ga DLL med SHA-256
+`DF759FD66015E997C000210C5DC7A9A8E8145E7E13E579091F89FE1B2B691A49`.
+De tre H-kjøringene nedenfor ble gjentatt på denne DLL-en. Alle
+**1 549 kontroller** i de fullførte regresjonskjøringene bestod.
+
+| Omfang | Bestått |
+|---|---:|
+| H, Windows og Linux i Docker, pluss ekte Google → Docker → Edge | 133 + 133 + 35 |
+| A, publiserte biblioteker, mappe- og hjemmeruter, oppgitt fremmed bruker, tellinger og omstart | 98 |
+| E, ufullstendig oppsett på Windows og tap av fire kroker i Linux | 9 + 53 |
+| F, fem serverkjøringer per plattform med sesjoner, jobber, backup, nøkkelrotasjon og sletting | 255 + 269 |
+| F, lager på Windows og Linux | 44 + 41 |
+| Profil og overføringslåser | 229 + 37 |
+| E- og G-komponentprøver på Windows | 126 + 87 |
+
+På Windows ble posisjonen lagret og gjenopptatt ved 11,60 s, på Linux
+ved 11,26 s. Tilbakekalling stoppet overføringen etter 65 536 byte på
+begge. Google-katalogen ga en annen video på 80,74 s. Edge viste 19
+bilder ved 0,51 s avspilling, 48,69 s etter klikk. Dette er én måling
+med en annen video enn i H-prøven nedenfor. Miniatyrkallet uten
+legitimasjon fikk fortsatt 404.
+
+Tre testoppsett krevde endringer før ny kjøring. Låsetesten bruker nå
+`PersonalYouTubeStorage.For` etter at F fjernet det gamle feltet.
+Backupprøven fikk HTTP 500 da testarbeideren og oppstarten verifiserte
+samme gjenoppretting. Testen venter nå på at oppstarten har konsumert
+`restore-media.request` før testarbeideren startes. A-prøven bruker
+separat historikkvolum og publiserer de private bibliotekene med B sin
+adapter. Den første prøven uten historikk ga 503, og en ren registrering
+av ID-er ga ingen eiertreff. Den opprinnelige kanalpolicyen ble beholdt
+for å kontrollere nøyaktig hvilke biblioteker som skulle vises.
+
+De nye målingene ligger i lokale `bin`-mapper. Testenes DLL-kontroller
+og opprydding ble lest tilbake. Ingen testservere, testvolumer eller
+lyttende testporter gjenstod. Lilflix ble ikke endret.
+
 ## Integrert prøve 28. desember 2026
 
 **H er lukket innenfor dokumentert klientomfang.** Alle 301 kontroller

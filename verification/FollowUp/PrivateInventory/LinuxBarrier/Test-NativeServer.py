@@ -35,6 +35,7 @@ DIAGNOSE = False
 AUDIT_VIEW_READS = False
 PLUGIN_PATH = None
 FOLLOW_UP = None  # Optional isolated follow-up after the shared native setup.
+PUBLISH_PRIVATE = False
 EVIDENCE = dict(Completed=False, Image=IMAGE, Platform="Linux x64", Observations=ROWS,
                 Scope="Actual Emby server, SQLite and HTTP; synthetic profiles and native bindings; no Google or production access")
 
@@ -177,7 +178,7 @@ def matrix(subjects, phase, a_active=True):
         for claim in (actor, "b" if actor == "a" else "a"):
             uid = subjects[claim]["Id"]
             for kind, path in (
-                ("Items", f"Items?UserId={uid}&Recursive=true&IncludeItemTypes=Video&SearchTerm=PrivateNativeVideo&EnableTotalRecordCount=true&Limit=12"),
+                ("Items", f"Items?UserId={uid}&Recursive=true&IncludeItemTypes=Video&SearchTerm={'AHomeProbe' if PUBLISH_PRIVATE else 'PrivateNativeVideo'}&EnableTotalRecordCount=true&Limit=12"),
                 ("Views", f"Users/{uid}/Views?AllowDynamicChildren=false&IncludeHidden=true&IncludeExternalContent=false"),
                 ("Latest", f"Users/{uid}/Items/Latest?IncludeItemTypes=Video&GroupItems=false&Limit=12"),
             ):
@@ -187,8 +188,8 @@ def matrix(subjects, phase, a_active=True):
                 text = raw.decode()
                 forged = claim != actor
                 own_expected = actor == "b" or a_active
-                own_name = subject["Library"]["Name"] if kind == "Views" else f"PrivateNativeVideo_{actor}_client"
-                foreign_name = other["Library"]["Name"] if kind == "Views" else f"PrivateNativeVideo_{other['Owner']}_client"
+                own_name = subject["Library"]["Name"] if kind == "Views" else subject["Title"]
+                foreign_name = other["Library"]["Name"] if kind == "Views" else other["Title"]
                 body = json.loads(raw) if status == 200 else None
                 items = body if isinstance(body, list) else (body or {}).get("Items", [])
                 own = sum(item.get("Name") == own_name for item in items)
@@ -238,11 +239,13 @@ def main():
         network = True
         docker("create", "--name", NAME, "--label", f"purpose={NAME}", "--network", NAME,
                "--memory", "1536m", "--cpus", "2",
-               "--volume", "/config", "--env", "UID=0", "--env", "GID=0", IMAGE)
+               "--volume", "/config", "--volume", "/history", "--env", "EMBY_YOUTUBE_HISTORY_ROOT=/history",
+               "--env", "UID=0", "--env", "GID=0", IMAGE)
         created = True
         identity = json.loads(docker("inspect", NAME))[0]
         volumes = [m["Name"] for m in identity["Mounts"] if m["Type"] == "volume"]
-        assert len(volumes) == 1 and all(m["Type"] == "volume" for m in identity["Mounts"])
+        assert len(volumes) == 2 and all(m["Type"] == "volume" for m in identity["Mounts"])
+        assert {m["Destination"] for m in identity["Mounts"]} == {"/config", "/history"}
         EVIDENCE["Isolation"] = dict(ProductionMounts=False, InternalNetwork=True, LoopbackPort=PORT)
         # Docker Desktop does not publish ports on internal-only networks.
         # A dedicated HTTP relay joins both networks; IP forwarding is disabled
@@ -267,6 +270,10 @@ def main():
         docker("stop", "--time", "15", NAME)
         docker("cp", str(plugin), f"{NAME}:/config/plugins/Emby.YouTubePlugin.dll")
         docker("cp", str(fixture), f"{NAME}:/config/plugins/PersonalChannelsFixture.dll")
+        if PUBLISH_PRIVATE:
+            publisher = REPO / "verification/FollowUp/D/Closure/Fixture/bin/Release/net6.0/FollowUpBFixture.dll"
+            EVIDENCE["PublisherSHA256"] = hashlib.sha256(publisher.read_bytes()).hexdigest().upper()
+            docker("cp", str(publisher), f"{NAME}:/config/plugins/FollowUpBFixture.dll")
         docker("start", NAME)
         wait_ready()
         state = wait_gates()
@@ -299,6 +306,22 @@ def main():
                    f"color=c={'blue' if owner == 'a' else 'red'}:s=160x90:r=25:d=2",
                    "-t", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-y",
                    folder + f"/PrivateNativeVideo_{owner}_client.mp4")
+            if PUBLISH_PRIVATE:
+                user = call("Users/New", dict(Name="native-privacy-fixture-" + owner))
+                policy = user["Policy"]
+                policy.update(IsAdministrator=False, EnableAllFolders=True, EnableAllChannels=False,
+                              EnabledChannels=[], EnableRemoteControlOfOtherUsers=False, EnableSharedDeviceControl=False)
+                call(f"Users/{user['Id']}/Policy", policy)
+                login = call("Users/AuthenticateByName", dict(Username=user["Name"], Pw=""), token="")
+                profile = call("YouTubePlugin/MyProfile", dict(ExpectedRevision=0, Channels=["UC" + owner * 22]),
+                               token=login["AccessToken"])
+                published = call("FollowUpB/Publish", dict(OwnerUserId=user["Id"], VideoId="AHomeProbe" + owner,
+                                 Source=folder + f"/PrivateNativeVideo_{owner}_client.mp4"))
+                check(f"Published private {owner}", published["ContentProofRecorded"])
+                lib = dict(Name="YouTube " + published["Generation"], ItemId=published["RootId"], Guid=published["RootGuid"])
+                subjects[owner] = dict(Id=user["Id"], Token=login["AccessToken"], Library=lib, Owner=owner,
+                                       Video=published["VideoId"], Title=published["Name"], Profile=profile)
+                continue
             name = "Private Native Fixture " + owner
             call("Library/VirtualFolders", dict(Name=name, CollectionType="homevideos", Paths=[folder],
                  RefreshLibrary=False, LibraryOptions=dict(EnableRealtimeMonitor=False, SaveLocalMetadata=False,
@@ -325,7 +348,8 @@ def main():
                     raise RuntimeError("Synthetic scan deadline")
                 time.sleep(.25)
             login = call("Users/AuthenticateByName", dict(Username=user["Name"], Pw=""), token="")
-            subject = dict(Id=user["Id"], Token=login["AccessToken"], Library=lib, Owner=owner, Video=items[0]["Id"])
+            subject = dict(Id=user["Id"], Token=login["AccessToken"], Library=lib, Owner=owner,
+                           Video=items[0]["Id"], Title=f"PrivateNativeVideo_{owner}_client")
             subjects[owner] = subject
             subject["Profile"] = call("YouTubePlugin/MyProfile", dict(ExpectedRevision=0, Channels=["UC" + owner * 22]), token=subject["Token"])
             bound = call("PersonalChannelsFixture/ProductionNativeBindings", dict(RootKey=int(lib["ItemId"]), OwnerUserId=user["Id"]))
