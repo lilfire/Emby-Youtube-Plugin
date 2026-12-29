@@ -88,6 +88,7 @@ internal static partial class PersonalYouTubeItemListGate
         internal Func<bool>? FinalTopologyCurrent;
         internal Func<string,bool>? ReferenceAllowed;
         internal Func<QueryResult<BaseItemDto>, QueryResult<BaseItemDto>>? FilterSection;
+        internal PersonalRootPage? PersonalRoot;
         internal Func<BaseItem, bool>? HomeItemAllowed;
         internal long[]? HomeRootIds;
         internal PendingRead? PreparationRead;
@@ -275,6 +276,12 @@ internal static partial class PersonalYouTubeItemListGate
                     methodType.GetField("priority")!.SetValue(result, 800); return result;
                 }
                 foreach (var method in methods) patch.Invoke(harmony, new object?[] { method, PatchMethod(nameof(BeforeQuery)), null, null, null });
+                var itemsDto = subjects.Keys.Single(t => t.FullName == "Emby.Api.UserLibrary.GetItems");
+                var readItems = itemsDto.Assembly.GetType("Emby.Api.UserLibrary.ItemsService", true)!
+                    .GetMethod("GetItems", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+                        null, new[] { itemsDto }, null)!;
+                if (readItems.ReturnType != typeof(QueryResult<BaseItemDto>)) throw new InvalidOperationException();
+                patch.Invoke(harmony, new object?[] { readItems, null, PatchMethod(nameof(AddPersonalFolders)), null, null });
                 var verifyFolders=InstallFolderDiscovery(harmony,harmonyType,methodType,patch,subjects);
                 patch.Invoke(harmony, new object?[] { views, PatchMethod(nameof(BeforeViewSources)), null, null, null });
                 patch.Invoke(harmony, new object?[] { librarySource, PatchMethod(nameof(BeforeLibrarySources)), PatchMethod(nameof(AfterLibrarySources)), null, null });
@@ -295,6 +302,7 @@ internal static partial class PersonalYouTubeItemListGate
                         || !Verified(nativeWrite, "Postfixes", nameof(AfterWrite)) || !Verified(nativeWrite, "Finalizers", nameof(WriteFailed)))
                     || !Verified(service, "Prefixes", nameof(BeforeService)) || !Verified(service, "Postfixes", nameof(AfterService))
                     || !Verified(service, "Finalizers", nameof(ServiceFailed))) throw new InvalidOperationException();
+                if (!Verified(readItems, "Postfixes", nameof(AddPersonalFolders))) throw new InvalidOperationException();
                 _verifyCurrent = () => verifyFolders() && methods.All(method => Verified(method, "Prefixes", nameof(BeforeQuery)))
                     && Verified(librarySource, "Prefixes", nameof(BeforeLibrarySources)) && Verified(librarySource, "Postfixes", nameof(AfterLibrarySources))
                     && Verified(views, "Prefixes", nameof(BeforeViewSources))
@@ -316,6 +324,8 @@ internal static partial class PersonalYouTubeItemListGate
     private static bool BeforeService(object __1, IRequest __2, ref Task<object> __result, out object? __state)
     {
         __state = null;
+        if (PersonalYouTubeJobs.Current?.Remote is { } remote && TryPersonalItem(remote, __1, __2, ref __result))
+            return false;
         if (!_subjectDtos.TryGetValue(__1.GetType(), out var subject)) return true;
         var dto = __1.GetType().Name;
         var auth = "none"; var phase = "authorize"; var started = Stopwatch.GetTimestamp(); var scanned = -1; var deniedCount = -1;
@@ -453,6 +463,11 @@ internal static partial class PersonalYouTubeItemListGate
             var denied = deniedIds.ToArray();
             deniedCount = denied.Length;
             var scope = new Scope(user, serviceToken, dto, denied, __2, (__1.GetType().FullName == "Emby.Api.GetSuggestedItems" || similar), __1.GetType().FullName == "Emby.Api.UserLibrary.GetTags", libraries);
+            if (dto == "GetItems" && user != null && PersonalYouTubeJobs.Current?.Remote is { } catalog)
+            {
+                scope.PersonalRoot = PreparePersonalRoot(catalog, user, __1, __2, byId, deniedIds);
+                if (scope.PersonalRoot != null) __2.Response.AddHeader("Cache-Control", "no-store, private");
+            }
             scope.PreparationRead=preparationRead;
             scope.ForbiddenMetadata = deniedMetadata;
             scope.UnavailablePersonIds = context.UnavailablePersonIds;
@@ -788,7 +803,7 @@ internal static partial class PersonalYouTubeItemListGate
     private static string AuthKind(Scope scope) => scope.User != null ? "user" : "serverkey";
     // A server-key result is re-verified so a revoked key cannot finish.
     private static bool StillAuthorized(Scope scope) => scope.User != null
-        ? !scope.User.Policy.IsDisabled && UserTokenActive(scope.ServiceToken,scope.User.InternalId)
+        ? scope.PersonalRoot?.Allowed() != false && !scope.User.Policy.IsDisabled && UserTokenActive(scope.ServiceToken,scope.User.InternalId)
         : IsVerifiedServerKey(scope.ServiceToken);
     private static async Task<object> Finish(Task<object> result, Scope scope)
     {

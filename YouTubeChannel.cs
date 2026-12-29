@@ -95,6 +95,7 @@ namespace Emby.YouTubePlugin
             // queues pause their library.db writes. Covers refreshes started by
             // Emby's own scheduled task as well as plugin-triggered ones.
             ChannelRefreshInvoker.NoteChannelScanActivity();
+            if (string.IsNullOrEmpty(query.FolderId)) PersonalYouTubeJobs.Current?.OnChannelScan();
 
             if (string.IsNullOrWhiteSpace(apiKey))
                 return Msg(items, "ERROR: Please configure a YouTube API Key in the plugin settings.");

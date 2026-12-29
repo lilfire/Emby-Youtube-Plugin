@@ -1,0 +1,184 @@
+using MediaBrowser.Controller.Channels;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Library;
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Emby.YouTubePlugin;
+
+public partial class YouTubeChannel
+{
+    // Use the same video DTO mapper and official watch sources as public
+    // content. Personal responses must never populate the shared meta cache.
+    internal static IEnumerable<ChannelItemInfo> MapPersonalVideos(JsonDocument details, PluginConfiguration options)
+    {
+        foreach (var item in ExtractTrendingVideos(details, personal: true))
+        {
+            if (item.Id.StartsWith(LivePrefix, StringComparison.Ordinal)) continue;
+            if (!options.ShortsEnabled && item.Id.StartsWith(ReelPrefix, StringComparison.Ordinal)) continue;
+            yield return item;
+        }
+    }
+}
+
+internal sealed partial class PersonalYouTubeCatalog
+{
+    internal async Task<ChannelItemInfo[]> DetailsAsync(PersonalYouTubeStore.Prepared snapshot,
+        Page page, PluginConfiguration options, CancellationToken token)
+    {
+        if (page.Videos.Length == 0) return Array.Empty<ChannelItemInfo>();
+        var ids = page.Videos.Select(v => v.Id).ToArray();
+        using var details = await ReadAsync("videos?part=snippet,contentDetails,status,statistics,liveStreamingDetails&id="
+            + string.Join(",", ids), snapshot, token).ConfigureAwait(false);
+        var playable = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var entry in details.RootElement.GetProperty("items").EnumerateArray())
+        {
+            var id = YouTubeApi.GetString(entry, "id");
+            if (id == null || !ids.Contains(id, StringComparer.Ordinal)
+                || YouTubeApi.GetNestedString(entry, "snippet", "channelId") != page.ChannelId
+                || YouTubeApi.GetNestedString(entry, "snippet", "liveBroadcastContent") is "upcoming" or "live"
+                || !entry.TryGetProperty("status", out var status)
+                || YouTubeApi.GetString(status, "privacyStatus") is not ("public" or "unlisted")
+                || (status.TryGetProperty("embeddable", out var embed) && embed.ValueKind == JsonValueKind.False)) continue;
+            playable.Add(id);
+        }
+        var mapped = YouTubeChannel.MapPersonalVideos(details, options)
+            .Where(item => playable.Contains(item.ProviderIds["YouTube"]))
+            .ToDictionary(item => item.ProviderIds["YouTube"], StringComparer.Ordinal);
+        return ids.Where(mapped.ContainsKey).Select(id => mapped[id]).ToArray();
+    }
+}
+
+// Emby indexes IChannel globally (including background calls without a
+// user). Keep the personal tree out of that index, its caches and searches.
+// Only authenticated browse requests can project nodes into the public root.
+internal sealed class PersonalYouTubeRemote
+{
+    internal sealed record Node(string Id, string? Parent, string Name, string? Image, ChannelItemInfo? Video,
+        string ChannelId, int? Children = null);
+    internal sealed record Tree(PersonalYouTubeStore.Prepared Identity, Dictionary<string, Node> Items);
+    private readonly ConcurrentDictionary<Guid, Tree> _trees = new();
+    private readonly PersonalYouTubeStore _store;
+    private readonly PersonalYouTubeCatalog _catalog;
+    private readonly PluginConfiguration _options;
+    private readonly IUserManager _users;
+    internal PersonalYouTubeRemote(PersonalYouTubeStore store, PersonalYouTubeCatalog catalog,
+        PluginConfiguration options, IUserManager users)
+    { _store = store; _catalog = catalog; _options = options; _users = users; }
+    internal int Limit => YouTubeChannel.ClampVideos(_options.MaxChannelVideos);
+    internal Channel? Root { get; set; }
+    internal HttpClient? ImageClient { get; init; }
+
+    // Web thumbnails load without Emby headers. Bind them to a short-lived,
+    // image-only cookie and recheck the original session before every read.
+    private readonly byte[] _secret = RandomNumberGenerator.GetBytes(32);
+    private readonly ConcurrentDictionary<string, (User User, string Token, DateTime Expires)> _sessions = new();
+    internal string ImageSession(User user, string token)
+    {
+        var now = DateTime.UtcNow;
+        var handle = Convert.ToHexString(HMACSHA256.HashData(_secret, Encoding.UTF8.GetBytes(token)));
+        foreach (var pair in _sessions)
+            if (pair.Value.Expires <= now) _sessions.TryRemove(pair);
+        _sessions[handle] = (user, token, now.AddMinutes(30));
+        return handle;
+    }
+    internal (User? User, string? Token) ImagePrincipal(string? cookies)
+    {
+        const string prefix = "EmbyYTThumb=";
+        foreach (var part in (cookies ?? "").Split(';', StringSplitOptions.TrimEntries))
+            if (part.StartsWith(prefix, StringComparison.Ordinal) && _sessions.TryGetValue(part[prefix.Length..], out var session)
+                && session.Expires > DateTime.UtcNow) return (session.User, session.Token);
+        return default;
+    }
+
+    // Positive numeric identifiers, exactly representable by JS. Never
+    // resolve these as native rows or derive ownership from an identifier.
+    private static string Id(Guid generation, string key)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(generation.ToString("N") + "/" + key));
+        return (8000000000000000UL + System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(hash)
+            % 1000000000000000UL).ToString(CultureInfo.InvariantCulture);
+    }
+    internal static bool Virtual(string? id) => id is { Length: 16 } && id[0] == '8'
+        && id.All(c => c is >= '0' and <= '9');
+    internal Tree? For(Guid owner) => _trees.TryGetValue(owner, out var tree) ? tree : null;
+    internal void Invalidate(Guid owner, long revision)
+    {
+        if (_trees.TryGetValue(owner, out var tree) && tree.Identity.Revision != revision)
+            _trees.TryRemove(new KeyValuePair<Guid, Tree>(owner, tree));
+    }
+    internal bool Allowed(Tree tree, User user, Channel root)
+    {
+        if (user.Id != tree.Identity.OwnerUserId || For(user.Id)?.Identity.Revision != tree.Identity.Revision
+            || !ReferenceEquals(PersonalYouTubeJobs.Current?.Remote, this) || !_options.PersonalYouTubeAlphaEnabled
+            || !_store.IsCurrent(tree.Identity)) return false;
+        var live = _users.GetUserById(user.Id.ToString("N"));
+        return live != null && live.InternalId == user.InternalId && !live.Policy.IsDisabled
+            && live.Policy.EnableMediaPlayback
+            && !live.Policy.BlockUnratedItems.Contains(MediaBrowser.Model.Configuration.UnratedItem.ChannelContent)
+            && (live.Policy.EnableAllChannels || live.Policy.EnabledChannels.Any(c => Guid.TryParse(c, out var id) && id == root.Id))
+            && root.IsVisible(live);
+    }
+
+    internal async Task<int> RefreshAsync(PersonalYouTubeStore.Prepared snapshot, Action<int,int> progress, CancellationToken token)
+    {
+        var owner = snapshot.OwnerUserId;
+        var items = new Dictionary<string, Node>(StringComparer.Ordinal);
+        // A refresh of an unchanged generation keeps serving the complete
+        // previous list until the replacement is ready.
+        var replacing = For(owner)?.Identity.GenerationId == snapshot.GenerationId;
+        var limit = Limit;
+        var done = 0;
+        Exception? failure = null;
+        foreach (var channel in snapshot.Channels)
+        {
+            token.ThrowIfCancellationRequested();
+            var user = _users.GetUserById(owner.ToString("N"));
+            if (user == null || user.Policy.IsDisabled || !_store.IsCurrent(snapshot)) throw new OperationCanceledException();
+            progress(done, snapshot.Channels.Length * limit);
+            var folder = Id(snapshot.GenerationId, channel);
+            var videos = new Dictionary<string, Node>(StringComparer.Ordinal);
+            var tokens = new HashSet<string>(StringComparer.Ordinal);
+            string? next = null, name = null, thumbnail = null;
+            try
+            {
+                do
+                {
+                    var page = await _catalog.ReadPageAsync(snapshot, channel, next, token).ConfigureAwait(false);
+                    name ??= page.Name;
+                    thumbnail ??= page.Thumbnail;
+                    foreach (var video in await _catalog.DetailsAsync(snapshot, page, _options, token).ConfigureAwait(false))
+                    {
+                        var id = Id(snapshot.GenerationId, channel + "/" + video.ProviderIds["YouTube"]);
+                        videos.TryAdd(id, new(id, folder, video.Name, video.ImageUrl, video, channel));
+                        if (videos.Count == limit) break;
+                    }
+                    next = page.NextPageToken;
+                } while (videos.Count < limit && next != null && tokens.Add(next) && tokens.Count < 10);
+            }
+            catch (Exception error) when (error is InvalidDataException or JsonException or PersonalYouTubeJobFailure)
+            {
+                failure ??= error;
+                if (error is PersonalYouTubeJobFailure { Code: "YouTubeQuotaExceeded" or "YouTubeKeyRejected" }) throw;
+            }
+            if (videos.Count == 0) continue;
+            items.Add(folder, new(folder, null, name ?? channel, thumbnail, null, channel, videos.Count));
+            foreach (var pair in videos) items.Add(pair.Key, pair.Value);
+            done += videos.Count;
+            if (replacing) continue;
+            // Publish each non-empty channel independently and atomically.
+            var tree = new Tree(snapshot with { ApiKey = null }, new(items, StringComparer.Ordinal));
+            token.ThrowIfCancellationRequested();
+            if (!_store.PublishIfCurrent(snapshot, () => _trees[owner] = tree)) throw new OperationCanceledException();
+        }
+        if (failure != null) throw failure;
+        if (done == 0) throw new PersonalYouTubeJobFailure("NoVideosFound");
+        if (replacing && !_store.PublishIfCurrent(snapshot, () =>
+                _trees[owner] = new Tree(snapshot with { ApiKey = null }, items)))
+            throw new OperationCanceledException();
+        return done;
+    }
+}

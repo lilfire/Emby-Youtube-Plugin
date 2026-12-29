@@ -87,7 +87,7 @@ namespace Emby.YouTubePlugin
             {
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfiguration-alpha1",
+                    Name = "YouTubeConfiguration-remote1",
                     DisplayName = "YouTube",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html",
                     EnableInMainMenu = true,
@@ -95,12 +95,12 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfigurationjs-alpha1",
+                    Name = "YouTubeConfigurationjs-remote1",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js"
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubePersonalSettings-alpha1",
+                    Name = "YouTubePersonalSettings-remote1",
                     DisplayName = "YouTube",
                     EnableInUserMenu = true,
                     MenuIcon = "ondemand_video",
@@ -108,12 +108,16 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubePersonalSettingsjs-alpha1",
+                    Name = "YouTubePersonalSettingsjs-remote1",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js"
                 },
                 // Keep existing bookmarks resolvable. Menu links use the
                 // candidate-specific names so cached older templates/scripts
                 // cannot hide the alpha controls after an upgrade.
+                new PluginPageInfo { Name = "YouTubeConfiguration-alpha1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
+                new PluginPageInfo { Name = "YouTubeConfigurationjs-alpha1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
+                new PluginPageInfo { Name = "YouTubePersonalSettings-alpha1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
+                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-alpha1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
                 new PluginPageInfo { Name = "YouTubeConfigurationjs", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
                 new PluginPageInfo { Name = "YouTubePersonalSettings", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },

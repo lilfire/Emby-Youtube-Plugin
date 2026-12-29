@@ -172,6 +172,7 @@ namespace Emby.YouTubePlugin
             _homeSectionManager = new YouTubeHomeSectionManager(userManager, userViewManager);
             _folderWatchState = new YouTubeFolderWatchStateSynchronizer(libraryManager, userDataManager, userManager, tasks: taskManager, channels: channelManager);
             _captionOffGuard = new YouTubeCaptionOffGuard(sessionManager);
+            PersonalYouTubeItemListGate.InitializeChannels(channelManager, applicationHost.SystemId);
             ChannelRefreshInvoker.Initialize(channelManager);
         }
 
@@ -214,12 +215,8 @@ namespace Emby.YouTubePlugin
                     if(historyReady && Plugin.Instance?.Options.PersonalYouTubeAlphaEnabled == true && creationGuard.Installed && serviceGate.Installed && listGate.Installed)
                     {
                         var personalDirectory = Path.Combine(Plugin.DataPath, "youtube-personal");
-                        var personalFiles = Plugin.ResolveService<MediaBrowser.Model.IO.IFileSystem>();
-                        if(personalFiles != null)
-                        {
-                            try { _personalJobs = PersonalYouTubeJobRuntime.Start(personalDirectory, _libraryManager, personalFiles, Plugin.Instance.Options, users: _userManager); }
-                            catch(Exception) { YouTubeChannel.LogPublic("[YT] Personal job recovery failed; inspect alpha status."); }
-                        }
+                        try { _personalJobs = PersonalYouTubeJobRuntime.Start(personalDirectory, _libraryManager, Plugin.Instance.Options, _userManager); }
+                        catch(Exception) { YouTubeChannel.LogPublic("[YT] Personal job recovery failed. Inspect alpha status."); }
                     }
                     if (historyReady && _personalJobs == null)
                     {

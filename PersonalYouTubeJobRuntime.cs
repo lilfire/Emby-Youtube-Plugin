@@ -22,7 +22,29 @@ internal static class PersonalYouTubeJobRuntime
         }
         catch { jobs.Dispose(); throw; }
     }
-    internal static PersonalYouTubeJobs Start(string directory, ILibraryManager library, IFileSystem files,
+    // Production profiles only publish in-memory channel metadata. Keep
+    // retirement of old native libraries separate from the new catalog.
+    internal static PersonalYouTubeJobs Start(string directory, ILibraryManager library,
+        PluginConfiguration configuration, IUserManager users, HttpClient? catalogClient = null)
+    {
+        var lifecycle = new PersonalYouTubeLifecycle(directory, library, users);
+        var store = new PersonalYouTubeStore(directory);
+        var catalog = new PersonalYouTubeCatalog(store, catalogClient) { ServerApiKey = () => configuration.ApiKey };
+        var remote = new PersonalYouTubeRemote(store, catalog, configuration, users) { ImageClient = catalogClient };
+        var jobs = new PersonalYouTubeJobs(directory, (_, _, _) => throw new InvalidOperationException(),
+            lifecycle.CleanupAsync, (_, _) => false) { Catalog = catalog, Remote = remote };
+        PersonalYouTubeJobs.Current = jobs;
+        try
+        {
+            jobs.ObserveAccounts(users);
+            jobs.Recover();
+            return jobs;
+        }
+        catch { jobs.Dispose(); throw; }
+    }
+
+    // Legacy local-library verification fixtures only.
+    internal static PersonalYouTubeJobs StartLocalFixture(string directory, ILibraryManager library, IFileSystem files,
         PluginConfiguration configuration, HttpClient? catalogClient = null, IUserManager? users = null)
     {
         var lifecycle = new PersonalYouTubeLifecycle(directory, library, users);

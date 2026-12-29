@@ -14,7 +14,7 @@ void Validate(bool enabled = false, string path = "", int videos = 50, long vide
 try {
     Check("disabled-empty-tools", true, () => Validate());
     Check("enabled-existing-files", true, () => Validate(true, temporary));
-    Check("enabled-empty-tools", false, () => Validate(true));
+    Check("enabled-empty-tools", true, () => Validate(true));
     Check("relative-path", false, () => Validate(path: "tool.exe"));
     Check("missing-absolute-file", false, () => Validate(path: temporary + ".missing"));
     Check("directory-is-not-tool", false, () => Validate(path: Path.GetDirectoryName(temporary)!));

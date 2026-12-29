@@ -1,11 +1,11 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs-alpha1"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs-remote1"
      class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false"
      data-forcescrollbar="true" data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>.ytPersonalForm .ytPersonalCancelDelete[hidden] { display: none !important; }</style>
     <div class="scrollSlider flex-grow" style="padding: 4.5em 1.5em 1.5em;">
         <div class="readOnlyContent" style="max-width: 680px;">
             <p>Velg kanaler til ditt personlige YouTube-bibliotek.</p>
-            <p class="fieldDescription">Serverens API-nøkkel brukes hvis du ikke har lagret en egen. Nøkkelen henter metadata fra YouTube Data API v3 og gir ikke tilgang til videoer som krever innlogging. Videoene lastes ned og bufres på serveren. «Lagre og oppdater» starter en manuell oppdatering. Administrator bestemmer hvor mange videoer og hvor mye lagringsplass kanalene dine kan dele.</p>
+            <p class="fieldDescription">Kanalene dine vises under YouTube i Emby. Serveren henter videolister og miniatyrbilder. Videoene spilles av direkte fra YouTube når du trykker på spill av. «Lagre og oppdater» henter de nyeste videoene. Serverens API-nøkkel brukes hvis du ikke har lagret en egen.</p>
             <p class="fieldDescription ytPersonalAvailability" role="status" aria-live="polite">Henter bibliotekstatus…</p>
             <p class="fieldDescription ytPersonalLimits"></p>
             <form class="ytPersonalForm">
@@ -21,7 +21,7 @@
                 <div class="inputContainer" style="margin-top: 1.5em;">
                     <label class="inputLabel" for="ytPersonalChannels">YouTube-kanaler</label>
                     <textarea is="emby-textarea" id="ytPersonalChannels" rows="6" maxlength="2500"></textarea>
-                    <div class="fieldDescription">Kanal-ID-er, én per linje. En kanal-ID begynner med UC. Biblioteket klargjør et begrenset utvalg av de nyeste videoene fra hver kanal.</div>
+                    <div class="fieldDescription">Kanal-ID-er, én per linje. En kanal-ID begynner med UC. Du finner kanalene under YouTube når listen er klar.</div>
                 </div>
                 <div style="display: flex; gap: 1em; flex-wrap: wrap;">
                     <button is="emby-button" type="submit" class="raised button-submit ytPersonalSave" disabled>Lagre og oppdater</button>

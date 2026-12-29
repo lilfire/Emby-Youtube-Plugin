@@ -4,13 +4,16 @@ using System.Text.RegularExpressions;
 
 namespace Emby.YouTubePlugin;
 
-// Private publisher input. Never return this snapshot as an HTTP response:
-// publication must use Store.PublishIfCurrent and the native creation binding.
-internal sealed class PersonalYouTubeCatalog
+// Private metadata input. Check the profile generation before publishing.
+internal sealed partial class PersonalYouTubeCatalog
 {
     internal sealed record Video(string Id, string Title, string Description);
     internal sealed record Page(Guid OwnerUserId, Guid CollectionId, Guid GenerationId,
-        long Revision, long KeyRevision, string ChannelId, Video[] Videos, string? NextPageToken);
+        long Revision, long KeyRevision, string ChannelId, Video[] Videos, string? NextPageToken)
+    {
+        internal string? Name { get; init; }
+        internal string? Thumbnail { get; init; }
+    }
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
         { Timeout = Timeout.InfiniteTimeSpan };
     // Shared by all owners so that many simultaneous jobs stay bounded.
@@ -42,7 +45,7 @@ internal sealed class PersonalYouTubeCatalog
             throw new ArgumentException("Invalid YouTube page token.");
 
         // The shared credential does not change the owner's channel list or cache.
-        using var channel = await ReadAsync("channels?part=contentDetails&id="
+        using var channel = await ReadAsync("channels?part=contentDetails,snippet&id="
             + Uri.EscapeDataString(channelId), current, cancellationToken).ConfigureAwait(false);
         var items = channel.RootElement.GetProperty("items");
         if (items.GetArrayLength() != 1 || items[0].GetProperty("id").GetString() != channelId)
@@ -77,7 +80,10 @@ internal sealed class PersonalYouTubeCatalog
         if (!_store.IsCurrent(current))
             throw new InvalidOperationException("Personal YouTube profile changed during retrieval.");
         return new(current.OwnerUserId, current.CollectionId, current.GenerationId, current.Revision,
-            current.KeyRevision, channelId, result.ToArray(), next);
+            current.KeyRevision, channelId, result.ToArray(), next) {
+            Name = YouTubeApi.GetNestedString(items[0], "snippet", "title"),
+            Thumbnail = YouTubeApi.GetBestThumbnail(items[0])
+        };
     }
 
     private static bool ValidToken(string token) => token.Length is > 0 and <= 2048 && !token.Any(char.IsControl);

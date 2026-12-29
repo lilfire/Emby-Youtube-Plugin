@@ -75,7 +75,7 @@ namespace Emby.YouTubePlugin
 
         private static List<ChannelItemInfo> ExtractTrendingVideos(
             JsonDocument doc,
-            string? effectiveRegion = null)
+            string? effectiveRegion = null, bool personal = false)
         {
             var list = new List<ChannelItemInfo>();
             if (!doc.RootElement.TryGetProperty("items", out var items)
@@ -201,7 +201,8 @@ namespace Emby.YouTubePlugin
                     MediaSources = MakeMediaSources(videoId, isLive)
                 };
 
-                MetaCache[itemId] = new VideoMeta(overview, premiere, premiere?.Year, ts?.Ticks, thumb, DateTime.UtcNow, origLang);
+                if (!personal)
+                    MetaCache[itemId] = new VideoMeta(overview, premiere, premiere?.Year, ts?.Ticks, thumb, DateTime.UtcNow, origLang);
                 list.Add(info);
             }
             return list;
@@ -287,7 +288,7 @@ namespace Emby.YouTubePlugin
             return list;
         }
 
-        private static int ClampVideos(int val) => Math.Clamp(val, 1, 150);
+        internal static int ClampVideos(int val) => Math.Clamp(val, 1, 150);
 
         private static int ClampSearchVideos(int val) => Math.Clamp(val, 1, 150);
     }

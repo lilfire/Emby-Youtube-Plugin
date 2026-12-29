@@ -50,7 +50,7 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
         _ownsChannel = ownsChannel ?? (channels == null ? null : channel => OwnsChannel(channels, channel));
     }
 
-    private static bool OwnsChannel(IChannelManager manager, Channel channel)
+    internal static bool OwnsChannel(IChannelManager manager, Channel channel)
     {
         // The SDK does not expose this mapping. Resolve the actual registered
         // provider, never a display name or a guessed channel/database id.

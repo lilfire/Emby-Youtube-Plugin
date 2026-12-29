@@ -4,13 +4,9 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
         return window.ApiClient || (window.Dashboard && Dashboard.getCurrentApiClient && Dashboard.getCurrentApiClient());
     }
     function ownerId(api) { return String(api.getCurrentUserId() || '').replace(/-/g, '').toLowerCase(); }
-    function mebibytes(bytes) { return Math.floor(Number(bytes) / 1048576); }
     function limitText(limits) {
-        if (!limits) return '';
-        if (limits.ChannelsExceedVideoLimit) return 'Du har flere kanaler enn administratorens grense på ' + limits.MaxVideos + ' videoer. Fjern kanaler før du lagrer.';
-        return 'Neste oppdatering: opptil ' + limits.MaxVideos + ' videoer totalt, minst ' + limits.VideosPerChannel + ' per kanal når kanalen har så mange, høyst '
-            + mebibytes(limits.MaxVideoBytes) + ' MiB per video og ' + mebibytes(limits.MaxCollectionBytes)
-            + ' MiB for samlingen. Serverens felles lagringsbudsjett kan gi en lavere grense.';
+        return limits && limits.VideosPerChannel
+            ? 'Viser opptil ' + limits.VideosPerChannel + ' videoer per kanal, som for serverens kanaler.' : '';
     }
     function sameOwner(api, profile) {
         return ownerId(api) === String(profile.OwnerUserId || '').replace(/-/g, '').toLowerCase();
@@ -126,18 +122,13 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
                     WaitingForSettings: missingSettings(this.profile) || 'Velg «Lagre og oppdater» for å starte.',
                     Queued: 'Oppdateringen står i kø.',
                     Cleaning: 'Rydder den tidligere samlingen…',
-                    Fetching: 'Henter videoer fra kanalene dine…',
-                    Buffering: 'Klargjør videoer: ' + job.CompletedVideos + ' av ' + job.TotalVideos + '.',
-                    Publishing: 'Oppdaterer Emby-biblioteket…',
-                    Ready: 'Biblioteket er klart med ' + job.TotalVideos + ' videoer.',
+                    Fetching: 'Henter videolister fra YouTube…',
+                    Ready: 'Du finner nå ' + job.TotalVideos + ' videoer under YouTube i Emby.',
                     Cancelled: 'Oppdateringen ble avbrutt. Lagre for å prøve igjen.',
                     Deleted: 'Den personlige samlingen er slettet.',
                     Failed: 'Oppdateringen mislyktes. Kontroller innstillingene og prøv igjen.'
                 };
                 const errors = {
-                    MediaToolsUnavailable: 'Administrator må konfigurere yt-dlp, FFmpeg og Node.js på serveren.',
-                    InvalidServerSettings: 'Administrator må kontrollere størrelsesgrensene for personlig YouTube.',
-                    StorageBudgetExceeded: 'Serverens lagringsbudsjett for personlig YouTube er brukt opp. Kontakt administrator.',
                     StorageBusy: 'Samlingen din er opptatt med en annen oppgave. Prøv å lagre på nytt om litt.',
                     StorageUnavailable: 'Den personlige medielagringen er ikke tilgjengelig. Kontakt administrator.',
                     YouTubeQuotaExceeded: 'YouTube rapporterer at kvoten eller forespørselsgrensen er nådd. Kvoten deles av alle nøkler i samme Google-prosjekt. Prøv igjen senere.',
@@ -149,18 +140,8 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
                     StorageFull: 'Serverens disk har ikke nok ledig plass. Kontakt administrator.',
                     YouTubeUnavailable: 'Fikk ikke kontakt med YouTube. Prøv igjen senere.',
                     YouTubeCatalogIncomplete: 'YouTube returnerte en ufullstendig videoliste. Prøv igjen senere.',
-                    YouTubeDownloadBlocked: 'YouTube avviste nedlastinger fra serveren. Prøv igjen senere eller kontakt administrator.',
                     NoVideosFound: 'Kanalene har ingen tilgjengelige videoer.',
-                    VideoUnavailable: 'En av videoene er slettet eller ikke tilgjengelig for serveren.',
-                    VideoLoginRequired: 'En av videoene er privat eller krever innlogging hos YouTube.',
-                    VideoNotReady: 'En av videoene er en premiere eller direktesending som ikke er klar ennå. Prøv igjen senere.',
-                    VideoFormatUnsupported: 'En av videoene finnes ikke i et format serveren kan bruke.',
-                    VideoTooLarge: 'En av videoene er større enn serverens grense per video.',
-                    VideoDownloadFailed: 'En av videoene kunne ikke lastes ned. Prøv igjen senere.',
-                    MediaToolTimeout: 'Behandlingen av en video tok for lang tid og ble stoppet. Prøv igjen senere.',
-                    PublicationTimeout: 'Emby brukte for lang tid på å oppdatere biblioteket. Prøv igjen senere.',
-                    MediaToolStuck: 'Et medieverktøy på serveren svarer ikke. Kontakt administrator.',
-                    RefreshFailed: 'Serveren kunne ikke klargjøre eller publisere biblioteket. Kontakt administrator.',
+                    RefreshFailed: 'Serveren kunne ikke hente videolisten. Kontakt administrator.',
                     StatusUnavailable: 'Serveren kunne ikke lese jobbstatus. Kontakt administrator.'
                 };
                 this.jobStatus.textContent = (job.State === 'Failed' && errors[job.ErrorCode]) || messages[job.State] || 'Jobbstatus er ikke tilgjengelig.';
@@ -185,10 +166,6 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             const channels = [...new Set(this.channels.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean))];
             if (channels.length > 100 || channels.some(value => !/^UC[A-Za-z0-9_-]{22}$/.test(value))) {
                 this.status.textContent = 'Bruk gyldige kanal-ID-er som begynner med UC, én per linje.'; return;
-            }
-            const limits = this.profile.Limits;
-            if (limits && channels.length > limits.MaxVideos) {
-                this.status.textContent = 'Administrator tillater høyst ' + limits.MaxVideos + ' videoer, og hver kanal trenger minst én. Fjern kanaler før du lagrer.'; return;
             }
             const body = { ExpectedRevision: this.profile.Revision, Channels: channels };
             if (this.clearKey.checked) body.ClearApiKey = true;
@@ -225,7 +202,7 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             if (!this.deletePending) {
                 this.deletePending = true;
                 this.deleteButton.textContent = 'Bekreft sletting'; this.cancelDeleteButton.hidden = false;
-                this.status.textContent = 'Biblioteket, bufrede videoer, kanalvalg og lagret nøkkel slettes. Bekreft for å fortsette.';
+                this.status.textContent = 'Kanalvalgene dine og den personlige API-nøkkelen slettes. Bekreft for å fortsette.';
                 return;
             }
             const body = { ExpectedRevision: this.profile.Revision }, sequence = ++this.sequence;
@@ -237,7 +214,7 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
                 const profile = await api.ajax({ type: 'POST', url: api.getUrl('YouTubePlugin/MyProfile/Delete'), data: JSON.stringify(body), contentType: 'application/json', dataType: 'json' });
                 if (!this.matches(api, owner, sequence)) { if (sequence === this.sequence) this.clearPrivateView(); return; }
                 if (!sameOwner(api, profile)) { this.clearPrivateView(); this.status.textContent = 'Brukeren er endret. Last inn på nytt.'; return; }
-                this.render(profile); this.status.textContent = 'Samlingen er slettet. Serveren rydder biblioteket og filene.';
+                this.render(profile); this.status.textContent = 'Kanalvalgene dine og den personlige nøkkelen er slettet.';
                 this.loadJob();
             } catch (error) {
                 if (this.matches(api, owner, sequence)) {

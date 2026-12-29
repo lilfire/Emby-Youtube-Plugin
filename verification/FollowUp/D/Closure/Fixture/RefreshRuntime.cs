@@ -61,7 +61,21 @@ public sealed partial class FixtureService
                 SHA256 = Get(proof, "Sha256"), ActualSHA256 = Convert.ToHexString(SHA256.Create().ComputeHash(input)),
                 Bytes = input.Length, SourceId = item.InternalId };
         }
-        if (request.Action == "Start")
+        if (request.Action == "StartRemote")
+        {
+            if (RefreshJobs != null || Production("PersonalYouTubeJobs").GetProperty("Current", Any)!.GetValue(null) != null)
+                throw new InvalidOperationException("Existing runtime must be preserved.");
+            var configuration = Create(Production("PluginConfiguration"));
+            void Set(string name, object value) => configuration.GetType().GetProperty(name)!.SetValue(configuration, value);
+            Set("PersonalYouTubeAlphaEnabled", true);
+            if (request.SyntheticServerKey) Set("ApiKey", "fixture-server-key");
+            Set("MaxChannelVideos", 50);
+            Set("PersonalYouTubeMaxVideos", 2);
+            RefreshCatalog = new HttpClient(new DRefreshCatalog { Remote = true });
+            RefreshJobs = Production("PersonalYouTubeJobRuntime").GetMethod("Start", Any)!
+                .Invoke(null, new object?[] { Personal, _library, configuration, _users, RefreshCatalog });
+        }
+        else if (request.Action == "Start")
         {
             if (RefreshJobs != null || Production("PersonalYouTubeJobs").GetProperty("Current", Any)!.GetValue(null) != null)
                 throw new InvalidOperationException("Existing runtime must be preserved.");
@@ -86,7 +100,7 @@ public sealed partial class FixtureService
             DRefreshBoundary.Install(Production("PersonalYouTubeNativePublisher"), Production("PersonalYouTubeVideoBuffer"),
                 Production("PersonalYouTubeInitialRefresh"), media);
             RefreshCatalog = new HttpClient(new DRefreshCatalog());
-            try { RefreshJobs = Production("PersonalYouTubeJobRuntime").GetMethod("Start", Any)!
+            try { RefreshJobs = Production("PersonalYouTubeJobRuntime").GetMethod("StartLocalFixture", Any)!
                 .Invoke(null, new object?[] { Personal, _library, _files, configuration, RefreshCatalog, _users }); }
             catch { RefreshCatalog.Dispose(); RefreshCatalog = null; throw; }
         }
@@ -118,11 +132,18 @@ public sealed partial class FixtureService
 // scheduler, yt-dlp process, VideoBuffer and native publication are production.
 internal sealed partial class DRefreshCatalog : HttpMessageHandler
 {
+    internal bool Remote { get; init; }
     static partial void BeforeResponse(string channel, CancellationToken cancellationToken);
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var uri = request.RequestUri!;
+        if (Remote && uri.Host == "i.ytimg.com" && uri.AbsolutePath.StartsWith("/vi/PRemote", StringComparison.Ordinal))
+        {
+            var pixel = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
+            pixel.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = pixel });
+        }
         if (uri.Host != "www.googleapis.com" || request.Method != HttpMethod.Get) throw new InvalidOperationException("Unexpected catalog operation.");
         var query = uri.Query.TrimStart('?').Split('&').Select(part => part.Split('=', 2))
             .ToDictionary(part => part[0], part => Uri.UnescapeDataString(part[1]));
@@ -131,13 +152,29 @@ internal sealed partial class DRefreshCatalog : HttpMessageHandler
         if (uri.AbsolutePath == "/youtube/v3/channels")
         {
             channel = query["id"];
-            body = new { items = new[] { new { id = channel, contentDetails = new { relatedPlaylists = new { uploads = "UU" + channel[2..] } } } } };
+            body = new { items = new[] { new { id = channel, snippet = new { title = "Catalog " + channel[2] }, contentDetails = new { relatedPlaylists = new { uploads = "UU" + channel[2..] } } } } };
         }
         else if (uri.AbsolutePath == "/youtube/v3/playlistItems")
         {
             channel = "UC" + query["playlistId"][2..];
-            body = new { items = new[] { new { contentDetails = new { videoId = "D5Fixture01" },
+            if (Remote)
+            {
+                var offset = query.ContainsKey("pageToken") ? 50 : 0;
+                body = new { nextPageToken = offset == 0 ? "second" : null,
+                    items = Enumerable.Range(offset,50).Select(i => new { contentDetails = new { videoId = "PRemote" + channel[2] + i.ToString("D3") },
+                        snippet = new { channelId = channel, title = "fixture", description = "" } }) };
+            }
+            else body = new { items = new[] { new { contentDetails = new { videoId = "D5Fixture01" },
                 snippet = new { channelId = channel, title = "D actual downloader fixture", description = "Locally generated silent test pattern." } } } };
+        }
+        else if (Remote && uri.AbsolutePath == "/youtube/v3/videos")
+        {
+            channel = "UC" + new string(query["id"][7], 22);
+            body = new { items = query["id"].Split(',').Select(id => new { id,
+                status = new { privacyStatus = id.EndsWith("000") ? "private" : "public", embeddable = !id.EndsWith("001") },
+                contentDetails = new { duration = "PT53M13S" },
+                snippet = new { channelId = channel, title = "Remote " + id, channelTitle = "Catalog " + channel[2],
+                    description = "Metadata only", publishedAt = "2026-09-01T10:00:00Z" } }) };
         }
         else throw new InvalidOperationException("Unexpected catalog route.");
         if (uri.AbsolutePath.EndsWith("/playlistItems", StringComparison.Ordinal)) BeforeResponse(channel, cancellationToken);

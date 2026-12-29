@@ -49,15 +49,9 @@ public sealed class PersonalYouTubeProfileView
     public PersonalYouTubeLimitsView? Limits { get; set; }
 }
 
-// Administrator limits that apply to the caller's next refresh. Shared usage
-// and remaining server budget are not returned: they describe other accounts.
 public sealed class PersonalYouTubeLimitsView
 {
-    public int MaxVideos { get; set; }
     public int VideosPerChannel { get; set; }
-    public long MaxVideoBytes { get; set; }
-    public long MaxCollectionBytes { get; set; }
-    public bool ChannelsExceedVideoLimit { get; set; }
 }
 
 public sealed class PersonalYouTubeService : IService, IRequiresRequest
@@ -126,22 +120,14 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     {
         OwnerUserId = value.OwnerUserId, CollectionId = value.CollectionId, GenerationId = value.GenerationId,
         Revision = value.Revision, KeyRevision = value.KeyRevision, State = value.State,
-        Channels = value.Channels, HasApiKey = value.HasApiKey, Limits = Limits(value.Channels.Length),
+        Channels = value.Channels, HasApiKey = value.HasApiKey, Limits = Limits(),
         HasServerApiKey = PersonalYouTubeJobs.Current?.HasServerApiKey == true
     };
-    private static PersonalYouTubeLimitsView? Limits(int channels)
+    private static PersonalYouTubeLimitsView? Limits()
     {
-        var options = Plugin.Instance?.Options;
-        if(options == null) return null;
-        // Mirrors PersonalYouTubeInitialRefresh: the video limit is split
-        // evenly between channels and the collection cap bounds every download.
-        return new() {
-            MaxVideos = options.PersonalYouTubeMaxVideos,
-            VideosPerChannel = channels == 0 ? options.PersonalYouTubeMaxVideos : Math.Max(1, options.PersonalYouTubeMaxVideos / channels),
-            MaxVideoBytes = Math.Min(options.PersonalYouTubeMaxVideoBytes, options.PersonalYouTubeMaxCollectionBytes),
-            MaxCollectionBytes = options.PersonalYouTubeMaxCollectionBytes,
-            ChannelsExceedVideoLimit = channels > options.PersonalYouTubeMaxVideos
-        };
+        var limit = PersonalYouTubeJobs.Current?.Remote?.Limit
+            ?? YouTubeChannel.ClampVideos(Plugin.Instance?.Options.MaxChannelVideos ?? 50);
+        return new() { VideosPerChannel = limit };
     }
     private static PersonalYouTubeProfileView Execute(Func<PersonalYouTubeStore.View> action)
     {
@@ -183,8 +169,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
             Sessions = PersonalYouTubeSessionGate.Snapshot(),
             GlobalOutput = PersonalYouTubeGlobalOutputGate.Snapshot(),
             Live = PersonalYouTubeLiveGate.Snapshot(),
-            MediaToolsAvailable = options != null && new[] { options.PersonalYouTubeDownloaderPath, options.PersonalYouTubeFfmpegPath, options.PersonalYouTubeNodePath }
-                .All(path => Path.IsPathRooted(path) && File.Exists(path))
+            RemotePlayback = PersonalYouTubeJobs.Current?.Remote != null
         });
     });
     private sealed class Input

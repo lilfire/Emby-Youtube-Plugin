@@ -10,7 +10,7 @@ internal static class PersonalYouTubeConfigurationValidation
     {
         foreach (var path in new[] { downloader, ffmpeg, node })
         {
-            if (string.IsNullOrWhiteSpace(path) && !enabled) continue;
+            if (string.IsNullOrWhiteSpace(path)) continue;
             if (string.IsNullOrWhiteSpace(path) || path.IndexOfAny(new[] { '\r', '\n', '\0' }) >= 0
                 || !Path.IsPathFullyQualified(path) || !File.Exists(path))
                 throw new ArgumentException("Personal YouTube tools require absolute paths to existing files on the server.");

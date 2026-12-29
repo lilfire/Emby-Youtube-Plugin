@@ -49,6 +49,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     private IUserManager? _users;
     private bool _cleanupOnly;
     internal static PersonalYouTubeJobs? Current { get; set; }
+    internal PersonalYouTubeRemote? Remote { get; init; }
     internal PersonalYouTubeCatalog? Catalog { get; init; }
     internal bool HasServerApiKey => Catalog?.HasServerApiKey == true;
     internal PersonalYouTubeJobs(string directory,
@@ -110,6 +111,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             if(state != null) { Retire(state.Current); state.Waiting?.Cancellation.Cancel(); }
             var profile = _profiles.Read(owner);
             if(profile.Revision == 0) return;
+            Remote?.Invalidate(owner, profile.Revision);
             var needsSettings = profile.Channels.Length == 0 || (!profile.HasApiKey && !HasServerApiKey);
             var terminal = profile.State == "Deleted" ? "Deleted" : needsSettings ? "WaitingForSettings" : null;
             var view = new PersonalYouTubeJobView {
@@ -197,6 +199,15 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         {
             slot.Cancellation.Token.ThrowIfCancellationRequested();
             if(!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
+            if (Remote != null)
+            {
+                if (_cleanup != null) await _cleanup(owner, slot.Cancellation.Token).ConfigureAwait(false);
+                var count = await Remote.RefreshAsync(snapshot, (done, total) => Update(owner, slot, "Fetching", done, total),
+                    slot.Cancellation.Token).ConfigureAwait(false);
+                if (!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
+                Update(owner, slot, "Ready", count, count);
+                return;
+            }
             var result = await _execute(snapshot, (state, done, total) => Update(owner, slot, state, done, total), slot.Cancellation.Token).ConfigureAwait(false);
             if(!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
             Update(owner, slot, "Ready", result.Videos.Length, result.Videos.Length, result.Root.InternalId);
@@ -221,8 +232,42 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             Persist(slot.View);
         }
     }
+    // Emby can request the public root repeatedly during one channel scan.
+    // Never wait for personal metadata on the calling request.
+    private long _nextScan;
+    internal void OnChannelScan()
+    {
+        if (Remote == null || _disposed) return;
+        var now = DateTime.UtcNow.Ticks;
+        var next = Interlocked.Read(ref _nextScan);
+        if (now < next || Interlocked.CompareExchange(ref _nextScan, now + TimeSpan.FromMinutes(30).Ticks, next) != next) return;
+        _ = Task.Run(() => {
+            try
+            {
+                foreach (var path in Directory.EnumerateFiles(_directory, "*.json"))
+                {
+                    if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var owner)) continue;
+                    try
+                    {
+                        var user = _users?.GetUserById(owner.ToString("N"));
+                        if (user == null || user.Policy.IsDisabled) continue;
+                        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+                        {
+                            if (_disposed || _owners.ContainsKey(owner)) continue;
+                            var profile = _profiles.Read(owner);
+                            if (profile.State == "Draft" && profile.Channels.Length > 0
+                                && (profile.HasApiKey || HasServerApiKey)) Notify(owner);
+                        }
+                    }
+                    catch (Exception) { YouTubeChannel.LogPublic("[YT] Personal metadata scan skipped an unavailable profile."); }
+                }
+            }
+            catch (Exception) { YouTubeChannel.LogPublic("[YT] Personal metadata scan unavailable."); }
+        });
+    }
     internal void Recover()
     {
+        Interlocked.Exchange(ref _nextScan, DateTime.UtcNow.AddMinutes(30).Ticks);
         if(!Directory.Exists(_directory)) return;
         foreach(var path in Directory.EnumerateFiles(_directory, "*.json"))
         {

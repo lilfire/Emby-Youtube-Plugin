@@ -22,23 +22,22 @@ access gaps described below remain open.
 
 ## Personal YouTube — closed alpha
 
-Each signed-in Emby user can save their own YouTube Data API v3 key and channel
-IDs through **YouTube in the Emby web user menu**. Keys are encrypted on the
-server. Leaving the key field empty retains the saved key. A background job
-fetches metadata, buffers a bounded selection of videos locally, and publishes
-the collection as a normal Emby library. Channel updates replace the collection;
-deleting it requests collection removal and buffered-media cleanup.
+Enable **Personal YouTube** in the plugin settings and restart Emby. Users
+save channel IDs under **YouTube** in their Emby user menu. A saved personal
+API key takes priority over the server key. Keys remain on the server.
 
-The API key supplies metadata; playback uses locally buffered media obtained
-with yt-dlp. The server needs separately installed **yt-dlp, Node.js 24 LTS,
-FFmpeg and ffprobe**, persistent storage, and administrator activation of
-**Personal YouTube — closed alpha**. Installing the DLL alone does not enable
-the worker. Back up the existing DLL and configuration before updating.
+Personal channels appear alongside shared channels in the owner's YouTube
+view. Each refresh reads YouTube metadata one channel at a time, up to the
+server's video limit per channel. The client receives the same official
+YouTube watch sources as shared content. No video downloads, media tools or
+local video library are required. Save to refresh immediately. Emby channel
+scans refresh personal lists in the background at most once per 30 minutes.
+Restarting Emby rebuilds the in-memory list. This view does not index personal videos for global
+search, offline Sync or native watch history.
 
-Follow the [alpha installation and rollback instructions](verification/PersonalChannels/alpha-package/INSTALL.md)
-and read the [known limitations](verification/PersonalChannels/alpha-package/KNOWN-LIMITS.md).
-Delete all personal collections and verify cleanup before returning to an older
-plugin that may lack their access controls.
+Earlier alpha builds created local libraries. Keep their access controls
+installed until any existing libraries have been removed and cleanup verified.
+The deployment and playback reports below describe those older builds.
 
 Lilflix was updated to 2.0.11-alpha.1 on 2026-10-15. The installed DLL hash,
 startup controls, HA integration and selected server-key/user API calls were
@@ -206,7 +205,7 @@ other endpoints share the regular 10,000-unit daily bucket.
 ## Notes
 
 - The existing shared channel feature uses the official YouTube API and player.
-  The personal-library alpha downloads and buffers video locally for native Emby playback.
+  Personal channels also use remote YouTube playback.
 - Personal libraries use the server's YouTube API key and quota when the user has no
   personal key. A saved personal key takes priority. Leaving the field blank keeps
   it, and clearing it explicitly switches back to the server key. If neither key

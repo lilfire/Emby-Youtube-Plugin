@@ -136,7 +136,7 @@ namespace Emby.YouTubePlugin
                 var config = plugin.Options;
 
                 // Validate the merged snapshot before mutating the live configuration.
-                if (dto.PersonalYouTubeAlphaEnabled.HasValue || dto.PersonalYouTubeDownloaderPath != null
+                if (dto.PersonalYouTubeDownloaderPath != null
                     || dto.PersonalYouTubeFfmpegPath != null || dto.PersonalYouTubeNodePath != null
                     || dto.PersonalYouTubeMaxVideos.HasValue || dto.PersonalYouTubeMaxVideoBytes.HasValue
                     || dto.PersonalYouTubeMaxCollectionBytes.HasValue || dto.PersonalYouTubeMaxStorageBytes.HasValue)

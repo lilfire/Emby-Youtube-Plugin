@@ -35,20 +35,22 @@ async function runBaseline() {
     controller.destroy({});
 }
 async function runTests() {
-    for (const state of ['Disabled','Idle','WaitingForSettings','Queued','Cleaning','Fetching','Buffering','Publishing','Ready','Cancelled','Deleted','Failed']) {
+    for (const state of ['Disabled','Idle','WaitingForSettings','Queued','Cleaning','Fetching','Ready','Cancelled','Deleted','Failed']) {
         setup(); const task = controller.loadJob(); pending.shift().resolve({OwnerUserId:ownerA,ProfileRevision:1,State:state,CompletedVideos:2,TotalVideos:3}); await task;
         assert('visible-state-' + state, controller.jobStatus.textContent.length > 10 && controller.jobStatus.textContent !== 'Jobbstatus er ikke tilgjengelig.');
     }
-    for (const code of ['YouTubeKeyRejected','MediaToolsUnavailable','InvalidServerSettings','StorageBudgetExceeded','StorageUnavailable','YouTubeQuotaExceeded','YouTubeRequestFailed','CleanupFailed','RefreshFailed','StatusUnavailable','UnknownPrivateFailure']) {
+    for (const code of ['YouTubeKeyRejected','StorageUnavailable','YouTubeQuotaExceeded','YouTubeRequestFailed','CleanupFailed','RefreshFailed','StatusUnavailable','UnknownPrivateFailure']) {
         setup(); const task = controller.loadJob();
         pending.shift().resolve({ OwnerUserId: ownerA, ProfileRevision: 1, State: 'Failed', ErrorCode: code, Details: '<script>private-key</script>' }); await task;
         assert('sanitized-browser-error-' + code, controller.jobStatus.textContent.length > 20 && !view.textContent.includes('private-key') && !controller.jobStatus.querySelector('script'));
     }
     const text = async code => { setup(); const task = controller.loadJob(); pending.shift().resolve({ OwnerUserId: ownerA, ProfileRevision: 1, State: 'Failed', ErrorCode: code }); await task; return controller.jobStatus.textContent; };
     const general = await text('UnknownPrivateFailure'), seen = new Set();
-    for (const code of ['YouTubeUnavailable', 'YouTubeCatalogIncomplete', 'NoVideosFound', 'VideoUnavailable', 'VideoLoginRequired', 'VideoNotReady', 'VideoFormatUnsupported', 'VideoTooLarge', 'YouTubeDownloadBlocked', 'VideoDownloadFailed', 'StorageFull', 'StorageBusy', 'MediaToolTimeout', 'MediaToolStuck', 'PublicationTimeout']) {
+    for (const code of ['YouTubeUnavailable', 'YouTubeCatalogIncomplete', 'NoVideosFound', 'StorageFull', 'StorageBusy']) {
         const shown = await text(code); assert('own-text-for-' + code, shown.length > 20 && shown !== general && !seen.has(shown)); seen.add(shown);
     }
+    setup(); controller.render({...profile(), Limits:{VideosPerChannel:50}});
+    assert('server-per-channel-limit', controller.limits.textContent.includes('50 videoer per kanal') && !view.textContent.includes('MiB'));
     setup(); controller.key.value = 'synthetic-key';
     const firstSave = controller.save(); controller.save(); controller.load();
     assert('double-save-and-reload-no-extra-request', requests.length === 1 && controller.key.value === '');
@@ -102,7 +104,7 @@ async function runTests() {
     assert('server-key-never-submitted', !('ApiKey' in JSON.parse(pending[0].options.data)) && controller.key.value === '');
     pending.shift().resolve({...profile(ownerA,2),HasApiKey:false,HasServerApiKey:true}); await fallback;
     pending.shift().resolve({OwnerUserId:ownerA, ProfileRevision:2, State:'Fetching'}); await flush();
-    assert('server-key-allows-fetching', controller.jobStatus.textContent.includes('Henter videoer'));
+    assert('server-key-allows-fetching', controller.jobStatus.textContent.includes('Henter videolister'));
     setup(); const missing = controller.save();
     pending.shift().resolve({...profile(ownerA,2),HasApiKey:false,HasServerApiKey:false}); await missing;
     assert('missing-both-keys-explained', controller.status.textContent.includes('Serveren mangler API-nøkkel'));
@@ -123,22 +125,16 @@ async function runTests() {
     document.querySelector('#fixture').innerHTML = window.adminHtml;
     view = document.querySelector('#fixture').firstElementChild;
     controller = new Controller(view, {}); pending = []; requests = []; api.owner = ownerA; window.ApiClient = api;
-    for (const [id, value] of [['numPersonalYouTubeMaxVideos','50'],['numPersonalYouTubeMaxVideoMiB','512'],['numPersonalYouTubeMaxCollectionMiB','2048'],['numPersonalYouTubeMaxStorageMiB','10240']]) view.querySelector('#'+id).value = value;
+    assert('admin-no-local-media-controls', !view.querySelector('#numPersonalYouTubeMaxVideos') && !view.querySelector('#txtPersonalYouTubeDownloaderPath'));
     const serverStatus = controller.checkPersonalServer();
     pending.shift().resolve({AlphaEnabled:true, WorkerRunning:false, Creation:{Installed:false},References:{Installed:true},Lists:{Installed:true},MediaToolsAvailable:false,Details:'private-server-path'}); await serverStatus;
-    assert('admin-disabled-worker-missing-controls-tools-restart', view.textContent.includes('Worker: stopped') && view.textContent.includes('controls: unavailable') && view.textContent.includes('files: missing') && !view.textContent.includes('private-server-path'));
+    assert('admin-disabled-worker-and-playback', view.textContent.includes('Worker: stopped') && view.textContent.includes('controls: unavailable') && view.textContent.includes('Direct YouTube playback inactive') && !view.textContent.includes('private-server-path'));
     const pausedAdmin = controller.checkPersonalServer(); controller.onPause({}); pending.shift().resolve({AlphaEnabled:true,WorkerRunning:true}); await pausedAdmin;
     assert('admin-late-status-after-navigation', view.querySelector('.ytPersonalServerStatus').textContent === '');
-    for (const invalid of ['', '0', '10001', '1.5']) {
-        view.querySelector('#numPersonalYouTubeMaxVideos').value = invalid; const count = requests.length; controller.saveData(view);
-        assert('admin-invalid-video-count-' + (invalid || 'empty'), requests.length === count && view.querySelector('#youtubeConfigurationStatus').textContent.includes('Invalid'));
-    }
-    view.querySelector('#numPersonalYouTubeMaxVideos').value = '50'; view.querySelector('#numPersonalYouTubeMaxCollectionMiB').value = '1';
-    let count = requests.length; controller.saveData(view); assert('admin-video-collection-relation', requests.length === count);
-    view.querySelector('#numPersonalYouTubeMaxCollectionMiB').value = '2048'; view.querySelector('#numPersonalYouTubeMaxStorageMiB').value = '1024';
-    count = requests.length; controller.saveData(view); assert('admin-collection-storage-relation', requests.length === count);
-    view.querySelector('#numPersonalYouTubeMaxStorageMiB').value = '10240'; controller.saveData(view);
-    assert('admin-valid-save-bytes', JSON.parse(pending[0].options.data).PersonalYouTubeMaxVideoBytes === 536870912);
+    view.querySelector('#chkPersonalYouTubeAlphaEnabled').checked = true;
+    controller.saveData(view);
+    const sent = JSON.parse(pending[0].options.data);
+    assert('admin-enable-without-tools', sent.PersonalYouTubeAlphaEnabled && !('PersonalYouTubeMaxVideos' in sent) && !('PersonalYouTubeDownloaderPath' in sent));
     pending.shift().resolve({Saved:true}); await flush();
     assert('admin-save-reminds-restart', view.querySelector('#youtubeConfigurationStatus').textContent.includes('Restart Emby'));
 }

@@ -1,0 +1,195 @@
+using MediaBrowser.Common.Extensions;
+using MediaBrowser.Controller.Api;
+using MediaBrowser.Controller.Channels;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Model.Dto;
+using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.MediaInfo;
+using MediaBrowser.Model.Querying;
+using MediaBrowser.Model.Services;
+using System.Globalization;
+using Remote = Emby.YouTubePlugin.PersonalYouTubeRemote;
+
+namespace Emby.YouTubePlugin;
+
+internal static partial class PersonalYouTubeItemListGate
+{
+    private static IChannelManager? _channels;
+    private static string? _serverId;
+    private static readonly HttpClient Images = new(new HttpClientHandler { AllowAutoRedirect = false })
+        { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
+
+    internal static void InitializeChannels(IChannelManager channels, string serverId)
+    { _channels = channels; _serverId = serverId; }
+
+    private sealed record PersonalRootPage(object Request, Func<bool> Allowed, (BaseItemDto Item, string ChannelId)[] Folders, IReadOnlyDictionary<long, BaseItem> Inventory,
+        int Start, int? Limit, string Sort, bool Descending);
+
+    private static void AuthorizeImages(Remote remote, IRequest request, User user, string? token)
+    {
+        if (string.IsNullOrEmpty(token) || !UserTokenActive(token, user.InternalId)) return;
+        var secure = request.IsSecureConnection || request.Headers["X-Forwarded-Proto"] == "https";
+        request.Response.AddHeader("Set-Cookie", "EmbyYTThumb=" + remote.ImageSession(user, token)
+            + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=1800" + (secure ? "; Secure" : ""));
+    }
+
+    private static PersonalRootPage? PreparePersonalRoot(Remote remote, User user, object dto, IRequest request,
+        IReadOnlyDictionary<long, BaseItem> inventory, HashSet<long> denied)
+    {
+        if (dto is not BaseItemsRequest query || !long.TryParse(query.ParentId, out var parent)
+            || query.Recursive || query.IsFolder == false || !string.IsNullOrEmpty(query.Ids)
+            || !string.IsNullOrEmpty(query.IncludeItemTypes) && !query.IncludeItemTypes.Split(',').Contains("Folder", StringComparer.OrdinalIgnoreCase)
+            || denied.Contains(parent) || remote.For(user.Id) is not { } tree || _channels == null) return null;
+        var item = inventory.TryGetValue(parent, out var source) ? source : _library!.GetItemById(parent);
+        if (item is not Channel root || !YouTubeFolderWatchStateSynchronizer.OwnsChannel(_channels, root)) return null;
+        if ((query.UserId != Guid.Empty && query.UserId != user.Id)
+            || !RequestMatchesPrincipal(request, user.Id, user.InternalId, _authorization!.GetAuthorizationInfo(request).Token))
+            throw new ResourceNotFoundException("Items not found.");
+        if (!remote.Allowed(tree, user, root)) return null;
+        remote.Root = root;
+        AuthorizeImages(remote, request, user, _authorization!.GetAuthorizationInfo(request).Token);
+        var folders = tree.Items.Values.Where(n => n.Parent == null && Matches(n, query.SearchTerm))
+            .Select(n => (ToItem(n, root), n.ChannelId)).ToArray();
+        if (folders.Length == 0) return null;
+        var page = new PersonalRootPage(dto, () => remote.Allowed(tree, user, root), folders, inventory,
+            query.StartIndex ?? 0, query.Limit, query.SortBy ?? "", Descending(query));
+        // Let Emby apply its normal access controls and filtering. Only the
+        // direct YouTube root needs paging after merging personal folders.
+        query.StartIndex = 0;
+        query.Limit = null;
+        return page;
+    }
+
+    private static void AddPersonalFolders(object __0, ref QueryResult<BaseItemDto> __result)
+    {
+        if (Current.Value is not { Active: true, PersonalRoot: { } page } || !ReferenceEquals(page.Request, __0)) return;
+        var shared = __result.Items;
+        // Names are mutable and two different channels can use the same name.
+        var sharedIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in shared)
+            if (long.TryParse(item.Id, out var key) && page.Inventory.TryGetValue(key, out var stored)
+                && stored.ExternalId is { } external && external.StartsWith("channel_x_", StringComparison.Ordinal))
+                sharedIds.Add(external["channel_x_".Length..]);
+        var folders = page.Folders.Where(folder => !sharedIds.Contains(folder.ChannelId)).Select(folder => folder.Item);
+        __result = Page(shared.Concat(folders),
+            page.Start, page.Limit, page.Sort, page.Descending);
+    }
+    private static bool Matches(Remote.Node node, string? search) => string.IsNullOrWhiteSpace(search)
+        || node.Name.Contains(search, StringComparison.OrdinalIgnoreCase);
+    private static bool Descending(BaseItemsRequest query) =>
+        query.SortOrder?.StartsWith("Descending", StringComparison.OrdinalIgnoreCase) == true;
+    private static QueryResult<BaseItemDto> Page(IEnumerable<BaseItemDto> items, int start, int? limit, string? sort, bool descending)
+    {
+        var sorted = sort?.Split(',')[0].ToLowerInvariant() switch
+        {
+            "sortname" or "name" => items.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase),
+            "premieredate" or "datecreated" => items.OrderBy(x => x.PremiereDate ?? x.DateCreated),
+            "runtimeticks" => items.OrderBy(x => x.RunTimeTicks),
+            _ => items
+        };
+        var all = (descending && !ReferenceEquals(sorted, items) ? sorted.Reverse() : sorted).ToArray();
+        return new() { TotalRecordCount = all.Length, Items = all.Skip(start).Take(limit ?? int.MaxValue).ToArray() };
+    }
+
+    private static BaseItemDto ToItem(Remote.Node node, Channel root)
+    {
+        var video = node.Video;
+        var rootId = root.InternalId.ToString(CultureInfo.InvariantCulture);
+        return new() {
+            Id = node.Id, ServerId = _serverId, ParentId = node.Parent ?? rootId, ChannelId = rootId, ChannelName = root.Name,
+            Name = node.Name, SortName = node.Name, Type = video == null ? "Folder" : "Video", IsFolder = video == null,
+            ChildCount = node.Children,
+            MediaType = video == null ? null : "Video",
+            MediaSources = video?.MediaSources.ToArray(), Path = video?.MediaSources[0].Path,
+            ProviderIds = video?.ProviderIds, Overview = video?.Overview?.Replace("<", "&lt;").Replace(">", "&gt;"), RunTimeTicks = video?.RunTimeTicks,
+            PremiereDate = video?.PremiereDate, DateCreated = video?.DateCreated, ProductionYear = video?.ProductionYear,
+            PrimaryImageAspectRatio = video == null ? 1.0 : 16.0 / 9,
+            ImageTags = node.Image == null ? new() : new() { [ImageType.Primary] = node.Id },
+            SupportsSync = false, CanDelete = false, CanDownload = false, SupportsResume = false,
+            UserData = new UserItemDataDto { ItemId = node.Id, Key = node.Id }
+        };
+    }
+
+    // Only handle this plugin's virtual nodes on explicit read routes. No
+    // network or profile reads on unrelated views, home rows or native items.
+    private static bool TryPersonalItem(Remote remote, object dto, IRequest request, ref Task<object> result)
+    {
+        var route = dto.GetType().FullName;
+        var query = dto as BaseItemsRequest;
+        var selected = route switch {
+            "Emby.Api.UserLibrary.GetItems" => string.IsNullOrEmpty(query?.ParentId) ? query?.Ids : query.ParentId,
+            "Emby.Api.UserLibrary.GetItem" or "Emby.Api.Library.GetAncestors" or "Emby.Api.Images.GetItemImage"
+                or "Emby.Server.MediaEncoding.Api.GetPlaybackInfo" or "Emby.Server.MediaEncoding.Api.GetPostedPlaybackInfo"
+                => dto.GetType().GetProperty("Id")?.GetValue(dto) as string,
+            "Emby.Api.UserLibrary.GetGenres" or "Emby.Api.UserLibrary.GetStudios" or "Emby.Api.UserLibrary.GetTags"
+                or "Emby.Api.UserLibrary.GetOfficialRatings" or "Emby.Api.UserLibrary.GetYears" or "Emby.Api.UserLibrary.GetContainers"
+                => request.QueryString["ParentId"],
+            _ => null
+        };
+        if (string.IsNullOrEmpty(selected) || selected[0] != '8' || !Remote.Virtual(selected.Split(',')[0])) return false;
+        result = ServePersonal(remote, dto, request, route!, selected);
+        return true;
+    }
+
+    private static async Task<object> ServePersonal(Remote remote, object dto, IRequest request, string route, string selected)
+    {
+        static Exception Missing() => new ResourceNotFoundException("Item not found.");
+        var info = _authorization!.GetAuthorizationInfo(request);
+        var user = info.User;
+        var token = info.Token;
+        var imageRequest = route == "Emby.Api.Images.GetItemImage";
+        if (imageRequest && user == null && string.IsNullOrEmpty(token)
+            && string.IsNullOrEmpty(request.Headers["Authorization"]))
+            (user, token) = remote.ImagePrincipal(request.Headers["Cookie"]);
+        if (user == null || remote.Root is not { } root || remote.For(user.Id) is not { } tree
+            || !RequestMatchesPrincipal(request, user.Id, user.InternalId, token)) throw Missing();
+        var subject = dto.GetType().GetProperty("UserId")?.GetValue(dto)?.ToString();
+        if (!string.IsNullOrEmpty(subject) && (!Guid.TryParse(subject, out var id) || id != Guid.Empty && id != user.Id)) throw Missing();
+        var playback = route is "Emby.Server.MediaEncoding.Api.GetPlaybackInfo" or "Emby.Server.MediaEncoding.Api.GetPostedPlaybackInfo";
+        bool Allowed() => (!playback || user.Policy.EnableMediaPlayback) && UserTokenActive(token, user.InternalId)
+            && remote.Allowed(tree, user, root);
+        if (!Allowed()) throw Missing();
+        Remote.Node Find(string key) => tree.Items.TryGetValue(key, out var item) ? item : throw Missing();
+        BaseItemDto Item(Remote.Node item) => ToItem(item, root);
+        var headers = new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" };
+        object Json<T>(T value) where T : class => _results!.GetResult(request, value, headers);
+        var node = Find(selected.Split(',')[0]);
+        object writer;
+        if (route == "Emby.Api.UserLibrary.GetItems" && dto is BaseItemsRequest query)
+        {
+            var nodes = string.IsNullOrEmpty(query.ParentId) ? selected.Split(',').Select(Find)
+                : tree.Items.Values.Where(n => n.Parent == node.Id);
+            var rows = nodes.Where(n => Matches(n, query.SearchTerm)).Select(Item);
+            writer = Json(Page(rows, query.StartIndex ?? 0, query.Limit, query.SortBy, Descending(query)));
+        }
+        else if (route == "Emby.Api.UserLibrary.GetItem") writer = Json(Item(node));
+        else if (route == "Emby.Api.Library.GetAncestors")
+        {
+            var ancestors = new List<BaseItemDto>();
+            if (node.Parent != null) ancestors.Add(Item(Find(node.Parent)));
+            ancestors.Add(new() { Id = root.InternalId.ToString(CultureInfo.InvariantCulture), ServerId = _serverId,
+                Type = "Channel", IsFolder = true, Name = root.Name });
+            writer = Json(ancestors.ToArray());
+        }
+        else if (playback && node.Video != null)
+        {
+            writer = Json(new PlaybackInfoResponse { MediaSources = node.Video.MediaSources.ToArray(),
+                PlaySessionId = Guid.NewGuid().ToString("N") });
+        }
+        else if (imageRequest)
+        {
+            if (!Uri.TryCreate(node.Image, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort
+                || uri.Host is not ("i.ytimg.com" or "yt3.ggpht.com" or "yt3.googleusercontent.com")) throw Missing();
+            using var image = await (remote.ImageClient ?? Images).GetAsync(uri, request.CancellationToken).ConfigureAwait(false);
+            var mime = image.Content.Headers.ContentType?.MediaType;
+            if (!image.IsSuccessStatusCode || mime is not ("image/jpeg" or "image/png" or "image/webp")) throw Missing();
+            writer = _results!.GetResult(request, await image.Content.ReadAsByteArrayAsync(request.CancellationToken).ConfigureAwait(false), mime, headers);
+        }
+        else if (!playback) writer = Json(new QueryResult<BaseItemDto> { Items = Array.Empty<BaseItemDto>() });
+        else throw Missing();
+        if (route is "Emby.Api.UserLibrary.GetItems" or "Emby.Api.UserLibrary.GetItem")
+            AuthorizeImages(remote, request, user, token);
+        RegisterWriter(writer, user.Id, Allowed);
+        return writer;
+    }
+}

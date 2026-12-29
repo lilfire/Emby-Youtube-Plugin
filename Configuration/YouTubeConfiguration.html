@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-alpha1"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-remote1"
     class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false" data-forcescrollbar="true"
     data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -609,13 +609,7 @@
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label><input is="emby-checkbox" id="chkPersonalYouTubeAlphaEnabled" type="checkbox"><span>Enable personal YouTube alpha</span></label>
                         </div>
-                        <div class="inputContainer"><label class="inputLabel" for="txtPersonalYouTubeDownloaderPath">yt-dlp executable</label><input is="emby-input" id="txtPersonalYouTubeDownloaderPath" type="text"><div class="fieldDescription">Absolute path inside the Emby server or container.</div></div>
-                        <div class="inputContainer"><label class="inputLabel" for="txtPersonalYouTubeFfmpegPath">FFmpeg executable</label><input is="emby-input" id="txtPersonalYouTubeFfmpegPath" type="text"></div>
-                        <div class="inputContainer"><label class="inputLabel" for="txtPersonalYouTubeNodePath">Node.js executable</label><input is="emby-input" id="txtPersonalYouTubeNodePath" type="text"></div>
-                        <div class="inputContainer"><label class="inputLabel" for="numPersonalYouTubeMaxVideos">Recent videos per user, shared across their channels</label><input is="emby-input" id="numPersonalYouTubeMaxVideos" type="number" min="1" max="10000"></div>
-                        <div class="inputContainer"><label class="inputLabel" for="numPersonalYouTubeMaxVideoMiB">Maximum size per video (MiB)</label><input is="emby-input" id="numPersonalYouTubeMaxVideoMiB" type="number" min="1" max="4096"></div>
-                        <div class="inputContainer"><label class="inputLabel" for="numPersonalYouTubeMaxCollectionMiB">Maximum size per collection (MiB)</label><input is="emby-input" id="numPersonalYouTubeMaxCollectionMiB" type="number" min="1" max="1048576"></div>
-                        <div class="inputContainer"><label class="inputLabel" for="numPersonalYouTubeMaxStorageMiB">Combined personal media and staging budget (MiB)</label><input is="emby-input" id="numPersonalYouTubeMaxStorageMiB" type="number" min="2" max="1048576"><div class="fieldDescription">Video size must not exceed collection size; collection size must not exceed this budget. Includes all users and temporary publication copies, so the effective collection allowance can be lower. Downloads run one at a time across users. Existing tool files are checked when saving; executable permissions and versions are checked during use.</div></div>
+                        <p class="fieldDescription">Personal channels use the same videos-per-channel limit as saved server channels. The server fetches metadata and thumbnails. Videos play directly from YouTube. A personal API key is optional when a server key is configured.</p>
                     </div>
 
                     <div class="paper-card">

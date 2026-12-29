@@ -1,0 +1,165 @@
+"""Owner-only metadata on the actual Emby YouTube root, simulated Google transport."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import time
+
+spec = importlib.util.spec_from_file_location('home', Path(__file__).with_name('Test-HomeInventory.py'))
+home = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(home)
+check = home.check
+runtime = 'FollowUpD/RefreshRuntime'
+
+
+def browser(fixture, root, video):
+    # Only the local Emby fixture is reachable. Stop at the iframe API call.
+    from urllib.parse import urlparse
+    from playwright.sync_api import sync_playwright
+    origin = 'http://127.0.0.1:' + str(home.server.PORT)
+    user = next(account['Name'] for account in json.loads((fixture / 'client-state.json').read_text())['Users']
+                if account['Owner'] == 'a')
+    images, play, iframe = [], [], []
+
+    def local_only(route):
+        url = route.request.url
+        if url.startswith(origin + '/'):
+            return route.continue_()
+        if urlparse(url).hostname == 'www.youtube.com' and urlparse(url).path == '/iframe_api':
+            iframe.append(True)
+        route.abort()
+
+    def observe(response):
+        path = urlparse(response.url).path
+        if path.endswith('/Items/' + video + '/Images/Primary'):
+            images.append(response.status)
+        if path.endswith('/Items/' + video + '/PlaybackInfo'):
+            play.append(response.status)
+
+    with sync_playwright() as runner:
+        edge = runner.chromium.launch(channel='msedge', headless=True,
+            args=['--host-resolver-rules=MAP * ~NOTFOUND,EXCLUDE 127.0.0.1'])
+        try:
+            context = edge.new_context()
+            context.route('**/*', local_only)
+            page = context.new_page()
+            page.set_default_timeout(15000)
+            page.on('response', observe)
+            page.goto(origin + '/web/index.html#!/home')
+            page.get_by_text(user, exact=True).first.click()
+            page.wait_for_url('**/index.html#!/home**')
+            page.get_by_text('My Media', exact=True).first.wait_for()
+            page.goto(origin + '/web/index.html#!/list/list.html?parentId=' + root)
+            page.get_by_text('Catalog a', exact=True).first.click()
+            page.get_by_text('Remote PRemotea002', exact=True).first.click()
+            page.locator('button.btnMainPlay:visible').first.click()
+            deadline = time.monotonic() + 10
+            while not iframe and time.monotonic() < deadline:
+                page.wait_for_timeout(100)
+            check('Web thumbnail loads in owner session', bool(images) and set(images) == {200})
+            check('Web plays through YouTube', bool(play) and set(play) == {200} and bool(iframe))
+        finally:
+            edge.close()
+
+
+def exercise(fixture, users, call, request, read, restart, backup):
+    def start(server):
+        call(runtime, body=dict(Action='StartRemote', SyntheticServerKey=server))
+
+    def wait(owner, state='Ready'):
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            job = call('YouTubePlugin/MyJob', owner)
+            if job['State'] == state:
+                return job
+            if job['State'] == 'Failed':
+                raise AssertionError(job.get('ErrorCode'))
+            time.sleep(.1)
+        raise TimeoutError(state)
+
+    def save(owner, **extra):
+        return call('YouTubePlugin/MyProfile', owner, dict(
+            ExpectedRevision=call('YouTubePlugin/MyProfile', owner)['Revision'],
+            Channels=['UC' + owner * 22], **extra))
+
+    def prefix(owner):
+        return 'Users/' + users[owner]['Id'] + '/Items'
+
+    def browse(owner, parent, start=0, size=100):
+        return call(prefix(owner) + '?ParentId=' + str(parent) +
+                    '&SortBy=SortName&SortOrder=Ascending&Limit=' + str(size) + '&StartIndex=' + str(start), owner)
+
+    def root(owner):
+        result = call('Channels?UserId=' + users[owner]['Id'], owner)
+        return next(item['Id'] for item in result['Items'] if item['Name'] == 'YouTube')
+
+    start(False)
+    saved = save('a')
+    check('Waiting for a key', wait('a', 'WaitingForSettings')['TotalVideos'] == 0)
+    call(runtime, body=dict(Action='Stop'))
+    restart()
+    start(True)
+    job = wait('a')
+    check('Fifty remote videos, no library', job['TotalVideos'] == 50 and not job.get('LibraryId'))
+    a, b = root('a'), root('b')
+    profile = call('YouTubePlugin/MyProfile', 'a')
+    check('Per-channel limit without video budget', profile['Limits'] == {'VideosPerChannel': 50})
+    check('No key copied into profile', profile['HasServerApiKey'] and not profile['HasApiKey'])
+    rows = browse('a', a)
+    check('Owner sees their folder', any(f['Name'] == 'Catalog a' for f in rows['Items']))
+    folder = next(f['Id'] for f in rows['Items'] if f['Name'] == 'Catalog a')
+    check('Foreign view clean', 'Catalog a' not in json.dumps(browse('b', b)))
+    videos = browse('a', folder)
+    check('50 distinct after privacy and embed filters', videos['TotalRecordCount'] == 50 and
+          len({item['Id'] for item in videos['Items']}) == 50)
+    page = browse('a', folder, 47, 3)
+    check('Paging', page['TotalRecordCount'] == 50 and len(page['Items']) == 3
+          and page['Items'][-1]['Name'].endswith('051'))
+    video = videos['Items'][0]
+    vid = video['Id']
+    check('Folder detail', call(prefix('a') + '/' + folder, 'a')['ChildCount'] == 50)
+    detail = call(prefix('a') + '/' + vid, 'a')
+    check('Detail and duration', detail['RunTimeTicks'] == 3193 * 10000000 and
+          detail['Path'].startswith('https://www.youtube.com/watch?v=PRemotea002&'))
+    image = 'Items/' + vid + '/Images/Primary?tag=' + vid
+    check('Owner image', request(image, 'a')[0] == 200)
+    play = 'Items/' + vid + '/PlaybackInfo'
+    for body in (None, {}):
+        info = call(play + '?UserId=' + users['a']['Id'], 'a', body)
+        source = info['MediaSources'][0]
+        check('Direct remote playback ' + str(body is None), source['Path'] == detail['Path'] and
+              source['SupportsDirectPlay'] and not source.get('SupportsTranscoding') and source['IsRemote'])
+    for name, path, viewer in [
+            ('wrong subject', prefix('a') + '?ParentId=' + folder, 'b'),
+            ('foreign folder', prefix('b') + '?ParentId=' + folder, 'b'),
+            ('foreign item', prefix('b') + '/' + vid, 'b'),
+            ('foreign image', image, 'b'), ('anonymous image', image, None),
+            ('foreign playback', play, 'b'), ('anonymous playback', play, None)]:
+        status, data = request(path, viewer)
+        check(name, status in (401, 403, 404) and b'PRemote' not in data)
+    if '--web' in sys.argv:
+        browser(fixture, a, vid)
+    save('b', ApiKey='fixture-personal')
+    wait('b')
+    check('B has own channel', 'Catalog b' in json.dumps(browse('b', b)) and 'Catalog b' not in json.dumps(browse('a', a)))
+    for owner, key in [('a', 'fixture-server-key'), ('b', 'fixture-personal')]:
+        calls = [row for row in call(runtime)['CatalogCalls'] if row['Channel'] == 'UC' + owner * 22]
+        check('Only selected key ' + owner, len(calls) > 0 and
+              all(c['KeySHA256'] == hashlib.sha256(key.encode()).hexdigest().upper() for c in calls))
+    cleared = save('b', ClearApiKey=True)
+    check('Personal key cleared', not cleared['HasApiKey'] and cleared['HasServerApiKey'])
+    wait('b')
+    check('Server key after clear', call(runtime)['CatalogCalls'][-1]['KeySHA256'] ==
+          hashlib.sha256(b'fixture-server-key').hexdigest().upper())
+    call('YouTubePlugin/MyProfile/Delete', 'a', dict(ExpectedRevision=saved['Revision']))
+    check('Retired links rejected', request(play, 'a')[0] in (401, 403, 404))
+    check('Removed immediately', 'Catalog a' not in json.dumps(browse('a', a)))
+    call(runtime, body=dict(Action='Stop'))
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] not in (['--linuxserver-4103'], ['--linuxserver-4103', '--web']):
+        raise SystemExit('Pass --linuxserver-4103 for the isolated Docker fixture')
+    home.server.JOBS = True
+    home.server.main(exercise=exercise, local_fixture_storage=True)
