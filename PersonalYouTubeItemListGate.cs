@@ -36,7 +36,7 @@ internal static partial class PersonalYouTubeItemListGate
         or "GetOfficialRatings" or "GetContainers" or "GetYears";
     // RevocableBody: the body stream rechecks authorization per read (verified
     // private assets), so the owner gate is not held while the body is sent.
-    private sealed record WriterContext(Guid Owner, Func<bool> Allowed, Func<IDisposable>? SourceLease, Func<bool>? FinalSourceCheck, bool RevocableBody = false, PendingRead? PreparedRead = null);
+    private sealed record WriterContext(Guid Owner, Func<bool> Allowed, Func<IDisposable>? SourceLease, Func<bool>? FinalSourceCheck, bool RevocableBody = false, PendingRead? PreparedRead = null, ListTiming? Timing = null);
     // Preserve a coherent source graph while computing a read-only response.
     // Transfer to the actual writer without a write-admission gap. Abandoned
     // responses release on cancellation or after the bounded preparation time.
@@ -70,8 +70,35 @@ internal static partial class PersonalYouTubeItemListGate
         { Interlocked.Exchange(ref _reader,null)?.Dispose();_timer.Dispose();_cancellation.Dispose(); }
     }
     private static readonly ConditionalWeakTable<object, WriterContext> Writers = new();
+    // Opt-in, in-process measurements. No request, user or item data is
+    // retained by the diagnostic event. Never let a listener break a read.
+    private static readonly DiagnosticListener Timings = new("Emby.YouTubePlugin.Lists");
+    private sealed class ListTiming
+    {
+        internal string Route = "";
+        internal long Started;
+        internal double ScanMs, MetadataMs;
+        internal long Prepared, Returned, Writing, QueryGateTicks;
+        internal int Excluded;
+        private static double Ms(long ticks) => Math.Round(ticks * 1000.0 / Stopwatch.Frequency, 2);
+        internal void Complete()
+        {
+            try
+            {
+                Timings.Write("List", new {
+                    Route, PrepareMs = Ms(Prepared - Started), ScanMs = Math.Round(ScanMs, 2),
+                    MetadataMs = Math.Round(MetadataMs, 2), Excluded, QueryGateMs = Ms(QueryGateTicks),
+                    NativeMs = Ms(Returned - Prepared), FinalMs = Ms(Writing - Returned),
+                    DeliveryMs = Ms(Stopwatch.GetTimestamp() - Writing)
+                });
+            }
+            catch (Exception) { }
+        }
+    }
+
     private sealed class Scope
     {
+        internal ListTiming? Timing;
         // Null only for a verified server API key: no account, so every
         // personal item is denied exactly as for Guid.Empty ownership.
         internal readonly User? User;
@@ -569,6 +596,9 @@ internal static partial class PersonalYouTubeItemListGate
             var elapsed = ElapsedMs(started);
             if(elapsed > 1000) Diagnose(dto, "slow-prefix", auth, null, elapsed, scanned, deniedCount,
                 FormattableString.Invariant($" scanMs={scanMs:0} ordinaryMs={ordinaryMs:0} metadataMs={metadataMs:0} metadataItems={metadata.Count} metadataQueryMs={context.MetadataQueryMs:0} metadataLinkMs={context.MetadataLinkMs:0} metadataSources={context.MetadataSources} metadataLinkReads={context.MetadataLinkReads}"));
+            if (Timings.IsEnabled())
+                scope.Timing = new ListTiming { Route = dto, Started = started, ScanMs = scanMs,
+                    MetadataMs = metadataMs, Prepared = Stopwatch.GetTimestamp() };
             preparationRead=null;
             return true;
         }
@@ -660,6 +690,7 @@ internal static partial class PersonalYouTubeItemListGate
         }
         var scope = Current.Value;
         if (scope == null || scope.Libraries || InternalScan.Value != 0) return;
+        var gateStart = scope.Timing == null ? 0 : Stopwatch.GetTimestamp();
         if (!scope.Active) throw new ResourceNotFoundException("Expired item-list context.");
         if (scope.SourceStable?.Invoke(false) == false) throw new ResourceNotFoundException("Native sources changed.");
         if (scope.SimilarSeedAllowed != null && (__0.SimilarTo == null || !scope.SimilarSeedAllowed(__0.SimilarTo)))
@@ -719,6 +750,11 @@ internal static partial class PersonalYouTubeItemListGate
                 && allowed.IsSubsetOf(VisibleTagIds(scope, true, allowed));
         }
         scope.Coverage.Record(excludedByType == null ? __0.ExcludeItemIds : __0.ExcludeItemIds.Concat(excludedByType));
+        if (scope.Timing is { } timing)
+        {
+            timing.Excluded = Math.Max(timing.Excluded, __0.ExcludeItemIds.Length);
+            Interlocked.Add(ref timing.QueryGateTicks, Stopwatch.GetTimestamp() - gateStart);
+        }
         Interlocked.Increment(ref _queries);
     }
     private static void BeforeViewSources(ref User __1, ref Folder[] __2)
@@ -811,6 +847,7 @@ internal static partial class PersonalYouTubeItemListGate
         try
         {
             var completed = await result.ConfigureAwait(false);
+            if (scope.Timing != null) scope.Timing.Returned = Stopwatch.GetTimestamp();
             // An extension can serve a typed section directly, without
             // invoking any native query. Inspect the actual page, even if
             // the provider also made unrelated library calls.
@@ -854,7 +891,7 @@ internal static partial class PersonalYouTubeItemListGate
                 && (!scope.Tags || scope.TagSourceStable?.Invoke() == true),
                 scope.SourceVersion.HasValue ? () => PersonalYouTubeNativeSourceBarrier.EnterRead(scope.SourceVersion.Value) : null,
                 scope.SourceStable == null ? null : () => scope.SourceStable(false) && scope.FinalTopologyCurrent?.Invoke()!=false,
-                preparedRead:scope.PreparationRead);
+                preparedRead:scope.PreparationRead, timing:scope.Timing);
             scope.PreparationRead?.Ready();scope.PreparationRead=null;
             return completed;
         }
@@ -903,11 +940,11 @@ internal static partial class PersonalYouTubeItemListGate
             && matches[0].DeviceId > 0 && matches[0].AccessToken == token && !string.IsNullOrWhiteSpace(matches[0].ReportedDeviceId)
                 ? matches[0].ReportedDeviceId : null;
     }
-    private static void RegisterWriterWithSource(object writer, Guid owner, Func<bool> allowed, Func<IDisposable>? sourceLease, Func<bool>? finalSourceCheck, bool revocableBody = false, PendingRead? preparedRead = null)
+    private static void RegisterWriterWithSource(object writer, Guid owner, Func<bool> allowed, Func<IDisposable>? sourceLease, Func<bool>? finalSourceCheck, bool revocableBody = false, PendingRead? preparedRead = null, ListTiming? timing = null)
     {
         if (owner == Guid.Empty || writer?.GetType().FullName is not ("Emby.Server.Implementations.HttpServer.StreamWriter" or "Emby.Server.Implementations.HttpServer.FileWriter" or "Emby.Server.Implementations.Services.EmptyHttpResult")
             || !Snapshot().Installed) throw new ResourceNotFoundException("Items not found.");
-        var context = new WriterContext(owner, allowed, sourceLease, finalSourceCheck, revocableBody,preparedRead);
+        var context = new WriterContext(owner, allowed, sourceLease, finalSourceCheck, revocableBody,preparedRead, timing);
         if (!ReferenceEquals(Writers.GetValue(writer, _ => context), context))
             throw new ResourceNotFoundException("Items not found.");
     }
@@ -939,7 +976,12 @@ internal static partial class PersonalYouTubeItemListGate
                 // authority checks, with no native I/O under that lease.
                 var reader=prepared?null:scope.SourceLease?.Invoke();
                 if(reader!=null) lease=PersonalYouTubeNativeSourceBarrier.Combine(lease,reader);
-                if (scope.FinalSourceCheck?.Invoke() != false) { __state = lease; return true; }
+                if (scope.FinalSourceCheck?.Invoke() != false)
+                {
+                    if (scope.Timing != null) scope.Timing.Writing = Stopwatch.GetTimestamp();
+                    __state = lease;
+                    return true;
+                }
             }
             Diagnose(__instance.GetType().Name, "write", scope.Owner == ServiceKeyOwner ? "serverkey" : "user", new ResourceNotFoundException("Items not found."), 0);
         }
@@ -981,6 +1023,9 @@ internal static partial class PersonalYouTubeItemListGate
     {
         if (__state is IDisposable lease) __result = PersonalYouTubeTransferLease.Complete(__result, lease);
         __result = PersonalYouTubeStaticSourceGate.CompleteWriter(__result, __instance);
+        if (Writers.TryGetValue(__instance, out var writer) && writer.Timing is { Writing: > 0 } timing)
+            _ = __result.ContinueWith(_ => timing.Complete(), CancellationToken.None,
+                TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
     }
     private static Exception? WriteFailed(object __instance, Exception? __exception, object? __state)
     {
