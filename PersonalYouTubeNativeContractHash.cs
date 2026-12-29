@@ -21,6 +21,11 @@ internal static partial class PersonalYouTubeNativeContractHash
     {
         var bytes = method.GetMethodBody()?.GetILAsByteArray()
             ?? throw new InvalidDataException("Native method body unavailable.");
+        return CanonicalBody(method, bytes);
+    }
+
+    internal static string CanonicalBody(MethodBase method, byte[] bytes)
+    {
         var actual = Convert.ToHexString(SHA256.HashData(bytes));
         if (!OperatingSystem.IsLinux()) return actual;
         var assembly = method.Module.Assembly;

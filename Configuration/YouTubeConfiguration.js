@@ -485,7 +485,7 @@ define([
             try {
                 const result = await api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/PersonalServerStatus'), dataType: 'json' });
                 if (revision !== this._serverStatusRevision || client() !== api || api.getCurrentUserId() !== owner) return;
-                const controls = result.Creation && result.Creation.Installed && result.References && result.References.Installed && result.Lists && result.Lists.Installed;
+                const controls = result.DispatchVerified && result.Creation && result.Creation.Installed && result.References && result.References.Installed && result.Lists && result.Lists.Installed;
                 status.textContent = 'Saved alpha setting: ' + (result.AlphaEnabled ? 'enabled' : 'disabled')
                     + '. Worker: ' + (result.WorkerRunning ? 'running' : 'stopped')
                     + '. Required controls: ' + (controls ? 'installed' : 'unavailable')

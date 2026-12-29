@@ -7,6 +7,7 @@ root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser(); p.add_argument('--fixture', type=pathlib.Path, required=True)
 p.add_argument('--container', required=True); p.add_argument('--stop', action='store_true')
 p.add_argument('--private-volume')
+p.add_argument('--config-volume')
 p.add_argument('--provider-media', action='store_true')
 a = p.parse_args(); fixture = a.fixture.resolve(strict=True)
 external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
@@ -20,7 +21,12 @@ ffmpeg = '/app/emby/bin/ffmpeg' if linuxserver else '/bin/ffmpeg'
 preparation = json.loads((fixture/'preparation.json').read_text())
 assert preparation['Image'] == inspection['Config']['Image']
 assert inspection['HostConfig']['PortBindings']['18180/tcp'] == [{'HostIp':'127.0.0.1', 'HostPort':'18182'}]
-assert any(m['Destination'] == '/config' and host_path(m['Source']).resolve() == fixture for m in inspection['Mounts'])
+if a.config_volume:
+    assert a.config_volume == a.container + '-config'
+    assert any(m['Destination'] == '/config' and m['Type'] == 'volume' and m['Name'] == a.config_volume
+               for m in inspection['Mounts'])
+else:
+    assert any(m['Destination'] == '/config' and host_path(m['Source']).resolve() == fixture for m in inspection['Mounts'])
 if a.private_volume:
     import re
     assert re.fullmatch(r'codex-emby-d-private-[a-z0-9-]{3,20}', a.private_volume)

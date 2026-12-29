@@ -188,6 +188,7 @@ namespace Emby.YouTubePlugin
                     : "[YT] Personal native creation unavailable: " + creationGuard.Error);
                 if (Plugin.DataPath != null)
                 {
+                    PersonalYouTubeDispatchGuard.Install(_httpServer, Path.Combine(Plugin.DataPath, "youtube-personal"));
                     var historyReady = false;
                     try
                     {
@@ -212,7 +213,9 @@ namespace Emby.YouTubePlugin
                     YouTubeChannel.LogPublic(serviceGate.Installed
                         ? "[YT] Audited personal item service gate installed."
                         : "[YT] Personal item service gate unavailable: " + serviceGate.Error);
-                    if(historyReady && Plugin.Instance?.Options.PersonalYouTubeAlphaEnabled == true && creationGuard.Installed && serviceGate.Installed && listGate.Installed)
+                    var dispatchReady = PersonalYouTubeDispatchGuard.CompleteInstallation();
+                    if (!dispatchReady) YouTubeChannel.LogPublic("[YT] Personal dispatcher unavailable. Check server build and conflicting plugins.");
+                    if(dispatchReady && historyReady && Plugin.Instance?.Options.PersonalYouTubeAlphaEnabled == true && creationGuard.Installed && serviceGate.Installed && listGate.Installed)
                     {
                         var personalDirectory = Path.Combine(Plugin.DataPath, "youtube-personal");
                         try { _personalJobs = PersonalYouTubeJobRuntime.Start(personalDirectory, _libraryManager, Plugin.Instance.Options, _userManager); }

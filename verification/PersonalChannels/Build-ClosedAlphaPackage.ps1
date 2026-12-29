@@ -1,5 +1,6 @@
 param([string]$Version='2.0.11-alpha.1',[ValidateSet('candidate-not-approved','closed-alpha-ready')][string]$Status='candidate-not-approved')
 $ErrorActionPreference='Stop'
+if ($Status -eq 'closed-alpha-ready') { throw 'Use FollowUp/J/Build-Release.ps1 with reviewed approval evidence.' }
 $repository=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $packages=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'bin/packages'))
 New-Item -ItemType Directory -Path $packages -Force | Out-Null

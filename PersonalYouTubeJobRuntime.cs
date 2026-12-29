@@ -16,6 +16,7 @@ internal static class PersonalYouTubeJobRuntime
         {
             if (File.Exists(Path.Combine(directory, "restore-media.request")) && PersonalYouTubeStorageBudget.VolumeAvailable(directory))
                 lifecycle.VerifyRestore();
+            PersonalYouTubeToolProcess.KillAbandoned(directory);
             jobs.ObserveAccounts(users, cleanupOnly: true);
             jobs.Recover();
             return jobs;
@@ -36,6 +37,7 @@ internal static class PersonalYouTubeJobRuntime
         PersonalYouTubeJobs.Current = jobs;
         try
         {
+            PersonalYouTubeToolProcess.KillAbandoned(directory);
             jobs.ObserveAccounts(users);
             jobs.Recover();
             return jobs;
@@ -51,6 +53,7 @@ internal static class PersonalYouTubeJobRuntime
         var catalog = new PersonalYouTubeCatalog(new(directory), catalogClient) {
             ServerApiKey = () => configuration.ApiKey
         };
+        string? toolVersions = null;
         var jobs = new PersonalYouTubeJobs(directory, async (snapshot, progress, token) => {
             var owner = users?.GetUserById(snapshot.OwnerUserId.ToString("N"));
             if(users != null && (owner == null || owner.Policy.IsDisabled))
@@ -67,12 +70,12 @@ internal static class PersonalYouTubeJobRuntime
                 lifecycle.DeleteStaging(snapshot.OwnerUserId, snapshot.CollectionId, snapshot.GenerationId);
                 result = lifecycle.ReadActiveCancellable(snapshot, token);
             }
-            if(result == null && (!Path.IsPathRooted(configuration.PersonalYouTubeDownloaderPath) || !File.Exists(configuration.PersonalYouTubeDownloaderPath)
-                || !Path.IsPathRooted(configuration.PersonalYouTubeFfmpegPath) || !File.Exists(configuration.PersonalYouTubeFfmpegPath)
-                || !Path.IsPathRooted(configuration.PersonalYouTubeNodePath) || !File.Exists(configuration.PersonalYouTubeNodePath)))
-                throw new PersonalYouTubeJobFailure("MediaToolsUnavailable");
             if(result == null)
             {
+                var versions = await PersonalYouTubeToolProcess.ProbeAsync(directory, configuration.PersonalYouTubeDownloaderPath,
+                    configuration.PersonalYouTubeFfmpegPath, configuration.PersonalYouTubeNodePath, token).ConfigureAwait(false);
+                var previous = Interlocked.CompareExchange(ref toolVersions, versions, null);
+                if (previous != null && previous != versions) throw new PersonalYouTubeJobFailure("MediaToolsUnavailable");
                 if(configuration.PersonalYouTubeMaxVideos is < 1 or > 10000 || configuration.PersonalYouTubeMaxVideoBytes is < 1024 or > 4294967296
                     || configuration.PersonalYouTubeMaxCollectionBytes < configuration.PersonalYouTubeMaxVideoBytes)
                     throw new PersonalYouTubeJobFailure("InvalidServerSettings");

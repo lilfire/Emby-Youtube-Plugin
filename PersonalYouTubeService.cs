@@ -161,6 +161,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         return Task.FromResult<object>(new {
             AlphaEnabled = options?.PersonalYouTubeAlphaEnabled == true,
             WorkerRunning = PersonalYouTubeJobs.Current != null,
+            DispatchVerified = PersonalYouTubeDispatchGuard.Verified(),
             Creation = PersonalYouTubeNativeCreationHook.Snapshot(),
             References = PersonalYouTubeServiceReferenceGate.Snapshot(),
             Lists = PersonalYouTubeItemListGate.Snapshot(),

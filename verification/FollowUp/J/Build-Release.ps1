@@ -1,8 +1,7 @@
 param(
     [string]$Commit='HEAD',
     [ValidateSet('candidate-not-approved','closed-alpha-ready')][string]$Status='candidate-not-approved',
-    # Evidence JSON produced by native/regression runs against the exact DLL
-    # this script builds. Required for closed-alpha-ready, recorded otherwise.
+    # Reviewed suite reports for this exact DLL. See INSTALLATION-PLAN.md.
     [string[]]$ApprovalEvidence=@(),
     [string]$Output=''
 )
@@ -44,17 +43,11 @@ try {
     $pluginHash=Hash $dll
 
     $approvals=@()
-    foreach($path in $ApprovalEvidence){
-        $full=[IO.Path]::GetFullPath($path)
-        $evidence=Get-Content -LiteralPath $full -Raw | ConvertFrom-Json
-        $rows=@(@($evidence.Observations)+@($evidence.Checks)|Where-Object {$_})
-        $failed=@($rows|Where-Object { ($_.PSObject.Properties.Name -contains 'Pass' -and -not $_.Pass) -or ($_.PSObject.Properties.Name -contains 'Passed' -and -not $_.Passed) }).Count
-        $bound=[string]$evidence.PluginSHA256 -eq $pluginHash
-        $approvals+=[ordered]@{Path=([IO.Path]::GetFileName($full));SHA256=(Hash $full);PluginSHA256Matches=$bound;
-            Completed=[bool]$evidence.Completed;Observations=$rows.Count;Failed=$failed}
+    if ($ApprovalEvidence.Count) {
+        $approvals=@((Native { python (Join-Path $PSScriptRoot 'release_evidence.py') $sha $pluginHash @ApprovalEvidence } | Out-String | ConvertFrom-Json))
     }
-    $approved=$approvals.Count -gt 0 -and -not @($approvals|Where-Object { -not ($_.PluginSHA256Matches -and $_.Completed -and $_.Observations -gt 0 -and $_.Failed -eq 0) }).Count
-    if($Status -eq 'closed-alpha-ready' -and -not $approved){throw 'closed-alpha-ready requires passing evidence bound to the built DLL hash'}
+    $approved=$approvals.Count -gt 0
+    if($Status -eq 'closed-alpha-ready' -and -not $approved){throw 'closed-alpha-ready requires the full K review bound to the commit and DLL'}
 
     $candidate=Join-Path $packages "$version-$($sha.Substring(0,12))-$stamp"
     New-Item -ItemType Directory $candidate | Out-Null
@@ -70,6 +63,11 @@ try {
     Compress-Archive -Path (Join-Path $candidate '*') -DestinationPath $zip
     $zipHash=Hash $zip
     $verified=Native { python (Join-Path $PSScriptRoot 'verify_package.py') $zip --sha256 $zipHash } | Out-String | ConvertFrom-Json
+    if ($verified.PluginSHA256 -ne $pluginHash -or $verified.Status -ne $Status -or $verified.Approved -ne $approved) {
+        throw 'Packaged result differs from release metadata'
+    }
+    "$zipHash  $([IO.Path]::GetFileName($zip))" | Set-Content -LiteralPath ($zip + '.sha256') -Encoding ASCII
+    if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($candidate)) -ne $packages) { throw 'Unexpected candidate directory' }
     Remove-Item -LiteralPath $candidate -Recurse -Force
     $result=[ordered]@{Completed=$true;Commit=$sha;Version=$version;InformationalVersion=$informational;Status=$Status;
         PluginSHA256=$pluginHash;ArchiveSHA256=$zipHash;Archive=[IO.Path]::GetFileName($zip);Sdk=$sdk;Approved=$approved;
@@ -79,6 +77,4 @@ try {
     # Publishing is a separate, explicit step (see INSTALLATION-PLAN.md).
 } finally {
     if($worktree){ & git -C $repository worktree remove --force $work | Out-Null }
-    if(Test-Path -LiteralPath $work){ Remove-Item -LiteralPath $work -Recurse -Force }
-    & git -C $repository worktree prune | Out-Null
 }

@@ -9,6 +9,7 @@ import json
 import pathlib
 import re
 import zipfile
+from release_evidence import validate
 
 FILES = {"Emby.YouTubePlugin.dll", "thumb.png", "LICENSE", "INSTALL.md", "KNOWN-LIMITS.md"}
 LIMIT = 64 * 1024 * 1024
@@ -53,10 +54,7 @@ def verify(path, trusted_sha256=None):
             raise ValueError("DLL InformationalVersion differs from manifest")
         plugin = hashlib.sha256(dll).hexdigest().upper()
         approvals = manifest.get("Approval") or []
-        approved = bool(approvals) and all(row.get("PluginSHA256Matches") and row.get("Completed")
-                                           and row.get("Observations", 0) > 0 and row.get("Failed") == 0 for row in approvals)
-        if manifest["Status"] == "closed-alpha-ready" and not approved:
-            raise ValueError("closed-alpha-ready without passing evidence bound to the DLL")
+        approved = validate(approvals, commit, plugin) if approvals or manifest["Status"] == "closed-alpha-ready" else False
     return dict(Version=manifest["Version"], Status=manifest["Status"], Commit=commit, ArchiveSHA256=digest,
                 PluginSHA256=plugin, Approved=approved, TrustedArchiveHashChecked=bool(trusted_sha256), FilesVerified=len(rows),
                 Limitation="No server startup, native cleanup or publisher signature; approval rows are manifest claims")
@@ -72,8 +70,10 @@ def product_version(dll):
     start += len(key)
     start += (4 - start % 4) % 4  # String values are 32-bit aligned.
     end = start
-    while dll[end:end + 2] != b"\0\0":
+    while end + 2 <= len(dll) and dll[end:end + 2] != b"\0\0":
         end += 2
+    if end + 2 > len(dll):
+        raise ValueError("Unterminated ProductVersion")
     return dll[start:end].decode("utf-16-le")
 
 

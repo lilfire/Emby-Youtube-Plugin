@@ -95,6 +95,10 @@ def prepare(work, fixture, configure=None):
     else:
         run('python', str(scripts / 'Prepare-Linux.py'), '--baseline', str(baseline),
             '--destination', str(fixture), '--image', IMAGE)
+    # Disable the experimental Harmony adapter before plugin loading.
+    if not LINUXSERVER:
+        data = fixture / ('data/data' if WINDOWS else 'data')
+        (data / 'personal-channels-fixture.json.production-service-only').write_bytes(b'production-service-only\n')
     config = fixture / ('data/plugins' if WINDOWS else 'plugins') / 'configurations/Emby.YouTubePlugin.xml'
     if not WINDOWS:
         config.parent.mkdir(exist_ok=True)
@@ -121,7 +125,7 @@ def prepare(work, fixture, configure=None):
             wrappers.mkdir()
             for tool in ('yt-dlp', 'node', 'ffmpeg', 'ffprobe'):
                 loader = '' if LINUXSERVER else 'LD_LIBRARY_PATH=/lib exec /lib/ld-linux-x86-64.so.2 --library-path /lib '
-                (wrappers / tool).write_bytes(('#!/bin/sh\n' + loader + 'exec /d-tools/' + tool + ' "$@"\n').encode())
+                (wrappers / tool).write_bytes(('#!/bin/sh\n' + (loader or 'exec ') + '/d-tools/' + tool + ' "$@"\n').encode())
     return scripts
 
 
@@ -201,6 +205,7 @@ def probe(fixture, restart, backup, exercise=None):
         common = pathlib.Path(run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip())
         credentials = json.loads((common.parent / 'verification/WatchState/bin/emby-isolated/test-credentials.json').read_text(encoding='utf-8-sig'))
         admin = call('Users/AuthenticateByName', None, dict(Username=credentials['Name'], Pw=credentials['Password']))['AccessToken']
+    check('Verified production dispatcher', call('YouTubePlugin/PersonalServerStatus').get('DispatchVerified') is True)
     software = call('FollowUpB/SoftwareFixture', body={})
     check('Native update tasks pinned', software['Installed'] and software['NativeUpdateTasksPinned'])
     if LINUXSERVER:
@@ -637,7 +642,9 @@ def exercise_jobs(fixture, users, call, request, read, restart, exercise=None):
     call(runtime, body=dict(Action='Stop'))
 
 
-def main(configure=None, exercise=None, local_fixture_storage=False):
+def main(configure=None, exercise=None, local_fixture_storage=False, private_config=False):
+    if private_config and (WINDOWS or local_fixture_storage or configure):
+        raise ValueError("Private configuration requires a standalone Linux fixture")
     output = HERE / 'bin' / (NAME + '.json')
     output.parent.mkdir(exist_ok=True)
     expected = digest(PLUGIN)
@@ -700,7 +707,13 @@ def main(configure=None, exercise=None, local_fixture_storage=False):
                                                  headers={'X-Emby-Token': token})
                     with urllib.request.urlopen(req, timeout=5) as response:
                         if json.load(response)['Installed']:
-                            return
+                            # Outbound hooks can report ready before the final
+                            # production dispatcher has verified all callbacks.
+                            req = urllib.request.Request(f'http://127.0.0.1:{PORT}/emby/YouTubePlugin/PersonalServerStatus',
+                                                         headers={'X-Emby-Token': token})
+                            with urllib.request.urlopen(req, timeout=5) as status:
+                                if json.load(status).get('DispatchVerified') is True:
+                                    return
                 except (OSError, ValueError):
                     pass
                 time.sleep(.25)
@@ -757,6 +770,20 @@ def main(configure=None, exercise=None, local_fixture_storage=False):
                           '--mount', f'type=volume,source={VOLUME},target={PRIVATE}',
                           '--mount', history]
                 (work / 'history').mkdir()
+                if private_config:
+                    # Bind mounts on desktop hosts may ignore POSIX permissions.
+                    # Seed dedicated volumes before dropping to the server UID.
+                    for name in (NAME + '-config', NAME + '-history'):
+                        run('docker', 'volume', 'create', name)
+                        local_volumes.append(name)
+                    seed = mounts[1].replace('target=/config', 'target=/seed,readonly')
+                    mounts[1] = f'type=volume,source={NAME}-config,target=/config'
+                    mounts[5] = f'type=volume,source={NAME}-history,target=/history'
+                    run('docker', 'run', '--rm', '--network', 'none', '--mount', seed, *mounts,
+                        '--entrypoint', '/bin/sh', IMAGE, '-ec',
+                        'cp -R /seed/. /config/; chmod 700 /config /history /config/data/youtube-personal; '
+                        'chmod 755 /config/personal-tools/*; chown -R 1001:1001 /config /history')
+                    mounts.extend(['--user', '1001:1001', '-e', 'HOME=/tmp'])
                 if local_fixture_storage:
                     # Give this run a Linux-native index and media filesystem.
                     # The seed directory and artifact remain read-only inputs.
@@ -790,15 +817,24 @@ def main(configure=None, exercise=None, local_fixture_storage=False):
                     '-ffmpeg', prefix + '/bin/ffmpeg', '-ffprobe', prefix + '/bin/ffprobe', '-noautorunwebapp', '-nosplash', '-service')
                 created = True
             start()
-            if JOBS and not WINDOWS and not configure:
+            if JOBS and not WINDOWS and not configure and not private_config:
                 run('docker', 'exec', NAME, 'chmod', '755', *('/config/personal-tools/' + tool for tool in ('yt-dlp','node','ffmpeg','ffprobe')))
+            def check_volume_dll():
+                content = run('docker', 'exec', NAME, 'cat', '/config/plugins/' + PLUGIN.name)
+                check('Server volume plugin unchanged', hashlib.sha256(content).hexdigest().upper() == expected)
+            if private_config:
+                check_volume_dll()
             setup_args = ['python', str(scripts / 'Linux-Clients.py'), '--fixture', str(fixture), '--container', NAME]
             if not WINDOWS:
                 setup_args += ['--private-volume', VOLUME]
+            if private_config:
+                setup_args += ['--config-volume', NAME + '-config']
             setup = subprocess.run(setup_args, capture_output=True, timeout=180)
             if setup.returncode:
                 raise RuntimeError('Client setup: ' + str(setup.stderr.decode(errors='replace').splitlines()[-3:])[:350])
             probe(fixture, restart, backup, exercise)
+            if private_config:
+                check_volume_dll()
             result['Completed'] = True
         finally:
             if created:

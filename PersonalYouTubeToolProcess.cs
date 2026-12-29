@@ -86,6 +86,29 @@ internal static class PersonalYouTubeToolProcess
             return new(process.ExitCode, output.Text, error.Text);
         }
     }
+    // Only legacy local jobs use external media tools. An absolute path
+    // alone says nothing about architecture, execute bits or loader support.
+    internal static async Task<string> ProbeAsync(string directory, string downloader, string ffmpeg, string node,
+        CancellationToken token)
+    {
+        if (!Path.IsPathFullyQualified(ffmpeg)) throw new PersonalYouTubeJobFailure("MediaToolsUnavailable");
+        var probe = Path.Combine(Path.GetDirectoryName(ffmpeg)!, OperatingSystem.IsWindows() ? "ffprobe.exe" : "ffprobe");
+        var versions = new List<string>();
+        foreach (var (path, flag, prefix) in new[] {
+            (downloader, "--version", ""), (node, "--version", "v"),
+            (ffmpeg, "-version", "ffmpeg version "), (probe, "-version", "ffprobe version ") })
+        {
+            if (!Path.IsPathFullyQualified(path) || !File.Exists(path)) throw new PersonalYouTubeJobFailure("MediaToolsUnavailable");
+            var result = await RunAsync(directory, path, new[] { flag }, TimeSpan.FromSeconds(15), null, token).ConfigureAwait(false);
+            var line = result.Output.Split('\n')[0].Trim();
+            if (result.ExitCode != 0 || !line.StartsWith(prefix, StringComparison.Ordinal)
+                || line.Length <= prefix.Length || (flag == "--version" && !char.IsDigit(line[prefix.Length])))
+                throw new PersonalYouTubeJobFailure("MediaToolsUnavailable");
+            versions.Add(line);
+        }
+        // Tool output is untrusted. Report only a fingerprint for comparisons.
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", versions))));
+    }
     private static void Expired(CancellationToken deadline, CancellationToken caller)
     {
         caller.ThrowIfCancellationRequested();

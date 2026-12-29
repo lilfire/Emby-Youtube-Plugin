@@ -204,6 +204,7 @@ internal sealed class PersonalYouTubePublicationJournal
     }
     internal Entry Begin(PersonalYouTubeStore.Prepared snapshot)
     {
+        PersonalYouTubeDispatchGuard.RequireLegacyProtection();
         Entry? result = null;
         if (!_profiles.PublishIfCurrent(snapshot, () =>
         {

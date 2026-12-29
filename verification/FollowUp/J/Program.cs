@@ -10,7 +10,65 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+if (args.FirstOrDefault() == "blocked-child")
+{
+    var endpoint = "http://127.0.0.1:" + int.Parse(args[3]) + "/fixture";
+    await PersonalYouTubeToolProcess.RunAsync(args[1], args[2],
+        new[] { "--ignore-config", "--no-cache-dir", "--simulate", "--proxy", "", "--socket-timeout", "60", endpoint },
+        TimeSpan.FromSeconds(80), null, default);
+    return;
+}
+if (args.FirstOrDefault() == "blocked")
+{
+    var temp = Directory.CreateTempSubdirectory("youtube-j-blocked-");
+    var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+    listener.Start();
+    var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false, CreateNoWindow = true };
+    if (Path.GetFileNameWithoutExtension(start.FileName) == "dotnet")
+        start.ArgumentList.Add(Assembly.GetExecutingAssembly().Location);
+    foreach (var arg in new[] { "blocked-child", temp.FullName, Path.GetFullPath(args[1]),
+        ((System.Net.IPEndPoint)listener.LocalEndpoint).Port.ToString() }) start.ArgumentList.Add(arg);
+    using var worker = Process.Start(start)!;
+    try
+    {
+        using var tcp = await listener.AcceptTcpClientAsync().WaitAsync(TimeSpan.FromSeconds(25));
+        using var stream = tcp.GetStream();
+        var data = new byte[4096];
+        var read = await stream.ReadAsync(data.AsMemory()).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        if (read < 4 || worker.HasExited) throw new InvalidOperationException("No blocked HTTP request.");
+        async Task WaitForClose()
+        {
+            try { while (await stream.ReadAsync(data.AsMemory()) != 0) { } }
+            catch (IOException) { }
+        }
+        var closed = WaitForClose();
+        var elapsed = Stopwatch.StartNew();
+        worker.Kill(false);
+        await worker.WaitForExitAsync();
+        await Task.WhenAny(closed, Task.Delay(1000));
+        var survived = !closed.IsCompleted;
+        PersonalYouTubeToolProcess.KillAbandoned(temp.FullName);
+        await closed.WaitAsync(TimeSpan.FromSeconds(8));
+        if (OperatingSystem.IsWindows() && survived) throw new Exception("Windows tool survived its job.");
+        Console.WriteLine(JsonSerializer.Serialize(new { Blocked = true, SurvivedOneSecond = survived,
+            ClosedMs = elapsed.ElapsedMilliseconds, PluginSHA256 = Hash(typeof(PersonalYouTubeStore).Assembly.Location) }));
+    }
+    finally
+    {
+        if (!worker.HasExited) worker.Kill(true);
+        PersonalYouTubeToolProcess.KillAbandoned(temp.FullName);
+        listener.Stop();
+        temp.Delete();
+    }
+    return;
+}
+
 // External executable adapter: no Google, yt-dlp or native publication.
+if (args.FirstOrDefault() == "-nostdin")
+{
+    Console.Error.WriteLine("Input #0, mp4, from fixture:\n  Stream #0:0: Video: h264\nStream mapping:");
+    return;
+}
 if (args.FirstOrDefault() == "--ignore-config")
 {
     var output = args[Array.IndexOf(args, "--output") + 1].Replace("%(ext)s", "mp4");
@@ -24,6 +82,7 @@ if (args.FirstOrDefault() == "--ignore-config")
     using var file = File.OpenWrite(output); file.SetLength(1024);
     return;
 }
+if (args.Length > 0 && args[0].StartsWith('-')) throw new ArgumentException("Unexpected test tool arguments.");
 if (args.FirstOrDefault() == "inventory")
 {
     var expected = new HashSet<string>(Directory.GetFiles(args[1], "PersonalYouTube*.cs")
@@ -99,6 +158,10 @@ try
         File.WriteAllText(executable, """
 #!/bin/sh
 set -eu
+if [ "$1" = -nostdin ]; then
+  printf 'Input #0, mp4, from fixture:\n  Stream #0:0: Video: h264\nStream mapping:\n' >&2
+  exit 0
+fi
 while [ "$1" != --output ]; do shift; done
 output=$(printf '%s' "$2" | sed 's/%(ext)s/mp4/')
 test -z "${LD_LIBRARY_PATH+x}"
@@ -143,7 +206,7 @@ fi
     var invalidTool = Path.Combine(root, "invalid-tool"); File.WriteAllText(invalidTool, "not an executable");
     var invalidBuffer = new PersonalYouTubeVideoBuffer(root, invalidTool, executable, executable);
     try { await invalidBuffer.DownloadAsync(snapshot, page, videoId, 4096, default); throw new Exception("Invalid tool accepted"); }
-    catch (System.ComponentModel.Win32Exception) { Check("Existing but non-executable tool fails only at process launch", true, false); }
+    catch (PersonalYouTubeJobFailure error) when (error.Code == "MediaToolsUnavailable") { Check("Invalid executable rejected at launch", true); }
     Check("Invalid executable launch leaves no staging files", !Directory.EnumerateFiles(Path.Combine(root, "buffer"), "*", SearchOption.AllDirectories).Any());
     completed = true;
 }

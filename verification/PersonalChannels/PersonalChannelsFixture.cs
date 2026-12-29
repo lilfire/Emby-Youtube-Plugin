@@ -28,7 +28,7 @@ public sealed class FixturePlugin : BasePlugin<BasePluginConfiguration>
         StatePath = Path.Combine(paths.DataPath, "personal-channels-fixture.json");
         var productionOnly = File.Exists(StatePath + ".production-service-only")
             && File.ReadAllText(StatePath + ".production-service-only") == "production-service-only\n";
-        PrivacyGuard.Prepare(http, File.Exists(StatePath + ".guard.json") && !productionOnly);
+        if (!productionOnly) PrivacyGuard.Prepare(http, File.Exists(StatePath + ".guard.json"));
     }
     public override string Name => "Personal Channels Fixture";
     public override Guid Id => Guid.Parse("fd19a58d-b512-4f93-84c0-d019f555819a");
