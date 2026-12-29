@@ -1,5 +1,44 @@
 # G – jobber, Google, videobuffer og lagringsgrenser
 
+## Valgfri personlig nøkkel, 29. desember 2026
+
+Kode `8172610`. DLL med SHA-256
+`3CACB1986EDC8871E5751362E28C8AC25D3AF1A8FB133162B9BA0653E5EEBB51`.
+Jobben bruker den lagrede personlige nøkkelen når den finnes. Ellers
+leser katalogen servernøkkelen fra konfigurasjonen ved forespørselen.
+En avvist personlig nøkkel gir feil uten å bruke av serverens kvote.
+Klienten får bare vite om hver nøkkel finnes. Ingen servernøkkel
+kopieres til brukerprofilen eller jobbstatusen.
+
+Bygg og tester kjørte i `emby-personal-key-050f644` med separate
+`bin`- og `obj`-mapper for hvert prosjekt. Windows-kontrollene bestod
+232 av 232 profil- og lagringstester, samt 79 av 79 nettleserkontroller
+i Edge med syntetiske svar. LinuxServer Emby 4.10.3.0 kjørte følgende
+prøver med uendret DLL-hash før og etter hver prøve.
+
+| Prøve | Container | Port | Bestått |
+| --- | --- | --- | --- |
+| [Nøkkelvalg og oppstart](../J/Test-ServerKey.py) | `emby-j-home-9495f4bcda9d` | 62338 | 29/29 |
+| [Ferdige pluginrader](../J/Test-SectionProvider.py) | `emby-j-home-97d9fa966abb` | 62475 | 34/34 |
+| [Kanalmapper](../J/Test-ChannelFolders.py) | `emby-j-home-c9c50d52a8c0` | 62474 | 41/41 |
+
+Den isolerte nøkkelprøven brukte simulert Google-transport og lokalt
+genererte medier. En lagret kanal ventet uten nøkler, og ble publisert
+ved omstart med servernøkkel. En annen bruker fikk egen nøkkel, slettet
+den og fikk deretter servernøkkelen. Begge forespørslene per kanal og
+tilgang for eier og fremmed bruker ble kontrollert. Containere, volumer
+og serverdata ble bekreftet fjernet.
+
+På Lilflix gikk en eksisterende profil uten personlig nøkkel fra
+`WaitingForSettings` til `Buffering` med to videoer fra ekte Google.
+Valgt format overskred grensen i videobufferen. Jobben endte med
+`VideoTooLarge` uten å publisere et bibliotek. Grensene var 256 MiB per
+video og 512 MiB totalt. To forespørsler til Requested og alle tolv
+standardkall for to kontoer ga HTTP 200. Installasjonen beholdt
+konfigurasjonen og eksisterende backup.
+
+## Tidligere undersøkelse
+
 **Funnene er fulgt opp i [sluttrapporten](Closure/REPORT.md).**
 
 Undersøkt 2026-10-14 med HEAD `e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7`,
