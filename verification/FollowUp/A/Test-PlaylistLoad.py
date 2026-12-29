@@ -141,6 +141,26 @@ def exercise(fixture, users, call, request, read, restart, backup):
             restart()
         wave('Home and views ' + str(index+1), ['home','views'])
         wave('Eight tiles ' + str(index+1), rows)
+    if options.updates:
+        start = call(lists.load)['Writes']
+        call(lists.load, body=dict(SourceId=source, WriteIntervalMs=100))
+        try:
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline and call(lists.load)['Writes'] == start:
+                time.sleep(.05)
+            before = call(lists.load)
+            check('Native metadata writer active', before['Running'] and before['Writes'] > start)
+            wave('Tiles during metadata updates', rows)
+            after = call(lists.load)
+            check('Metadata writes overlapped the requests', after['Writes'] > before['Writes'])
+        finally:
+            call(lists.load, body=dict(Stop=True))
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline and call(lists.load)['Running']:
+                time.sleep(.05)
+            stopped = call(lists.load)
+            check('Metadata writer stopped', not stopped['Running'] and not stopped.get('Error'))
+        wave('Tiles after metadata updates', rows)
     report = validate_membership('Membership after measurement')
     check('Owner can access own video', request('Users/' + users['a']['Id'] + '/Items/' + own['VideoId'],'a')[0] == 200)
     check('Other account cannot access private video', request(prefix + 'Items/' + own['VideoId'], 'b')[0] in (403,404))
@@ -207,6 +227,9 @@ if __name__ == '__main__':
     parser.add_argument('--native-lists', action='store_true')
     parser.add_argument('--verify-after', action='store_true',
                         help='Check all memberships after timing to avoid priming the query cache')
+    parser.add_argument('--heap-mib', type=int, choices=(384, 768), default=384)
+    parser.add_argument('--updates', action='store_true',
+                        help='Repeat the eight calls while Emby writes public video metadata')
     options = parser.parse_args()
     if options.restart and options.repeat < 2:
         parser.error('Restart needs at least two measurements')
@@ -215,4 +238,17 @@ if __name__ == '__main__':
     if not (248 <= options.videos <= 40000 and 0 <= options.people <= 65000
             and 0 <= options.count <= 1100 and options.repeat >= 1):
         parser.error('Invalid fixture size')
+    if options.heap_mib != 384:
+        run = server.run
+
+        def with_heap(*args, data=None):
+            if args[:2] == ('docker', 'create'):
+                original = 'DOTNET_GCHeapHardLimit=0x18000000'
+                if args.count(original) != 1:
+                    raise RuntimeError('Unknown server heap configuration')
+                limit = f'DOTNET_GCHeapHardLimit={hex(options.heap_mib * 1024 * 1024)}'
+                args = tuple(limit if value == original else value for value in args)
+            return run(*args, data=data)
+
+        server.run = with_heap
     server.main(exercise=exercise, local_fixture_storage=True)

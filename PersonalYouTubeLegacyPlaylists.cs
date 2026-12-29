@@ -95,10 +95,22 @@ internal sealed partial class PersonalYouTubeNativeAccess
     // ambiguous result still need the original per-list classification.
     private BatchStatus CheckPlaylistBatch(BaseItem[] batch, CancellationToken token)
     {
-        var version = PersonalYouTubeNativeSourceBarrier.Snapshot();
-        if (!version.Installed || version.Writers != 0) return BatchStatus.Unstable;
         var stamp = PersonalYouTubeSourceAuthorityStamp.Read(_directory, null);
         var snapshot = _journal.ReadSnapshot();
+
+        // Join a completed revision between writes. Never hold this lease
+        // while reading the journal, acquiring an owner or migrating a list.
+        // Queued writers have priority between batches.
+        IDisposable? reader;
+        long revision;
+        try
+        {
+            reader = PersonalYouTubeNativeSourceBarrier.TryEnterNextRead(
+                Environment.TickCount64 + 50, token, out revision);
+        }
+        catch (IOException) { return BatchStatus.Unstable; }
+        if (reader == null) return BatchStatus.Unstable;
+        using var lease = reader;
         bool Classified(BaseItem item) => item.InternalId <= 0 || item.Id == Guid.Empty
             || snapshot.Classifications.Contains(new NativeItem(item.InternalId, item.Id));
         if (batch.Any(p => p is not Playlist || Classified(p))) return BatchStatus.Mixed;
@@ -131,7 +143,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                 != Access.Unknown) return BatchStatus.Mixed;
         }
         return stamp == PersonalYouTubeSourceAuthorityStamp.Read(_directory, null)
-            && PersonalYouTubeNativeSourceBarrier.IsCurrent(version.Version)
+            && PersonalYouTubeNativeSourceBarrier.IsCurrent(revision)
             ? BatchStatus.Ordinary : BatchStatus.Unstable;
     }
 
