@@ -56,12 +56,61 @@ internal sealed partial class PersonalYouTubeNativeAccess
     {
         var playlists=PersonalYouTubeItemListGate.NativeScan(_library,new InternalItemsQuery {
             Recursive=true, IncludeItemTypes=new[]{"Playlist"}, EnableTotalRecordCount=false });
-        foreach(var playlist in playlists)
+        foreach (var batch in playlists.Chunk(128))
+            ClassifyBatch(batch);
+
+        void ClassifyBatch(BaseItem[] batch)
         {
             token.ThrowIfCancellationRequested();
-            ClassifyLegacyPlaylist(playlist,user,new HashSet<long>());
+            if (batch.Length > 1 && AllPlaylistsOrdinary(batch, token)) return;
+            // Narrow a mixed batch without repeating the full walk for every
+            // unrelated list. Keep native order and re-read after any writes.
+            if (batch.Length > 8)
+            {
+                var split = batch.Length / 2;
+                ClassifyBatch(batch[..split]);
+                ClassifyBatch(batch[split..]);
+                return;
+            }
+            foreach (var playlist in batch)
+            {
+                token.ThrowIfCancellationRequested();
+                ClassifyLegacyPlaylist(playlist, user, new HashSet<long>());
+            }
         }
     }
+
+    // A union of members can prove absence of private sources. It cannot
+    // attribute them or grant access. Nested lists, known aliases and any
+    // ambiguous result still need the original per-list classification.
+    private bool AllPlaylistsOrdinary(BaseItem[] batch, CancellationToken token)
+    {
+        var version = PersonalYouTubeNativeSourceBarrier.Snapshot();
+        if (!version.Installed || version.Writers != 0) return false;
+        var stamp = PersonalYouTubeSourceAuthorityStamp.Read(_directory, null);
+        var snapshot = _journal.ReadSnapshot();
+        foreach (var playlist in batch)
+            if (playlist is not Playlist || playlist.InternalId <= 0
+                || PlaylistAliases(playlist).Any(snapshot.Classifications.Contains)) return false;
+
+        // No user filter, page limit or presentation grouping: distinct
+        // versions of the same video can have different privacy origins.
+        var members = PersonalYouTubeItemListGate.NativeScan(_library, new InternalItemsQuery {
+            Recursive = true, ListIds = batch.Select(p => p.InternalId).ToArray(),
+            GroupByPresentationUniqueKey = false, EnableTotalRecordCount = false
+        });
+        if (members.Length == 0) return false;
+        var folders = FolderLocations(_library.GetVirtualFolders());
+        foreach (var source in members)
+        {
+            token.ThrowIfCancellationRequested();
+            if (source is Playlist || DecideOrdinaryItem(source, null, _library.GetItemById, folders, snapshot)
+                != Access.Unknown) return false;
+        }
+        return stamp == PersonalYouTubeSourceAuthorityStamp.Read(_directory, null)
+            && PersonalYouTubeNativeSourceBarrier.IsCurrent(version.Version);
+    }
+
     private void ClassifyLegacyPlaylist(BaseItem playlist, User? user, HashSet<long> visiting)
     {
         if(!visiting.Add(playlist.InternalId) || visiting.Count>512) throw new InvalidDataException("Cyclic playlist sources.");
