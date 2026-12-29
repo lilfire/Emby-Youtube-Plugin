@@ -1,57 +1,19 @@
 define([
     'baseView',
-    'loading',
-    'toast',
     'emby-input',
+    'emby-select',
     'emby-button',
     'emby-checkbox'
-], function (BaseView, loading, toast) {
+], function (BaseView) {
     'use strict';
 
     const pluginId = 'B2C3D4E5-F6A7-4B5C-9D0E-1F2A3B4C5D6E';
-    const defaultDonateUrl = 'https://paypal.me/eliasbruno123';
     function client() {
         return window.ApiClient || (window.Dashboard && Dashboard.getCurrentApiClient && Dashboard.getCurrentApiClient());
     }
 
     function field(view, id) {
         return view.querySelector('#' + id);
-    }
-
-    function value(view, id) {
-        const el = field(view, id);
-        return el ? (el.value || '') : '';
-    }
-
-    function setValue(view, id, val) {
-        const el = field(view, id);
-        if (el) {
-            el.value = val == null ? '' : val;
-        }
-    }
-
-    function checked(view, id) {
-        const el = field(view, id);
-        return !!(el && el.checked);
-    }
-
-    function setChecked(view, id, val) {
-        const el = field(view, id);
-        if (el) {
-            el.checked = !!val;
-        }
-    }
-
-    function numberValue(view, id, fallback, min, max) {
-        let parsed = parseInt(value(view, id), 10);
-        if (Number.isNaN(parsed)) {
-            parsed = fallback;
-        }
-        return Math.min(Math.max(parsed, min), max);
-    }
-
-    function setStatus(view, text) {
-        setText(view, 'youtubeConfigurationStatus', text);
     }
 
     function setText(view, id, text) {
@@ -66,20 +28,6 @@ define([
             .split(/[,\n\r;]+/)
             .map(item => item.trim())
             .filter(item => item.length > 0);
-    }
-
-    function uniqueEntries(entries) {
-        const seen = new Set();
-        const result = [];
-
-        entries.forEach(item => {
-            if (!seen.has(item)) {
-                seen.add(item);
-                result.push(item);
-            }
-        });
-
-        return result;
     }
 
     function setConfigurationControlsDisabled(view, disabled) {
@@ -115,7 +63,7 @@ define([
 
         setText(view, prefix + 'Number', formatNumber(used));
         setText(view, prefix + 'Total', formatNumber(limit));
-        setText(view, prefix + 'Percent', pct.toFixed(1) + '%');
+        setText(view, prefix + 'Percent', pct.toFixed(1) + '%' + warning(pct));
         setText(view, prefix + 'Lifetime', 'Locally tracked: ' + formatNumber(lifetime) + ' ' + unit);
 
         const bar = field(view, prefix + 'Bar');
@@ -128,7 +76,15 @@ define([
         }
     }
 
+    function warning(pct) {
+        return pct >= 100 ? ' · Limit reached' : pct >= 70 ? ' · Near limit' : '';
+    }
+
     function renderQuota(view, config) {
+        const units = 100 * (config.QuotaOtherUnitsToday || 0) / (config.QuotaOtherDailyLimit || 10000);
+        const searches = config.QuotaSearchCallsToday || 0, limit = config.QuotaSearchDailyLimit || 100;
+        setText(view, 'summaryUnits', 'Estimated quota used ' + units.toFixed(1) + '%' + warning(units));
+        setText(view, 'summarySearch', 'Searches ' + searches + ' / ' + limit + warning(100 * searches / limit));
         renderQuotaBucket(
             view,
             'quotaSearch',
@@ -149,43 +105,6 @@ define([
         if (reset) {
             reset.textContent = '⏱ Reset in ' + formatResetCountdown(resetSec);
             reset.classList.toggle('quotaResetWarn', resetSec > 0 && resetSec < 1800);
-        }
-    }
-
-    function isSupportedPlaylistId(item) {
-        return /^(PL|UU|OL)[A-Za-z0-9_-]+$/.test(item);
-    }
-
-    function classifySavedItem(item) {
-        if (item.indexOf('@') === 0) {
-            return item.length > 1 && !/\s/.test(item) ? 'Handle' : 'Invalid ID';
-        }
-        if (item.indexOf('UC') === 0) {
-            return /^UC[A-Za-z0-9_-]{22}$/.test(item) ? 'Channel' : 'Invalid ID';
-        }
-        if (item.indexOf('WL') === 0) {
-            return 'Private / unsupported';
-        }
-        if (item.indexOf('PL') === 0 || item.indexOf('UU') === 0 || item.indexOf('OL') === 0) {
-            return isSupportedPlaylistId(item) ? 'Playlist' : 'Invalid ID';
-        }
-        return 'Search';
-    }
-
-    function classifyAutoPlaylistItem(item) {
-        if (item.indexOf('WL') === 0) {
-            return 'Private / unsupported';
-        }
-        if (isSupportedPlaylistId(item)) {
-            return 'Playlist';
-        }
-        return 'Invalid ID';
-    }
-
-    function setDonateButton(view) {
-        const button = field(view, 'btnDonate');
-        if (button) {
-            button.href = defaultDonateUrl;
         }
     }
 
@@ -215,7 +134,6 @@ define([
         }
 
         const selected = String(selectedValue || '').trim().toUpperCase();
-        const lookupSucceeded = !!(regionResult && regionResult.LookupSucceeded);
         const regions = (regionResult && regionResult.Regions) || [];
         select.innerHTML = '';
 
@@ -233,14 +151,13 @@ define([
         });
 
         const selectedIsSupported = normalized.some(region => region.Code === selected);
-        if (selected && !selectedIsSupported && !lookupSucceeded) {
+        if (selected && !selectedIsSupported) {
             const savedOption = document.createElement('option');
             savedOption.value = selected;
             savedOption.textContent = 'Saved value (' + selected + ')';
             select.appendChild(savedOption);
         }
-        select.value = selectedIsSupported || !lookupSucceeded ? selected : '';
-        return !!selected && lookupSucceeded && !selectedIsSupported;
+        select.value = selected;
     }
 
     function fetchTrendingRegions(apiClient) {
@@ -279,43 +196,8 @@ define([
                 Regions: regions
             };
         }).catch(error => {
-            console.log('[YT] Supported-region lookup failed:', error);
             return { LookupSucceeded: false, Regions: [] };
         });
-    }
-
-    function bindTabNavigation(view) {
-        const navButtons = view.querySelectorAll('.nav-button');
-        const pages = {
-            settingsPage: field(view, 'settingsPage'),
-            setupGuidePage: field(view, 'setupGuidePage')
-        };
-
-        navButtons.forEach(button => {
-            button.addEventListener('click', e => {
-                e.preventDefault();
-                const target = button.getAttribute('data-target');
-
-                navButtons.forEach(item => item.classList.remove('ui-btn-active'));
-                button.classList.add('ui-btn-active');
-
-                Object.keys(pages).forEach(key => {
-                    if (pages[key]) {
-                        pages[key].classList.toggle('hide', key !== target);
-                    }
-                });
-
-                if (target === 'setupGuidePage') {
-                    setGuideImages(view);
-                }
-            });
-        });
-    }
-
-    function showToast(type, text) {
-        if (typeof toast === 'function') {
-            toast({ type: type, text: text });
-        }
     }
 
     // Compares two version strings ("2.0.9.8") numerically. Returns >0 if
@@ -394,13 +276,12 @@ define([
 
         const showUpdateBadge = (latest) => {
             if (!badgeEl) return;
-            badgeEl.textContent = 'Update available: ' + String(latest).replace(/^v/i, '');
-            // Inline overrides win over the HTML's inline display:none.
+            badgeEl.textContent = 'Update available: ' + String(latest).replace(/^v/i, '').split('-')[0];
             badgeEl.style.cssText = 'display:inline-block;padding:2px 10px;border-radius:999px;background:#d12c2c;color:#fff;font-weight:700;font-size:0.8em;letter-spacing:0.02em;';
         };
 
         const finish = (currentVersion) => {
-            versionEl.textContent = currentVersion || 'unknown';
+            versionEl.textContent = (currentVersion || 'unknown').split('-')[0];
             console.log('[YT] Installed plugin version =', currentVersion);
             fetchLatestGithubVersion().then(latest => {
                 if (!latest) return;
@@ -441,495 +322,423 @@ define([
         }
     }
 
+    function parseEntry(raw) {
+        let value = raw;
+        const badLink = 'Use a YouTube channel or playlist link.';
+        if (/^(?:[\w+.-]+:|\/\/|www\.|(?:[\w-]+\.)+(?:youtube\.com|youtu\.be|[\w-]+\/)|(?:youtube\.com|youtu\.be)(?:\/|$))/i.test(value)) {
+            try {
+                const url = new URL(value.includes('://') ? value : 'https://' + value.replace(/^\/+/, ''));
+                if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port ||
+                    !/^(?:(?:www|m|music)\.)?youtube\.com$|^youtu\.be$/.test(url.hostname)) return { error: badLink };
+                const path = decodeURIComponent(url.pathname).replace(/\/+$/, '');
+                if (url.searchParams.has('list')) {
+                    value = url.searchParams.get('list');
+                    if (!/^(PL|UU|OL|WL)/.test(value)) return { error: 'Unsupported playlist ID.' };
+                } else if (url.hostname !== 'youtu.be' && /^\/@[^/]+$/.test(path)) value = path.slice(1);
+                else if (url.hostname !== 'youtu.be' && path.startsWith('/channel/UC')) value = path.slice(9);
+                else return { error: badLink };
+            } catch (_) { return { error: badLink }; }
+        }
+        if (value.startsWith('WL')) return { error: 'Private Watch Later playlists cannot be shared.' };
+        if (value.startsWith('@')) return /^@[\p{L}\p{M}\p{N}_.·-]+$/u.test(value)
+            ? { value, type: 'Channel' } : { error: 'Invalid channel handle.' };
+        if (value.startsWith('UC')) return /^UC[\w-]{22}$/.test(value)
+            ? { value, type: 'Channel' } : { error: 'Invalid channel ID. Use UC followed by 22 characters.' };
+        if (/^(PL|OL|UU)/.test(value)) return /^(PL|OL|UU)[\w-]+$/.test(value)
+            ? { value, type: 'Playlist' } : { error: 'Invalid playlist ID.' };
+        return { value, type: 'Search' };
+    }
+
+    function action(parent, label, callback) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.addEventListener('click', callback);
+        parent.appendChild(button);
+        return button;
+    }
+
     return class extends BaseView {
         constructor(view, params) {
             super(view, params);
-            this.config = {};
-            this.savedItems = [];
-            this.watchLaterItems = [];
-            this._saveInFlight = false;
-            this._pendingSave = null;
-            this._saveRevision = 0;
-            this._loadRevision = 0;
-            this._hasLoadedConfiguration = false;
-            this._regionResult = { LookupSucceeded: false, Regions: [] };
-            this._regionLookupRevision = 0;
-            this._regionLookupApiKey = '';
-            this._serverStatusRevision = 0;
+            this.el = id => field(view, id);
+            this.form = view.querySelector('.youtubeConfigurationForm');
+            this.entry = this.el('txtSavedItemEntry');
+            this.key = this.el('txtApiKey');
+            this.pending = {};
+            this.generation = 0;
+            this.statusRequest = 0;
+            this.regionsRequest = 0;
+            this.bind();
         }
 
-        onResume(options) {
-            super.onResume(options);
-            populateTrendingRegions(
-                this.view,
-                this._regionResult,
-                value(this.view, 'selectTrendingRegion'));
-            this.bindEventListeners(this.view);
-            this.loadData(this.view);
-            this.checkPersonalServer();
+        bind() {
+            const el = this.el;
+            el('guideToggle').onclick = () => {
+                const show = el('setupGuidePage').hidden;
+                el('settingsPage').hidden = show;
+                el('setupGuidePage').hidden = !show;
+                if (show) setGuideImages(this.view);
+                el('guideToggle').textContent = show ? 'Back to settings' : 'Setup Guide';
+                el('guideToggle').scrollIntoView({ block: 'center' });
+            };
+            this.form.onsubmit = event => event.preventDefault();
+            el('reloadSettings').onclick = () => this.load();
+            el('quotaSummary').onclick = () => {
+                el('usage').open = true;
+                el('usage').querySelector('summary').focus();
+                el('usage').scrollIntoView({ block: 'center' });
+            };
+            el('changeKey').onclick = () => {
+                this.showKeyEditor(true);
+                this.key.focus();
+            };
+            el('cancelKey').onclick = () => this.showKeyEditor(!this.hasKey);
+            el('saveKey').onclick = () => this.saveKey();
+            this.key.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); this.saveKey(); } };
+            this.entry.oninput = () => {
+                el('entryOptions').hidden = !splitEntries(this.entry.value).some(s => parseEntry(s).type === 'Playlist');
+                if (el('entryOptions').hidden) el('autoPlaylist').checked = false;
+                this.entry.rows = Math.min(5, this.entry.value.split('\n').length);
+            };
+            this.entry.onkeydown = e => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.add(); }
+            };
+            el('btnAddSavedItem').onclick = () => this.add();
+            this.view.querySelector('.ytPersonalServerReload').onclick = () => this.checkServer();
+            el('retrySave').onclick = () => this.flush();
+            this.form.querySelectorAll('[data-setting]').forEach(control => {
+                const number = control.type === 'number';
+                control.addEventListener(number ? 'input' : 'change', () => {
+                    if (!this.loaded) return;
+                    const name = control.dataset.setting;
+                    const patch = { [name]: number ? control.valueAsNumber :
+                        control.type === 'checkbox' ? control.checked : control.value };
+                    if (name === 'ShowShorts') patch.HideShorts = false;
+                    this.visibleSettings();
+                    this.queue(patch, control.closest('section, details'));
+                });
+            });
         }
 
+        onResume(options) { super.onResume(options); this.load(); }
         onPause(options) {
-            this._serverStatusRevision++;
-            const status = this.view.querySelector('.ytPersonalServerStatus');
-            if (status) status.textContent = '';
+            clearTimeout(this.timer);
+            // A second edit may still be debouncing behind an in-flight save.
+            // Keep its patch on the same client and wait for it before reloading.
+            if (this.saving && Object.keys(this.pending).length && this.form.checkValidity()) {
+                const patch = this.pending;
+                this.pending = {};
+                this.draining = this.saving.then(() => this.post(patch)).catch(() => {});
+            } else this.flush();
+            this.loaded = false;
+            this.generation++;
+            this.statusRequest++;
+            this.regionsRequest++;
+            this.view.querySelector('.ytPersonalServerStatus').textContent = '';
+            this.el('personalSummary').textContent = '';
+            this.el('diagnostics').textContent = '';
+            this.key.value = '';
             super.onPause(options);
         }
 
-        async checkPersonalServer() {
-            const api = client(), revision = ++this._serverStatusRevision;
-            const status = this.view.querySelector('.ytPersonalServerStatus');
-            if (!api || !status) return;
-            const owner = api.getCurrentUserId();
-            status.textContent = 'Checking running server…';
+        async load() {
+            const api = client(), generation = ++this.generation, el = this.el;
+            this.loaded = false;
+            setConfigurationControlsDisabled(this.view, true);
+            el('loadError').hidden = true;
             try {
-                const result = await api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/PersonalServerStatus'), dataType: 'json' });
-                if (revision !== this._serverStatusRevision || client() !== api || api.getCurrentUserId() !== owner) return;
-                const controls = result.DispatchVerified && result.Creation && result.Creation.Installed && result.References && result.References.Installed && result.Lists && result.Lists.Installed;
-                status.textContent = 'Saved alpha setting: ' + (result.AlphaEnabled ? 'enabled' : 'disabled')
-                    + '. Worker: ' + (result.WorkerRunning ? 'running' : 'stopped')
-                    + '. Required controls: ' + (controls ? 'installed' : 'unavailable')
-                    + '. Direct YouTube playback ' + (result.RemotePlayback ? 'enabled' : 'inactive')
-                    + '. Restart Emby after changing server settings, then check again.';
-            } catch (error) {
-                if (revision === this._serverStatusRevision && client() === api && api.getCurrentUserId() === owner)
-                    status.textContent = 'Could not read server status. Sign in as an administrator and try again.';
-            }
-        }
-
-        bindEventListeners(view) {
-            if (view.youtubeConfigurationBound) {
-                return;
-            }
-
-            view.youtubeConfigurationBound = true;
-            const serverReload = view.querySelector('.ytPersonalServerReload');
-            if (serverReload) serverReload.addEventListener('click', () => this.checkPersonalServer());
-            bindTabNavigation(view);
-
-            const form = view.querySelector('.youtubeConfigurationForm');
-            if (form) {
-                form.addEventListener('submit', (e) => {
-                    e.preventDefault();
-                    if (this._autoSaveReady) {
-                        this.saveData(view);
-                    }
-                    return false;
-                });
-                // Auto-save: there is no Save button. Any control change persists
-                // immediately (debounced via scheduleAutoSave). Programmatic value
-                // changes during loadData don't fire these events, and the
-                // _autoSaveReady guard blocks saves until the initial load is done.
-                form.addEventListener('change', () => this.scheduleAutoSave(view));
-                form.addEventListener('input', (e) => {
-                    // The "add entry" boxes aren't persisted config fields —
-                    // their text only matters once Add is pressed — so typing
-                    // in them must not schedule a save.
-                    const id = e.target && e.target.id;
-                    if (id === 'txtSavedItemEntry' || id === 'txtWatchLaterEntry') {
-                        return;
-                    }
-                    this.scheduleAutoSave(view);
-                });
-            }
-
-            this.bindEntryControls(
-                view,
-                'txtSavedItemEntry',
-                'btnAddSavedItem',
-                'savedItemsList',
-                () => this.savedItems,
-                value => { this.savedItems = value; },
-                item => classifySavedItem(item),
-                item => {
-                    const kind = classifySavedItem(item);
-                    return kind !== 'Invalid ID' && kind !== 'Private / unsupported';
-                },
-                'Private or malformed YouTube IDs were not added.');
-
-            this.bindEntryControls(
-                view,
-                'txtWatchLaterEntry',
-                'btnAddWatchLaterItem',
-                'watchLaterItemsList',
-                () => this.watchLaterItems,
-                value => { this.watchLaterItems = value; },
-                item => classifyAutoPlaylistItem(item),
-                item => classifyAutoPlaylistItem(item) === 'Playlist',
-                'Only public or unlisted PL, UU or OL playlist IDs can be auto-refreshed.');
-        }
-
-        bindEntryControls(view, inputId, buttonId, listId, getItems, setItems, classify, validate, invalidMessage) {
-            const input = field(view, inputId);
-            const button = field(view, buttonId);
-            const add = () => {
-                const newItems = splitEntries(value(view, inputId));
-                if (newItems.length === 0) {
-                    return;
-                }
-
-                const acceptedItems = validate ? newItems.filter(validate) : newItems;
-                if (acceptedItems.length !== newItems.length) {
-                    setStatus(view, invalidMessage || 'Some entries were not valid.');
-                    showToast('error', invalidMessage || 'Some entries were not valid');
-                }
-                if (acceptedItems.length === 0) {
-                    return;
-                }
-
-                setItems(uniqueEntries(getItems().concat(acceptedItems)));
-                setValue(view, inputId, '');
-                this.renderEntryList(view, listId, getItems, setItems, classify);
-                this.syncEntryFields(view);
-                this.scheduleAutoSave(view);
-            };
-
-            if (button) {
-                button.addEventListener('click', add);
-            }
-
-            if (input) {
-                input.addEventListener('keydown', e => {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        add();
+                await Promise.allSettled([this.draining, this.saving, this.keySave]);
+                if (generation !== this.generation || api !== client()) return;
+                const config = await api.getPluginConfiguration(pluginId);
+                if (generation !== this.generation || api !== client()) return;
+                this.api = api;
+                this.owner = api.getCurrentUserId();
+                this.hasKey = !!(config.ApiKey || '').trim();
+                this.restart = false;
+                this.savedPersonal = !!config.PersonalYouTubeAlphaEnabled;
+                this.regionsLoaded = false;
+                this.saved = splitEntries(config.SavedItems);
+                this.auto = splitEntries(config.WatchLaterPlaylist);
+                this.pollInterval = config.WatchLaterPollMinutes || 3;
+                this.pending = {};
+                el('youtubeConfigurationStatus').hidden = true;
+                this.entry.value = '';
+                this.entry.oninput();
+                el('entryError').hidden = true;
+                populateTrendingRegions(this.view, null, config.TrendingRegion);
+                this.form.querySelectorAll('[data-setting]').forEach(control => {
+                    const name = control.dataset.setting;
+                    if (control.type === 'checkbox') {
+                        control.checked = name === 'ShowShorts' && config.HideShorts ? false :
+                            config[name] ?? ['ShowShorts','ShowTrending','ShowCategories','ShowLikeCount'].includes(name);
+                    } else if (control.type === 'number') control.value = config[name] ?? (name === 'WatchLaterPollMinutes' ? 3 : 50);
+                    else if (name !== 'TrendingRegion') {
+                        const v = name === 'TrendingCategory' && config[name] === '0' ? '' : config[name] || control.options[0].value;
+                        if (![...control.options].some(option => option.value === v)) control.add(new Option(v, v));
+                        control.value = v;
                     }
                 });
+                renderQuota(this.view, config);
+                this.showKeyEditor(!this.hasKey);
+                renderPluginCredits(this.view, api);
+                const homeHelp = version => {
+                    if (generation === this.generation) el('homeRowsDescription').textContent =
+                        compareVersions(version, '4.10') >= 0 ? 'Show folders and a Home row for each channel.' : 'Show channel folders on Home.';
+                };
+                if (api.getSystemInfo) api.getSystemInfo().then(info => homeHelp(info.Version), () => homeHelp(''));
+                else homeHelp('');
+                setConfigurationControlsDisabled(this.view, false);
+                this.loaded = true;
+                this.titles = new Map();
+                this.renderRows();
+                if (this.saved.length || this.auto.length) {
+                    api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/SharedTitles'), dataType: 'json' }).then(data => {
+                        if (generation !== this.generation || client() !== api) return;
+                        this.titles = new Map(Object.entries(data.Titles || {}));
+                        this.el('savedItemsList').querySelectorAll('[data-item]').forEach(node => {
+                            node.textContent = this.titles.get(node.dataset.item) || node.dataset.item;
+                        });
+                    }).catch(() => {}); // The original ID remains usable.
+                }
+                this.checkServer();
+            } catch (_) {
+                if (generation === this.generation) el('loadError').hidden = false;
             }
         }
 
-        renderEntryList(view, listId, getItems, setItems, classify) {
-            const list = field(view, listId);
-            if (!list) {
+        showKeyEditor(open) {
+            const el = this.el;
+            this.key.value = '';
+            el('keyMessage').textContent = '';
+            el('quotaSummary').hidden = el('usageMeters').hidden = !this.hasKey;
+            el('changeKey').hidden = open;
+            (this.hasKey ? el('keyControls') : el('keySetup')).appendChild(el('keyEditor'));
+            el('keyEditor').hidden = !open;
+        }
+
+        async saveKey() {
+            const el = this.el, generation = this.generation;
+            if (!this.loaded || this.key.disabled) return;
+            const value = this.key.value.trim();
+            if (!value || /\s/.test(value)) {
+                el('keyMessage').textContent = 'Enter a key without spaces.';
+                this.key.focus();
                 return;
             }
-
-            list.innerHTML = '';
-            const items = getItems();
-
-            if (items.length === 0) {
-                const empty = document.createElement('div');
-                empty.className = 'fieldDescription emptyListNote';
-                empty.textContent = 'No entries added yet.';
-                list.appendChild(empty);
-                return;
+            this.key.disabled = el('saveKey').disabled = el('cancelKey').disabled = true;
+            el('keyMessage').textContent = 'Saving…';
+            try {
+                this.keySave = this.post({ ApiKey: value });
+                await this.keySave;
+                if (generation !== this.generation) return;
+                this.hasKey = true;
+                this.showKeyEditor(false);
+                this.regionsLoaded = false;
+                this.visibleSettings();
+                el('quotaSummary').focus();
+            } catch (_) {
+                if (generation === this.generation) el('keyMessage').textContent = 'Could not save. Try Save key again.';
+            } finally {
+                if (generation === this.generation) this.key.disabled = el('saveKey').disabled = el('cancelKey').disabled = false;
             }
+        }
 
-            const header = document.createElement('div');
-            header.className = 'fieldDescription';
-            header.style.width = '100%';
-            header.style.marginTop = '0';
-            header.innerHTML = items.length + ' entr' + (items.length === 1 ? 'y' : 'ies');
-            list.appendChild(header);
-
-            items.forEach(item => {
-                const chip = document.createElement('div');
-                chip.className = 'itemChip';
-
-                const text = document.createElement('span');
-                text.className = 'itemChipText';
-                text.textContent = item;
-                chip.appendChild(text);
-
-                const badge = document.createElement('span');
-                badge.className = 'entryBadge';
-                badge.textContent = classify(item);
-                chip.appendChild(badge);
-
-                const remove = document.createElement('button');
-                remove.type = 'button';
-                remove.className = 'removeEntryButton';
-                remove.title = 'Remove "' + item + '"';
-                remove.setAttribute('aria-label', 'Remove ' + item);
-                remove.textContent = '×';
-                remove.addEventListener('click', () => {
-                    setItems(getItems().filter(existing => existing !== item));
-                    this.renderEntryList(view, listId, getItems, setItems, classify);
-                    this.syncEntryFields(view);
-                    this.scheduleAutoSave(view);
+        visibleSettings() {
+            const el = this.el, trending = el('chkShowTrending').checked;
+            el('categoryRow').hidden = !trending;
+            el('regionRow').hidden = !trending && !el('chkShowCategories').checked;
+            el('sortHelp').hidden = el('selectChannelSortBy').value === 'date';
+            el('pollRow').hidden = !this.auto.length;
+            if (!this.auto.length && !el('numWatchLaterPollMinutes').validity.valid) {
+                delete this.pending.WatchLaterPollMinutes;
+                el('numWatchLaterPollMinutes').value = this.pollInterval;
+            }
+            if (!el('regionRow').hidden && this.hasKey && !this.regionsLoaded) {
+                this.regionsLoaded = true;
+                const revision = ++this.regionsRequest;
+                fetchTrendingRegions(this.api).then(result => {
+                    if (revision === this.regionsRequest) populateTrendingRegions(this.view, result, el('selectTrendingRegion').value);
                 });
-                chip.appendChild(remove);
-
-                list.appendChild(chip);
-            });
-        }
-
-        syncEntryFields(view) {
-            setValue(view, 'txtSavedItems', this.savedItems.join(', '));
-            setValue(view, 'txtWatchLaterPlaylist', this.watchLaterItems.join(', '));
-        }
-
-        renderAllEntryLists(view) {
-            this.renderEntryList(
-                view,
-                'savedItemsList',
-                () => this.savedItems,
-                value => { this.savedItems = value; },
-                item => classifySavedItem(item));
-
-            this.renderEntryList(
-                view,
-                'watchLaterItemsList',
-                () => this.watchLaterItems,
-                value => { this.watchLaterItems = value; },
-                item => classifyAutoPlaylistItem(item));
-        }
-
-        refreshTrendingRegions(view, apiClient, loadRevision, apiKeyAtRequest) {
-            const lookupRevision = ++this._regionLookupRevision;
-            const selectedBeforeLookup = value(view, 'selectTrendingRegion');
-            this._regionLookupApiKey = String(apiKeyAtRequest || '').trim();
-
-            return fetchTrendingRegions(apiClient).then(regionResult => {
-                if (lookupRevision !== this._regionLookupRevision
-                    || (loadRevision != null && loadRevision !== this._loadRevision)
-                    || value(view, 'selectTrendingRegion') !== selectedBeforeLookup) {
-                    return;
-                }
-
-                if (regionResult.LookupSucceeded) {
-                    this._regionResult = regionResult;
-                }
-
-                // A transient refresh failure must not discard a previously
-                // validated region list from this page instance.
-                const displayResult = regionResult.LookupSucceeded
-                    ? regionResult
-                    : this._regionResult;
-                const resetUnsupported = populateTrendingRegions(
-                    view,
-                    displayResult,
-                    selectedBeforeLookup);
-                if (resetUnsupported) {
-                    setStatus(view, 'The saved region is not supported by YouTube and was reset to the default.');
-                    this.scheduleAutoSave(view);
-                }
-            });
-        }
-
-        loadData(view) {
-            this._autoSaveReady = false;
-            setConfigurationControlsDisabled(view, true);
-            const apiClient = client();
-            if (!apiClient) {
-                if (this._autoSaveTimer) {
-                    clearTimeout(this._autoSaveTimer);
-                    this._autoSaveTimer = null;
-                }
-                setStatus(view, 'Could not find the Emby API client.');
-                return;
             }
+        }
 
-            // Preserve a debounced edit before reloading, then wait until the
-            // serialized save queue is empty. A stale GET must never repaint
-            // the form while an older POST is still being committed.
-            if (this._autoSaveTimer) {
-                clearTimeout(this._autoSaveTimer);
-                this._autoSaveTimer = null;
-                this.saveData(view);
+        async checkServer() {
+            const id = ++this.statusRequest, api = this.api;
+            this.serverStatus(null, 'Checking…');
+            try {
+                const status = await api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/PersonalServerStatus'), dataType: 'json' });
+                if (this.statusRequest !== id || client() !== api || this.owner !== api.getCurrentUserId()) return;
+                this.savedPersonal = !!status.AlphaEnabled;
+                this.serverStatus(status);
+            } catch (_) {
+                if (this.statusRequest === id) this.serverStatus(null, 'Status unavailable');
             }
-            const loadRevision = ++this._loadRevision;
-            const requestWhenIdle = () => {
-                if (loadRevision !== this._loadRevision) {
-                    return;
-                }
-                if (this._saveInFlight || this._pendingSave) {
-                    setTimeout(requestWhenIdle, 100);
-                    return;
-                }
+        }
 
-                const saveRevisionAtRequest = this._saveRevision;
-                loading.show();
-                apiClient.getPluginConfiguration(pluginId).then(loadedConfig => {
-                    if (loadRevision !== this._loadRevision) {
-                        loading.hide();
-                        return;
-                    }
-                    if (this._saveInFlight
-                        || this._pendingSave
-                        || saveRevisionAtRequest !== this._saveRevision) {
-                        loading.hide();
-                        setTimeout(requestWhenIdle, 100);
-                        return;
-                    }
-                    this.config = loadedConfig || {};
-                    const config = this.config;
+        serverStatus(status, fallback) {
+            const saved = this.savedPersonal ? 'On' : 'Off', el = this.el;
+            const running = status ? (status.WorkerRunning && status.RemotePlayback ? 'On' : 'Off') : fallback;
+            const restart = status ? saved !== running : this.restart;
+            this.restart = restart;
+            const summary = [restart ? 'Restart Emby to apply changes' : '', fallback || (!restart ? saved : '')].filter(Boolean).join(' · ');
+            el('personalSummary').textContent = summary;
+            el('personalSummary').classList.toggle('ytWarning', !!restart || fallback === 'Status unavailable');
+            this.view.querySelector('.ytPersonalServerStatus').textContent = (restart ? 'Restart Emby to apply changes. ' : '') +
+                'Saved setting: ' + saved + ' · Running server: ' + running;
+            const controls = status && status.DispatchVerified && ['Creation', 'References', 'Lists'].every(name => status[name] && status[name].Installed);
+            el('diagnostics').textContent = !status ? fallback : 'Worker: ' + (status.WorkerRunning ? 'running' : 'stopped') +
+                '. Required controls: ' + (controls ? 'installed' : 'unavailable') +
+                '. Direct YouTube playback: ' + (status.RemotePlayback ? 'enabled' : 'inactive') + '.';
+        }
 
-                    setValue(view, 'txtApiKey', config.ApiKey);
-                    setChecked(view, 'chkPersonalYouTubeAlphaEnabled', config.PersonalYouTubeAlphaEnabled);
-                    this.savedItems = uniqueEntries(splitEntries(config.SavedItems));
-                    this.watchLaterItems = uniqueEntries(splitEntries(config.WatchLaterPlaylist));
-                    this.syncEntryFields(view);
-                    this.renderAllEntryLists(view);
-                    setChecked(view, 'chkShowRootFoldersAtTopLevel', !!config.ShowRootFoldersAtTopLevel);
-                    setChecked(view, 'chkShowTrending', config.ShowTrending !== false);
-                    setChecked(view, 'chkShowCategories', config.ShowCategories !== false);
-                    setChecked(view, 'chkShowShorts', config.HideShorts === true ? false : config.ShowShorts !== false);
-                    const resetFromKnownRegions = populateTrendingRegions(
-                        view,
-                        this._regionResult,
-                        config.TrendingRegion);
-                    setValue(view, 'selectTrendingCategory', config.TrendingCategory === '0' ? '' : (config.TrendingCategory || ''));
-                    setChecked(view, 'chkShowLikeCount', config.ShowLikeCount !== false);
-                    setChecked(view, 'chkShowCommentCount', !!config.ShowCommentCount);
-                    setValue(view, 'selectChannelSortBy', config.ChannelSortBy || 'date');
-                    setValue(view, 'numMaxChannelVideos', config.MaxChannelVideos || 50);
-                    setValue(view, 'numMaxSearchVideos', config.MaxSearchVideos || 50);
-                    setValue(view, 'numWatchLaterPollMinutes', config.WatchLaterPollMinutes || 3);
-                    renderQuota(view, config);
-                    setDonateButton(view);
-                    setStatus(view, '');
-                    loading.hide();
-                    renderPluginCredits(view, apiClient);
-                    // Initial values are in place; enable auto-save for real edits.
-                    this._hasLoadedConfiguration = true;
-                    this._autoSaveReady = true;
-                    setConfigurationControlsDisabled(view, false);
+        add() {
+            const rejected = [], errors = new Set();
+            const existing = new Set(this.saved.concat(this.auto));
+            let changed = false;
+            for (const raw of splitEntries(this.entry.value)) {
+                const item = parseEntry(raw);
+                if (item.error) { rejected.push(raw); errors.add(item.error); continue; }
+                if (existing.has(item.value)) continue;
+                existing.add(item.value);
+                (item.type === 'Playlist' && this.el('autoPlaylist').checked ? this.auto : this.saved).push(item.value);
+                changed = true;
+            }
+            this.entry.value = rejected.join('\n');
+            this.entry.oninput();
+            this.el('entryError').textContent = [...errors].join(' ');
+            this.el('entryError').hidden = !errors.size;
+            if (errors.size) this.entry.focus();
+            if (changed) this.commitLists();
+        }
 
-                    if (resetFromKnownRegions) {
-                        setStatus(view, 'The saved region is not supported by YouTube and was reset to the default.');
-                        this.scheduleAutoSave(view);
-                    }
+        commitLists() {
+            this.renderRows();
+            this.queue({ SavedItems: this.saved.join(', '), WatchLaterPlaylist: this.auto.join(', ') }, this.el('contentSettings'));
+        }
 
-                    // Region discovery is deliberately independent of the
-                    // main config load. A slow or unreachable YouTube API must
-                    // never keep the whole settings page disabled.
-                    this.refreshTrendingRegions(view, apiClient, loadRevision, config.ApiKey);
-                }, error => {
-                    if (loadRevision !== this._loadRevision) {
-                        loading.hide();
-                        return;
-                    }
-                    loading.hide();
-                    console.error('Error loading YouTube configuration:', error);
-                    this._autoSaveReady = this._hasLoadedConfiguration;
-                    setConfigurationControlsDisabled(view, !this._hasLoadedConfiguration);
-                    setStatus(
-                        view,
-                        this._hasLoadedConfiguration
-                            ? 'Could not refresh plugin settings; keeping the last loaded values.'
-                            : 'Could not load plugin settings. Reopen this page to retry.');
-                    showToast('error', 'Could not load YouTube settings');
+        replace(old, item, automatic) {
+            const destination = automatic ? this.auto : this.saved;
+            const index = destination.indexOf(old);
+            this.saved = this.saved.filter(value => value !== old);
+            this.auto = this.auto.filter(value => value !== old);
+            const target = automatic ? this.auto : this.saved;
+            if (item) target.splice(index < 0 ? target.length : index, 0, item);
+            this.commitLists();
+            this.entry.focus();
+        }
+
+        renderRows() {
+            const list = this.el('savedItemsList');
+            list.replaceChildren();
+            const items = new Set(this.saved.concat(this.auto));
+            for (const value of items) {
+                const type = parseEntry(value).type || 'Unsupported';
+                const automatic = this.auto.includes(value);
+                const row = document.createElement('div');
+                row.className = 'ytRow';
+                const header = document.createElement('div');
+                header.className = 'ytLine';
+                const title = document.createElement('strong'), label = document.createElement('small');
+                title.dataset.item = value;
+                title.textContent = this.titles.get(value) || value;
+                label.textContent = (automatic ? 'Auto-refresh · ' : '') + type;
+                header.append(title, label);
+                const menu = document.createElement('div');
+                menu.className = 'ytActions';
+                menu.hidden = true;
+                const toggle = action(header, '•••', () => {
+                    menu.hidden = !menu.hidden;
+                    toggle.setAttribute('aria-expanded', String(!menu.hidden));
                 });
-            };
-            requestWhenIdle();
-        }
-
-        saveData(view) {
-            const apiClient = client();
-            if (!apiClient) {
-                setStatus(view, 'Could not find the Emby API client.');
-                return;
-            }
-
-            const config = Object.assign({}, this.config || {});
-            config.ApiKey = value(view, 'txtApiKey').trim();
-            if (field(view, 'chkPersonalYouTubeAlphaEnabled')) {
-                config.PersonalYouTubeAlphaEnabled = checked(view, 'chkPersonalYouTubeAlphaEnabled');
-                // Keep legacy media settings on disk for rollback. A remote
-                // catalog has no tool paths or media budget to validate.
-                ['DownloaderPath', 'FfmpegPath', 'NodePath', 'MaxVideos', 'MaxVideoBytes', 'MaxCollectionBytes', 'MaxStorageBytes']
-                    .forEach(name => { delete config['PersonalYouTube' + name]; });
-            }
-            this.syncEntryFields(view);
-            config.SavedItems = this.savedItems.join(', ');
-            config.WatchLaterPlaylist = this.watchLaterItems.join(', ');
-            config.ShowRootFoldersAtTopLevel = checked(view, 'chkShowRootFoldersAtTopLevel');
-            config.ShowTrending = checked(view, 'chkShowTrending');
-            config.ShowCategories = checked(view, 'chkShowCategories');
-            config.ShowShorts = checked(view, 'chkShowShorts');
-            config.HideShorts = false;
-            config.TrendingRegion = value(view, 'selectTrendingRegion').trim().toUpperCase();
-            config.TrendingCategory = value(view, 'selectTrendingCategory').trim();
-            config.ShowLikeCount = checked(view, 'chkShowLikeCount');
-            config.ShowCommentCount = checked(view, 'chkShowCommentCount');
-            config.ChannelSortBy = value(view, 'selectChannelSortBy') || 'date';
-            config.MaxChannelVideos = numberValue(view, 'numMaxChannelVideos', 50, 1, 150);
-            config.MaxSearchVideos = numberValue(view, 'numMaxSearchVideos', 50, 1, 150);
-            config.WatchLaterPollMinutes = numberValue(view, 'numWatchLaterPollMinutes', 3, 1, 60);
-            config.Donate = defaultDonateUrl;
-            delete config.ShowRecentlyAdded;
-            delete config.ShowLiveFolders;
-            delete config.RecentlyAddedPerChannel;
-            delete config.QuotaStatus;
-            delete config.QuotaUsedToday;
-            delete config.QuotaDailyLimit;
-            delete config.QuotaResetSeconds;
-            delete config.QuotaLifetime;
-            delete config.QuotaSearchCallsToday;
-            delete config.QuotaSearchDailyLimit;
-            delete config.QuotaOtherUnitsToday;
-            delete config.QuotaOtherDailyLimit;
-            delete config.QuotaTotalSearchCalls;
-            delete config.QuotaTotalOtherUnits;
-            delete config.ShortsEnabled;
-
-            this._pendingSave = {
-                apiClient,
-                config,
-                revision: ++this._saveRevision,
-                view
-            };
-            this.flushSaveQueue();
-        }
-
-        flushSaveQueue() {
-            if (this._saveInFlight || !this._pendingSave) {
-                return;
-            }
-
-            const pending = this._pendingSave;
-            this._pendingSave = null;
-            this._saveInFlight = true;
-
-            // Save through the plugin's own endpoint. Requests are serialized and
-            // edits made while one is in flight collapse into the newest snapshot,
-            // so a slow older response can never overwrite newer settings.
-            const view = pending.view;
-            setStatus(view, 'Saving…');
-            pending.apiClient.ajax({
-                type: 'POST',
-                url: pending.apiClient.getUrl('YouTubePlugin/SaveConfiguration'),
-                data: JSON.stringify(pending.config),
-                contentType: 'application/json'
-            }).then(() => {
-                this.config = pending.config;
-                setDonateButton(view);
-                if (!this._pendingSave && pending.revision === this._saveRevision) {
-                    setStatus(view, 'Saved automatically. Restart Emby after changes to personal YouTube server settings.');
-                    const savedApiKey = String(pending.config.ApiKey || '').trim();
-                    if (savedApiKey !== this._regionLookupApiKey) {
-                        this.refreshTrendingRegions(view, pending.apiClient, null, savedApiKey);
-                    }
+                toggle.setAttribute('aria-label', 'Options for ' + value);
+                toggle.setAttribute('aria-expanded', 'false');
+                action(menu, 'Edit', () => {
+                    const input = document.createElement('input');
+                    input.value = value;
+                    input.setAttribute('autocomplete', 'off');
+                    input.setAttribute('aria-label', 'Edit ' + value);
+                    menu.replaceChildren(input);
+                    const apply = () => {
+                        const raw = input.value.trim(), item = parseEntry(raw);
+                        input.setCustomValidity(item.error || (!raw || /[,;\r\n]/.test(raw) ? 'Enter one item.' :
+                            item.value !== value && items.has(item.value) ? 'Already added.' : ''));
+                        if (!input.reportValidity()) return;
+                        if (value !== item.value) this.replace(value, item.value, automatic && item.type === 'Playlist');
+                        else this.renderRows();
+                    };
+                    action(menu, 'Apply', apply);
+                    action(menu, 'Cancel', () => this.renderRows());
+                    input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } };
+                    input.focus();
+                });
+                if (type === 'Playlist') {
+                    const refresh = action(menu, 'Automatically check for new videos', () => this.replace(value, value, !automatic));
+                    refresh.setAttribute('aria-pressed', String(automatic));
+                    if (automatic) refresh.textContent = '✓ ' + refresh.textContent;
                 }
-            }, error => {
-                console.error('Error saving YouTube configuration:', error);
-                if (!this._pendingSave && pending.revision === this._saveRevision) {
-                    setStatus(view, 'Could not save plugin settings.');
-                    showToast('error', 'Could not save YouTube settings');
-                }
-            }).then(() => {
-                this._saveInFlight = false;
-                this.flushSaveQueue();
-            }, error => {
-                console.error('Error finalizing YouTube configuration save:', error);
-                this._saveInFlight = false;
-                this.flushSaveQueue();
-            });
+                action(menu, 'Remove', () => this.replace(value, null, false));
+                row.onkeydown = e => { if (e.key === 'Escape' && !menu.hidden) { toggle.click(); toggle.focus(); } };
+                row.append(header, menu);
+                list.appendChild(row);
+            }
+            this.visibleSettings();
         }
 
-        scheduleAutoSave(view) {
-            // Debounce so typing in a text field doesn't fire a save per keystroke.
-            if (!this._autoSaveReady) {
+        queue(patch, location) {
+            Object.assign(this.pending, patch);
+            location.appendChild(this.el('youtubeConfigurationStatus'));
+            this.feedback('Saving…');
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => this.flush(), 320);
+        }
+
+        feedback(text, retry) {
+            this.el('youtubeConfigurationStatus').hidden = false;
+            this.el('saveStatus').textContent = text;
+            this.el('retrySave').hidden = !retry;
+        }
+
+        async post(patch) {
+            const api = this.api;
+            if (client() !== api || this.owner !== api.getCurrentUserId()) throw new Error();
+            const result = await api.ajax({ type: 'POST', url: api.getUrl('YouTubePlugin/SaveConfiguration'),
+                data: JSON.stringify(patch), contentType: 'application/json', dataType: 'json' });
+            if (!result || !result.Saved) throw new Error();
+        }
+
+        async flush() {
+            if (!this.loaded || this.saving || !Object.keys(this.pending).length) return;
+            const invalid = [...this.form.querySelectorAll('input[type=number]')].find(input => !input.validity.valid);
+            if (invalid) {
+                this.el('advanced').open = true;
+                if (invalid.id === 'numWatchLaterPollMinutes') this.el('pollRow').hidden = false;
+                invalid.reportValidity();
+                this.feedback('Enter a whole number within the range.');
                 return;
             }
-            if (this._autoSaveTimer) {
-                clearTimeout(this._autoSaveTimer);
-            }
-            this._autoSaveTimer = setTimeout(() => {
-                this._autoSaveTimer = null;
-                this.saveData(view);
-            }, 600);
+            const patch = this.pending, generation = this.generation;
+            this.pending = {};
+            this.feedback('Saving…');
+            this.saving = this.post(patch);
+            try {
+                await this.saving;
+                if (generation !== this.generation) return;
+                if (patch.WatchLaterPollMinutes) this.pollInterval = patch.WatchLaterPollMinutes;
+                if ('PersonalYouTubeAlphaEnabled' in patch) {
+                    this.savedPersonal = patch.PersonalYouTubeAlphaEnabled;
+                    this.restart = true;
+                    this.checkServer();
+                }
+                if (!Object.keys(this.pending).length) this.feedback('Saved');
+            } catch (_) {
+                if (generation !== this.generation) return;
+                this.pending = Object.assign(patch, this.pending);
+                clearTimeout(this.timer);
+                this.feedback('Could not save ·', true);
+                return;
+            } finally { this.saving = null; }
+            this.flush();
         }
     };
 });

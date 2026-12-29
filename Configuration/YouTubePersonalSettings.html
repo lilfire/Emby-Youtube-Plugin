@@ -1,36 +1,98 @@
 <div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs-remote1"
      class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false"
      data-forcescrollbar="true" data-centerfocus="true" data-bindheader="true" data-title="YouTube">
-    <style>.ytPersonalForm .ytPersonalCancelDelete[hidden] { display: none !important; }</style>
-    <div class="scrollSlider flex-grow" style="padding: 4.5em 1.5em 1.5em;">
-        <div class="readOnlyContent" style="max-width: 680px;">
-            <p>Velg kanaler til ditt personlige YouTube-bibliotek.</p>
-            <p class="fieldDescription">Kanalene dine vises under YouTube i Emby. Serveren henter videolister og miniatyrbilder. Videoene spilles av direkte fra YouTube når du trykker på spill av. «Lagre og oppdater» henter de nyeste videoene. Serverens API-nøkkel brukes hvis du ikke har lagret en egen.</p>
-            <p class="fieldDescription ytPersonalAvailability" role="status" aria-live="polite">Henter bibliotekstatus…</p>
-            <p class="fieldDescription ytPersonalLimits"></p>
-            <form class="ytPersonalForm">
-                <div class="inputContainer">
-                    <label class="inputLabel" for="ytPersonalApiKey">Personlig YouTube API-nøkkel (valgfri)</label>
-                    <input is="emby-input" id="ytPersonalApiKey" type="password" autocomplete="off" maxlength="256" />
-                    <div class="fieldDescription ytPersonalKeyStatus"></div>
+    <style>
+        .ytPersonalForm { max-width: 700px; margin-inline: auto; overflow-wrap: anywhere; }
+        .ytPersonalForm [hidden] { display: none !important; }
+        .ytPersonalForm :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+        .ytPersonalForm :is(h2,p) { margin: .6em 0; }
+        .ytPersonalForm p:empty { display: none; }
+        .ytPersonalForm h2 { font-size: 1.2em; }
+        .ytPersonalForm :is(.ytLine, .ytChannel, .ytActions) { display: flex; align-items: center; gap: .75em; justify-content: space-between; }
+        .ytPersonalForm .ytActions { justify-content: flex-start; flex-wrap: wrap; }
+        .ytPersonalForm :is(button,summary) { margin: 0; min-height: 2.75em; cursor: pointer; white-space: normal; }
+        .ytPersonalForm :is(.ytAction, a) { font: inherit; color: inherit; background: transparent; border: none; }
+        .ytPersonalForm .ytAction { font-weight: 600; padding: .4em .2em; }
+        .ytPersonalForm .ytAction:hover { text-decoration: underline; }
+        .ytPersonalForm button:disabled { opacity: .72; cursor: default; }
+        .ytPersonalForm .ytChannel { padding: .65em 0; }
+        .ytPersonalForm :is(.ytChannel + .ytChannel, details, .ytPersonalSaveBar) { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+        .ytPersonalForm summary { font-weight: 600; line-height: 2.8; }
+        .ytPersonalForm summary small { float: right; font-weight: normal; }
+        .ytPersonalForm .ytAvatar { flex: none; border-radius: 50%; width: 2.8em; height: 2.8em; display: grid; place-items: center; position: relative; background: color-mix(in srgb, currentColor 12%, transparent); }
+        .ytPersonalForm img { position: absolute; inset: 0; border-radius: 50%; width: 100%; height: 100%; object-fit: cover; }
+        .ytPersonalForm :is(.ytChannelInfo, .ytLine input) { min-width: 0; flex: 1; }
+        .ytPersonalForm .ytChannelInfo a { font-weight: 600; text-decoration: none; }
+        .ytPersonalForm .ytChannelInfo a:hover { text-decoration: underline; }
+        .ytPersonalForm .ytChannelInfo small { display: block; margin-top: .2em; }
+        .ytPersonalForm .ytChannel button { flex-shrink: 0; }
+        .ytPersonalForm .ytPersonalSaveBar { margin: 1em 0; padding: 1em 0; }
+        .ytPersonalForm .ytPersonalSave { min-width: 12em; }
+        .ytPersonalForm .ytPersonalDelete { border: 1px solid currentColor; }
+        @media(max-width: 540px) {
+            .ytPersonalForm .ytMatches { max-height: 36vh; overflow-y: auto; padding-inline: .22em; }
+            .ytPersonalForm .ytPersonalSave { width: 100%; }
+            .ytPersonalForm .ytChannel { scroll-margin-block: 5em 10em; }
+            .ytPersonalForm .ytChannel { gap: .55em; }
+            .ytPersonalForm .ytAvatar { width: 2.25em; height: 2.25em; }
+            .ytPersonalForm .ytPersonalSaveBar { gap: 0; }
+            .ytPersonalForm .ytChannel button { max-width: 30%; }
+        }
+        @media(max-width: 540px) and (min-height: 520px) {
+            .ytPersonalForm.ytDirty:not(:focus-within) .ytPersonalSaveBar,
+            .ytPersonalForm.ytDirty:has(button:focus) .ytPersonalSaveBar {
+                position: sticky; bottom: calc(4.8em + env(safe-area-inset-bottom)); z-index: 1; padding: .5em 0;
+            }
+
+        }
+    </style>
+    <div class="scrollSlider flex-grow" style="padding: 4.5em 1.15em 7em;">
+        <div class="readOnlyContent ytPersonalForm">
+            <form class="ytSearchForm" role="search">
+                <h2><label for="ytChannelQuery">Finn en kanal</label></h2>
+                <div class="ytLine">
+                    <input is="emby-input" id="ytChannelQuery" type="search" autocomplete="off" maxlength="512" placeholder="Navn eller @brukernavn" disabled />
+                    <button is="emby-button" class="raised button-submit ytSearch" type="submit" disabled>Søk</button>
                 </div>
-                <label class="checkboxContainer">
-                    <input is="emby-checkbox" class="ytPersonalClearKey" type="checkbox" />
-                    <span>Slett min personlige API-nøkkel</span>
-                </label>
-                <div class="inputContainer" style="margin-top: 1.5em;">
-                    <label class="inputLabel" for="ytPersonalChannels">YouTube-kanaler</label>
-                    <textarea is="emby-textarea" id="ytPersonalChannels" rows="6" maxlength="2500"></textarea>
-                    <div class="fieldDescription">Kanal-ID-er, én per linje. En kanal-ID begynner med UC. Du finner kanalene under YouTube når listen er klar.</div>
+                <small>Du kan også lime inn en kanallenke.</small>
+            </form>
+            <p class="ytSearchStatus" role="status" aria-live="polite"></p>
+            <section class="ytResults" hidden>
+                <div class="ytLine">
+                    <h2>Søketreff</h2>
+                    <button type="button" class="ytAction ytClose">Lukk treff</button>
                 </div>
-                <div style="display: flex; gap: 1em; flex-wrap: wrap;">
-                    <button is="emby-button" type="submit" class="raised button-submit ytPersonalSave" disabled>Lagre og oppdater</button>
+                <div class="ytMatches"></div>
+                <button type="button" class="ytAction ytMore" hidden>Vis flere</button>
+            </section>
+            <h2>Mine kanaler <span class="ytCount"></span></h2>
+            <p class="ytEmpty" hidden>Søk etter en kanal og velg Legg til.</p>
+            <div class="ytMine"></div>
+            <p class="ytMax" hidden>Du har nådd grensen på 100 kanaler. Fjern en kanal før du legger til en ny.</p>
+            <p class="ytPersonalStatus" role="status" aria-live="polite"></p>
+            <p class="ytPersonalAvailability" role="status" aria-live="polite"></p>
+            <div class="ytPersonalSaveBar ytActions">
+                <button is="emby-button" type="button" class="raised button-submit ytPersonalSave" disabled>Lagre og oppdater</button>
+            </div>
+            <details class="ytKey">
+                <summary>API-nøkkel <small class="ytPersonalKeyStatus"></small></summary>
+                <p class="ytKeyHelp"></p>
+                <label for="ytPersonalApiKey">Personlig API-nøkkel (valgfri)</label>
+                <input is="emby-input" id="ytPersonalApiKey" type="password" autocomplete="off" maxlength="256" disabled />
+                <button type="button" class="ytAction ytPersonalClearKey" hidden>Fjern personlig nøkkel</button>
+                <button type="button" class="ytAction ytSaveKey" hidden>Lagre nøkkel</button>
+            </details>
+            <details class="ytOptions">
+                <summary>Flere valg</summary>
+                <p class="ytPersonalLimits"></p>
+                <p>Kanalene vises under YouTube i Emby. Videoene spilles av direkte fra YouTube.</p>
+                <div class="ytActions">
                     <button is="emby-button" type="button" class="raised ytPersonalReload">Last inn på nytt</button>
                     <button is="emby-button" type="button" class="raised ytPersonalDelete" disabled>Slett samlingen</button>
-                    <button is="emby-button" type="button" class="raised ytPersonalCancelDelete" hidden>Avbryt sletting</button>
+                    <button type="button" class="ytAction ytPersonalCancelDelete" hidden>Avbryt sletting</button>
                 </div>
-            </form>
-            <p class="ytPersonalStatus" role="status" aria-live="polite"></p>
+                <p class="ytConfirm" role="alert"></p>
+            </details>
         </div>
     </div>
 </div>

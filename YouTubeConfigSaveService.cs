@@ -1,3 +1,6 @@
+using MediaBrowser.Controller.Channels;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
 using MediaBrowser.Model.Services;
 using System;
@@ -48,6 +51,10 @@ namespace Emby.YouTubePlugin
         public List<YouTubeRegionInfo> Regions { get; set; } = new();
     }
 
+    [Route("/YouTubePlugin/SharedTitles", "GET")]
+    [Authenticated(Roles = "Admin")]
+    public sealed class GetSharedYouTubeTitles : IReturn<object> { }
+
     public sealed class YouTubeConfigSaveService : IService, IRequiresRequest
     {
         private static readonly JsonSerializerOptions JsonOptions = new()
@@ -61,6 +68,40 @@ namespace Emby.YouTubePlugin
         private static readonly object SaveLock = new();
 
         public IRequest Request { get; set; } = null!;
+
+        private readonly ILibraryManager _library;
+        private readonly IChannelManager _channels;
+
+        public YouTubeConfigSaveService(ILibraryManager library, IChannelManager channels)
+        {
+            _library = library;
+            _channels = channels;
+        }
+
+        // Only reuse direct, indexed children of the registered shared provider.
+        // Opening settings must not trigger lookups for each saved item.
+        public object Get(GetSharedYouTubeTitles request)
+        {
+            var titles = new Dictionary<string, string>(StringComparer.Ordinal);
+            var options = Plugin.Instance?.Options;
+            var configured = ((options?.SavedItems ?? "") + "," + options?.WatchLaterPlaylist)
+                .Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .ToHashSet(StringComparer.Ordinal);
+            var roots = _library.GetItemList(new InternalItemsQuery { Recursive = true, IncludeItemTypes = new[] { "Channel" } });
+            foreach (var root in roots.OfType<Channel>().Where(c => YouTubeFolderWatchStateSynchronizer.OwnsChannel(_channels, c)))
+            {
+                var children = _library.GetItemList(new InternalItemsQuery { ParentIds = new[] { root.InternalId }, Recursive = false, IsFolder = true });
+                foreach (var child in children)
+                {
+                    var external = child.ExternalId;
+                    if (string.IsNullOrWhiteSpace(external) || string.IsNullOrWhiteSpace(child.Name)) continue;
+                    var parts = external.Split("_x_", 2);
+                    if (parts.Length == 2 && parts[0] is "channel" or "playlist" && configured.Contains(parts[1])
+                        && child.Name is not ("Channel" or "Playlist")) titles[parts[1]] = child.Name;
+                }
+            }
+            return new { Titles = titles };
+        }
 
         public async Task<object> Get(GetYouTubeRegions request)
         {

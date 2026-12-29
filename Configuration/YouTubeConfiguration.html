@@ -2,660 +2,200 @@
     class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false" data-forcescrollbar="true"
     data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
-        #youtubeConfigurationRoot .paper-card {
-            padding: 1.5em;
-            margin-top: 1.5em;
-        }
-
-        #youtubeConfigurationRoot .localnav {
-            display: flex;
-            gap: 1em;
-            align-items: center;
-            flex-wrap: wrap;
-            margin-top: 1em;
-        }
-
-        #youtubeConfigurationRoot .nav-button {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            min-width: 112px;
-            min-height: 36px;
-            padding: 0 1.25em !important;
-            border-radius: 4px !important;
-            background: rgba(128, 128, 128, 0.16) !important;
-            color: inherit !important;
-            font-weight: 600;
-            text-align: center;
-            text-decoration: none !important;
-            box-shadow: none !important;
-            box-sizing: border-box;
-        }
-
-        #youtubeConfigurationRoot .nav-button.ui-btn-active {
-            background: #43b545 !important;
-            color: #fff !important;
-        }
-
-        #youtubeConfigurationRoot .nav-button span {
-            width: 100%;
-            text-align: center;
-        }
-
-        #youtubeConfigurationRoot .settingsGrid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 1em 1.5em;
-        }
-
-        #youtubeConfigurationRoot .settingsStack {
-            display: grid;
-            gap: 1.25em;
-        }
-
-        #youtubeConfigurationRoot .inputContainer,
-        #youtubeConfigurationRoot .selectContainer {
-            max-width: 680px;
-            margin-left: 0 !important;
-            margin-right: auto !important;
-            justify-self: start !important;
-        }
-
-        #youtubeConfigurationRoot .entryInputRow {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 0.7em;
-            max-width: 680px;
-            width: 100%;
-            margin-left: 0 !important;
-            margin-right: auto !important;
-            justify-self: start !important;
-        }
-
-        #youtubeConfigurationRoot .entryInputRow input,
-        #youtubeConfigurationRoot .entryInputRow .emby-input,
-        #youtubeConfigurationRoot .entryInputRow .inputContainer {
-            width: 100% !important;
-            max-width: 680px !important;
-            box-sizing: border-box;
-        }
-
-        #youtubeConfigurationRoot .inputContainer input,
-        #youtubeConfigurationRoot .selectContainer select {
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        #youtubeConfigurationRoot .hiddenConfigField {
-            display: none !important;
-        }
-
-        #youtubeConfigurationRoot .entryInputRow>button {
-            align-self: flex-start;
-        }
-
-        #youtubeConfigurationRoot .itemList {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5em;
-            margin-top: 0.85em;
-        }
-
-        #youtubeConfigurationRoot .itemChip {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45em;
-            max-width: 100%;
-            padding: 0.45em 0.55em 0.45em 0.75em;
-            border-radius: 4px;
-            background: rgba(82, 181, 75, 0.16);
-            border: 1px solid rgba(82, 181, 75, 0.35);
-        }
-
-        #youtubeConfigurationRoot .itemChipText {
-            overflow-wrap: anywhere;
-        }
-
-        #youtubeConfigurationRoot .entryBadge {
-            font-size: 0.8em;
-            opacity: 0.75;
-            white-space: nowrap;
-        }
-
-        #youtubeConfigurationRoot .removeEntryButton {
-            border: 0;
-            background: rgba(0, 0, 0, 0.24);
-            color: inherit;
-            width: 1.6em;
-            height: 1.6em;
-            border-radius: 50%;
-            cursor: pointer;
-            line-height: 1;
-            font-size: 1em;
-            font-weight: 600;
-            padding: 0;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            transition: background 0.15s;
-        }
-
-        #youtubeConfigurationRoot .removeEntryButton:hover {
-            background: rgba(220, 50, 50, 0.85);
-            color: #fff;
-        }
-
-        #youtubeConfigurationRoot .listCount {
-            font-size: 0.85em;
-            opacity: 0.65;
-            margin-left: 0.5em;
-        }
-
-        #youtubeConfigurationRoot .emptyListNote {
-            margin-top: 0.85em;
-            opacity: 0.72;
-        }
-
-        #youtubeConfigurationRoot .checkboxGroup {
-            display: grid;
-            gap: 0.75em;
-        }
-
-        #youtubeConfigurationRoot .checkboxGroup .checkboxContainer {
-            display: flex;
-            align-items: center;
-            min-height: 2.4em;
-            margin: 0;
-        }
-
-        #youtubeConfigurationRoot .buttonStack {
-            display: grid;
-            gap: 0.75em;
-            justify-items: start;
-        }
-
-        #youtubeConfigurationRoot .guideSteps {
-            display: grid;
-            gap: 1em;
-        }
-
-        #youtubeConfigurationRoot .guideStep {
-            display: grid;
-            gap: 0.75em;
-            padding: 1em;
-            border-radius: 6px;
-            background: rgba(128, 128, 128, 0.08);
-        }
-
-        #youtubeConfigurationRoot #btnAddSavedItem,
-        #youtubeConfigurationRoot #btnAddWatchLaterItem {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            min-width: 118px;
-            min-height: 36px;
-            padding: 0 1.65em !important;
-            border: 0 !important;
-            border-radius: 999px !important;
-            background: #43b545 !important;
-            color: #fff !important;
-            box-shadow: none !important;
-            box-sizing: border-box;
-            font-weight: 700;
-            text-align: center;
-        }
-
-        #youtubeConfigurationRoot #btnAddSavedItem:hover,
-        #youtubeConfigurationRoot #btnAddWatchLaterItem:hover {
-            background: #36983a !important;
-        }
-
-        #youtubeConfigurationRoot #btnAddSavedItem span,
-        #youtubeConfigurationRoot #btnAddWatchLaterItem span {
-            display: inline-block;
-            width: 100%;
-            text-align: center;
-        }
-
-        /* Keep action-button text centered without changing its overall shape */
-        #youtubeConfigurationRoot .buttons.buttonStack .button-submit span {
-            display: inline-block;
-            width: 100%;
-            text-align: center;
-        }
-
-        #youtubeConfigurationRoot .guideImage {
-            width: 100%;
-            max-width: 920px;
-            border-radius: 6px;
-            border: 1px solid rgba(128, 128, 128, 0.24);
-            background: rgba(0, 0, 0, 0.2);
-            justify-self: start;
-        }
-
-        #youtubeConfigurationRoot .guideStep.noImage {
-            gap: 0.4em;
-        }
-
-        #youtubeConfigurationRoot #txtQuotaStatus {
-            white-space: pre-wrap;
-            margin: 0;
-        }
-
-        #youtubeConfigurationRoot .quotaCard {
-            display: flex;
-            flex-direction: column;
-            gap: 0.65em;
-        }
-
-        #youtubeConfigurationRoot .quotaTopRow {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            gap: 1em;
-            flex-wrap: wrap;
-        }
-
-        #youtubeConfigurationRoot .quotaUsage {
-            display: flex;
-            align-items: baseline;
-            gap: 0.3em;
-        }
-
-        #youtubeConfigurationRoot .quotaNumber {
-            font-size: 1.8em;
-            font-weight: 600;
-            line-height: 1;
-        }
-
-        #youtubeConfigurationRoot .quotaSlash {
-            opacity: 0.45;
-            font-size: 1.1em;
-        }
-
-        #youtubeConfigurationRoot .quotaTotal {
-            opacity: 0.6;
-            font-size: 1.05em;
-        }
-
-        #youtubeConfigurationRoot .quotaUnit {
-            margin-left: 0.5em;
-            font-size: 0.85em;
-            opacity: 0.55;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-        }
-
-        #youtubeConfigurationRoot .quotaPercent {
-            font-size: 1.4em;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-        }
-
-        #youtubeConfigurationRoot .quotaBar {
-            height: 10px;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 5px;
-            overflow: hidden;
-            position: relative;
-            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
-        }
-
-        #youtubeConfigurationRoot .quotaBarFill {
-            height: 100%;
-            width: 0%;
-            border-radius: 5px;
-            background: linear-gradient(90deg, #4caf50 0%, #8bc34a 100%);
-            transition: width 0.4s ease, background 0.4s ease;
-            box-shadow: 0 0 8px rgba(76, 175, 80, 0.45);
-        }
-
-        #youtubeConfigurationRoot .quotaBar.warn .quotaBarFill {
-            background: linear-gradient(90deg, #fb8c00 0%, #ffb74d 100%);
-            box-shadow: 0 0 8px rgba(251, 140, 0, 0.5);
-        }
-
-        #youtubeConfigurationRoot .quotaBar.danger .quotaBarFill {
-            background: linear-gradient(90deg, #e53935 0%, #ef5350 100%);
-            box-shadow: 0 0 10px rgba(229, 57, 53, 0.55);
-        }
-
-        #youtubeConfigurationRoot .quotaFooter {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.85em;
-            opacity: 0.7;
-            gap: 1em;
-            flex-wrap: wrap;
-        }
-
-        #youtubeConfigurationRoot .quotaResetWarn {
-            color: #ffb74d;
-            opacity: 0.95;
+        #youtubeConfigurationRoot { max-width: 800px; margin-inline: auto; padding: 0 0 6em; overflow-wrap: anywhere; }
+        #youtubeConfigurationRoot [hidden] { display: none !important; }
+        #youtubeConfigurationRoot :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+        #youtubeConfigurationRoot :is(section, .youtubeConfigurationForm > details) { border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding: .9em 0; }
+        #youtubeConfigurationRoot :is(h2,p) { margin: 0 0 .6em; }
+        #youtubeConfigurationRoot .youtubeConfigurationForm { max-width: none; width: 100%; }
+        #youtubeConfigurationRoot #guideToggle { display: block; margin-inline-start: auto; }
+        #youtubeConfigurationRoot #keyEditor .ytActions { margin: .65em 0; }
+        #youtubeConfigurationRoot .ytToggle:focus-within { outline: 2px solid currentColor !important; }
+        #youtubeConfigurationRoot h2 { font-size: 1.18em; }
+        #youtubeConfigurationRoot :is(.ytLine, .ytToggle, .ytNumber) { display: flex; align-items: center; gap: .75em; justify-content: space-between; }
+        #youtubeConfigurationRoot :is(.ytToggle, .ytNumber) { min-height: 2.65em; cursor: pointer; }
+        #youtubeConfigurationRoot .ytToggle > :last-child { margin: 0 .4em; }
+        #youtubeConfigurationRoot .ytLine > :first-child { min-width: 0; }
+        #youtubeConfigurationRoot .ytNumber input { width: 5em; }
+        #youtubeConfigurationRoot .ytGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 2em; }
+        #youtubeConfigurationRoot :is(.buttonStack, .ytActions) { display: flex; gap: .5em; flex-wrap: wrap; align-items: center; }
+        #youtubeConfigurationRoot :is(button,.raised) { margin: 0; min-height: 2.6em; white-space: normal; }
+        #youtubeConfigurationRoot .ytAction { color: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; font: inherit; }
+        #youtubeConfigurationRoot summary { cursor: pointer; font-weight: 600; line-height: 1.6; padding: .22em 0; }
+        #youtubeConfigurationRoot details[open] > summary { margin-bottom: .8em; }
+        #youtubeConfigurationRoot summary small { margin-inline-start: 1em; font-weight: normal; }
+        #youtubeConfigurationRoot .ytDetails { padding: .7em 0 0; }
+        #youtubeConfigurationRoot .ytRow { padding: .32em 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+        #youtubeConfigurationRoot .ytRow:last-child { border: none; }
+        #youtubeConfigurationRoot .ytRow small { text-align: end; }
+        #youtubeConfigurationRoot .ytRow strong { flex: 1; }
+        #youtubeConfigurationRoot .ytRow button { background: transparent; font: inherit; border: 0; color: inherit; cursor: pointer; min-width: 2.6em; }
+        #youtubeConfigurationRoot .ytRow button:hover { text-decoration: underline; }
+        #youtubeConfigurationRoot textarea { box-sizing: border-box; width: 100%; resize: vertical; min-height: 2.8em; padding: .65em; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .3em; }
+        #youtubeConfigurationRoot :is(.ytLine input,.ytLine textarea) { flex: 1; min-width: 0; }
+        #youtubeConfigurationRoot select { width: 100%; max-width: 100%; }
+        #youtubeConfigurationRoot #quotaSummary { width: 100%; flex-wrap: wrap; padding: .8em; background: color-mix(in srgb, currentColor 7%, transparent); color: inherit; border: none; border-radius: .5em; text-align: start; cursor: pointer; font: inherit; }
+        #youtubeConfigurationRoot .quotaBar { height: .45em; background: color-mix(in srgb, currentColor 15%, transparent); border-radius: 1em; overflow: hidden; margin: .5em 0; }
+        #youtubeConfigurationRoot .quotaBar div { height: 100%; background: #52a83b; }
+        #youtubeConfigurationRoot .warn div { background: #d89112; }
+        #youtubeConfigurationRoot .danger div { background: #de4234; }
+        #youtubeConfigurationRoot .ytWarning { padding-left: .65em; border-left: .22em solid #d89112; }
+        #youtubeConfigurationRoot #youtubeConfigurationStatus { display: inline-flex; align-items: center; gap: .35em; font-size: .93em; }
+        #youtubeConfigurationRoot .guideStep { margin-top: 1.5em; }
+        #youtubeConfigurationRoot .guideImage { display: block; max-width: 100%; margin: .8em auto; }
+        @media (max-width: 650px) {
+            #youtubeConfigurationRoot .ytGrid { grid-template-columns: minmax(0,1fr); }
+            #youtubeConfigurationRoot #txtSavedItemEntry::placeholder { font-size: .87em; }
+            #youtubeConfigurationRoot .ytRow input { width: 100%; min-width: 0; }
+            #youtubeConfigurationRoot .ytGrid > div { margin-bottom: .6em; }
+            #youtubeConfigurationRoot .ytLine { gap: .4em; }
+            #youtubeConfigurationRoot #quotaSummary { font-size: .9em; }
+            #youtubeConfigurationRoot .ytRow small { max-width: 38%; }
+            #youtubeConfigurationRoot summary small { display: block; }
         }
     </style>
 
-    <div
-        class="scrollSlider flex-direction-column padded-left padded-left-page padded-right padded-top-page padded-bottom-page">
-        <div class="readOnlyContent auto-center" id="youtubeConfigurationRoot" style="max-width: 980px;">
-            <h1 class="pageTitle">YouTube</h1>
-
-            <div data-role="controlgroup" data-type="horizontal" class="localnav">
-                <a is="emby-linkbutton" class="raised nav-button ui-btn-active" href="#" data-role="button"
-                    data-target="settingsPage">Settings</a>
-                <a is="emby-linkbutton" class="raised nav-button" href="#" data-role="button"
-                    data-target="setupGuidePage">Setup Guide</a>
+    <div class="scrollSlider flex-direction-column padded-left padded-left-page padded-right padded-top-page padded-bottom-page">
+        <div class="readOnlyContent auto-center" id="youtubeConfigurationRoot">
+            <button type="button" id="guideToggle" class="ytAction">Setup Guide</button>
+            <div id="loadError" role="alert" hidden>Could not load settings. <button type="button" class="ytAction" id="reloadSettings">Retry</button></div>
+            <div id="settingsPage">
+              <form class="youtubeConfigurationForm" novalidate>
+                <div id="keySetup">
+                    <div id="keyEditor" hidden>
+                        <label for="txtApiKey">YouTube Data API key</label>
+                        <input is="emby-input" id="txtApiKey" type="password" autocomplete="off" maxlength="256" />
+                        <div class="ytActions">
+                            <button is="emby-button" type="button" class="raised button-submit" id="saveKey">Save key</button>
+                            <button type="button" class="ytAction" id="cancelKey">Cancel</button>
+                            <span role="status" id="keyMessage"></span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="ytLine" id="quotaSummary" aria-controls="usage" hidden>
+                    <strong>API key saved</strong><span id="summaryUnits"></span><span id="summarySearch"></span><span aria-hidden="true">&rsaquo;</span>
+                </button>
+                <section id="contentSettings">
+                    <h2>Shared Content</h2>
+                    <div class="ytLine">
+                        <textarea id="txtSavedItemEntry" rows="1" aria-label="Shared content" placeholder="@handle, ID, link or search"></textarea>
+                        <button is="emby-button" type="button" class="raised button-submit" id="btnAddSavedItem">Add</button>
+                    </div>
+                    <small>Separate channels, playlists and searches with commas, semicolons or new lines.</small>
+                    <div id="entryOptions" hidden>
+                        <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="autoPlaylist" /><span>Automatically check for new videos</span></label>
+                    </div>
+                    <div id="entryError" role="alert" class="ytWarning" hidden></div>
+                    <div id="savedItemsList"></div>
+                </section>
+                <section id="appearance">
+                    <h2>Appearance</h2>
+                    <div class="ytGrid">
+                        <div>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowRootFoldersAtTopLevel" data-setting="ShowRootFoldersAtTopLevel" /><span>Show channels on Home</span></label>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowTrending" data-setting="ShowTrending" /><span>Show Trending</span></label>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowCategories" data-setting="ShowCategories" /><span>Show Categories</span></label>
+                        </div>
+                        <div>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowShorts" data-setting="ShowShorts" /><span>Show Shorts</span></label>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowLikeCount" data-setting="ShowLikeCount" /><span>Show like count</span></label>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowCommentCount" data-setting="ShowCommentCount" /><span>Show comment count</span></label>
+                        </div>
+                    </div>
+                    <small id="homeRowsDescription"></small>
+                    <div class="ytGrid">
+                        <div id="regionRow" class="ytDetails">
+                            <label for="selectTrendingRegion">Region</label>
+                            <select is="emby-select" id="selectTrendingRegion" data-setting="TrendingRegion"></select>
+                        </div>
+                        <div id="categoryRow" class="ytDetails">
+                            <label for="selectTrendingCategory">Trending category</label>
+                            <select is="emby-select" id="selectTrendingCategory" data-setting="TrendingCategory">
+                                <option value="">All</option>
+                                <option value="1">Film &amp; Animation</option>
+                                <option value="10">Music</option>
+                                <option value="17">Sports</option>
+                                <option value="20">Gaming</option>
+                                <option value="22">People &amp; Blogs</option>
+                                <option value="23">Comedy</option>
+                                <option value="24">Entertainment</option>
+                                <option value="25">News &amp; Politics</option>
+                                <option value="26">Howto &amp; Style</option>
+                                <option value="27">Education</option>
+                                <option value="28">Science &amp; Technology</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="ytGrid ytDetails">
+                        <label for="selectChannelSortBy">Sort channel videos by</label>
+                        <select is="emby-select" id="selectChannelSortBy" data-setting="ChannelSortBy">
+                            <option value="date">Newest first</option>
+                            <option value="viewCount">View count</option>
+                            <option value="rating">Rating</option>
+                            <option value="relevance">Relevance</option>
+                        </select>
+                    </div>
+                    <small id="sortHelp" hidden>This order uses the daily search quota.</small>
+                </section>
+                <details id="personal">
+                    <summary>Personal YouTube <small id="personalSummary" role="status"></small></summary>
+                    <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkPersonalYouTubeAlphaEnabled" data-setting="PersonalYouTubeAlphaEnabled" /><span>Enable Personal YouTube</span></label>
+                    <p>Users manage their own channels and optional API key in their YouTube settings. Videos play directly from YouTube.</p>
+                    <p class="ytPersonalServerStatus" role="status"></p>
+                    <button type="button" class="ytPersonalServerReload ytAction">Check running server</button>
+                    <details>
+                        <summary>Diagnostics</summary>
+                        <p id="diagnostics"></p>
+                    </details>
+                </details>
+                <details id="advanced">
+                    <summary>Advanced Settings</summary>
+                    <label class="ytNumber">Videos per channel or playlist (1–150)<input is="emby-input" id="numMaxChannelVideos" data-setting="MaxChannelVideos" type="number" required min="1" max="150" step="1" /></label>
+                    <small>Also applies to personal channels. Default 50.</small>
+                    <label class="ytNumber">Videos per search (1–150)<input is="emby-input" id="numMaxSearchVideos" data-setting="MaxSearchVideos" type="number" required min="1" max="150" step="1" /></label>
+                    <small>Default 50.</small>
+                    <div id="pollRow">
+                        <label class="ytNumber">Playlist poll interval in minutes (1–60)<input is="emby-input" id="numWatchLaterPollMinutes" data-setting="WatchLaterPollMinutes" type="number" required min="1" max="60" step="1" /></label>
+                        <small>Default 3 minutes.</small>
+                    </div>
+                </details>
+                <details id="usage">
+                    <summary>API Usage &amp; Configuration</summary>
+                    <div id="keyControls">
+                        <button type="button" id="changeKey" class="ytAction">Change</button>
+                    </div>
+                    <div id="usageMeters">
+                        <div class="ytGrid">
+                            <div>
+                                <strong>Other API units today</strong>
+                                <p><span id="quotaOtherNumber"></span> / <span id="quotaOtherTotal"></span> · <span id="quotaOtherPercent"></span></p>
+                                <div class="quotaBar" id="quotaOtherBar"><div id="quotaOtherBarFill"></div></div>
+                                <small id="quotaOtherLifetime"></small>
+                            </div>
+                            <div>
+                                <strong>Searches today</strong>
+                                <p><span id="quotaSearchNumber"></span> / <span id="quotaSearchTotal"></span> · <span id="quotaSearchPercent"></span></p>
+                                <div class="quotaBar" id="quotaSearchBar"><div id="quotaSearchBarFill"></div></div>
+                                <small id="quotaSearchLifetime"></small>
+                            </div>
+                        </div>
+                        <p id="quotaReset"></p>
+                        <small>Local estimates. Google Cloud Console shows total usage across your project. YouTube may still reject a saved key.</small>
+                    </div>
+                </details>
+                <details>
+                    <summary>About &amp; Support <small id="ytUpdateBadge"></small></summary>
+                    <div class="ytActions">YouTube Plugin v<span id="ytPluginVersion"></span>
+                        <a href="https://github.com/eliasbruno124-dev/Emby-Youtube-Plugin" target="_blank" rel="noopener noreferrer">GitHub</a>
+                        <a id="btnDonate" href="https://paypal.me/eliasbruno123" target="_blank" rel="noopener noreferrer">Donate</a>
+                    </div>
+                </details>
+                <div id="youtubeConfigurationStatus" role="status" hidden>
+                    <span id="saveStatus"></span><button type="button" class="ytAction" id="retrySave" hidden>Retry</button>
+                </div>
+              </form>
             </div>
-
-            <div id="settingsPage" style="margin-top: 2em;">
-                <form class="youtubeConfigurationForm" novalidate>
-                    <div class="paper-card">
-                        <h2 style="margin-top: 0;">Local API-use estimate</h2>
-                        <div class="fieldDescription" style="margin-bottom: 1em;">
-                            Estimated from this plugin's own requests only. Usage by other applications and custom
-                            project limits are not visible here; Google Cloud Console is authoritative. The default
-                            search and regular quotas reset at midnight Pacific Time. Personal libraries use each
-                            user's own key and are not counted here. Keys from the same Google project share one quota.
-                        </div>
-                        <div class="quotaCard">
-                            <div class="inputLabel" style="margin-bottom: 0.5em;">Search requests</div>
-                            <div class="quotaTopRow">
-                                <div class="quotaUsage">
-                                    <span class="quotaNumber" id="quotaSearchNumber">0</span>
-                                    <span class="quotaSlash">/</span>
-                                    <span class="quotaTotal" id="quotaSearchTotal">100</span>
-                                    <span class="quotaUnit">calls</span>
-                                </div>
-                                <div class="quotaPercent" id="quotaSearchPercent">0%</div>
-                            </div>
-                            <div class="quotaBar" id="quotaSearchBar">
-                                <div class="quotaBarFill" id="quotaSearchBarFill"></div>
-                            </div>
-                            <div class="quotaFooter">
-                                <span id="quotaReset">⏱ Reset in --</span>
-                                <span id="quotaSearchLifetime">Locally tracked: 0 calls</span>
-                            </div>
-                        </div>
-                        <div class="quotaCard" style="margin-top: 1em;">
-                            <div class="inputLabel" style="margin-bottom: 0.5em;">Regular API quota</div>
-                            <div class="quotaTopRow">
-                                <div class="quotaUsage">
-                                    <span class="quotaNumber" id="quotaOtherNumber">0</span>
-                                    <span class="quotaSlash">/</span>
-                                    <span class="quotaTotal" id="quotaOtherTotal">10,000</span>
-                                    <span class="quotaUnit">units</span>
-                                </div>
-                                <div class="quotaPercent" id="quotaOtherPercent">0%</div>
-                            </div>
-                            <div class="quotaBar" id="quotaOtherBar">
-                                <div class="quotaBarFill" id="quotaOtherBarFill"></div>
-                            </div>
-                            <div class="quotaFooter">
-                                <span>Same daily reset</span>
-                                <span id="quotaOtherLifetime">Locally tracked: 0 units</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="paper-card">
-                        <h2 style="margin-top: 0;">API</h2>
-                        <div class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="txtApiKey">YouTube Data API Key</label>
-                            <input is="emby-input" id="txtApiKey" type="password" autocomplete="off" />
-                            <div class="fieldDescription">
-                                Required. Create a key using the <strong>Setup Guide</strong>.
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="paper-card">
-                        <h2 style="margin-top: 0;">Content</h2>
-                        <div class="settingsStack">
-                            <div class="inputContainer">
-                                <label class="inputLabel inputLabelUnfocused" for="txtSavedItemEntry">Saved Content</label>
-                                <input id="txtSavedItems" class="hiddenConfigField" type="hidden" />
-                                <div class="entryInputRow">
-                                    <input is="emby-input" id="txtSavedItemEntry" type="text" autocomplete="off"
-                                        placeholder="@handle, channel ID, playlist ID, or search text" />
-                                    <button is="emby-button" type="button" id="btnAddSavedItem"
-                                        class="raised button-submit">
-                                        <span>Add</span>
-                                    </button>
-                                </div>
-                                <div class="fieldDescription">
-                                    Use <code>@handles</code>, <code>UC...</code> channel IDs, public/unlisted
-                                    <code>PL...</code>/<code>UU...</code>/<code>OL...</code> playlists, or search text.<br>
-                                    Separate entries with commas or newlines. Enter adds; <strong>×</strong> removes.
-                                    Searches use extra quota.
-                                </div>
-                                <div id="savedItemsList" class="itemList"></div>
-                            </div>
-
-                            <div class="inputContainer">
-                                <label class="inputLabel inputLabelUnfocused" for="txtWatchLaterEntry">Auto-refreshed
-                                    Playlists</label>
-                                <input id="txtWatchLaterPlaylist" class="hiddenConfigField" type="hidden" />
-                                <div class="entryInputRow">
-                                    <input is="emby-input" id="txtWatchLaterEntry" type="text" autocomplete="off"
-                                        placeholder="Public or unlisted playlist ID: PL..., UU... or OL..." />
-                                    <button is="emby-button" type="button" id="btnAddWatchLaterItem"
-                                        class="raised button-submit">
-                                        <span>Add</span>
-                                    </button>
-                                </div>
-                                <div class="fieldDescription">
-                                    Checks public/unlisted playlists for new videos. Private Watch Later and history
-                                    playlists are not supported.
-                                </div>
-                                <div id="watchLaterItemsList" class="itemList"></div>
-                            </div>
-
-                            <div class="inputContainer">
-                                <label class="inputLabel inputLabelUnfocused" for="numWatchLaterPollMinutes">Playlist
-                                    Poll Interval</label>
-                                <input is="emby-input" id="numWatchLaterPollMinutes" type="number" min="1" max="60"
-                                    step="1" value="3" />
-                                <div class="fieldDescription">
-                                    Check interval in minutes. Default: 3. Shorter intervals use more API quota.
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="paper-card">
-                        <h2 style="margin-top: 0;">Folders</h2>
-                        <div class="fieldDescription" style="margin-bottom: 1em;">
-                            Choose what appears in YouTube and on Home.
-                        </div>
-                        <div class="checkboxGroup">
-                            <div>
-                                <label class="checkboxContainer">
-                                    <input is="emby-checkbox" id="chkShowRootFoldersAtTopLevel" type="checkbox"
-                                        aria-describedby="homeRowsDescription" />
-                                    <span>Show saved channels on Home</span>
-                                </label>
-                                <div class="fieldDescription" id="homeRowsDescription">
-                                    One latest-videos row per channel on Emby 4.10+. Also shows root folders at the top
-                                    level; Emby 4.9 supports folders only.
-                                </div>
-                            </div>
-                            <div>
-                                <label class="checkboxContainer">
-                                    <input is="emby-checkbox" id="chkShowTrending" type="checkbox"
-                                        aria-describedby="trendingDescription" />
-                                    <span>Show Trending</span>
-                                </label>
-                                <div class="fieldDescription" id="trendingDescription">
-                                    Popular videos for your selected region. Refreshes every six hours.
-                                </div>
-                            </div>
-                            <div>
-                                <label class="checkboxContainer">
-                                    <input is="emby-checkbox" id="chkShowCategories" type="checkbox"
-                                        aria-describedby="categoriesDescription" />
-                                    <span>Show Categories</span>
-                                </label>
-                                <div class="fieldDescription" id="categoriesDescription">
-                                    Browse popular videos by category. Uses extra API quota.
-                                </div>
-                            </div>
-                            <div>
-                                <label class="checkboxContainer">
-                                    <input is="emby-checkbox" id="chkShowShorts" type="checkbox"
-                                        aria-describedby="shortsDescription" />
-                                    <span>Show Shorts</span>
-                                </label>
-                                <div class="fieldDescription" id="shortsDescription">
-                                    Turn off to hide detected Shorts.
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="paper-card">
-                        <h2 style="margin-top: 0;">Display</h2>
-                        <div class="settingsStack">
-                            <div class="selectContainer">
-                                <label class="selectLabel" for="selectTrendingRegion">Trending Region</label>
-                                <select is="emby-select" id="selectTrendingRegion"></select>
-                                <div class="fieldDescription">
-                                    Country for Trending and Categories. <em>YouTube default</em> uses the API default;
-                                    Categories fall back to the US.
-                                </div>
-                            </div>
-
-                            <div class="selectContainer">
-                                <label class="selectLabel" for="selectTrendingCategory">Trending Video Category</label>
-                                <select is="emby-select" id="selectTrendingCategory">
-                                    <option value="">All</option>
-                                    <option value="1">Film &amp; Animation</option>
-                                    <option value="10">Music</option>
-                                    <option value="17">Sports</option>
-                                    <option value="20">Gaming</option>
-                                    <option value="22">People &amp; Blogs</option>
-                                    <option value="23">Comedy</option>
-                                    <option value="24">Entertainment</option>
-                                    <option value="25">News &amp; Politics</option>
-                                    <option value="26">Howto &amp; Style</option>
-                                    <option value="27">Education</option>
-                                    <option value="28">Science &amp; Technology</option>
-                                </select>
-                                <div class="fieldDescription">
-                                    Filters Trending only. Choose <em>All</em> for every category.
-                                </div>
-                            </div>
-
-                            <div class="selectContainer">
-                                <label class="selectLabel" for="selectChannelSortBy">Sort Channel Videos By</label>
-                                <select is="emby-select" id="selectChannelSortBy">
-                                    <option value="date">Date</option>
-                                    <option value="viewCount">View count</option>
-                                    <option value="rating">Rating</option>
-                                    <option value="relevance">Relevance</option>
-                                </select>
-                                <div class="fieldDescription">
-                                    <strong>Date</strong>: newest first, lowest quota use. Other orders use YouTube search
-                                    and count toward its separate daily limit.
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="checkboxGroup" style="margin-top: 1em;">
-                            <label class="checkboxContainer">
-                                <input is="emby-checkbox" id="chkShowLikeCount" type="checkbox" />
-                                <span>Show like count</span>
-                            </label>
-                            <label class="checkboxContainer">
-                                <input is="emby-checkbox" id="chkShowCommentCount" type="checkbox" />
-                                <span>Show comment count</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div class="paper-card">
-                        <h2 style="margin-top: 0;">Limits</h2>
-                        <div class="fieldDescription" style="margin-bottom: 1em;">
-                            Higher limits use more quota and take longer to refresh.
-                        </div>
-                        <div class="settingsStack">
-                            <div class="inputContainer">
-                                <label class="inputLabel inputLabelUnfocused" for="numMaxChannelVideos">Max Videos per
-                                    Channel or Playlist</label>
-                                <input is="emby-input" id="numMaxChannelVideos" type="number" min="1" max="150" step="1"
-                                    value="50" />
-                                <div class="fieldDescription">
-                                    Videos per channel or playlist: 1–150. Default: 50.
-                                </div>
-                            </div>
-                            <div class="inputContainer">
-                                <label class="inputLabel inputLabelUnfocused" for="numMaxSearchVideos">Max Videos per
-                                    Search Query</label>
-                                <input is="emby-input" id="numMaxSearchVideos" type="number" min="1" max="150" step="1"
-                                    value="50" />
-                                <div class="fieldDescription">
-                                    Results per search: 1–150. Default: 50. Prefer @handles or channel IDs to save search
-                                    quota.
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="paper-card">
-                        <h2 style="margin-top: 0;">Personal YouTube — closed alpha</h2>
-                        <p>Personal API keys and channels are managed under each user's YouTube settings. Use controlled test content during the alpha. Restart Emby after changing these server settings.</p>
-                        <p class="ytPersonalServerStatus" role="status" aria-live="polite">Server status has not been checked.</p>
-                        <button is="emby-button" type="button" class="raised ytPersonalServerReload">Check running server</button>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label><input is="emby-checkbox" id="chkPersonalYouTubeAlphaEnabled" type="checkbox"><span>Enable personal YouTube alpha</span></label>
-                        </div>
-                        <p class="fieldDescription">Personal channels use the same videos-per-channel limit as saved server channels. The server fetches metadata and thumbnails. Videos play directly from YouTube. A personal API key is optional when a server key is configured.</p>
-                    </div>
-
-                    <div class="paper-card">
-                        <h2 style="margin-top: 0;">Support the Developer</h2>
-                        <p>
-                            This plugin is free and open-source, maintained with a lot of love in my spare time.
-                            If it brings value to your Emby setup, a small donation would mean the world to me.
-                        </p>
-                        <p align="center">
-                            <a id="btnDonate" href="https://paypal.me/eliasbruno123" target="_blank"
-                                rel="noopener noreferrer">
-                                <img src="https://img.shields.io/badge/Donate%20with-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white"
-                                    alt="Donate with PayPal">
-                            </a>
-                        </p>
-                    </div>
-
-                    <p class="fieldDescription" style="margin-top: 1.5em;">
-                        Changes save automatically.
-                    </p>
-
-                    <p id="youtubeConfigurationStatus" class="fieldDescription"></p>
-
-                    <div id="ytPluginCredits"
-                        style="display: flex; align-items: center; flex-wrap: wrap; gap: 0.6em; margin-top: 1.5em; padding-top: 1em; border-top: 1px solid rgba(128,128,128,0.25); font-size: 0.9em; opacity: 0.85;">
-                        <a href="https://github.com/eliasbruno124-dev/Emby-Youtube-Plugin" target="_blank"
-                            rel="noopener noreferrer"
-                            style="display: inline-flex; align-items: center; gap: 0.4em; text-decoration: none; color: inherit;">
-                            <svg height="18" viewBox="0 0 16 16" width="18" aria-hidden="true"
-                                style="fill: currentColor;">
-                                <path
-                                    d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z">
-                                </path>
-                            </svg>
-                            <span>GitHub</span>
-                        </a>
-                        <span style="opacity: 0.5;">·</span>
-                        <span>YouTube Plugin v<span id="ytPluginVersion">…</span></span>
-                        <span id="ytUpdateBadge"
-                            style="display: none; padding: 2px 10px; border-radius: 999px; background: #d12c2c; color: #fff; font-weight: 700; font-size: 0.8em;">Update
-                            available</span>
-                    </div>
-                </form>
-            </div>
-
-            <div id="setupGuidePage" class="hide" style="margin-top: 2em;">
+            <div id="setupGuidePage" hidden>
                 <div class="paper-card">
                     <h2 style="margin-top: 0;">Setup Guide</h2>
                     <p class="fieldDescription">

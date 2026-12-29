@@ -1,240 +1,465 @@
-define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox'], function (BaseView) {
+define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
     'use strict';
+
+    const profilePath = 'YouTubePlugin/MyProfile';
+    const disabled = 'Personlig YouTube er ikke aktivert på serveren. Kontakt administrator.';
+    const missingKey = 'Lagre en personlig nøkkel før du søker, eller be administratoren konfigurere serveren.';
+    const keyErrors = {
+        PersonalKeyRejected: 'YouTube avviste din personlige nøkkel. Endre nøkkel og lagre på nytt.',
+        ServerKeyRejected: 'YouTube avviste serverens nøkkel. Kontakt administrator eller legg inn en personlig nøkkel.'
+    };
+    const searchErrors = {
+        ...keyErrors,
+        MissingKey: missingKey,
+        InvalidChannelLink: 'Lim inn en lenke til en kanal, eller søk etter kanalnavnet.',
+        SearchQuotaExceeded: 'Du kan ikke søke etter navn akkurat nå. Prøv igjen senere.',
+        DirectLookupAvailable: 'Du kan ikke søke etter navn akkurat nå. Prøv et @brukernavn eller en kanallenke.',
+        YouTubeQuotaExceeded: 'YouTube-kvoten er brukt opp. Prøv igjen senere.',
+        Busy: 'Et annet oppslag pågår. Prøv igjen om litt.'
+    };
+    const jobErrors = {
+        StorageBusy: 'Samlingen din er opptatt med en annen oppgave. Prøv å lagre på nytt om litt.',
+        StorageUnavailable: 'Den personlige medielagringen er ikke tilgjengelig. Kontakt administrator.',
+        YouTubeQuotaExceeded: 'YouTube rapporterer at kvoten eller forespørselsgrensen er nådd. Prøv igjen senere.',
+        YouTubeRequestFailed: 'Kunne ikke hente kanalene fra YouTube. Kontroller nøkkelen og prøv igjen.',
+        CleanupFailed: 'Serveren kunne ikke rydde den tidligere samlingen. Kontakt administrator før du prøver igjen.',
+        StorageFull: 'Serverens disk har ikke nok ledig plass. Kontakt administrator.',
+        YouTubeUnavailable: 'Fikk ikke kontakt med YouTube. Prøv igjen senere.',
+        YouTubeCatalogIncomplete: 'YouTube returnerte en ufullstendig videoliste. Prøv igjen senere.',
+        NoVideosFound: 'Kanalene har ingen tilgjengelige videoer.',
+        RefreshFailed: 'Serveren kunne ikke hente videolisten. Kontakt administrator.',
+        StatusUnavailable: 'Serveren kunne ikke lese jobbstatus. Kontakt administrator.'
+    };
+
     function currentClient() {
         return window.ApiClient || (window.Dashboard && Dashboard.getCurrentApiClient && Dashboard.getCurrentApiClient());
     }
-    function ownerId(api) { return String(api.getCurrentUserId() || '').replace(/-/g, '').toLowerCase(); }
-    function limitText(limits) {
-        return limits && limits.VideosPerChannel
-            ? 'Viser opptil ' + limits.VideosPerChannel + ' videoer per kanal, som for serverens kanaler.' : '';
+    function id(value) { return String(value || '').replace(/-/g, '').toLowerCase(); }
+    function owner(api) { return api && id(api.getCurrentUserId()); }
+    function element(tag, text, style) {
+        const node = document.createElement(tag);
+        if (style) node.className = style;
+        node.textContent = text || '';
+        return node;
     }
-    function sameOwner(api, profile) {
-        return ownerId(api) === String(profile.OwnerUserId || '').replace(/-/g, '').toLowerCase();
-    }
-    function missingSettings(profile) {
-        if (!profile.Channels || !profile.Channels.length) return 'Legg til minst én kanal og velg «Lagre og oppdater».';
-        if (!profile.HasApiKey && !profile.HasServerApiKey) return 'Serveren mangler API-nøkkel. Legg inn en personlig nøkkel eller kontakt administrator.';
-        return '';
-    }
+
     return class extends BaseView {
         constructor(view, params) {
             super(view, params);
-            this.profile = null;
-            this.active = false;
-            this.sequence = 0;
-            this.busy = false;
+            const find = selector => view.querySelector(selector);
+            this.el = name => find('.yt' + name);
+            this.query = find('#ytChannelQuery');
+            this.key = find('#ytPersonalApiKey');
+            this.status = this.el('PersonalStatus');
+            this.job = this.el('PersonalAvailability');
+            this.searchStatus = this.el('SearchStatus');
+            this.generation = 0;
+            this.searchNumber = 0;
+            this.jobNumber = 0;
+            this.el('SearchForm').onsubmit = event => { event.preventDefault(); this.search(); };
+            this.query.oninput = () => this.closeResults();
+            this.el('More').onclick = () => this.search(this.next);
+            this.el('Close').onclick = () => { this.closeResults(); this.query.focus(); };
+            this.el('PersonalSave').onclick = () => this.save();
+            this.el('SaveKey').onclick = () => this.save();
+            this.el('PersonalReload').onclick = () => {
+                if (!this.dirty() || window.confirm('Forkast ulagrede endringer og last inn på nytt?')) this.load();
+            };
+            this.el('PersonalDelete').onclick = () => {
+                if (this.pendingDelete) this.save(true);
+                else this.confirmDelete(true);
+            };
+            this.el('PersonalCancelDelete').onclick = () => this.confirmDelete(false);
+            this.el('PersonalClearKey').onclick = () => {
+                this.removeKey = !this.removeKey;
+                this.key.value = '';
+                this.status.textContent = this.removeKey ? 'Den personlige nøkkelen fjernes når du lagrer.' : '';
+                this.controls();
+            };
+            this.key.oninput = () => this.controls();
+        }
+
+        onResume(options) {
+            super.onResume(options);
+            this.active = true;
+            this.load();
+        }
+        onPause(options) { this.active = false; this.clear(); super.onPause(options); }
+        destroy(options) { this.active = false; this.clear(); super.destroy(options); }
+
+        clear() {
+            this.generation++;
+            this.jobNumber++;
+            clearTimeout(this.jobTimer);
             this.jobTimer = null;
-            this.jobSequence = 0;
-            this.jobStatus = view.querySelector('.ytPersonalAvailability');
-            this.form = view.querySelector('.ytPersonalForm');
-            this.key = view.querySelector('#ytPersonalApiKey');
-            this.channels = view.querySelector('#ytPersonalChannels');
-            this.clearKey = view.querySelector('.ytPersonalClearKey');
-            this.saveButton = view.querySelector('.ytPersonalSave');
-            this.deleteButton = view.querySelector('.ytPersonalDelete');
-            this.cancelDeleteButton = view.querySelector('.ytPersonalCancelDelete');
-            this.deletePending = false;
-            this.status = view.querySelector('.ytPersonalStatus');
-            this.keyStatus = view.querySelector('.ytPersonalKeyStatus');
-            this.limits = view.querySelector('.ytPersonalLimits');
-            this.submit = event => { event.preventDefault(); this.save(); };
-            this.reload = () => this.load();
-            this.remove = () => this.deleteCollection();
-            this.cancelDelete = () => { this.resetDelete(); this.status.textContent = ''; };
-            this.form.addEventListener('submit', this.submit);
-            view.querySelector('.ytPersonalReload').addEventListener('click', this.reload);
-            this.deleteButton.addEventListener('click', this.remove);
-            this.cancelDeleteButton.addEventListener('click', this.cancelDelete);
+            clearInterval(this.identityTimer);
+            this.api = this.profile = this.owner = null;
+            this.denied = this.busy = this.conflict = this.removeKey = this.enabled = this.resolving = false;
+            this.lookupTask = null;
+            this.channels = [];
+            this.removed = new Set();
+            this.info = new Map();
+            this.query.value = this.key.value = '';
+            this.status.textContent = this.job.textContent = '';
+            this.el('Key').open = this.el('Options').open = false;
+            this.el('PersonalKeyStatus').textContent = this.el('PersonalLimits').textContent = this.el('KeyHelp').textContent = '';
+            this.el('Mine').replaceChildren();
+            this.el('Count').textContent = '';
+            this.el('Empty').hidden = this.el('Max').hidden = true;
+            this.confirmDelete(false);
+            this.closeResults();
         }
-        onResume(options) { super.onResume(options); this.active = true; this.load(); }
-        onPause(options) {
-            clearTimeout(this.jobTimer); this.jobTimer = null;
-            this.active = false; this.sequence++; this.profile = null; this.busy = false;
-            this.key.value = ''; this.channels.value = ''; this.clearKey.checked = false;
-            this.keyStatus.textContent = ''; this.status.textContent = ''; this.jobStatus.textContent = ''; this.limits.textContent = ''; this.saveButton.disabled = true;
-            this.resetDelete(); this.deleteButton.disabled = true;
-            super.onPause(options);
+
+        valid(generation = this.generation, response) {
+            if (!this.active || generation !== this.generation || !this.api) return false;
+            if (currentClient() === this.api && owner(this.api) === this.owner &&
+                (!response || id(response.OwnerUserId) === this.owner)) return true;
+            this.clear();
+            this.status.textContent = 'Brukeren er endret. Last inn på nytt.';
+            this.el('Options').open = true;
+            return false;
         }
-        render(profile) {
-            this.resetDelete();
-            this.profile = profile;
-            this.profileClient = currentClient();
-            this.channels.value = (profile.Channels || []).join('\n');
-            this.key.value = ''; this.clearKey.checked = false;
-            this.limits.textContent = limitText(profile.Limits);
-            this.keyStatus.textContent = profile.HasApiKey
-                ? 'Din personlige nøkkel brukes. La feltet stå tomt for å beholde den.'
-                : profile.HasServerApiKey ? 'Serverens API-nøkkel brukes. Du kan la feltet stå tomt.'
-                : 'Ingen API-nøkkel er tilgjengelig. Legg inn en egen nøkkel eller kontakt administrator.';
-            this.clearKey.disabled = !profile.HasApiKey;
-            this.deleteButton.disabled = !profile.Revision || profile.State === 'Deleted';
+
+        async call(path, body) {
+            const api = this.api;
+            const options = { type: body ? 'POST' : 'GET', url: api.getUrl(path), dataType: 'json' };
+            if (body) Object.assign(options, { data: JSON.stringify(body), contentType: 'application/json' });
+            return api.ajax(options);
         }
-        resetDelete() {
-            this.deletePending = false;
-            this.deleteButton.textContent = 'Slett samlingen';
-            this.cancelDeleteButton.hidden = true;
+
+        failure(error, generation) {
+            if (!this.valid(generation)) return true;
+            const status = error && (error.status || error.statusCode);
+            if (status === 401 || status === 403) {
+                this.clear();
+                this.status.textContent = 'Økten er utløpt eller tilgangen er fjernet. Logg inn på nytt.';
+                return true;
+            }
+            if (status === 409) { this.changed(); return true; }
+            return false;
         }
-        matches(api, owner, sequence) {
-            return this.active && sequence === this.sequence && currentClient() === api && ownerId(api) === owner;
+
+        changed() {
+            this.conflict = true;
+            this.jobNumber++;
+            this.searchNumber++;
+            this.searching = false;
+            clearTimeout(this.jobTimer);
+            this.jobTimer = null;
+            this.job.textContent = this.searchStatus.textContent = '';
+            this.status.textContent = 'Innstillingene er endret i en annen økt. Last inn på nytt.';
+            this.el('Options').open = true;
+            this.controls();
         }
-        clearPrivateView() {
-            clearTimeout(this.jobTimer); this.jobTimer = null; this.jobSequence++;
-            this.profile = null; this.key.value = ''; this.channels.value = ''; this.clearKey.checked = false;
-            this.profileClient = null;
-            this.keyStatus.textContent = ''; this.jobStatus.textContent = ''; this.limits.textContent = '';
-            this.saveButton.disabled = true; this.resetDelete(); this.deleteButton.disabled = true;
-        }
+
         async load() {
-            if (this.busy) return;
-            const api = currentClient(), sequence = ++this.sequence;
-            const owner = api && ownerId(api);
-            this.clearPrivateView();
-            this.resetDelete(); this.deleteButton.disabled = true;
+            if (this.busy || !this.active) return;
+            this.clear();
+            this.api = currentClient();
+            this.owner = owner(this.api);
+            if (!this.owner) { this.status.textContent = 'Logg inn for å endre YouTube-innstillingene.'; return; }
+            const generation = this.generation;
+            this.identityTimer = setInterval(() => this.valid(), 500);
             this.status.textContent = 'Laster inn…';
-            if (!api || !ownerId(api)) { this.status.textContent = 'Logg inn for å endre YouTube-innstillingene.'; return; }
             try {
-                const profile = await api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/MyProfile'), dataType: 'json' });
-                if (!this.matches(api, owner, sequence)) { if (sequence === this.sequence) this.clearPrivateView(); return; }
-                if (!sameOwner(api, profile)) { this.clearPrivateView(); this.status.textContent = 'Brukeren er endret. Last inn på nytt.'; return; }
-                this.render(profile); this.status.textContent = ''; this.busy = false; this.saveButton.disabled = false;
+                const profile = await this.call(profilePath);
+                if (!this.valid(generation, profile)) return;
+                this.status.textContent = '';
+                this.render(profile);
                 this.loadJob();
             } catch (error) {
-                if (this.matches(api, owner, sequence)) this.status.textContent = 'Kunne ikke hente innstillingene. Logg inn på nytt hvis økten er utløpt.';
+                if (!this.failure(error, generation)) {
+                    this.status.textContent = 'Kunne ikke hente innstillingene. Prøv igjen.';
+                    this.el('Options').open = true;
+                }
             }
         }
+
+        render(profile) {
+            this.profile = profile;
+            this.channels = [...profile.Channels];
+            this.removed.clear();
+            this.removeKey = false;
+            this.key.value = '';
+            this.el('PersonalLimits').textContent = profile.Limits && profile.Limits.VideosPerChannel ?
+                'Viser opptil ' + profile.Limits.VideosPerChannel + ' videoer per kanal, som for serverens kanaler.' : '';
+            this.el('PersonalKeyStatus').textContent = profile.HasApiKey ? 'Personlig nøkkel' :
+                profile.HasServerApiKey ? 'Serverens nøkkel' : 'Ingen nøkkel';
+            this.el('KeyHelp').textContent = profile.HasApiKey ? 'La feltet stå tomt for å beholde nøkkelen.' :
+                profile.HasServerApiKey ? 'Du kan la feltet stå tomt.' : missingKey;
+            this.el('Key').open = !this.hasKey() && this.enabled;
+            this.renderLists();
+        }
+
+        hasKey() { return this.profile && (this.profile.HasApiKey || this.profile.HasServerApiKey); }
+        selected() { return this.channels.filter(channel => !this.removed.has(channel)); }
+        dirtyChannels() { return this.profile && this.selected().join(',') !== this.profile.Channels.join(','); }
+        dirty() { return this.profile && (this.removeKey || !!this.key.value || this.dirtyChannels()); }
+
+        controls() {
+            const locked = this.busy || !this.profile || this.conflict;
+            const canSearch = !locked && this.enabled && this.hasKey();
+            this.query.disabled = !canSearch;
+            this.el('Search').disabled = !canSearch || !this.query.value.trim() || this.searching;
+            this.el('More').disabled = !canSearch || this.searching;
+            this.el('PersonalForm').classList.toggle('ytDirty', !!this.dirty());
+            this.job.hidden = this.enabled && !!this.dirtyChannels() && !this.busy;
+            this.el('PersonalSave').disabled = locked;
+            this.el('PersonalReload').disabled = this.busy;
+            this.el('PersonalDelete').disabled = locked || !this.profile.Revision || this.profile.State === 'Deleted';
+            this.el('PersonalClearKey').hidden = !this.profile || !this.profile.HasApiKey;
+            this.el('PersonalClearKey').disabled = locked;
+            this.el('PersonalClearKey').textContent = this.removeKey ? 'Angre fjerning av nøkkel' : 'Fjern personlig nøkkel';
+            this.el('SaveKey').hidden = !this.profile || this.dirtyChannels() || !!this.hasKey() && !this.key.value;
+            this.el('SaveKey').disabled = locked || !this.key.value.trim();
+            this.key.disabled = locked || this.removeKey;
+            this.el('PersonalForm').querySelectorAll('[data-action]').forEach(button => {
+                button.disabled = locked || button.dataset.action === 'locked';
+            });
+        }
+
         async loadJob() {
-            clearTimeout(this.jobTimer); this.jobTimer = null;
-            const api = currentClient(), sequence = this.sequence;
-            const owner = api && ownerId(api), jobSequence = ++this.jobSequence;
-            if (!this.active || !api || !this.profile) return;
-            if (this.profileClient !== api || !sameOwner(api, this.profile)) { this.clearPrivateView(); return; }
-            let poll = true;
+            clearTimeout(this.jobTimer);
+            this.jobTimer = null;
+            if (!this.valid() || !this.profile || this.conflict) return;
+            const generation = this.generation, number = ++this.jobNumber;
             try {
-                const job = await api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/MyJob'), dataType: 'json' });
-                if (!this.matches(api, owner, sequence) || jobSequence !== this.jobSequence) { if (sequence === this.sequence && jobSequence === this.jobSequence) this.clearPrivateView(); return; }
-                if (!sameOwner(api, job)) { this.clearPrivateView(); return; }
-                if (job.ProfileRevision && job.ProfileRevision !== this.profile.Revision) {
-                    this.jobStatus.textContent = 'Innstillingene er endret i en annen økt. Last inn på nytt.'; poll = false; return;
-                }
+                const job = await this.call('YouTubePlugin/MyJob');
+                if (number !== this.jobNumber || !this.valid(generation, job)) return;
+                if (job.ProfileRevision && job.ProfileRevision !== this.profile.Revision) { this.changed(); return; }
+                const wasEnabled = this.enabled;
+                this.enabled = job.State !== 'Disabled' && !this.denied;
                 const messages = {
-                    Disabled: 'Personlige biblioteker er ikke aktivert på serveren.',
-                    Idle: missingSettings(this.profile) || 'Velg «Lagre og oppdater» for å opprette biblioteket.',
-                    WaitingForSettings: missingSettings(this.profile) || 'Velg «Lagre og oppdater» for å starte.',
-                    Queued: 'Oppdateringen står i kø.',
-                    Cleaning: 'Rydder den tidligere samlingen…',
-                    Fetching: 'Henter videolister fra YouTube…',
-                    Ready: 'Du finner nå ' + job.TotalVideos + ' videoer under YouTube i Emby.',
+                    Disabled: disabled,
+                    Idle: this.profile.Channels.length ? 'Velg «Lagre og oppdater» for å hente videoer.' : '',
+                    WaitingForSettings: !this.hasKey() ? missingKey : this.profile.Channels.length ? 'Velg «Lagre og oppdater» for å hente videoer.' : '',
+                    Queued: 'Henter videoer …', Cleaning: 'Rydder den tidligere samlingen …', Fetching: 'Henter videoer …',
+                    Ready: job.TotalVideos + (job.TotalVideos === 1 ? ' video' : ' videoer') + ' tilgjengelig under YouTube i Emby',
                     Cancelled: 'Oppdateringen ble avbrutt. Lagre for å prøve igjen.',
                     Deleted: 'Den personlige samlingen er slettet.',
                     Failed: 'Oppdateringen mislyktes. Kontroller innstillingene og prøv igjen.'
                 };
-                const errors = {
-                    StorageBusy: 'Samlingen din er opptatt med en annen oppgave. Prøv å lagre på nytt om litt.',
-                    StorageUnavailable: 'Den personlige medielagringen er ikke tilgjengelig. Kontakt administrator.',
-                    YouTubeQuotaExceeded: 'YouTube rapporterer at kvoten eller forespørselsgrensen er nådd. Kvoten deles av alle nøkler i samme Google-prosjekt. Prøv igjen senere.',
-                    YouTubeKeyRejected: this.profile.HasApiKey
-                        ? 'YouTube avviste din personlige nøkkel. Kontroller at YouTube Data API v3 er aktivert og at nøkkelen tillater serveren.'
-                        : 'YouTube avviste serverens nøkkel. Kontakt administrator eller legg inn en personlig nøkkel.',
-                    YouTubeRequestFailed: 'Kunne ikke hente kanalene fra YouTube. Kontroller nøkkelen og prøv igjen.',
-                    CleanupFailed: 'Serveren kunne ikke rydde den tidligere samlingen. Kontakt administrator før du prøver igjen.',
-                    StorageFull: 'Serverens disk har ikke nok ledig plass. Kontakt administrator.',
-                    YouTubeUnavailable: 'Fikk ikke kontakt med YouTube. Prøv igjen senere.',
-                    YouTubeCatalogIncomplete: 'YouTube returnerte en ufullstendig videoliste. Prøv igjen senere.',
-                    NoVideosFound: 'Kanalene har ingen tilgjengelige videoer.',
-                    RefreshFailed: 'Serveren kunne ikke hente videolisten. Kontakt administrator.',
-                    StatusUnavailable: 'Serveren kunne ikke lese jobbstatus. Kontakt administrator.'
-                };
-                this.jobStatus.textContent = (job.State === 'Failed' && errors[job.ErrorCode]) || messages[job.State] || 'Jobbstatus er ikke tilgjengelig.';
+                const rejected = this.profile.HasApiKey ? keyErrors.PersonalKeyRejected : keyErrors.ServerKeyRejected;
+                const failure = job.ErrorCode === 'YouTubeKeyRejected' ? rejected : jobErrors[job.ErrorCode];
+                this.job.textContent = (job.State === 'Failed' && failure) || (messages[job.State] ?? 'Jobbstatus er ikke tilgjengelig.');
+                if (!this.enabled) {
+                    this.job.textContent = disabled;
+                    this.closeResults();
+                    if (wasEnabled) this.el('Key').open = false;
+                } else if (!wasEnabled) {
+                    if (!this.hasKey()) this.el('Key').open = true;
+                    if (this.profile.Channels.length) this.resolveSaved();
+                }
+                this.controls();
             } catch (error) {
-                if (this.matches(api, owner, sequence) && jobSequence === this.jobSequence) {
-                    const status = error && (error.status || error.statusCode);
-                    poll = status !== 401 && status !== 403;
-                    this.jobStatus.textContent = poll ? 'Kunne ikke hente jobbstatus.' : 'Økten er utløpt eller tilgangen er fjernet. Logg inn på nytt.';
-                    if (!poll) { this.clearPrivateView(); this.jobStatus.textContent = 'Økten er utløpt eller tilgangen er fjernet. Logg inn på nytt.'; }
-                } else if (sequence === this.sequence && jobSequence === this.jobSequence) this.clearPrivateView();
+                if (number === this.jobNumber && !this.failure(error, generation)) this.job.textContent = 'Kunne ikke hente jobbstatus.';
             } finally {
-                if (poll && this.matches(api, owner, sequence) && jobSequence === this.jobSequence) this.jobTimer = setTimeout(() => this.loadJob(), 3000);
+                if (number === this.jobNumber && this.valid(generation)) this.jobTimer = setTimeout(() => this.loadJob(), 3000);
             }
         }
-        async save() {
-            const api = currentClient();
-            if (this.busy) return;
-            if (!this.profile || !api || this.profileClient !== api || !sameOwner(api, this.profile)) {
-                this.clearPrivateView();
-                this.status.textContent = 'Last inn innstillingene på nytt før du lagrer.'; return;
+
+        closeResults() {
+            this.searchNumber++;
+            this.searching = false;
+            this.results = [];
+            this.next = null;
+            this.searchStatus.textContent = '';
+            this.el('Results').hidden = true;
+            this.el('Matches').replaceChildren();
+            this.controls();
+        }
+
+        // Serialize metadata and search requests. Skip a queued query if a newer search supersedes it.
+        async lookup(input, number) {
+            const generation = this.generation;
+            const previous = this.lookupTask;
+            const current = () => this.valid(generation) && !this.conflict && !this.busy &&
+                (number == null || this.searchNumber === number);
+            const task = (async () => {
+                if (previous) await previous;
+                if (!current()) return;
+                try {
+                    const result = await this.call(profilePath + '/ChannelSearch', { ExpectedRevision: this.profile.Revision, ...input });
+                    if (!current() || !this.valid(generation, result)) return;
+                    if (result.ErrorCode === 'ProfileConflict') { this.changed(); return; }
+                    if (result.ErrorCode === 'Disabled') {
+                        this.denied = true;
+                        this.enabled = false;
+                        this.closeResults();
+                        this.job.textContent = disabled;
+                        return;
+                    }
+                    for (const item of result.Items || []) this.info.set(item.Id, item);
+                    if (result.ErrorCode) {
+                        this.searchStatus.textContent = searchErrors[result.ErrorCode] || 'Kunne ikke hente kanaler. Prøv igjen.';
+                        if (['MissingKey','PersonalKeyRejected','ServerKeyRejected'].includes(result.ErrorCode)) {
+                            this.el('Key').open = true;
+                            this.el('KeyHelp').textContent = this.searchStatus.textContent;
+                        }
+                    }
+                    return result;
+                } catch (error) {
+                    if (current() && !this.failure(error, generation)) this.searchStatus.textContent = 'Kunne ikke hente kanaler. Prøv igjen.';
+                }
+            })();
+            this.lookupTask = task;
+            const result = await task;
+            if (this.lookupTask === task) this.lookupTask = null;
+            return result;
+        }
+
+        async resolveSaved() {
+            if (this.resolving || !this.valid() || !this.hasKey()) return;
+            const generation = this.generation;
+            this.searchStatus.textContent = '';
+            this.resolving = true;
+            this.renderLists();
+            await this.lookup({ ResolveSaved: true });
+            if (!this.valid(generation)) return;
+            this.resolving = false;
+            this.renderLists();
+        }
+
+        async search(page) {
+            const text = this.query.value.trim();
+            if (!this.valid() || this.query.disabled || this.searching || !text) return;
+            if (!page) this.closeResults();
+            const number = ++this.searchNumber;
+            this.searching = true;
+            this.searchStatus.textContent = 'Søker …';
+            this.controls();
+            const result = await this.lookup(page ? { Query: text, PageToken: page } : { Query: text }, number);
+            if (number !== this.searchNumber || !this.valid()) return;
+            this.searching = false;
+            if (result && !result.ErrorCode) {
+                this.results = [...new Set([...this.results, ...result.Items.map(item => item.Id)])];
+                this.next = result.NextPageToken;
+                this.searchStatus.textContent = this.results.length ? this.results.length + ' treff' :
+                    'Fant ingen kanaler. Prøv et annet navn eller et @brukernavn.';
             }
-            const channels = [...new Set(this.channels.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean))];
-            if (channels.length > 100 || channels.some(value => !/^UC[A-Za-z0-9_-]{22}$/.test(value))) {
-                this.status.textContent = 'Bruk gyldige kanal-ID-er som begynner med UC, én per linje.'; return;
+            this.renderLists();
+        }
+
+        renderLists() {
+            const count = this.selected().length;
+            this.el('Count').textContent = '(' + count + ')';
+            this.el('Empty').hidden = !!count;
+            this.el('Max').hidden = count < 100;
+            this.el('Results').hidden = !this.results.length && !this.next;
+            this.el('More').hidden = !this.next;
+            const focused = document.activeElement;
+            const previous = focused && focused.dataset.focus;
+            this.el('Matches').replaceChildren(...this.results.map(channel => this.row(channel, true, count)));
+            this.el('Mine').replaceChildren(...this.channels.map(channel => this.row(channel, false, count)));
+            this.controls();
+            if (previous) {
+                const replacement = [...this.el('PersonalForm').querySelectorAll('[data-focus]')].find(button => button.dataset.focus === previous);
+                if (replacement && !replacement.disabled) replacement.focus({ preventScroll: true });
             }
-            const body = { ExpectedRevision: this.profile.Revision, Channels: channels };
-            if (this.clearKey.checked) body.ClearApiKey = true;
-            else if (this.key.value) body.ApiKey = this.key.value;
-            this.key.value = ''; this.busy = true; this.saveButton.disabled = true;
-            this.resetDelete(); this.deleteButton.disabled = true;
-            const sequence = ++this.sequence;
-            const owner = ownerId(api);
-            clearTimeout(this.jobTimer); this.jobTimer = null; this.jobSequence++;
-            this.status.textContent = 'Lagrer…';
+        }
+
+        row(channel, result, count) {
+            const item = this.info.get(channel);
+            const name = item ? item.Name : this.resolving ? 'Henter kanal …' : 'Kanal utilgjengelig';
+            const row = element('div', '', 'ytChannel');
+            const avatar = element('span', name.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase(), 'ytAvatar');
+            avatar.setAttribute('aria-hidden', 'true');
+            if (item && item.Image) {
+                const image = element('img');
+                image.alt = '';
+                image.loading = 'lazy';
+                image.referrerPolicy = 'no-referrer';
+                image.onerror = () => image.remove();
+                image.src = item.Image;
+                avatar.appendChild(image);
+            }
+            const info = element('div', '', 'ytChannelInfo');
+            const link = element('a', name);
+            link.href = 'https://www.youtube.com/channel/' + encodeURIComponent(channel);
+            link.rel = 'noopener noreferrer';
+            link.target = '_blank';
+            info.appendChild(link);
+            if (item && item.Handle) info.appendChild(element('small', item.Handle));
+            if (item && result && item.Description) info.appendChild(element('small', item.Description));
+            if (!item && !this.resolving && this.hasKey()) {
+                const retry = element('button', 'Prøv igjen', 'ytAction');
+                retry.type = 'button';
+                retry.dataset.action = 'retry';
+                retry.onclick = () => this.resolveSaved();
+                info.appendChild(retry);
+            }
+            const removed = this.removed.has(channel);
+            const selected = this.channels.includes(channel) && !removed;
+            if (!result && (removed || !this.profile.Channels.includes(channel))) {
+                info.appendChild(element('small', removed ? 'Fjernet' : 'Ny'));
+            }
+            const label = result ? (selected ? 'Lagt til' : 'Legg til') : (removed ? 'Angre' : 'Fjern');
+            const button = element('button', label, 'ytAction');
+            button.type = 'button';
+            button.dataset.focus = (result ? 'match-' : 'mine-') + channel;
+            button.dataset.action = (result && selected || !selected && count >= 100) ? 'locked' : 'change';
+            button.setAttribute('aria-label', label + ' ' + name + (item && item.Handle ? ' ' + item.Handle : ''));
+            button.onclick = () => {
+                if (!this.valid() || button.disabled) return;
+                if (selected) this.removed.add(channel);
+                else {
+                    if (!this.channels.includes(channel)) this.channels.push(channel);
+                    this.removed.delete(channel);
+                }
+                this.confirmDelete(false);
+                this.status.textContent = name + (selected ? ' er fjernet.' : ' er lagt til.') + ' Lagre for å oppdatere.';
+                this.renderLists();
+            };
+            row.append(avatar, info, button);
+            return row;
+        }
+
+        confirmDelete(pending) {
+            this.pendingDelete = pending;
+            this.el('PersonalCancelDelete').hidden = !pending;
+            this.el('PersonalDelete').textContent = pending ? 'Bekreft sletting' : 'Slett samlingen';
+            this.el('Confirm').textContent = pending ? 'Både kanalene og den personlige nøkkelen blir slettet.' : '';
+        }
+
+        async save(deleting = false) {
+            if (this.busy || this.conflict || !this.valid() || !this.profile) return;
+            const body = { ExpectedRevision: this.profile.Revision };
+            if (!deleting) {
+                body.Channels = this.selected();
+                if (this.removeKey) body.ClearApiKey = true;
+                else if (this.key.value.trim()) body.ApiKey = this.key.value.trim();
+            }
+            this.confirmDelete(false);
+            this.key.value = '';
+            this.busy = true;
+            const generation = ++this.generation;
+            this.jobNumber++;
+            this.searchNumber++;
+            this.searching = this.resolving = false;
+            clearTimeout(this.jobTimer);
+            this.jobTimer = null;
+            this.controls();
+            this.job.textContent = this.searchStatus.textContent = '';
+            this.status.textContent = deleting ? 'Sletter …' : 'Lagrer …';
             try {
-                const profile = await api.ajax({ type: 'POST', url: api.getUrl('YouTubePlugin/MyProfile'), data: JSON.stringify(body), contentType: 'application/json', dataType: 'json' });
-                if (!this.matches(api, owner, sequence)) { if (sequence === this.sequence) this.clearPrivateView(); return; }
-                if (!sameOwner(api, profile)) { this.clearPrivateView(); this.status.textContent = 'Brukeren er endret. Last inn på nytt.'; return; }
+                const profile = await this.call(profilePath + (deleting ? '/Delete' : ''), body);
+                if (!this.valid(generation, profile)) return;
+                if (deleting) { this.closeResults(); this.info.clear(); this.query.value = ''; }
                 this.render(profile);
-                this.status.textContent = missingSettings(profile) ? 'Lagret. ' + missingSettings(profile) : 'Kanalvalgene er lagret.';
-                this.loadJob();
+                this.status.textContent = deleting ? 'Kanalene og den personlige nøkkelen er slettet.' :
+                    body.ApiKey && !body.Channels.length ? 'Nøkkelen er lagret.' : 'Kanalene er lagret.';
+                if (this.hasKey() && profile.Channels.length) this.job.textContent = 'Henter videoer …';
             } catch (error) {
-                if (this.matches(api, owner, sequence)) {
-                    const status = error && (error.status || error.statusCode);
-                    if (status === 409) { this.profile = null; this.jobStatus.textContent = ''; this.status.textContent = 'Innstillingene er endret i en annen økt. Last inn på nytt.'; }
-                    else this.status.textContent = 'Kunne ikke lagre. Skriv inn nøkkelen på nytt hvis den skal endres.';
-                }
+                if (!this.failure(error, generation)) this.status.textContent = deleting ?
+                    'Kunne ikke slette samlingen. Prøv igjen.' : body.ApiKey ? 'Kunne ikke lagre. Skriv inn nøkkelen på nytt og prøv igjen.' : 'Kunne ikke lagre. Prøv igjen.';
             } finally {
-                delete body.ApiKey;
-                if (this.active && sequence === this.sequence && !this.matches(api, owner, sequence)) this.clearPrivateView();
-                if (this.active && sequence === this.sequence) { this.busy = false; this.saveButton.disabled = !this.profile; this.deleteButton.disabled = !this.profile || !this.profile.Revision || this.profile.State === 'Deleted'; }
-            }
-        }
-        async deleteCollection() {
-            const api = currentClient();
-            if (this.busy || !this.profile || !this.profile.Revision || this.profile.State === 'Deleted') return;
-            if (!api || this.profileClient !== api || !sameOwner(api, this.profile)) { this.clearPrivateView(); return; }
-            if (!this.deletePending) {
-                this.deletePending = true;
-                this.deleteButton.textContent = 'Bekreft sletting'; this.cancelDeleteButton.hidden = false;
-                this.status.textContent = 'Kanalvalgene dine og den personlige API-nøkkelen slettes. Bekreft for å fortsette.';
-                return;
-            }
-            const body = { ExpectedRevision: this.profile.Revision }, sequence = ++this.sequence;
-            const owner = ownerId(api);
-            clearTimeout(this.jobTimer); this.jobTimer = null; this.jobSequence++;
-            this.busy = true; this.saveButton.disabled = true; this.deleteButton.disabled = true;
-            this.resetDelete(); this.status.textContent = 'Sletter…';
-            try {
-                const profile = await api.ajax({ type: 'POST', url: api.getUrl('YouTubePlugin/MyProfile/Delete'), data: JSON.stringify(body), contentType: 'application/json', dataType: 'json' });
-                if (!this.matches(api, owner, sequence)) { if (sequence === this.sequence) this.clearPrivateView(); return; }
-                if (!sameOwner(api, profile)) { this.clearPrivateView(); this.status.textContent = 'Brukeren er endret. Last inn på nytt.'; return; }
-                this.render(profile); this.status.textContent = 'Kanalvalgene dine og den personlige nøkkelen er slettet.';
-                this.loadJob();
-            } catch (error) {
-                if (this.matches(api, owner, sequence)) {
-                    const status = error && (error.status || error.statusCode);
-                    if (status === 409) { this.profile = null; this.jobStatus.textContent = ''; this.status.textContent = 'Innstillingene er endret. Last inn på nytt før sletting.'; }
-                    else this.status.textContent = 'Kunne ikke slette samlingen. Prøv igjen.';
+                if (this.valid(generation)) {
+                    this.busy = false;
+                    this.controls();
+                    if (!this.conflict && this.enabled && this.profile.Channels.some(channel => !this.info.has(channel))) this.resolveSaved();
+                    this.loadJob();
                 }
-            } finally {
-                if (this.active && sequence === this.sequence && !this.matches(api, owner, sequence)) this.clearPrivateView();
-                if (this.active && sequence === this.sequence) { this.busy = false; this.saveButton.disabled = !this.profile; this.deleteButton.disabled = !this.profile || !this.profile.Revision || this.profile.State === 'Deleted'; }
             }
-        }
-        destroy(options) {
-            clearTimeout(this.jobTimer); this.jobTimer = null;
-            this.active = false; this.sequence++; this.key.value = ''; this.profile = null;
-            this.form.removeEventListener('submit', this.submit);
-            this.view.querySelector('.ytPersonalReload').removeEventListener('click', this.reload);
-            this.deleteButton.removeEventListener('click', this.remove);
-            this.cancelDeleteButton.removeEventListener('click', this.cancelDelete);
-            super.destroy(options);
         }
     };
 });
