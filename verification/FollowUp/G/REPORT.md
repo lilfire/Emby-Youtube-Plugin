@@ -1,5 +1,51 @@
 # G – jobber, Google, videobuffer og lagringsgrenser
 
+## Personlige kanaler med direkte avspilling, 29. desember 2026
+
+Kode `9a8d05f`. Testet DLL med SHA-256
+`2B2534A700A19377EC556B482E4E96E876EBD466DBB2F838596E8DC4E968C9A0`.
+Bygg og tester brukte `emby-personal-remote-212882b` med egne mapper for
+`bin` og `obj`. På Windows besto 232 profil- og lagringskontroller, 19
+valideringskontroller og 60 nettleserkontroller av innstillingene i Edge.
+Kontrollene av nedlastingsgrenser i brukergrensesnittet utgikk med feltene.
+LinuxServer Emby 4.10.3.0 kjørte følgende prøver.
+
+| Prøve | Container | Port | Bestått |
+| --- | --- | --- | --- |
+| [Personlig visning og avspilling](../J/Test-Remote.py) med `--linuxserver-4103 --web` | `emby-j-home-d65ffc3f9b0e` | 64031 | 44/44 |
+| [Kanalmapper](../J/Test-ChannelFolders.py) | `emby-j-home-be12744b9b90` | 64192 | 41/41 |
+| [Pluginrader](../J/Test-SectionProvider.py) | `emby-j-home-9a3ee4dd4586` | 64286 | 34/34 |
+
+Testadapteren startet produksjonsjobben med simulerte Google-svar og
+miniatyrbilder. En bruker uten personlig nøkkel fikk 50 videoer fra to
+sider etter filtrering av privat og ikke-innbyggbart innhold. En annen
+konto brukte egen nøkkel og byttet tilbake til servernøkkelen. Prøven
+sjekket avvisning av fremmed konto, anonym forespørsel, manipulert
+bruker-ID og slettet oppføring. Emby Web i Edge åpnet kanalen, viste
+miniatyrbilde og detaljer og ba om YouTubes iframe-API ved avspilling.
+Testen sperret eksterne nettverkskall før videostrømmen. Containerne,
+volumene og serverdataene ble fjernet. DLL-hashen var uendret.
+
+På Lilflix ble identisk DLL bekreftet etter én omstart. Konfigurasjonen
+var byteidentisk. Ingen ny backup ble tatt. Alle oppstartskontrollene
+var aktive. Med ekte Google-data, én lagret kanal og serverens nøkkel
+ble jobben `Ready` med 50 av 50 videoer. De tre øverste titlene i
+referansebildet var med. Alle 50 hadde YouTube-lenker og bildehenvisninger.
+Kanalbilde, et videobilde, detaljoppslag og avspillingsinformasjon ga HTTP
+200. Den kontrollerte avspillingskilden var ekstern med direkte avspilling
+aktivert og transkoding deaktivert. Det fantes ingen personlige mediefiler
+i Emby-indeksen. Videostrøm, TV-klient og sett-status ble ikke testet.
+Den personlige listen finnes i kanalvisningen. Den legges ikke i Emby-søk,
+Sync eller den delte kanalkatalogen.
+
+To målinger av eierens YouTube-visning tok 723 og 778 ms. Videolisten
+tok 280 og 179 ms. En annen konto fikk 404 ved direkte oppslag av videoen
+og avspillingsinformasjonen. Dens ordinære YouTube-rot svarte ikke innen
+68 sekunder. En tredje konto fikk en tom liste med HTTP 200 etter 870 ms.
+Tidligere logger viste også et tregt kall til samme rot. Se åpent punkt A
+i [TODO](../../../TODO.md). Alle 12 startsidekall for to vanlige kontoer
+ga HTTP 200 ved fullført måling, og Requested viste to elementer.
+
 ## Valgfri personlig nøkkel, 29. desember 2026
 
 Kode `8172610`. DLL med SHA-256

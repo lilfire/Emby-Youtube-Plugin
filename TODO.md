@@ -1,7 +1,7 @@
 # TODO: personlig YouTube etter lukket alfa
 
 Oppdatert 2026-12-29. Alfaversjon `2.0.11-alpha.1`, opprinnelig utgivelsescommit `6759f86`.
-Lilflix er testet med forside- og kanalrettelsene til og med `1416f71`.
+Lilflix er testet med forside- og kanalrettelsene til og med `9a8d05f`.
 Denne listen fordeler arbeidet med videre undersøkelser.
 
 ## 0. Felles rammer og arbeidsfordeling
@@ -94,6 +94,15 @@ A–K kan begynne med egne undersøkelser parallelt. Avhengigheter betyr at en
 integrert rettelse eller støtteerklæring må vente på relevant leveranse.
 
 ## A. Fliskall på Lilflix — P1
+
+Reproduser treg visning av den tomme YouTube-roten for en konto med
+begrensede mapper og blokkerte tagger. På Lilflix svarte `Channels`
+på 159 ms, mens `Items?ParentId=…&Limit=150` ikke svarte innen 68 s.
+En annen konto uten personlige kanaler fikk 200 med null elementer på
+870 ms. Før installasjonen finnes også et kall mot samme rot med 404
+etter 55 s. Varier mappetilgang og tagger hver for seg i isolert test
+med stor katalog. Skill mellom tiden i listekontrollen, Emby-spørringen
+og levering av svaret. Årsaken er ikke fastslått. Se [målinger](verification/FollowUp/G/REPORT.md).
 
 Undersøk paginering for utvidelser som leverer en ferdig side med
 `QueryResult<BaseItemDto>` til `GetSectionItems`. Vi kan bare bekrefte
