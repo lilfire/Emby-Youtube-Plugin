@@ -355,18 +355,23 @@ internal sealed partial class PersonalYouTubeNativeAccess
         // one query per index object; links are verified per source.
         internal HashSet<long> DeniedMetadata(IEnumerable<BaseItem> metadata, CancellationToken cancellationToken,
             IDictionary<long, long>? witnesses = null, IReadOnlyCollection<long>? preferredSources = null,
-            IReadOnlyDictionary<long, long>? preferredWitnesses = null, bool excludePersons = false)
+            IReadOnlyDictionary<long, long>? preferredWitnesses = null, bool excludePersons = false,
+            bool collectPersonWitnesses = true)
         {
-            var items = metadata.ToArray();
+            var items = metadata as BaseItem[] ?? metadata.ToArray();
             UnavailablePersonIds = null;
             var persons = items.OfType<Person>().ToArray();
-            var personDenied = persons.Select(item => item.InternalId).ToHashSet();
+            var personDenied = new HashSet<long>();
             // A server key has no user whose person links could be verified.
             // All people stay denied, including in explicit-ID item queries.
             if (!excludePersons && _user != null && !_user.Policy.IsDisabled && persons.Length > 0)
             {
                 if (_sources == null)
-                    personDenied.RemoveWhere(id => _access.DecidePerson(Parent(id) ?? persons.Single(person => person.InternalId == id), _user) != Access.Denied);
+                {
+                    foreach (var person in persons)
+                        if (_access.DecidePerson(Parent(person.InternalId) ?? person, _user) == Access.Denied)
+                            personDenied.Add(person.InternalId);
+                }
                 else if (_sources.PersonSources(_access, cancellationToken, _excluded != null) is { } graph)
                 {
                     // Resolve the native per-user source set once, then check
@@ -388,17 +393,16 @@ internal sealed partial class PersonalYouTubeNativeAccess
                             && !IsMetadata(source) && DecideOrdinary(source) != Access.Denied));
                     }
                     foreach (var person in persons)
-                        if (graph.Sources.TryGetValue(person.InternalId, out var sources))
-                        {
-                            var witness = sources.FirstOrDefault(permitted.Contains);
-                            if (witness > 0)
-                            {
-                                personDenied.Remove(person.InternalId);
-                                if (witnesses != null) witnesses[person.InternalId] = witness;
-                            }
-                        }
+                    {
+                        var witness = graph.Sources.TryGetValue(person.InternalId, out var sources)
+                            ? sources.FirstOrDefault(permitted.Contains) : 0;
+                        if (witness <= 0) personDenied.Add(person.InternalId);
+                        else if (collectPersonWitnesses && witnesses != null) witnesses[person.InternalId] = witness;
+                    }
                 }
+                else personDenied.UnionWith(persons.Select(person => person.InternalId));
             }
+            else personDenied.UnionWith(persons.Select(person => person.InternalId));
             // Every person denied is equivalent to excluding the Person
             // type before pagination. This also covers users denied every
             // source in the graph by their folder or tag policy.

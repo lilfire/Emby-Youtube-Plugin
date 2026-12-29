@@ -28,10 +28,14 @@ internal sealed partial class PersonalYouTubeNativeAccess
         internal readonly IReadOnlyDictionary<long, BaseItem> ById;
         internal long Version { get; private set; }
         internal readonly BaseItem[] Metadata;
+        // Immutable after capture. Concurrent cold requests can name the
+        // same excluded type without cloning its entire index per query.
+        internal readonly IReadOnlySet<long> PersonIds;
+        internal readonly BaseItem[] OtherMetadata;
         internal readonly long[] EmptyChannelFolders;
         internal sealed record PersonGraph(IReadOnlyDictionary<long, long[]> Sources, long[] SourceIds);
         private PersonGraph? _personGraph;
-        internal bool PersonGraphPending => Volatile.Read(ref _personGraph) == null && Metadata.Any(item => item is Person);
+        internal bool PersonGraphPending => Volatile.Read(ref _personGraph) == null && PersonIds.Count != 0;
         // Cache only native link topology under the same audited write version
         // as the source graph. User visibility and ownership are never cached.
         internal PersonGraph? PersonSources(PersonalYouTubeNativeAccess access, CancellationToken cancellationToken,
@@ -85,6 +89,8 @@ internal sealed partial class PersonalYouTubeNativeAccess
             IEnumerable<MediaBrowser.Model.Entities.VirtualFolderInfo> folders, SourceInventory? previous, HashSet<long>? changed)
         {
             Items = items; Version = version; Metadata = items.Where(ListContext.IsMetadata).ToArray();
+            PersonIds = Metadata.OfType<Person>().Select(item => item.InternalId).ToHashSet();
+            OtherMetadata = Metadata.Where(item => item is not Person).ToArray();
             ById = items.ToDictionary(item => item.InternalId);
             EmptyChannelFolders = YouTubeChannel.FindEmptyChannelFolders(items, ById);
             _folders = FolderKey(folders);

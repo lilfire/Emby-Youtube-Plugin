@@ -220,7 +220,7 @@ internal static class PersonalYouTubeNativeSourceBarrier
     // writer. The caller holds its owner lease and observes the same deadline.
     internal static IDisposable? TryEnterNextRead(long deadline, CancellationToken token, out long version)
     {
-        using (PersonalYouTubeTransferLease.EnterMonitor(Gate))
+        using (PersonalYouTubeTransferLease.EnterMonitor(Gate, token))
         {
             version = 0;
             var until = Math.Min(deadline, Environment.TickCount64 + 250);

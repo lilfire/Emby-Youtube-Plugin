@@ -105,7 +105,9 @@ internal static partial class PersonalYouTubeItemListGate
         internal readonly string? ServiceToken;
         internal readonly string Dto;
         internal readonly long[] Forbidden;
-        internal readonly PersonalYouTubeQueryCoverage Coverage;
+        internal PersonalYouTubeQueryCoverage Coverage;
+        internal IReadOnlySet<long>? OmittedPersons;
+        internal IEnumerable<long> AllForbidden => OmittedPersons == null ? Forbidden : Forbidden.Concat(OmittedPersons);
         internal readonly IRequest Request;
         internal readonly bool Suggestions;
         internal readonly bool Tags;
@@ -455,25 +457,31 @@ internal static partial class PersonalYouTubeItemListGate
             var context = sourceInventory == null ? _access!.CreateListContext(user, byId)
                 : _access!.CreateListContext(user, sourceInventory, sourceExclusions);
             var deniedIds = new HashSet<long>();
-            var metadata = new List<BaseItem>();
+            var channelPage = dto == "GetItems" && IsChannelPage(__1, byId);
+            var omitPersons = sourceInventory != null && (homeTiles || IsFolderFilter(dto))
+                && (channelPage || sourceInventory.PersonGraphPending) && sourceInventory.PersonIds.Count != 0;
+            IReadOnlyList<BaseItem> metadata;
             if (sourceInventory != null)
-            { metadata.AddRange(sourceInventory.Metadata); deniedIds = context.DeniedSourceIds(); }
-            else foreach (var item in inventory)
             {
-                if (PersonalYouTubeNativeAccess.ListContext.IsMetadata(item)) metadata.Add(item);
-                else if (context.DecideOrdinary(item) == Access.Denied) deniedIds.Add(item.InternalId);
+                metadata = omitPersons ? sourceInventory.OtherMetadata : sourceInventory.Metadata;
+                deniedIds = context.DeniedSourceIds();
+            }
+            else
+            {
+                metadata = inventory.Where(PersonalYouTubeNativeAccess.ListContext.IsMetadata).ToArray();
+                foreach (var item in inventory)
+                    if (!PersonalYouTubeNativeAccess.ListContext.IsMetadata(item) && context.DecideOrdinary(item) == Access.Denied)
+                        deniedIds.Add(item.InternalId);
             }
             var ordinaryMs = ElapsedMs(started) - scanMs;
             phase = "metadata";
             var witnesses = new Dictionary<long, long>();
-            var channelPage = dto == "GetItems" && IsChannelPage(__1, byId);
             var deniedMetadata = context.DeniedMetadata(metadata, __2.CancellationToken, witnesses,
-                preferredWitnesses: _access.MetadataHints(user), excludePersons: channelPage);
+                preferredWitnesses: _access.MetadataHints(user), excludePersons: channelPage, collectPersonWitnesses: false);
             // Person sources already have their versioned topology. Spending
             // bounded link-search hints on those witnesses evicts the Genre/
             // Studio/Tag witnesses and needlessly repeats their full searches.
-            _access.RememberMetadataHints(user, witnesses.Where(pair =>
-                byId.TryGetValue(pair.Key, out var item) && item is not Person));
+            _access.RememberMetadataHints(user, witnesses);
             deniedIds.UnionWith(deniedMetadata);
             if (sourceExclusions != null) deniedIds.UnionWith(sourceExclusions);
             // Only a full capture contains the descendants. Never infer
@@ -497,12 +505,22 @@ internal static partial class PersonalYouTubeItemListGate
                 scope.PersonalRoot = PreparePersonalRoot(catalog, user, __1, __2, byId, deniedIds);
                 if (scope.PersonalRoot != null) __2.Response.AddHeader("Cache-Control", "no-store, private");
             }
+            if (omitPersons)
+            {
+                scope.OmittedPersons = sourceInventory!.PersonIds;
+                scope.Coverage = new(denied, scope.OmittedPersons);
+                deniedCount += scope.OmittedPersons.Count;
+            }
+            // Provider cards and reference strings require membership by
+            // number or GUID even when the SQL path excluded a whole type.
+            var referenceDenials = new Lazy<HashSet<long>>(() => scope.OmittedPersons == null
+                ? deniedIds : scope.AllForbidden.ToHashSet());
             scope.PreparationRead=preparationRead;
             scope.ForbiddenMetadata = deniedMetadata;
             scope.UnavailablePersonIds = context.UnavailablePersonIds;
-            scope.ReferenceAllowed=reference=>ReferenceInInventory(reference,byId,deniedIds);
+            scope.ReferenceAllowed=reference=>ReferenceInInventory(reference,byId,referenceDenials.Value);
             if (dto == "GetSectionItems")
-                scope.FilterSection = page => FilterSectionPage(page, context, deniedIds);
+                scope.FilterSection = page => FilterSectionPage(page, context, referenceDenials.Value);
             scope.MetadataWitnesses = witnesses;
             scope.SourceStable = _ => context.AuthorityCurrent();
             // GetUserViews can run inside a native read data context. Resolve
@@ -706,13 +724,17 @@ internal static partial class PersonalYouTubeItemListGate
         // Only plain item queries; Genre/Studio/Tag aggregations return the
         // index records themselves whatever their source type filter is.
         var plainItems = __originalMethod.Name is "GetItemList" or "GetItemIds" or "GetItemsResult";
-        var typeExcludesMetadata = plainItems && scope.ForbiddenMetadata.Count > 0
+        var typeExcludesMetadata = plainItems && (scope.ForbiddenMetadata.Count > 0 || scope.OmittedPersons != null)
             && __0.IncludeItemTypes is { Length: > 0 } types && types.All(MediaTypes.Contains);
         IEnumerable<long> forbidden = scope.Forbidden;
         HashSet<long>? excludedByType = null;
+        IReadOnlySet<long>? coveredPersons = null;
         if (typeExcludesMetadata)
+        {
+            coveredPersons = scope.OmittedPersons;
             excludedByType = scope.ForbiddenMetadata;
-        else if (scope.UnavailablePersonIds is { Count: > 0 } persons
+        }
+        else if ((scope.OmittedPersons ?? scope.UnavailablePersonIds) is { Count: > 0 }
             && (plainItems || (IsFolderFilter(scope.Dto)
                 && __originalMethod.Name is "GetGenres" or "GetAllGenres" or "GetStudios" or "GetTags" or "GetNameIdPairs")))
         {
@@ -731,7 +753,13 @@ internal static partial class PersonalYouTubeItemListGate
                 else __0.IncludeItemTypes = remaining;
             }
             __0.ExcludeItemTypes = (__0.ExcludeItemTypes ?? Array.Empty<string>()).Append("Person").Distinct().ToArray();
-            excludedByType = persons;
+            coveredPersons = scope.OmittedPersons;
+            excludedByType = scope.UnavailablePersonIds;
+        }
+        else if (scope.OmittedPersons != null)
+        {
+            // Aggregations without verified type filtering need the IDs.
+            forbidden = scope.AllForbidden;
         }
         if (excludedByType != null) forbidden = forbidden.Where(id => !excludedByType.Contains(id));
         __0.ExcludeItemIds = (__0.ExcludeItemIds ?? Array.Empty<long>()).Concat(forbidden)
@@ -751,7 +779,8 @@ internal static partial class PersonalYouTubeItemListGate
             scope.TagSourceStable = () => query.ItemIds?.SequenceEqual(applied) == true
                 && allowed.IsSubsetOf(VisibleTagIds(scope, true, allowed));
         }
-        scope.Coverage.Record(excludedByType == null ? __0.ExcludeItemIds : __0.ExcludeItemIds.Concat(excludedByType));
+        scope.Coverage.RecordWithType(excludedByType == null ? __0.ExcludeItemIds : __0.ExcludeItemIds.Concat(excludedByType),
+            coveredPersons);
         if (scope.Timing is { } timing)
         {
             timing.Excluded = Math.Max(timing.Excluded, __0.ExcludeItemIds.Length);
@@ -773,7 +802,7 @@ internal static partial class PersonalYouTubeItemListGate
         if(scope.User != null) __1 = scope.User;
         // Filter the actual source array before view grouping/counts/DTOs.
         // Query exclusions alone do not cover this cached root-folder input.
-        var exclusions = scope.Forbidden.Concat(_access!.DeniedRegisteredIds(scope.User)).ToHashSet();
+        var exclusions = scope.AllForbidden.Concat(_access!.DeniedRegisteredIds(scope.User)).ToHashSet();
         // Record exactly the exclusions applied to this source. A newer
         // denial read after filtering must not bless an already-kept folder.
         __2 = __2.Where(folder => !exclusions.Contains(folder.InternalId)
@@ -808,7 +837,7 @@ internal static partial class PersonalYouTubeItemListGate
         var scope = Current.Value;
         if(scope?.Libraries != true || InternalScan.Value != 0) return;
         if(!scope.Active || __result == null) throw new ResourceNotFoundException("Items not found.");
-        var exclusions = scope.Forbidden.Concat(_access!.DeniedRegisteredIds(scope.User)).ToHashSet();
+        var exclusions = scope.AllForbidden.Concat(_access!.DeniedRegisteredIds(scope.User)).ToHashSet();
         // This runs before the service computes total counts and pages. Return
         // a new list so filtering never changes a shared native collection.
         // Access resolution itself reads the native library inventory. Those
@@ -857,7 +886,7 @@ internal static partial class PersonalYouTubeItemListGate
             {
                 phase = "section-page";
                 completed = scope.FilterSection(page);
-                scope.Coverage.Record(scope.Forbidden);
+                scope.Coverage.RecordWithType(scope.Forbidden, scope.OmittedPersons);
             }
             phase = "coverage";
             try
