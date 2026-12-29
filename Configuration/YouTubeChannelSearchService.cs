@@ -65,7 +65,7 @@ internal sealed partial class PersonalYouTubeCatalog
             + (page == null ? "" : "&pageToken=" + Uri.EscapeDataString(page));
     }
 
-    internal long SearchRevision(Guid owner) => _store.Read(owner).Revision;
+    internal PersonalYouTubeStore.View SearchProfile(Guid owner) => _store.Read(owner);
 
     internal async Task<ChannelMatches> LookupAsync(Guid owner, long revision, string? query, string? page,
         PersonalYouTubeRemote remote, CancellationToken token)
@@ -92,7 +92,7 @@ internal sealed partial class PersonalYouTubeCatalog
         {
             var search = request.StartsWith("search?", StringComparison.Ordinal);
             var key = profile.HasApiKey ? _store.Prepare(owner).ApiKey : ServerApiKey()?.Trim();
-            if (SearchRevision(owner) != revision) throw new InvalidOperationException();
+            if (SearchProfile(owner).Revision != revision) throw new InvalidOperationException();
             if (string.IsNullOrEmpty(key)) return new(found.Values.ToArray(), null, "MissingKey");
 
             // The shared policy may wait for the key or retry. Check identity and
@@ -103,10 +103,9 @@ internal sealed partial class PersonalYouTubeCatalog
                 var url = "https://www.googleapis.com/youtube/v3/" + path + "&key=" + Uri.EscapeDataString(key);
                 return YouTubeRequestPolicy.ReadAsync(_client, url, key, RequestLimit, RetryDelays, () =>
                 {
-                    if (SearchRevision(owner) != revision || (!profile.HasApiKey && key != ServerApiKey()?.Trim()))
+                    if (SearchProfile(owner).Revision != revision || (!profile.HasApiKey && key != ServerApiKey()?.Trim()))
                         throw new InvalidOperationException();
-                    if (!profile.HasApiKey && ReferenceEquals(_client, Client))
-                        QuotaTracker.RecordCall("/" + path.Split('?')[0] + "?");
+                    RecordAttempt(owner, revision, profile.HasApiKey, path);
                     sent = true;
                 }, token, serverKey: !profile.HasApiKey);
             }
@@ -260,8 +259,10 @@ public sealed class YouTubeChannelSearchService : IService, IRequiresRequest
                 if (Principal() is not { } current || current.Id != owner)
                     return Reply(new { ErrorCode = "AuthenticationRequired" }, 401);
                 if (jobs != PersonalYouTubeJobs.Current || !Available(current)) return Error("Disabled");
-                if (jobs.Catalog.SearchRevision(owner) != input.Revision) return Error("ProfileConflict");
-                return Reply(new { OwnerUserId = owner, result.Items, result.NextPageToken, result.ErrorCode });
+                var profile = jobs.Catalog.SearchProfile(owner);
+                if (profile.Revision != input.Revision) return Error("ProfileConflict");
+                return Reply(new { OwnerUserId = owner, result.Items, result.NextPageToken, result.ErrorCode,
+                    Quota = PersonalYouTubeQuotaView.From(profile) });
             }
             finally { Pending.TryRemove(owner, out _); }
         }

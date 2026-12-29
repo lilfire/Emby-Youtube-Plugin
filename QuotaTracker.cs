@@ -15,8 +15,8 @@ namespace Emby.YouTubePlugin
     /// </summary>
     internal static class QuotaTracker
     {
-        private const long SearchDailyLimit = 100;
-        private const long OtherDailyLimit = 10_000;
+        internal const long SearchDailyLimit = 100;
+        internal const long OtherDailyLimit = 10_000;
         private const int StateSchema = 2;
         private const string StateFile = "youtube-quota.json";
         private const int SaveIntervalMs = 5000;
@@ -31,7 +31,7 @@ namespace Emby.YouTubePlugin
             DateTime QuotaDate,
             TimeSpan UntilReset);
 
-        private readonly record struct QuotaCharge(bool IsSearch, int OtherUnits);
+        internal readonly record struct QuotaCharge(bool IsSearch, int OtherUnits);
 
         private readonly record struct QuotaSnapshot(
             DateTime Date,
@@ -84,7 +84,7 @@ namespace Emby.YouTubePlugin
             ScheduleSave();
         }
 
-        private static QuotaCharge Classify(string url)
+        internal static QuotaCharge Classify(string url)
         {
             if (string.IsNullOrEmpty(url))
                 return new QuotaCharge(false, 0);
@@ -166,7 +166,7 @@ namespace Emby.YouTubePlugin
         internal static DateTimeOffset NextResetUtc() =>
             TimeZoneInfo.ConvertTimeToUtc(CurrentQuotaDay().AddDays(1), PacificTime);
 
-        private static DateTime CurrentQuotaDay()
+        internal static DateTime CurrentQuotaDay()
         {
             var ptNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, PacificTime);
             return ptNow.Date;

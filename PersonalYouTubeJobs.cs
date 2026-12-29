@@ -16,6 +16,8 @@ public sealed class PersonalYouTubeJobView
     public int TotalVideos { get; set; }
     public long? LibraryId { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PersonalYouTubeQuotaView? Quota { get; set; }
 }
 
 // One job per owner. Status never contains keys, URLs, channel names, paths
