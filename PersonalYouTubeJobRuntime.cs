@@ -26,6 +26,9 @@ internal static class PersonalYouTubeJobRuntime
         PluginConfiguration configuration, HttpClient? catalogClient = null, IUserManager? users = null)
     {
         var lifecycle = new PersonalYouTubeLifecycle(directory, library, users);
+        var catalog = new PersonalYouTubeCatalog(new(directory), catalogClient) {
+            ServerApiKey = () => configuration.ApiKey
+        };
         var jobs = new PersonalYouTubeJobs(directory, async (snapshot, progress, token) => {
             var owner = users?.GetUserById(snapshot.OwnerUserId.ToString("N"));
             if(users != null && (owner == null || owner.Policy.IsDisabled))
@@ -51,7 +54,7 @@ internal static class PersonalYouTubeJobRuntime
                 if(configuration.PersonalYouTubeMaxVideos is < 1 or > 10000 || configuration.PersonalYouTubeMaxVideoBytes is < 1024 or > 4294967296
                     || configuration.PersonalYouTubeMaxCollectionBytes < configuration.PersonalYouTubeMaxVideoBytes)
                     throw new PersonalYouTubeJobFailure("InvalidServerSettings");
-                var refresh = new PersonalYouTubeInitialRefresh(directory, new PersonalYouTubeCatalog(new(directory), catalogClient),
+                var refresh = new PersonalYouTubeInitialRefresh(directory, catalog,
                     new PersonalYouTubeVideoBuffer(directory, configuration.PersonalYouTubeDownloaderPath, configuration.PersonalYouTubeFfmpegPath, configuration.PersonalYouTubeNodePath),
                     new PersonalYouTubeNativePublisher(directory, library), files) {
                         Progress = progress,
@@ -82,14 +85,14 @@ internal static class PersonalYouTubeJobRuntime
         }, lifecycle.CleanupAsync, (owner, status) => {
             var active = lifecycle.ReadActive(new PersonalYouTubeStore(directory).Prepare(owner));
             return active != null && active.Root.InternalId == status.LibraryId && active.Videos.Length == status.TotalVideos;
-        });
+        }) { Catalog = catalog };
         PersonalYouTubeJobs.Current = jobs;
         try
         {
             if (users != null) jobs.ObserveAccounts(users);
             PersonalYouTubeToolProcess.KillAbandoned(directory);
             // A temporarily absent volume must not retire intact collections.
-            if(PersonalYouTubeStorageBudget.VolumeAvailable(directory)) { lifecycle.RepairInterrupted(); SweepStaging(directory, lifecycle); }
+            if(PersonalYouTubeStorageBudget.VolumeAvailable(directory)) { lifecycle.RepairInterrupted(catalog.HasServerApiKey); SweepStaging(directory, lifecycle); }
             jobs.Recover();
         }
         catch { jobs.Dispose(); throw; }

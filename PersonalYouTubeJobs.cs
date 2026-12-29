@@ -49,6 +49,8 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     private IUserManager? _users;
     private bool _cleanupOnly;
     internal static PersonalYouTubeJobs? Current { get; set; }
+    internal PersonalYouTubeCatalog? Catalog { get; init; }
+    internal bool HasServerApiKey => Catalog?.HasServerApiKey == true;
     internal PersonalYouTubeJobs(string directory,
         Func<PersonalYouTubeStore.Prepared, Action<string, int, int>, CancellationToken, Task<PersonalYouTubeInitialRefresh.Result>> execute,
         Func<Guid, CancellationToken, Task>? cleanup = null, Func<Guid, PersonalYouTubeJobView, bool>? readyValid = null)
@@ -108,7 +110,8 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             if(state != null) { Retire(state.Current); state.Waiting?.Cancellation.Cancel(); }
             var profile = _profiles.Read(owner);
             if(profile.Revision == 0) return;
-            var terminal = profile.State == "Deleted" ? "Deleted" : !profile.HasApiKey || profile.Channels.Length == 0 ? "WaitingForSettings" : null;
+            var needsSettings = profile.Channels.Length == 0 || (!profile.HasApiKey && !HasServerApiKey);
+            var terminal = profile.State == "Deleted" ? "Deleted" : needsSettings ? "WaitingForSettings" : null;
             var view = new PersonalYouTubeJobView {
                 OwnerUserId = owner, JobId = Guid.NewGuid(), ProfileRevision = profile.Revision,
                 State = terminal == null ? "Queued" : _cleanup == null ? terminal : "Cleaning"

@@ -45,6 +45,7 @@ public sealed class PersonalYouTubeProfileView
     public string State { get; set; } = "Absent";
     public string[] Channels { get; set; } = Array.Empty<string>();
     public bool HasApiKey { get; set; }
+    public bool HasServerApiKey { get; set; }
     public PersonalYouTubeLimitsView? Limits { get; set; }
 }
 
@@ -125,7 +126,8 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     {
         OwnerUserId = value.OwnerUserId, CollectionId = value.CollectionId, GenerationId = value.GenerationId,
         Revision = value.Revision, KeyRevision = value.KeyRevision, State = value.State,
-        Channels = value.Channels, HasApiKey = value.HasApiKey, Limits = Limits(value.Channels.Length)
+        Channels = value.Channels, HasApiKey = value.HasApiKey, Limits = Limits(value.Channels.Length),
+        HasServerApiKey = PersonalYouTubeJobs.Current?.HasServerApiKey == true
     };
     private static PersonalYouTubeLimitsView? Limits(int channels)
     {

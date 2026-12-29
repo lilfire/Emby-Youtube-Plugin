@@ -36,7 +36,8 @@ internal static class CatalogChecks
             { var view = store.Read(b); store.Save(b, view.Revision, new[] { cb }, "rotated-b", false); }
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(body)) };
         }));
-        var catalog = new PersonalYouTubeCatalog(store, client);
+        string? serverKey = "synthetic-server";
+        var catalog = new PersonalYouTubeCatalog(store, client) { ServerApiKey = () => serverKey };
         var snapshot = store.Prepare(a);
         var ap = await catalog.ReadPageAsync(snapshot, ca, null, CancellationToken.None);
         var bp = await catalog.ReadPageAsync(store.Prepare(b), cb, null, CancellationToken.None);
@@ -60,8 +61,10 @@ internal static class CatalogChecks
         var quota = await Reject<PersonalYouTubeJobFailure>(() => catalog.ReadPageAsync(snapshot, ca, null, CancellationToken.None));
         check("Quota failure reports a safe reason with no fallback catalog", quota.Code == "YouTubeQuotaExceeded" && !quota.ToString().Contains("synthetic-a"));
         mode = "key-rejected";
+        before = requests.Count;
         var rejected = await Reject<PersonalYouTubeJobFailure>(() => catalog.ReadPageAsync(snapshot, ca, null, CancellationToken.None));
-        check("Rejected personal key has an actionable sanitized code", rejected.Code == "YouTubeKeyRejected" && !rejected.ToString().Contains("synthetic-a"));
+        check("Rejected personal key does not consume server quota", rejected.Code == "YouTubeKeyRejected"
+            && !rejected.ToString().Contains("synthetic-a") && requests.Count == before + 1 && requests.Last().Key == "synthetic-a");
         mode = "modern-key-rejected";
         var modern = await Reject<PersonalYouTubeJobFailure>(() => catalog.ReadPageAsync(snapshot, ca, null, CancellationToken.None));
         check("Actual Google ErrorInfo invalid-key shape remains actionable", modern.Code == "YouTubeKeyRejected");
@@ -78,8 +81,19 @@ internal static class CatalogChecks
         var noKey = store.Read(b);
         store.Save(b, noKey.Revision, new[] { cb }, null, true);
         before = requests.Count;
+        await catalog.ReadPageAsync(store.Prepare(b), cb, null, default);
+        check("Explicitly clearing personal key uses server key for both calls",
+            requests.Count == before + 2 && requests.Skip(before).All(r => r.Key == serverKey && r.Channel == cb));
+        check("No server key written to profile or prepared owner data", !store.Read(b).HasApiKey
+            && store.Prepare(b).ApiKey == null && !File.ReadAllText(Path.Combine(directory, b.ToString("N") + ".json")).Contains(serverKey));
+        serverKey = "server-rotated";
+        before = requests.Count;
+        await catalog.ReadPageAsync(store.Prepare(b), cb, null, default);
+        check("Next page observes changed server key", requests.Count == before + 2 && requests.Skip(before).All(r => r.Key == serverKey));
+        serverKey = "  ";
+        before = requests.Count;
         await Reject<InvalidOperationException>(() => catalog.ReadPageAsync(store.Prepare(b), cb, null, CancellationToken.None));
-        check("Missing personal key never falls back to global configuration", requests.Count == before);
+        check("No configured key makes no HTTP calls", requests.Count == before);
     }
     private static async Task<T> Reject<T>(Func<Task<PersonalYouTubeCatalog.Page>> action) where T : Exception
     { try { await action(); } catch (T error) { return error; } throw new Exception("Expected " + typeof(T).Name); }

@@ -207,6 +207,11 @@ other endpoints share the regular 10,000-unit daily bucket.
 
 - The existing shared channel feature uses the official YouTube API and player.
   The personal-library alpha downloads and buffers video locally for native Emby playback.
+- Personal libraries use the server's YouTube API key and quota when the user has no
+  personal key. A saved personal key takes priority. Leaving the field blank keeps
+  it, and clearing it explicitly switches back to the server key. If neither key
+  is configured, the channels stay saved until a key is available and a refresh starts.
+  A rejected personal key does not trigger a retry on the server's quota.
 - The plugin requests captions off, but some TV and Android players may ignore this.
 - Resume and player cleanup depend on the Emby client. Bundled players may not use the server-side fixes.
 - Private account data is not supported. Use channels and playlists accessible with your API key.

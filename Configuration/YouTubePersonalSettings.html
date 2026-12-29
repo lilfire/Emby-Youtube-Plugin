@@ -4,19 +4,19 @@
     <style>.ytPersonalForm .ytPersonalCancelDelete[hidden] { display: none !important; }</style>
     <div class="scrollSlider flex-grow" style="padding: 4.5em 1.5em 1.5em;">
         <div class="readOnlyContent" style="max-width: 680px;">
-            <p>Din API-nøkkel og dine kanalvalg.</p>
-            <p class="fieldDescription">Nøkkelen brukes til å hente metadata fra YouTube Data API v3. Videoene lastes ned og bufres lokalt på serveren med egne medieverktøy. Nøkkelen gir ikke tilgang til innloggingsbeskyttede videoer. «Lagre og oppdater» starter en manuell oppdatering. Administrator bestemmer antall videoer og lagringsgrenser; disse deles mellom kanalene dine, og serverens totale budsjett deles mellom brukerne.</p>
+            <p>Velg kanaler til ditt personlige YouTube-bibliotek.</p>
+            <p class="fieldDescription">Serverens API-nøkkel brukes hvis du ikke har lagret en egen. Nøkkelen henter metadata fra YouTube Data API v3 og gir ikke tilgang til videoer som krever innlogging. Videoene lastes ned og bufres på serveren. «Lagre og oppdater» starter en manuell oppdatering. Administrator bestemmer hvor mange videoer og hvor mye lagringsplass kanalene dine kan dele.</p>
             <p class="fieldDescription ytPersonalAvailability" role="status" aria-live="polite">Henter bibliotekstatus…</p>
             <p class="fieldDescription ytPersonalLimits"></p>
             <form class="ytPersonalForm">
                 <div class="inputContainer">
-                    <label class="inputLabel" for="ytPersonalApiKey">YouTube API-nøkkel</label>
+                    <label class="inputLabel" for="ytPersonalApiKey">Personlig YouTube API-nøkkel (valgfri)</label>
                     <input is="emby-input" id="ytPersonalApiKey" type="password" autocomplete="off" maxlength="256" />
                     <div class="fieldDescription ytPersonalKeyStatus"></div>
                 </div>
                 <label class="checkboxContainer">
                     <input is="emby-checkbox" class="ytPersonalClearKey" type="checkbox" />
-                    <span>Slett lagret API-nøkkel</span>
+                    <span>Slett min personlige API-nøkkel</span>
                 </label>
                 <div class="inputContainer" style="margin-top: 1.5em;">
                     <label class="inputLabel" for="ytPersonalChannels">YouTube-kanaler</label>

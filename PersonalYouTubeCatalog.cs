@@ -20,6 +20,10 @@ internal sealed class PersonalYouTubeCatalog
     internal TimeSpan[] RetryDelays { get; set; } = { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4) };
     private readonly PersonalYouTubeStore _store;
     private readonly HttpClient _client;
+    // Resolve the current administrator setting at request time. Keep the
+    // shared key out of profile snapshots, job state and public responses.
+    internal Func<string?> ServerApiKey { private get; init; } = static () => null;
+    internal bool HasServerApiKey => !string.IsNullOrWhiteSpace(ServerApiKey());
     internal PersonalYouTubeCatalog(PersonalYouTubeStore store, HttpClient? client = null)
     { _store = store; _client = client ?? Client; }
 
@@ -32,12 +36,12 @@ internal sealed class PersonalYouTubeCatalog
             || !current.Channels.SequenceEqual(snapshot.Channels, StringComparer.Ordinal)
             || !current.Channels.Contains(channelId, StringComparer.Ordinal))
             throw new InvalidOperationException("Personal YouTube profile changed or channel unavailable.");
-        if (string.IsNullOrWhiteSpace(current.ApiKey))
-            throw new InvalidOperationException("Personal YouTube API key required.");
+        if (current.ApiKey == null && !HasServerApiKey)
+            throw new InvalidOperationException("YouTube API key required.");
         if (pageToken != null && !ValidToken(pageToken))
             throw new ArgumentException("Invalid YouTube page token.");
 
-        // No global configuration, cache, in-flight coalescing, or fallback key.
+        // The shared credential does not change the owner's channel list or cache.
         using var channel = await ReadAsync("channels?part=contentDetails&id="
             + Uri.EscapeDataString(channelId), current, cancellationToken).ConfigureAwait(false);
         var items = channel.RootElement.GetProperty("items");
@@ -88,7 +92,16 @@ internal sealed class PersonalYouTubeCatalog
         {
             if (!_store.IsCurrent(snapshot)) throw new InvalidOperationException("Personal YouTube profile changed.");
             await Requests.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try { return await ReadOnceAsync(query, snapshot, cancellationToken).ConfigureAwait(false); }
+            try
+            {
+                if (!_store.IsCurrent(snapshot)) throw new InvalidOperationException("Personal YouTube profile changed.");
+                // A rejected personal key must never charge the server quota.
+                var key = snapshot.ApiKey ?? ServerApiKey()?.Trim();
+                if (string.IsNullOrEmpty(key)) throw new InvalidOperationException("YouTube API key required.");
+                if (snapshot.ApiKey == null && ReferenceEquals(_client, Client))
+                    QuotaTracker.RecordCall("/" + query.Split('?')[0] + "?");
+                return await ReadOnceAsync(query, key, cancellationToken).ConfigureAwait(false);
+            }
             catch (Transient failure) when (attempt >= RetryDelays.Length) { throw new PersonalYouTubeJobFailure(failure.Code); }
             catch (Transient) { }
             finally { Requests.Release(); }
@@ -96,7 +109,7 @@ internal sealed class PersonalYouTubeCatalog
         }
     }
 
-    private async Task<JsonDocument> ReadOnceAsync(string query, PersonalYouTubeStore.Prepared snapshot,
+    private async Task<JsonDocument> ReadOnceAsync(string query, string key,
         CancellationToken cancellationToken)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -104,7 +117,7 @@ internal sealed class PersonalYouTubeCatalog
         try
         {
             using var response = await _client.GetAsync("https://www.googleapis.com/youtube/v3/" + query
-                + "&key=" + Uri.EscapeDataString(snapshot.ApiKey!), HttpCompletionOption.ResponseHeadersRead,
+                + "&key=" + Uri.EscapeDataString(key), HttpCompletionOption.ResponseHeadersRead,
                 limit.Token).ConfigureAwait(false);
             using var stream = await response.Content.ReadAsStreamAsync(limit.Token).ConfigureAwait(false);
             using var buffer = new MemoryStream();

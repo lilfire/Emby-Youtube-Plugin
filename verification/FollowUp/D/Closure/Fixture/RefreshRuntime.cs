@@ -19,6 +19,7 @@ public sealed class DRefreshRuntimeRequest : IReturn<object>
     public string Ffmpeg { get; set; } = "";
     public string Node { get; set; } = "";
     public bool Rearm { get; set; }
+    public bool SyntheticServerKey { get; set; }
     public long ItemId { get; set; }
 }
 
@@ -72,6 +73,7 @@ public sealed partial class FixtureService
             var configuration = Create(Production("PluginConfiguration"));
             void Set(string name, object value) => configuration.GetType().GetProperty(name)!.SetValue(configuration, value);
             Set("PersonalYouTubeAlphaEnabled", true);
+            if (request.SyntheticServerKey) Set("ApiKey", "fixture-server-key");
             Set("PersonalYouTubeDownloaderPath", request.Downloader);
             Set("PersonalYouTubeFfmpegPath", request.Ffmpeg);
             Set("PersonalYouTubeNodePath", request.Node);

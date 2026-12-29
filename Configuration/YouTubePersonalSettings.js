@@ -15,6 +15,11 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
     function sameOwner(api, profile) {
         return ownerId(api) === String(profile.OwnerUserId || '').replace(/-/g, '').toLowerCase();
     }
+    function missingSettings(profile) {
+        if (!profile.Channels || !profile.Channels.length) return 'Legg til minst én kanal og velg «Lagre og oppdater».';
+        if (!profile.HasApiKey && !profile.HasServerApiKey) return 'Serveren mangler API-nøkkel. Legg inn en personlig nøkkel eller kontakt administrator.';
+        return '';
+    }
     return class extends BaseView {
         constructor(view, params) {
             super(view, params);
@@ -61,7 +66,11 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
             this.channels.value = (profile.Channels || []).join('\n');
             this.key.value = ''; this.clearKey.checked = false;
             this.limits.textContent = limitText(profile.Limits);
-            this.keyStatus.textContent = profile.HasApiKey ? 'En nøkkel er lagret. La feltet stå tomt for å beholde den.' : 'Ingen nøkkel er lagret.';
+            this.keyStatus.textContent = profile.HasApiKey
+                ? 'Din personlige nøkkel brukes. La feltet stå tomt for å beholde den.'
+                : profile.HasServerApiKey ? 'Serverens API-nøkkel brukes. Du kan la feltet stå tomt.'
+                : 'Ingen API-nøkkel er tilgjengelig. Legg inn en egen nøkkel eller kontakt administrator.';
+            this.clearKey.disabled = !profile.HasApiKey;
             this.deleteButton.disabled = !profile.Revision || profile.State === 'Deleted';
         }
         resetDelete() {
@@ -113,8 +122,8 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
                 }
                 const messages = {
                     Disabled: 'Personlige biblioteker er ikke aktivert på serveren.',
-                    Idle: 'Lagre nøkkel og kanaler for å opprette biblioteket.',
-                    WaitingForSettings: 'Legg inn API-nøkkel og minst én kanal for å starte.',
+                    Idle: missingSettings(this.profile) || 'Velg «Lagre og oppdater» for å opprette biblioteket.',
+                    WaitingForSettings: missingSettings(this.profile) || 'Velg «Lagre og oppdater» for å starte.',
                     Queued: 'Oppdateringen står i kø.',
                     Cleaning: 'Rydder den tidligere samlingen…',
                     Fetching: 'Henter videoer fra kanalene dine…',
@@ -132,7 +141,9 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
                     StorageBusy: 'Samlingen din er opptatt med en annen oppgave. Prøv å lagre på nytt om litt.',
                     StorageUnavailable: 'Den personlige medielagringen er ikke tilgjengelig. Kontakt administrator.',
                     YouTubeQuotaExceeded: 'YouTube rapporterer at kvoten eller forespørselsgrensen er nådd. Kvoten deles av alle nøkler i samme Google-prosjekt. Prøv igjen senere.',
-                    YouTubeKeyRejected: 'YouTube avviste nøkkelen. Kontroller at YouTube Data API v3 er aktivert og at nøkkelen tillater serveren.',
+                    YouTubeKeyRejected: this.profile.HasApiKey
+                        ? 'YouTube avviste din personlige nøkkel. Kontroller at YouTube Data API v3 er aktivert og at nøkkelen tillater serveren.'
+                        : 'YouTube avviste serverens nøkkel. Kontakt administrator eller legg inn en personlig nøkkel.',
                     YouTubeRequestFailed: 'Kunne ikke hente kanalene fra YouTube. Kontroller nøkkelen og prøv igjen.',
                     CleanupFailed: 'Serveren kunne ikke rydde den tidligere samlingen. Kontakt administrator før du prøver igjen.',
                     StorageFull: 'Serverens disk har ikke nok ledig plass. Kontakt administrator.',
@@ -192,7 +203,8 @@ define(['baseView', 'emby-input', 'emby-textarea', 'emby-button', 'emby-checkbox
                 const profile = await api.ajax({ type: 'POST', url: api.getUrl('YouTubePlugin/MyProfile'), data: JSON.stringify(body), contentType: 'application/json', dataType: 'json' });
                 if (!this.matches(api, owner, sequence)) { if (sequence === this.sequence) this.clearPrivateView(); return; }
                 if (!sameOwner(api, profile)) { this.clearPrivateView(); this.status.textContent = 'Brukeren er endret. Last inn på nytt.'; return; }
-                this.render(profile); this.status.textContent = 'Lagret. Biblioteket oppdateres når personlig YouTube er aktivert.';
+                this.render(profile);
+                this.status.textContent = missingSettings(profile) ? 'Lagret. ' + missingSettings(profile) : 'Kanalvalgene er lagret.';
                 this.loadJob();
             } catch (error) {
                 if (this.matches(api, owner, sequence)) {

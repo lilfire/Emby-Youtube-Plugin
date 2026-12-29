@@ -42,7 +42,7 @@ internal sealed class PersonalYouTubeLifecycle
         }
         return new(entry.Root.Value, videos.Select(video => new PersonalYouTubeNativeBindings.NativeItem(video.InternalId, video.Id)).ToArray(), snapshot.Revision);
     }
-    internal void RepairInterrupted()
+    internal void RepairInterrupted(bool hasServerApiKey = false)
     {
         PersonalYouTubeSyncLedger.NoLinks(_directory);
         var profiles = new PersonalYouTubeStore(_directory);
@@ -60,7 +60,7 @@ internal sealed class PersonalYouTubeLifecycle
                 // Continue with the other owners and leave the file intact.
                 continue;
             }
-            if(view.State != "Draft" || !view.HasApiKey || view.Channels.Length == 0) continue;
+            if(view.State != "Draft" || (!view.HasApiKey && !hasServerApiKey) || view.Channels.Length == 0) continue;
             PersonalYouTubePublicationJournal.Entry? entry;
             try { entry = journal.Entries(owner).SingleOrDefault(entry => entry.GenerationId == view.GenerationId); }
             catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
