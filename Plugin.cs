@@ -88,7 +88,7 @@ namespace Emby.YouTubePlugin
             {
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfiguration-settings2",
+                    Name = "YouTubeConfiguration-settings3",
                     DisplayName = "YouTube",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html",
                     EnableInMainMenu = true,
@@ -96,7 +96,7 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfigurationjs-settings2",
+                    Name = "YouTubeConfigurationjs-settings3",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js"
                 },
                 new PluginPageInfo
@@ -115,6 +115,8 @@ namespace Emby.YouTubePlugin
                 // Keep existing bookmarks resolvable. Menu links use the
                 // candidate-specific names so cached older templates/scripts
                 // cannot hide the alpha controls after an upgrade.
+                new PluginPageInfo { Name = "YouTubeConfiguration-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
+                new PluginPageInfo { Name = "YouTubeConfigurationjs-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration-remote1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
                 new PluginPageInfo { Name = "YouTubeConfigurationjs-remote1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
                 new PluginPageInfo { Name = "YouTubePersonalSettings-remote1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
@@ -137,8 +139,8 @@ namespace Emby.YouTubePlugin
             // Only a change to a content-affecting field (the exact set
             // ComputeConfigHash covers) warrants cache invalidation and a
             // channel refresh. The configuration page auto-saves on every edit,
-            // so a re-save with no content change — or a Donate/poll-interval
-            // only change — must not invalidate caches and burn the tracked
+            // so a re-save with no content change or a poll interval change
+            // must not invalidate caches and burn the tracked
             // YouTube API quota on a needless refresh. Same gate the poll loop's
             // RefreshOnConfigChange already uses.
             var contentChanged = !string.Equals(
@@ -248,9 +250,6 @@ namespace Emby.YouTubePlugin
                 config.ShowShorts = false;
                 config.HideShorts = false;
             }
-            config.Donate = string.IsNullOrWhiteSpace(config.Donate)
-                ? "https://paypal.me/eliasbruno123"
-                : config.Donate.Trim();
         }
 
         private static string NormalizeSort(string? sortBy)
