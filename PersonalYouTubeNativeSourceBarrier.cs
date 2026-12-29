@@ -162,6 +162,10 @@ internal static class PersonalYouTubeNativeSourceBarrier
             catch (Exception error) { _verified = null; _error = phase + ":" + error.GetType().Name; return false; }
         }
     }
+    internal static bool RequiresFullScanAfter(long version)
+    {
+        lock (Gate) return version < _fullRefreshVersion;
+    }
     internal static long[]? ChangesSince(long version)
     {
         lock (Gate)
@@ -211,11 +215,18 @@ internal static class PersonalYouTubeNativeSourceBarrier
         }
         return new Mutation(method, args);
     }
-    internal static IDisposable EnterRead(long version)
+    internal static IDisposable EnterRead(long version) => AcquireReader(version, finishExistingCapture: false);
+    internal static IDisposable EnterCaptureRead(long version) => AcquireReader(version, finishExistingCapture: true);
+
+    private static IDisposable AcquireReader(long version, bool finishExistingCapture)
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(Gate))
         {
-            if (!IsCurrent(version) || _waiting > 0) throw new IOException("Native source snapshot expired.");
+            // Only the inventory worker may finish a capture for readers
+            // already admitted at this revision. New clients yield to writers.
+            var canFinish = finishExistingCapture && _readers > 0;
+            if (!IsCurrent(version) || (_waiting > 0 && !canFinish))
+                throw new IOException("Native source snapshot expired.");
             _readers++;
             var reader = new Reader(ReaderContext.Value);
             ReaderContext.Value = reader;

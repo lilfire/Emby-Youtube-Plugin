@@ -123,7 +123,8 @@ internal static partial class PersonalYouTubeItemListGate
     private static long _requests, _queries, _writes, _writesDenied, _viewSources, _countParentsDenied;
     internal sealed record State(bool Installed, string Error, long Requests, long Queries, long Writes, long WritesDenied, int AuditedDtoCount = 0, long ViewSources = 0, long CountParentsDenied = 0,
         bool SourceBarrierInstalled = false, long SourceInventoryBuilds = 0, long SourceInventoryHits = 0, string SourceBarrierError = "",
-        long PersonGraphBuilds = 0, long PersonGraphHits = 0, string InventoryFailure = "", string PersonGraphFailure = "");
+        long PersonGraphBuilds = 0, long PersonGraphHits = 0, string InventoryFailure = "", string PersonGraphFailure = "",
+        long SourceInventoryWaits = 0);
     internal static State Snapshot()
     {
         lock (Gate)
@@ -137,7 +138,8 @@ internal static partial class PersonalYouTubeItemListGate
             var barrier = PersonalYouTubeNativeSourceBarrier.Snapshot();
             return new(installed, error, Interlocked.Read(ref _requests), Interlocked.Read(ref _queries), Interlocked.Read(ref _writes), Interlocked.Read(ref _writesDenied), installed ? _subjectDtos.Count : 0, Interlocked.Read(ref _viewSources), Interlocked.Read(ref _countParentsDenied),
                 barrier.Installed, _access?.InventoryBuilds ?? 0, _access?.InventoryHits ?? 0, barrier.Error,
-                _access?.PersonGraphBuilds ?? 0, _access?.PersonGraphHits ?? 0, _access?.InventoryFailure ?? "", _access?.PersonGraphFailure ?? "");
+                _access?.PersonGraphBuilds ?? 0, _access?.PersonGraphHits ?? 0, _access?.InventoryFailure ?? "", _access?.PersonGraphFailure ?? "",
+                _access?.InventoryWaits ?? 0);
         }
     }
     internal static State Install(IHttpServer server, ILibraryManager library, IAuthorizationContext authorization, string directory, IHttpResultFactory results, IAuthenticationRepository authentications)

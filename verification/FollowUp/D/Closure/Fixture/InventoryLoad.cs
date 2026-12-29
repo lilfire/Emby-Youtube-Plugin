@@ -16,6 +16,7 @@ public sealed class InventoryLoad : IReturn<object>
     public int Videos { get; set; }
     public int WriteIntervalMs { get; set; } = 40;
     public bool WriteImages { get; set; }
+    public bool WriteFolder { get; set; }
     public bool LinkFixturePerson { get; set; }
     public bool? PausePersonReads { get; set; }
     public bool Stop { get; set; }
@@ -118,6 +119,12 @@ public sealed partial class FixtureService
                 return;
             }
             Action write = () => _library.UpdateItem(video, video.Parent, ItemUpdateType.MetadataEdit, null);
+            if (request.WriteFolder)
+            {
+                // Unlike a leaf edit, a folder update invalidates descendants.
+                var folder = video.Parent;
+                write = () => _library.UpdateItem(folder, folder.Parent, ItemUpdateType.MetadataEdit, null);
+            }
             if (request.WriteImages)
             {
                 var folder = _library.GetCollectionFolders(video).Single();

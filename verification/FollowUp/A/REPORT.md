@@ -64,7 +64,177 @@ og at de ordinære fliskallene fullførte før personlesingen ble sluppet.
 Container `emby-j-home-e93a7efa1ed8` på port `63220`, alle tre volumene og
 midlertidig fixture ble bekreftet fjernet. Den installerte test-DLL-en og
 byggartefakten hadde samme SHA-256 før og etter kjøringen og ved omstart.
-Den nye kandidaten er foreløpig verifisert isolert. Lilflix-prøven gjenstår.
+
+### Ny prøve på Lilflix
+
+`d1a3f89` ble pushet til GitHub og DLL-en fra den isolerte prøven ble
+installert på Lilflix, Emby 4.10.3.0. SHA-256 samsvarte etter oppstart,
+og kildebarrieren og listekontrollen var aktive. Den verifiserte backupen
+fra forrige forsøk ble beholdt. Det ble ikke tatt en ny backup.
+
+For to ordinære kontoer svarte `HomeSections` og `Views` 200 på
+0,70–2,15 s. Alle seks kall til `Items`, `Items` med `ParentId` og
+`SectionItems` svarte 404 etter 30,09–30,35 s. Den planlagte
+biblioteksskanningen rapporterte `Idle` ved prøvestart. Loggen viste
+`InvalidDataException` i `scan`-fasen for `GetItems` og `GetSectionItems`.
+Dermed er ventingen på kildeoversikten også påvist med personindeksen
+flyttet ut av katalogjobben. Årsaken til at oversikten ikke ble klar
+på Lilflix er fortsatt åpen.
+
+Før tilbakeføring ble det bekreftet at det ikke var aktive private eiere,
+tilknyttede private bibliotekrøtter eller native rader med private stier.
+Test-DLL-en ble tatt ut, og Emby ble startet i tilstanden fra før testen.
+Etterpå svarte `HomeSections`, `Views` og ordinære `Items` 200 for begge
+kontoene på 88–330 ms. Begge `Items`-kallene returnerte 12 elementer.
+Gjennom lilflix.no svarte alle tolv målte kall 200 på 127–364 ms. Det
+omfattet også `Items` filtrert på `Playlist` og `BoxSet`, samt `Items`
+med `ParentId` og `SectionItems` for én av kontoene.
+
+### Mappeoppdateringer på en isolert kopi av Lilflix
+
+Vi gjenskapte ventingen med DLL-en fra `d1a3f89` og katalogen fra den
+eksisterende backupen. Når Emby endret en mappe, måtte pluginen sjekke
+alle kildene på nytt fordi også underliggende stier kunne ha endret seg.
+En ny mappeendring før jobben var ferdig gjorde resultatet ugyldig.
+Listekallene nådde da grensen på 30 s uten en godkjent kildeoversikt.
+Pluginen avviste kallene med 404 i `scan` før selve elementspørringen.
+Den tidligere testen dekket enkeltskriv på video og bilder. Begge kan
+håndteres uten å lese hele katalogen på nytt.
+
+Loggen fra den mislykkede Lilflix-prøven viste 25 `GetChannelItems`-kall
+mens den planlagte skanningen var inaktiv. Loggen identifiserer ikke
+den konkrete skriveoperasjonen på hovedserveren. Testen under viser en
+mekanisme som gjenskaper samme feil, tidsforløp og berørte ruter.
+
+**Endring i pluginen.** Etter 500 ms uten en brukbar oversikt kan
+listekall holde den vanlige leselåsen mens én felles bakgrunnsjobb lager
+en stabil oversikt. Ekstra venting under lås er begrenset til 5 s per
+forsøk innenfor den opprinnelige fristen. Ventingen kan avbrytes. Nye
+lesere viker for skrivere i kø. Jobben kan fullføre en påbegynt kontroll
+for lesere som allerede har låsen. Den forkaster også en ugyldig
+kataloglesing før den bruker tid på å slå opp alle stier og foreldre.
+Versjon, objekter, eierskap og rettigheter kontrolleres fortsatt før svar.
+`Lists.SourceInventoryWaits` teller hvor ofte denne ventingen blir brukt.
+
+**Testmiljø.** Egen Linux-container `emby-youtube-catalog-check-d1a3f89`,
+Emby 4.10.3.0 med samme image som Lilflix, tre CPU-er, `--network none`,
+kun intern port 8096. Katalogen i testinstansen hadde ca. 77 300 rader,
+hvorav ca. 63 700 metadataposter. Den hadde ingen tilgang til mediefilene,
+ekstern Google-trafikk eller skrivbare produksjonsmapper. En separat
+testutvidelse kalte `ILibraryManager.UpdateItem` på en mappe med
+`MetadataEdit` og ventet 300 ms mellom oppdateringene. SQL, HTTP,
+kildeoversikt og tilgangskontroller kjørte i Emby med den målte DLL-en.
+
+Hver runde målte 14 samtidige HTTP-kall fra to ordinære innloggede
+kontoer. Begge hentet `HomeSections`, `Views`, ordinære `Items`, `Items`
+med `ParentId`, `Playlist` og `BoxSet` hver for seg og innhold fra en
+faktisk `latestmedia_`-seksjon. To innledende kall for å finne seksjonene
+er utelatt. Tidene omfatter klienten i testmiljøet.
+
+| DLL og situasjon | HTTP 200 | HTTP 404 | Lengste kall | Ekstra ventinger |
+|---|---:|---:|---:|---:|
+| `6D22E8DD2F0E`, mappeoppdateringer | 4 | 10 | 30,674 s | – |
+| `6D22E8DD2F0E`, også aktiv bakgrunnsjobb | 4 | 10 | 30,790 s | – |
+| `8357811BE034`, oppdateringer og jobb, runde 1 | 14 | 0 | 7,207 s | 10 |
+| Samme, runde 2 | 14 | 0 | 5,921 s | 10 |
+| Samme, runde 3 | 14 | 0 | 6,254 s | 10 |
+| Varm katalog uten oppdateringer | 14 | 0 | 1,532 s | 0 |
+| Etter omstart, oppdateringer og jobb | 14 | 0 | 6,022 s | 10 |
+
+De seks ordinære kallene til elementer, foreldre og seksjoner returnerte
+12 elementer hver i alle fem rundene med ny DLL. Etter omstart gikk
+skrivetelleren fra 13 etter målingen til 34 før stopp. Ingen lesere,
+skrivere eller ventende stod igjen. Testcontaineren og det midlertidige
+dataområdet ble fjernet og kontrollert. Lilflix kjørte fortsatt uten
+testpluginen. Ingen ny backup eller installasjon på hovedserveren.
+
+### Regresjonstest med mappeoppdateringer
+
+Kildegrunnlag `d1a3f89` med rettelsen i
+`G:/git/.codex-worktrees/emby-lilflix-source-repro`. Bygg og mellomfiler
+lå i hvert prosjekts egne `bin` og `obj` der. SHA-256 for den nye
+produksjons-DLL-en var
+`8357811BE0347D98071D5C2FC2FA768DE0BEABDA464FE08AFE4E1C5D883B6072`.
+Hashen samsvarte ved installasjon i testmiljøene og ved avslutning.
+På Windows bestod 53 av 53 kontroller i [komponenttesten](../PrivateInventory/Program.cs)
+i tre kjøringer. Testen bruker en SDK-adapter. De sju nye kontrollene
+simulerer en aktiv skrivebarriere og pauser biblioteklesingen. Én av tre
+klienter avbryter mens en skriver står i kø. Den klienten slipper
+leselåsen, de to andre får samme verifiserte oversikt, og skriveren får
+fortsette før nye lesere. I en separat prøve med stanset lesing slapp
+skriveren gjennom etter 5,006 s. Testdata ble bekreftet fjernet.
+
+[Testskriptet](../J/Test-HomeInventory.py) bruker [testutvidelsen](../D/Closure/Fixture/InventoryLoad.cs)
+til å oppdatere en mappe med 100 ms pause mellom skrivingene. Dette
+skjer mens 21 samtidige kall henter innhold for to brukere i LinuxServer
+Emby 4.10.3.0. Testen kontrollerer også at nye skriv slipper gjennom,
+at en ny oversikt publiseres, og at eieren får riktig privat innhold.
+Testmedier og personlenker er syntetiske.
+
+```powershell
+dotnet build verification/FollowUp/D/Closure/Fixture/Fixture.csproj -c Release
+python -u verification/FollowUp/J/Test-HomeInventory.py --linuxserver-4103 --videos 13800 --people 1500
+python -u verification/FollowUp/J/Test-HomeInventory.py --linuxserver-4103 --videos 13800 --people 63700
+```
+
+En mellomversjon (`7F786A32A6E1`, `emby-j-home-5dd4af950c6f`, port
+`51160`) svarte 200 på alle fliskall, men overskred to relative
+tidsgrenser ved omstart og ved skanning. Etter at jobben begynte å
+forkaste ugyldige kataloglesinger tidligere, bestod alle 81 kontroller
+med `8357811BE034` (`emby-j-home-7d0757dab022`, port `51695`).
+Alle 111 fliskall svarte 200. De 21 kallene under mappeoppdateringer
+tok samlet 7,44 s. 15 brukte den nye ventingen. Varm runde tok 1,81 s,
+første runde etter omstart 2,67 s og runden under skanning 2,32 s.
+Tilgang for eier, avvisning av fremmed bruker og tilbakekalling av
+medier og personlenker bestod. Tidsgrensene var uendret.
+
+**Større katalog.** Med 13 800 videoer og 63 700 personposter svarte
+alle 111 fliskall 200 (`emby-j-home-2cb3c410ebfb`, port `52268`).
+Under mappeoppdateringer tok de 21 kallene 11,401 s. 15 brukte den nye
+ventingen. Både publisering av en ny oversikt og videre skriving ble
+bekreftet. Tilgang og tilbakekalling bestod.
+
+Testen som helhet feilet på ett tidsmål. Første lasting etter omstart tok
+13,233 s mot en grense på 7,062 s. Tilsvarende varm runde tok 3,531 s.
+Under skanning tok de 15 kallene 3,792 s. Tidsmålet er det høyeste av
+dobbel varm tid og varm tid pluss to sekunder.
+
+**Gjentatte omstarter.** I to separate kjøringer gjentok vi omstarten
+fire ganger i samme syntetiske katalog. Den første omstarten kom rett
+etter opprettelse av katalogen og samtidige mappeoppdateringer. Det var
+ingen tilsvarende serie med endringer mellom de øvrige omstartene.
+Testskriptet har nå `--restarts 4` for å gjenta målingen.
+
+| Personposter | 1. omstart | 2. omstart | 3. omstart | 4. omstart | Tidsmål |
+|---|---:|---:|---:|---:|---:|
+| 1 500 | 3,256 s | 2,880 s | 2,919 s | 2,933 s | 3,617 s |
+| 63 700 | 21,507 s | 3,498 s | 3,397 s | 4,034 s | 5,771 s |
+
+Med 1 500 personposter (`emby-j-home-5a469bbf7389`, port `55201`,
+`--skip-scan`) bestod alle 91 kontroller, med 141 fliskall som svarte 200.
+Med 63 700 personposter (`emby-j-home-a612bfe2af4f`, port `55726`) svarte
+alle 156 fliskall 200. Under mappeoppdateringene tok de 21 kallene
+12,111 s. Alle tilgangs- og tilbakekallingskontroller bestod. Fire
+tidsmål ble overskredet. I tillegg til første omstart gjaldt det
+`HomeSections` for to brukere under ordinær skriving (4,113 mot 4,072 s),
+én bruker under skanning (3,998 mot 3,504 s) og fliskall under skanning
+(9,314 mot 5,771 s).
+
+Ved den trege omstarten registrerte pluginen sju ekstra ventinger.
+Et `HomeSections`-kall brukte 10,269 s frem til rotoversikten var klar
+selv om den bare hadde fem rader. Et `GetItems`-kall brukte 3,589 s
+frem til kildeoversikten var klar. Disse målingene gjelder forskjellige
+kall og forklarer ikke hele tiden frem til siste svar. Det er fortsatt
+åpent hvorfor første lasting kan ta så lang tid. Ingen av kjøringene
+med den nye DLL-en gjenskapte 30-sekundersfeilen.
+
+Etter at omstartsløkken ble lagt inn i skriptet, kjørte vi også
+`--videos 13800 --people 1500 --restarts 2` med skanning
+(`emby-j-home-950677529c39`, port `58539`). Alle 89 kontroller bestod.
+De 126 fliskallene svarte 200. Totalt svarte 645 av 645 fliskall med
+200 i de fem syntetiske kjøringene med `8357811BE034`. Begge kjøringene
+med 63 700 personposter feilet på tid. Alle lokale testcontainere,
+volumer og midlertidige servermapper ble bekreftet fjernet.
 
 ## Forside under bibliotekskriving, 29. desember 2026
 

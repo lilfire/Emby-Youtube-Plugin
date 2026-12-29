@@ -98,9 +98,27 @@ integrert rettelse eller støtteerklæring må vente på relevant leveranse.
 `HomeSections` svarte på Lilflix, mens `Views` og `Items` kunne vente til
 pluginen returnerte 404. Rettelsen skiller kildeoversikten fra arbeidet
 med personlenker. Alle 90 fliskall svarte 200 på isolert Emby 4.10.3.0
-med 13 800 videoer og 63 700 personposter. Eier-, fremmed- og
-tilbakekallingskontrollene bestod. Lilflix-prøven gjenstår.
-[Rapport og førmålinger](verification/FollowUp/A/REPORT.md#fliskall-på-lilflix-29-desember-2026)
+med 13 800 videoer og 63 700 personposter. Samme DLL fra `d1a3f89`
+ga 404 på `Items` og `SectionItems` etter rundt 30 sekunder
+på Lilflix, mens den planlagte biblioteksskanningen var inaktiv.
+Lilflix er tilbakeført. Gjentatte mappeoppdateringer gjenskapte feilen
+på en isolert kopi av katalogen. Med den gamle DLL-en ga 20 av 28 kall
+404. Med rettelsen `8357811BE034` svarte 56 av 56 kall 200 under samme
+belastning, inkludert etter omstart. Lengste svartid på kopien var 7,21 s.
+
+Undersøk fortsatt treg første lasting i den store syntetiske testen.
+Etter at 13 800 videoer og 63 700 personposter ble opprettet og mapper
+oppdatert, tok første lasting etter omstart 13,23 og 21,51 s i to
+kjøringer. Tre nye omstarter uten tilsvarende endringer tok 3,40–4,03 s.
+Alle fliskall svarte 200. Enkelte tidsmål under skriving og skanning
+ble også overskredet. Bruk `--restarts 4` i `Test-HomeInventory.py`.
+
+Ved neste avtalte Lilflix-prøve gjenstår det å bekrefte svartid og innhold for
+to innloggede kontoer gjennom lilflix.no ved oppstart og med varm katalog.
+Ta med spillelister, samlinger, `ParentId` og seksjonsinnhold. Kontroller
+`Lists.SourceInventoryWaits`, `SourceInventoryBuilds` og eventuelle feil
+ved samtidig kanalaktivitet.
+[Reproduksjon og målinger](verification/FollowUp/A/REPORT.md#mappeoppdateringer-på-en-isolert-kopi-av-lilflix)
 
 ### Tidligere lukkede A-punkter
 

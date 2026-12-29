@@ -86,8 +86,8 @@ def exercise(fixture, users, call, request, read, restart, backup):
         check(label + ' owner, foreign and public home sections', all(results))
         return elapsed
 
-    def browser_wave(label):
-        fields = '&Fields=BasicSyncInfo,CanDelete,CanDownload'
+    def browser_wave(label, include_collections=False):
+        fields = '&Fields=BasicSyncInfo,CanDelete,CanDownload,PrimaryImageAspectRatio'
 
         def fetch(owner, route):
             if route == 'home':
@@ -98,18 +98,29 @@ def exercise(fixture, users, call, request, read, restart, backup):
             prefix = 'Users/' + users[owner]['Id'] + '/'
             paths = {
                 'views': prefix + 'Views',
+                'playlists': prefix + 'Items?Fields=PrimaryImageAspectRatio&Recursive=true&IncludeItemTypes=Playlist',
+                'boxsets': prefix + 'Items?Fields=PrimaryImageAspectRatio&Recursive=true&IncludeItemTypes=BoxSet',
                 'items': prefix + 'Items?Limit=12&Recursive=true' + fields,
                 'parent': prefix + 'Items?Limit=12&Recursive=true&IncludeItemTypes=Video&ParentId=' + public['LibraryId'] + fields,
                 'section': prefix + 'Sections/latestmedia_' + own['RootId'] + '/Items?Limit=12' + fields
             }
             code, data = request(paths[route], owner)
-            ids = {str(item['Id']) for item in json.loads(data).get('Items', [])} if code == 200 else set()
-            safe = bool(ids) and not ids.intersection((foreign['RootId'], foreign['VideoId']))
+            if code != 200:
+                return route, code, False
+            items = json.loads(data)['Items']
+            ids = {str(item['Id']) for item in items}
+            safe = not ids.intersection((foreign['RootId'], foreign['VideoId']))
+            if route in ('playlists', 'boxsets'):
+                kind = 'Playlist' if route == 'playlists' else 'BoxSet'
+                return route, code, safe and all(item['Type'] == kind for item in items)
+            safe = safe and bool(ids)
             return route, code, safe and (route != 'section' or ids == {own['VideoId']})
 
         start = time.monotonic()
-        inputs = [(owner, route) for owner in ('a', 'b', 'a')
-                  for route in ('home', 'views', 'items', 'parent', 'section')]
+        routes = ('home', 'views', 'items', 'parent', 'section')
+        if include_collections:
+            routes += ('playlists', 'boxsets')
+        inputs = [(owner, route) for owner in ('a', 'b', 'a') for route in routes]
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(inputs)) as pool:
             jobs = [pool.submit(fetch, owner, route) for owner, route in inputs]
             results = []
@@ -191,9 +202,36 @@ def exercise(fixture, users, call, request, read, restart, backup):
         call(load, body={'Stop': True})
         wait(lambda s: not s['Running'], 'Image mutation cleanup')
 
-    restart()
-    near_warm('Restart, browser tiles', browser_wave('Restart, browser tiles'), warm_tiles)
-    near_warm('Restart, two users', wave('Restart, two users', mixed), warm_mixed)
+    # Folder updates force full rebuilds even while RefreshLibrary is idle.
+    # The writer must keep running past the client timeout on the old build.
+    prior_writes = call(load)['Writes']
+    call(load, body=dict(SourceId=source, WriteIntervalMs=100, WriteFolder=True))
+    try:
+        before = wait(lambda s: s['Writes'] >= prior_writes + 2, 'Native folder writes', seconds=10)
+        initial = call('YouTubePlugin/PersonalServerStatus')['Lists']
+        browser_wave('Folder writes, browser tiles', include_collections=True)
+        completed = call(load)['Writes']
+        after = wait(lambda s: s['Writes'] > completed, 'Folder writer progress', seconds=5)
+        check('Native folder writes continue after browser calls', after['Running'])
+        final = call('YouTubePlugin/PersonalServerStatus')['Lists']
+        waits = final['SourceInventoryWaits'] - initial['SourceInventoryWaits']
+        builds = final['SourceInventoryBuilds'] - initial['SourceInventoryBuilds']
+        check('Folder writes allow a fresh inventory to be published', builds > 0)
+        print('Folder writes completed', after['Writes'] - before['Writes'],
+              'inventory waits', waits, 'inventory builds', builds, flush=True)
+    finally:
+        call(load, body={'Stop': True})
+        wait(lambda s: not s['Running'], 'Folder mutation cleanup')
+
+    for index in range(options.restarts):
+        restart()
+        label = 'Restart' if options.restarts == 1 else f'Restart {index + 1}'
+        near_warm(label + ', browser tiles', browser_wave(label + ', browser tiles'), warm_tiles)
+        if options.restarts > 1:
+            lists = call('YouTubePlugin/PersonalServerStatus')['Lists']
+            print('Inventory totals', lists['SourceInventoryBuilds'], lists['SourceInventoryWaits'],
+                  lists['PersonGraphBuilds'], lists['InventoryFailure'], flush=True)
+        near_warm(label + ', two users', wave(label + ', two users', mixed), warm_mixed)
 
     if not options.skip_scan:
         task = next(t for t in call('ScheduledTasks') if t.get('Key') == 'RefreshLibrary')
@@ -248,7 +286,10 @@ if __name__ == '__main__':
     parser.add_argument('--people', type=int, default=60000, metavar='0..65000')
     parser.add_argument('--videos', type=int, default=40000, metavar='1..40000')
     parser.add_argument('--skip-scan', action='store_true')
+    parser.add_argument('--restarts', type=int, default=1, help='Cold starts to measure in the same seeded catalog')
     options = parser.parse_args()
+    if options.restarts < 1:
+        parser.error('At least one measured restart is required.')
     if not 0 <= options.people <= 65000 or not 1 <= options.videos <= 40000:
         parser.error('Video or person count outside the fixture limits.')
     if options.videos < (options.people + 999) // 1000:

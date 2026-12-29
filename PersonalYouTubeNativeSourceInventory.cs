@@ -167,7 +167,12 @@ internal sealed partial class PersonalYouTubeNativeAccess
             // Only persist aliases from a stable native capture. Keep the
             // reader lease scoped to these cache references, after scanning.
             IDisposable reader;
-            try { reader = PersonalYouTubeNativeSourceBarrier.EnterRead(Version); }
+            try
+            {
+                reader = Volatile.Read(ref access._waitingForCapture) > 0
+                    ? PersonalYouTubeNativeSourceBarrier.EnterCaptureRead(Version)
+                    : PersonalYouTubeNativeSourceBarrier.EnterRead(Version);
+            }
             catch (IOException) { return false; }
             using (reader)
             {
@@ -245,7 +250,8 @@ internal sealed partial class PersonalYouTubeNativeAccess
     private int _personWorker;
     private int _inventoryWorker;
     private int _refreshRequested;
-    internal long InventoryBuilds, InventoryHits;
+    private int _waitingForCapture;
+    internal long InventoryBuilds, InventoryHits, InventoryWaits;
     internal long PersonGraphBuilds, PersonGraphHits;
     internal string InventoryFailure = "", PersonGraphFailure = "";
     internal SourceInventory? ReadSourceInventory(CancellationToken cancellationToken = default)
@@ -279,7 +285,9 @@ internal sealed partial class PersonalYouTubeNativeAccess
                 Volatile.Write(ref _refreshRequested, 0);
                 var state = PersonalYouTubeNativeSourceBarrier.Snapshot();
                 if (!state.Installed) return;
-                if (state.Writers == 0 && state.Waiting == 0)
+                // An admitted reader can be waiting for this very capture.
+                // A queued writer is then waiting for the reader to finish.
+                if (state.Writers == 0 && (state.Waiting == 0 || Volatile.Read(ref _waitingForCapture) > 0))
                 {
                     try
                     {
@@ -292,6 +300,13 @@ internal sealed partial class PersonalYouTubeNativeAccess
                             if (next == null)
                             {
                                 var items = PersonalYouTubeItemListGate.NativeScan(_library, new InternalItemsQuery { Recursive = true });
+                                // Avoid resolving every parent and path for a scan
+                                // that has already been invalidated by a folder write.
+                                if (PersonalYouTubeNativeSourceBarrier.RequiresFullScanAfter(state.Version))
+                                {
+                                    candidate = null;
+                                    continue;
+                                }
                                 next = new SourceInventory(this, items, state.Version);
                                 previous = null;
                             }
@@ -377,13 +392,37 @@ internal sealed partial class PersonalYouTubeNativeAccess
             StartPersonWorker();
     }
 
-    // The native read lease protects use of a completed snapshot. Capturing
-    // the snapshot never takes that lease or waits for an HTTP caller.
+    // A stream of folder writes can invalidate every full scan. After a
+    // short optimistic wait, hold the request's existing read lease while
+    // the single background worker finishes a stable revision. Bound this
+    // extra time separately so a slow native read cannot monopolize writes.
+    private SourceInventory? WaitForCapture(long version, long deadline, CancellationToken cancellationToken)
+    {
+        var until = Math.Min(deadline, Environment.TickCount64 + 5000);
+        Interlocked.Increment(ref InventoryWaits);
+        Interlocked.Increment(ref _waitingForCapture);
+        try
+        {
+            ScheduleSourceInventory();
+            do
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var inventory = Volatile.Read(ref _inventory);
+                if (inventory?.Version == version) return inventory;
+                if (Volatile.Read(ref _inventoryWorker) == 0) break;
+                cancellationToken.WaitHandle.WaitOne(20);
+            } while (Environment.TickCount64 < until);
+            return null;
+        }
+        finally { Interlocked.Decrement(ref _waitingForCapture); }
+    }
+
     internal (SourceInventory? Inventory, IDisposable? Reader, long Version, HashSet<long>? Excluded) AcquireSourceInventory(
         CancellationToken cancellationToken, Func<IDisposable>? enterOwner = null, bool allowExclusions = false,
         bool homeFoldersOnly = false, bool requirePersonGraph = false)
     {
-        var deadline = Environment.TickCount64 + (long)PersonalYouTubeTransferLease.MaximumWait.TotalMilliseconds;
+        var started = Environment.TickCount64;
+        var deadline = started + (long)PersonalYouTubeTransferLease.MaximumWait.TotalMilliseconds;
         do
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -395,7 +434,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                 return (null, enterOwner?.Invoke(), 0, null);
             }
             var inventory = Volatile.Read(ref _inventory);
-            if (state.Writers == 0 && state.Waiting == 0 && (inventory != null || homeFoldersOnly))
+            if (state.Writers == 0 && state.Waiting == 0)
             {
                 HashSet<long>? excluded = null;
                 if (inventory != null && inventory.Version != state.Version && allowExclusions)
@@ -404,8 +443,11 @@ internal sealed partial class PersonalYouTubeNativeAccess
                     if (changes is { Length: <= 500 } && inventory.CanExclude(changes))
                         excluded = changes.ToHashSet();
                 }
-                if ((homeFoldersOnly || inventory?.Version == state.Version || excluded != null)
-                    && (!requirePersonGraph || inventory?.PersonGraphPending == false))
+                var needsCapture = !homeFoldersOnly && inventory?.Version != state.Version && excluded == null;
+                var canRead = needsCapture
+                    ? Environment.TickCount64 - started >= 500
+                    : !requirePersonGraph || inventory?.PersonGraphPending == false;
+                if (canRead)
                 {
                     var owner = enterOwner?.Invoke();
                     IDisposable? reader = null;
@@ -415,7 +457,10 @@ internal sealed partial class PersonalYouTubeNativeAccess
                         catch (IOException) { }
                         if (reader != null && homeFoldersOnly)
                             (inventory, excluded) = ReadHomeFolders(state.Version, cancellationToken);
-                        if (reader != null && inventory != null && (excluded == null ? inventory.Current(this, true)
+                        else if (reader != null && needsCapture)
+                            inventory = WaitForCapture(state.Version, deadline, cancellationToken);
+                        if (reader != null && inventory != null && (!requirePersonGraph || !inventory.PersonGraphPending)
+                            && (excluded == null ? inventory.Current(this, true)
                                 : inventory.CurrentExcept(this, state.Version, excluded, readFolders: true, checkObjects: true)))
                         {
                             var lease = owner == null ? reader : PersonalYouTubeNativeSourceBarrier.Combine(owner, reader);

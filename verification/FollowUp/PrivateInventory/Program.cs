@@ -6,6 +6,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Entities;
 using Access = Emby.YouTubePlugin.PersonalYouTubeNativeBindings.Access;
+using Barrier = Emby.YouTubePlugin.PersonalYouTubeNativeSourceBarrier;
 using NativeItem = Emby.YouTubePlugin.PersonalYouTubeNativeBindings.NativeItem;
 
 var directory = Directory.CreateTempSubdirectory("private-inventory-probe-").FullName;
@@ -145,6 +146,7 @@ try
     Check("Nested writer completion cannot release the outer mutation", PersonalYouTubeNativeSourceBarrier.Snapshot().Writers == barrierBefore.Writers + 1);
     mutation.Dispose(); mutation.Dispose();
     Check("Exception/finalizer disposal is idempotent and advances the source version", PersonalYouTubeNativeSourceBarrier.Snapshot().Writers == barrierBefore.Writers && PersonalYouTubeNativeSourceBarrier.Snapshot().Version > barrierBefore.Version);
+    CheckSharedCapture(directory, Check);
     completed = true;
 }
 finally
@@ -162,8 +164,68 @@ finally
     Console.WriteLine(output);
 }
 
+static void CheckSharedCapture(string directory, Action<string, bool> check)
+{
+    // SDK-only process. Supply the patch status normally provided by Emby
+    // and pause the library read, leaving the production lock logic intact.
+    var observer = typeof(Barrier).GetField("_verified", BindingFlags.Static | BindingFlags.NonPublic)!;
+    var original = observer.GetValue(null);
+    var library = DispatchProxy.Create<ILibraryManager, LibraryAdapter>();
+    var access = new PersonalYouTubeNativeAccess(directory, library);
+    using var resume = new ManualResetEventSlim();
+    using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+    using var disconnect = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+    ((LibraryAdapter)library).BeforeList = () => resume.Wait(stop.Token);
+    Task<PersonalYouTubeNativeAccess.SourceInventory?> Read(CancellationToken token) =>
+        Task.Factory.StartNew(() =>
+        {
+            try
+            {
+                var snapshot = access.AcquireSourceInventory(token);
+                using var lease = snapshot.Reader;
+                return snapshot.Inventory;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { return null; }
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+    observer.SetValue(null, (Func<bool>)(() => true));
+    try
+    {
+        var version = Barrier.Snapshot().Version;
+        var aborted = Read(disconnect.Token);
+        var first = Read(stop.Token);
+        var second = Read(stop.Token);
+        check("Three simultaneous readers wait for a full capture",
+            SpinWait.SpinUntil(() => Interlocked.Read(ref access.InventoryWaits) == 3 && Barrier.Snapshot().Readers == 3, 4000));
+        var writer = Task.Run(() => { using var write = Barrier.Begin(); });
+        check("Writer queues behind the active capture", SpinWait.SpinUntil(() => Barrier.Snapshot().Waiting == 1, 2000));
+        disconnect.Cancel();
+        check("A disconnected client releases only its own reader",
+            aborted.Wait(2000) && aborted.Result == null && Barrier.Snapshot().Readers == 2);
+        var rejected = false;
+        try { using var late = Barrier.EnterRead(version); }
+        catch (IOException) { rejected = true; }
+        check("Queued writer takes priority over new clients", rejected);
+        using (Barrier.EnterCaptureRead(version))
+            check("Existing capture can finish cache checks with a writer queued", Barrier.Snapshot().Readers == 3);
+        resume.Set();
+        check("Remaining clients share one verified revision",
+            Task.WaitAll(new Task[] { first, second }, 4000) && first.Result?.Version == version
+            && ReferenceEquals(first.Result, second.Result));
+        check("Writer proceeds and invalidates that revision after both readers finish",
+            writer.Wait(2000) && Barrier.Snapshot() is { Readers: 0, Writers: 0, Waiting: 0 } && !Barrier.IsCurrent(version));
+    }
+    finally
+    {
+        resume.Set();
+        stop.Cancel();
+        observer.SetValue(null, original);
+    }
+}
+
 public class LibraryAdapter : DispatchProxy
 {
+    internal Action? BeforeList;
     internal Dictionary<long, BaseItem> Items = new();
     internal Dictionary<long, string[]> Locations = new();
     protected override object? Invoke(MethodInfo? method, object?[]? args)
@@ -174,6 +236,7 @@ public class LibraryAdapter : DispatchProxy
             case "GetCollectionFolders": return Array.Empty<Folder>();
             case "GetVirtualFolders": return Locations.Select(pair => new VirtualFolderInfo { ItemId = pair.Key.ToString(), Locations = pair.Value }).ToList();
             case "GetItemList":
+                BeforeList?.Invoke();
                 var query = (InternalItemsQuery)args![0]!;
                 var items = Items.Values.AsEnumerable();
                 if (!string.IsNullOrEmpty(query.Path)) items = items.Where(item => item.Path == query.Path);
