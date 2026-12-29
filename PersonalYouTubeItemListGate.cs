@@ -31,6 +31,9 @@ internal static partial class PersonalYouTubeItemListGate
     private static readonly object Gate = new();
     private static readonly AsyncLocal<Scope?> Current = new();
     private static readonly AsyncLocal<int> InternalScan = new();
+    // Emby Web requests the six independent filters for one folder together.
+    private static bool IsFolderFilter(string dto) => dto is "GetGenres" or "GetStudios" or "GetTags"
+        or "GetOfficialRatings" or "GetContainers" or "GetYears";
     // RevocableBody: the body stream rechecks authorization per read (verified
     // private assets), so the owner gate is not held while the body is sent.
     private sealed record WriterContext(Guid Owner, Func<bool> Allowed, Func<IDisposable>? SourceLease, Func<bool>? FinalSourceCheck, bool RevocableBody = false, PendingRead? PreparedRead = null);
@@ -377,14 +380,14 @@ internal static partial class PersonalYouTubeItemListGate
             phase = "scan";
             var homeFoldersOnly = dto is "GetHomeSections" or "GetUserViews";
             var homeTiles = dto is "GetItems" or "GetSectionItems" or "GetLatestMedia" or "GetResumeItems";
-            var requirePersonGraph = dto == "GetPersons" || (dto == "GetItems"
+            var requirePersonGraph = dto == "GetPersons" || (user != null && dto == "GetItems"
                 && __1.GetType().GetProperty("IncludeItemTypes")?.GetValue(__1) is string types
                 && types.Split(',', StringSplitOptions.TrimEntries).Contains("Person", StringComparer.OrdinalIgnoreCase));
             // Keep the owner -> source order through writer handoff. Home
             // requests can share their owner lease while mutations stay exclusive.
             var owner = user?.Id ?? ServiceKeyOwner;
             var leaseTimeout = PersonalYouTubeServiceReferenceGate.LeaseTimeout;
-            IDisposable EnterOwner() => (homeFoldersOnly || homeTiles
+            IDisposable EnterOwner() => (homeFoldersOnly || homeTiles || IsFolderFilter(dto)
                 ? PersonalYouTubeTransferLease.TryEnterListRead(_directory!, owner, leaseTimeout, __2.CancellationToken)
                 : PersonalYouTubeTransferLease.TryEnterCancellable(_directory!, owner, leaseTimeout, __2.CancellationToken))
                 ?? throw new ResourceNotFoundException("Items not found.");
@@ -433,6 +436,10 @@ internal static partial class PersonalYouTubeItemListGate
                 byId.TryGetValue(pair.Key, out var item) && item is not Person));
             deniedIds.UnionWith(deniedMetadata);
             if (sourceExclusions != null) deniedIds.UnionWith(sourceExclusions);
+            // Only a full capture contains the descendants. Never infer
+            // emptiness from the shallow home/view snapshot.
+            if (homeTiles && sourceInventory != null)
+                deniedIds.UnionWith(sourceInventory.EmptyChannelFolders);
             var metadataMs = ElapsedMs(started) - scanMs - ordinaryMs;
             // Folder and home sources also have to exclude retired IDs absent
             // from the current inventory. Capture them before filtering so
@@ -654,11 +661,24 @@ internal static partial class PersonalYouTubeItemListGate
         HashSet<long>? excludedByType = null;
         if (typeExcludesMetadata)
             excludedByType = scope.ForbiddenMetadata;
-        else if (plainItems && scope.UnavailablePersonIds is { Count: > 0 } persons)
+        else if (scope.UnavailablePersonIds is { Count: > 0 } persons
+            && (plainItems || (IsFolderFilter(scope.Dto)
+                && __originalMethod.Name is "GetGenres" or "GetAllGenres" or "GetStudios" or "GetTags" or "GetNameIdPairs")))
         {
-            // These audited item queries filter the native item type before
-            // counting and paging. Keep pending person records hidden without
-            // sending the entire person index as individual SQL exclusions.
+            // Without a verified person graph or an authenticated user all
+            // people are denied. Exclude that type before counting to avoid
+            // sending tens of thousands of IDs to SQL. Keep all denied
+            // genres, studios, tags and media as explicit exclusions.
+            // Emby gives IncludeItemTypes precedence over ExcludeItemTypes.
+            // Preserve every other requested type. An emptied include list
+            // means all types to Emby, so force an empty ID selection instead.
+            if (__0.IncludeItemTypes is { Length: > 0 } included
+                && included.Contains("Person", StringComparer.OrdinalIgnoreCase))
+            {
+                var remaining = included.Where(t => !string.Equals(t, "Person", StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (remaining.Length == 0) __0.ItemIds = new long[] { -1 };
+                else __0.IncludeItemTypes = remaining;
+            }
             __0.ExcludeItemTypes = (__0.ExcludeItemTypes ?? Array.Empty<string>()).Append("Person").Distinct().ToArray();
             excludedByType = persons;
         }

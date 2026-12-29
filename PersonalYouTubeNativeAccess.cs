@@ -336,6 +336,9 @@ internal sealed partial class PersonalYouTubeNativeAccess
             UnavailablePersonIds = null;
             var persons = items.OfType<Person>().ToArray();
             var personDenied = persons.Select(item => item.InternalId).ToHashSet();
+            // A server key has no user whose person links could be verified.
+            // All people stay denied, including in explicit-ID item queries.
+            if (_user == null) UnavailablePersonIds = personDenied;
             if (_user != null && !_user.Policy.IsDisabled && persons.Length > 0)
             {
                 if (_sources == null)

@@ -17,6 +17,7 @@ public sealed class InventoryLoad : IReturn<object>
     public int WriteIntervalMs { get; set; } = 40;
     public bool WriteImages { get; set; }
     public bool WriteFolder { get; set; }
+    public int ChannelStage { get; set; }
     public bool LinkFixturePerson { get; set; }
     public bool? PausePersonReads { get; set; }
     public bool Stop { get; set; }
@@ -83,6 +84,7 @@ public sealed partial class FixtureService
             || request.People is < 0 or > 65000 || request.Videos is < 0 or > 40000
             || request.WriteIntervalMs is < 20 or > 2000 || InventoryWork?.IsCompleted == false)
             throw new ArgumentException("Isolated public media only.");
+        if (request.ChannelStage != 0) return SeedChannelStage(video, request.ChannelStage);
         StopInventoryWork = false;
         InventoryWork = Task.Run(() =>
         {
@@ -141,6 +143,48 @@ public sealed partial class FixtureService
             }
         });
         return Get(request);
+    }
+
+    // Use the real native folder and video persistence path without Google.
+    private static readonly Dictionary<string, BaseItem> ChannelItems = new();
+    private object SeedChannelStage(Video source, int stage)
+    {
+        var root = _library.GetCollectionFolders(source).Single();
+        var create = _library.GetType().GetMethods().Single(m => m.Name == "CreateItems" && m.GetParameters().Length == 6);
+        void Add(string name, BaseItem parent, string? externalId = null)
+        {
+            BaseItem item = externalId == null ? new Video() : new Folder();
+            item.Id = Guid.NewGuid();
+            item.Name = name;
+            item.Parent = (Folder)parent;
+            item.ParentId = parent.InternalId;
+            item.Path = Path.Combine(parent == source.Parent ? Path.GetDirectoryName(source.Path)! : parent.Path,
+                name + (externalId == null ? ".mp4" : ""));
+            if (externalId == null) File.Copy(source.Path, item.Path);
+            else
+            {
+                Directory.CreateDirectory(item.Path);
+                item.ExternalId = externalId;
+                item.SetProviderId("YouTubeChannel", "youtube_channel_10");
+            }
+            create.Invoke(_library, new object?[] { new List<BaseItem> { item }, parent,
+                new MetadataRefreshOptions(_files), new BaseItem[] { root }, true, CancellationToken.None });
+            ChannelItems.Add(name, item);
+        }
+        switch (stage)
+        {
+            case 1:
+                Add("ChannelTest", source.Parent, "playlist_x_fixture");
+                Add("Direct", ChannelItems["ChannelTest"], "channel_x_direct");
+                Add("Grouped", ChannelItems["ChannelTest"], "channel_x_grouped");
+                Add("Videos", ChannelItems["Grouped"], "channelvideos_x_grouped");
+                Add("Shorts", ChannelItems["Grouped"], "channelshorts_x_grouped");
+                break;
+            case 2: Add("DirectVideo", ChannelItems["Direct"]); break;
+            case 3: Add("NestedVideo", ChannelItems["Videos"]); break;
+            default: throw new ArgumentOutOfRangeException(nameof(stage));
+        }
+        return new { Ids = ChannelItems.ToDictionary(p => p.Key, p => p.Value.InternalId.ToString()) };
     }
 
     private void InstallPersonReadPause()

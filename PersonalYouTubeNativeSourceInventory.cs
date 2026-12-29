@@ -28,6 +28,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         internal readonly IReadOnlyDictionary<long, BaseItem> ById;
         internal long Version { get; private set; }
         internal readonly BaseItem[] Metadata;
+        internal readonly long[] EmptyChannelFolders;
         internal sealed record PersonGraph(IReadOnlyDictionary<long, long[]> Sources, long[] SourceIds);
         private PersonGraph? _personGraph;
         internal bool PersonGraphPending => Volatile.Read(ref _personGraph) == null && Metadata.Any(item => item is Person);
@@ -85,6 +86,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         {
             Items = items; Version = version; Metadata = items.Where(ListContext.IsMetadata).ToArray();
             ById = items.ToDictionary(item => item.InternalId);
+            EmptyChannelFolders = YouTubeChannel.FindEmptyChannelFolders(items, ById);
             _folders = FolderKey(folders);
             var locations = FolderLocations(folders);
             var dependencies = new Dictionary<BaseItem, Fingerprint>(ReferenceEqualityComparer.Instance);

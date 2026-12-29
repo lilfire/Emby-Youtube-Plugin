@@ -1,4 +1,5 @@
 using MediaBrowser.Controller.Channels;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Channels;
 using MediaBrowser.Model.Dto;
@@ -151,6 +152,30 @@ namespace Emby.YouTubePlugin
         internal static bool IsSavedChannelRootExternalId(string? externalId) =>
             !string.IsNullOrEmpty(externalId)
             && externalId.StartsWith($"channel{FolderSeparator}", StringComparison.Ordinal);
+
+        // Emby creates all saved folders first, then fills them one at a time.
+        // Leave those folders available to the channel scanner. Only client
+        // lists hide a folder until its first video is present in this revision.
+        internal static long[] FindEmptyChannelFolders(BaseItem[] items, IReadOnlyDictionary<long, BaseItem> byId)
+        {
+            var pending = items.OfType<Folder>()
+                .Where(folder => YouTubeFolderWatchStateSynchronizer.IsManagedExternalId(folder.ExternalId)
+                    && YouTubeFolderWatchStateSynchronizer.IsManagedFolder(folder))
+                .Select(folder => folder.InternalId).ToHashSet();
+            if (pending.Count == 0) return Array.Empty<long>();
+
+            foreach (var video in items.OfType<Video>())
+            {
+                if (!pending.Remove(video.ParentId)) continue;
+                // The supported hierarchy is channel -> video, or
+                // channel -> Videos/Shorts/Live -> video.
+                var parent = byId[video.ParentId];
+                if (!IsSavedChannelRootExternalId(parent.ExternalId))
+                    pending.Remove(parent.ParentId);
+                if (pending.Count == 0) break;
+            }
+            return pending.ToArray();
+        }
 
         private static ChannelItemInfo Folder(string name, string id, string? imageUrl) =>
             new()
