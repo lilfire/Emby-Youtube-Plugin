@@ -129,7 +129,7 @@ def prepare(work, fixture, configure=None):
     return scripts
 
 
-def probe(fixture, restart, backup, exercise=None):
+def probe(fixture, restart, backup, exercise=None, session=None):
     state = json.loads((fixture / 'client-state.json').read_text())
     admin = json.loads((fixture / 'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
     users, published = {}, {}
@@ -205,6 +205,10 @@ def probe(fixture, restart, backup, exercise=None):
         common = pathlib.Path(run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip())
         credentials = json.loads((common.parent / 'verification/WatchState/bin/emby-isolated/test-credentials.json').read_text(encoding='utf-8-sig'))
         admin = call('Users/AuthenticateByName', None, dict(Username=credentials['Name'], Pw=credentials['Password']))['AccessToken']
+    if session is not None:
+        # F imposes a maximum session age. Use the same fresh administrator
+        # session for readiness after restart instead of the older seed login.
+        session['admin'] = admin
     check('Verified production dispatcher', call('YouTubePlugin/PersonalServerStatus').get('DispatchVerified') is True)
     software = call('FollowUpB/SoftwareFixture', body={})
     check('Native update tasks pinned', software['Installed'] and software['NativeUpdateTasksPinned'])
@@ -689,6 +693,8 @@ def main(configure=None, exercise=None, local_fixture_storage=False, private_con
             else:
                 run('docker', 'stop', '--time', '8', NAME)
 
+        session = {}
+
         def restart(kill=False, offline=None):
             if kill and not WINDOWS:
                 run('docker', 'kill', NAME)
@@ -698,7 +704,7 @@ def main(configure=None, exercise=None, local_fixture_storage=False, private_con
                 offline()
             check('Plugin before restart', digest(installed) == expected)
             start()
-            token = json.loads((fixture / 'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
+            token = session['admin']
             deadline = time.monotonic() + 75
             while time.monotonic() < deadline:
                 try:
@@ -832,7 +838,7 @@ def main(configure=None, exercise=None, local_fixture_storage=False, private_con
             setup = subprocess.run(setup_args, capture_output=True, timeout=180)
             if setup.returncode:
                 raise RuntimeError('Client setup: ' + str(setup.stderr.decode(errors='replace').splitlines()[-3:])[:350])
-            probe(fixture, restart, backup, exercise)
+            probe(fixture, restart, backup, exercise, session)
             if private_config:
                 check_volume_dll()
             result['Completed'] = True

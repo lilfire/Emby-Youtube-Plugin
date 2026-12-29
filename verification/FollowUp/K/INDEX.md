@@ -1,5 +1,12 @@
 # Evidens og godkjenningsnivåer
 
+**Oppdatering 29. desember 2026.** [J sin sluttkontroll](../J/REPORT.md)
+og [utgivelsesplan](../J/INSTALLATION-PLAN.md) gjelder nye pakkebygg.
+Status `closed-alpha-ready` krever seks gjennomgåtte delrapporter for
+samme commit og DLL. Den lokale kandidaten er ikke godkjent for publisering.
+Resten av denne indeksen dokumenterer den tidligere gjennomgangen.
+
+
 Avlest 2026-10-14. Dette er en evidensindeks, ikke en ny støtteerklæring.
 Utgangspunktet er commit `e49dc06ec5edf4de3c966a4d49d9cb51419ecfe7` med
 lokale fixture- og I-endringer. En versjonsstreng identifiserer ikke en DLL.

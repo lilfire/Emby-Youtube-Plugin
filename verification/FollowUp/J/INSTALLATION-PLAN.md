@@ -1,118 +1,118 @@
-﻿# J – testbar installasjons- og utgivelsesplan
+# Installasjon og utgivelse for personlig YouTube
 
-Dette er en prosedyre for en ny isolert native prøve. Den er ikke gjennomført
-av J, og gir ikke klarsignal for installasjon eller tilbakeføring på Lilflix.
-Pakkeverifikatoren er gjennomført separat. Bruk egne datamapper og porter,
-syntetiske A/B-kontoer og ett Emby-prosesskrivende miljø per datamappe.
+Planen gjelder lukkede prøver på x64. Se [J-rapporten](REPORT.md) for
+prøvde serverbygg og [K-indeksen](../K/INDEX.md) for forskjellen mellom
+lukket alfa og bredere støtte. [Installasjonsveiledningen](../../PersonalChannels/alpha-package/INSTALL.md)
+og [begrensningene](../../PersonalChannels/alpha-package/KNOWN-LIMITS.md)
+følger med i pakken.
 
-## Kandidatbygg og pakke
+## Bygg og kontroll
 
-Fra repo-roten:
-
-```powershell
-dotnet build Emby.YouTubePlugin.csproj -c Release
-if ($LASTEXITCODE) { throw 'Build failed' }
-$zip = & ./verification/PersonalChannels/Build-ClosedAlphaPackage.ps1 -Status candidate-not-approved
-if ($LASTEXITCODE) { throw 'Packaging failed' }
-$digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
-python ./verification/FollowUp/J/verify_package.py $zip --sha256 $digest
-if ($LASTEXITCODE) { throw 'Verification failed' }
-python ./verification/FollowUp/J/test_package.py $zip
-```
-
-Hash beregnet lokalt tester konsistens. Ved distribusjon må forventet ZIP-hash
-komme fra en separat betrodd kanal. ZIP-manifestet autentiserer ikke avsenderen.
-Bygg fra en gjennomgått, ren commit for en utgivelse; dagens prøve bygget en
-arbeidskopi med andre kapitlers endringer. Lagre commit, SDK-versjon, pluginhash,
-pakkehash og eksakte verktøyversjoner/-hasher i utgivelsesbeviset.
-
-Byggskriptet pakker eksisterende DLL og bygger ikke selv. Det sjekker assembly
-2.0.10.0, men ikke sammenheng mellom vilkårlig Version-parameter og faktisk
-InformationalVersion, kildecommit eller godkjenningsstatus. En utgivelsesjobb
-må kontrollere disse før status endres til closed-alpha-ready.
-
-Fra 2026-10-15 er utgivelsesbygget commitbundet:
+Kjør i en egen arbeidsmappe med .NET SDK, PowerShell, Git og Python.
+Bruk samme SDK og kildecommit i begge bygg. Skriptet oppretter en ren
+arbeidskopi for hvert bygg og skriver til `verification/FollowUp/J/bin/release-packages`.
 
 ```powershell
-powershell -NoProfile -File verification/FollowUp/J/Build-Release.ps1 -Commit <sha>
-# closed-alpha-ready bare med bevis for samme DLL-hash:
-powershell -NoProfile -File verification/FollowUp/J/Build-Release.ps1 -Commit <sha> -Status closed-alpha-ready -ApprovalEvidence <evidence.json>
+$j = 'verification/FollowUp/J'
+$commit = (git rev-parse HEAD).Trim()
+& "$j/Build-Release.ps1" -Commit $commit -Output "$j/bin/build.json"
+$result = Get-Content "$j/bin/build.json" -Raw | ConvertFrom-Json
+$zip = Join-Path "$j/bin/release-packages" $result.Archive
+python "$j/test_package.py" $zip "$j/bin/package-checks.json"
+if ($LASTEXITCODE) { throw 'Pakkekontroll feilet' }
 ```
 
-Skriptet bygger i et rent worktree av commiten (aldri arbeidskopien), krever
-`InformationalVersion=<Version>+<commit>`, lagrer SDK/Harmony/commit i manifestet
-og verifiserer ZIP-en. Samme commit ga samme DLL-hash fra ulike mapper. Se
-[oppfølgingsrapporten](FOLLOWUP-REPORT.md). Hvilket bevissett som kreves,
-fastsettes med K. Publisering er et separat, eksplisitt steg.
+Standardstatus er `candidate-not-approved`. ZIP-en inneholder bare
+plugin, bilde, lisens, installasjon, begrensninger og manifest. Sammenlign
+arkivet med en separat betrodd SHA-256 ved overføring. En lokal kontrollsum
+alene bekrefter ikke hvem som ga ut pakken.
 
-## Ren installasjon og oppgradering
+## Isolert førprøve
 
-1. Opprett helt ny isolert Emby 4.10.1.0-datafolder med privat tilgang for
-   serverkontoen. Registrer serverversjon, OS, arkitektur og prosesskonto.
-2. Stopp serveren. Verifiser pakken og kopier bare plugin-DLL og thumb.png
-   til plugins. Installer/pinn verktøy i vedvarende lagring som serverkontoen
-   faktisk kan kjøre. Kontroller også ffprobe ved siden av FFmpeg.
-3. Start og les administratorstatus. Kontroller Creation, References, Lists,
-   underliggende StaticSources/AssetSources og faktisk arbeideroppstart.
-   Prøv eieravspilling og fremmedavslag, samt offentlig innhold.
-4. Opprett personlige samlinger for A og B. Ta en samlet offline sikkerhetskopi
-   av konfigurasjon, profiler/servernøkkel, journal/marker, bindingsdata,
-   personlige medier og native bibliotekdatabase. Beskytt backup like strengt.
-5. Stopp, bytt til kandidat, start og les profiler, generasjoner, native røtter
-   og verktøyversjoner tilbake. Prøv begge eiere, fremmedavslag, gammel referanse,
-   ny refresh og offentlig innhold. Omstart alene er utilstrekkelig: fjern og
-   opprett en ny container med samme vedvarende mounts, gjenta kontrollene.
-6. Prøv verktøymismatch separat i denne fixturen: manglende fil, execute-bit,
-   feil arkitektur, feil versjon, manglende ffprobe og nødvendig wrappermiljø.
-   Registrer at dagens produksjon ikke har en generell verktøyversjonssperre.
+1. Hold prøveserveren utilgjengelig for ordinære klienter. Bruk to
+   syntetiske kontoer og eget innhold. Verifiser lagring og historikk før
+   oppstart. Eldre lokale biblioteker må beholde all tilgangskontroll.
+2. Bruk nøyaktig DLL fra arkivet. Kontroller SHA-256 på serveren både
+   før start og etter stopp. Les serverversjon, `DispatchVerified` og
+   alle tilgangskontrollene i administratorstatus. Verifiser offentlig
+   innhold, eget innhold, fremmed konto og anonyme forespørsler.
+3. Ved oppgradering på Linux må den nye containeren få samme datastier,
+   serverkonto, private volumer og separat historikk. Prøv omstart,
+   kontosletting, eldre referanser og avbrutt jobb. Kontroller at en annen
+   OS-bruker ikke kan lese database, profil, nøkkel, mediefiler eller backup.
+4. Ved ukjent serverkontrakt, bortfall av tilgangskontroll eller uavklart
+   inventar skal serveren forbli isolert eller stoppet. Den ekstra sperren på
+   `ServiceController.Execute` kan avvise også ordinære kall ved konflikt.
+   En ukjent eller helt fjernet tjenestemetode kan ikke beskyttes fra samme
+   metode. Fjern konflikten, start rent og gjenta alle tilgangsprøvene.
 
-## Tilbakeføring som innebærer eldre tilgangskontroll
+### Eldre lokale medier og verktøy
 
-Slett alle personlige samlinger gjennom API/UI mens alfaens kontroller er
-aktive. Bruk native konto-/bibliotekinventar og eierskapsjournal til å inkludere
-slettede/deaktiverte kontoer; bare dagens brukeroversikt er utilstrekkelig.
-Vent på Deleted, men godta ikke bare denne statusen som oppryddingsbevis.
+Dagens brukerflyt henter katalogmetadata og spiller av direkte hos YouTube.
+Bare de lokale testjobbene bruker yt-dlp, Node, FFmpeg og ffprobe.
+FFprobe skal ligge ved siden av FFmpeg. Prøven kjører versjonskommandoene
+som serverkonto, med 15 sekunder per verktøy. Ved versjonsbytte under
+kjøring krever testjobben ny oppstart. Versjonskontrollen kan ikke bekrefte
+avsender eller filintegritet. Kontroller også kilden og filhashene.
 
-Les tilbake at det ikke finnes personlige native røtter/barn, mediefiler,
-staging, avledede Sync-filer, aktive live-kilder eller andre private kopier som
-en eldre DLL kan servere. Test gamle referanser og nye forespørsler med A/B
-etter omstart. Behold beskyttet historikk/backup og sperrene frem til kontrollen
-er ferdig; ikke gjenopprett gammel native database med personlige biblioteker
-etter at nyere tilgangskontroll er fjernet.
+I det prøvde offisielle imaget for 4.10.1.0 mangler standardlasteren under
+`/lib64`. Bruk ett oppstartsskript per verktøy med riktig navn og målfil.
+PyInstaller trenger også `LD_LIBRARY_PATH` ved ny oppstart av prosessen.
 
-**Prøvd 2026-10-15 (isolert Linux, [rapport](FOLLOWUP-REPORT.md#j6--installasjon-oppgradering-og-tilbakeføring)):**
-etter at en Emby-konto var slettet, ble rot, medier og staging liggende. En
-rollback til 2.0.9.3 før opprydding ga en annen bruker de private bytene.
-Native bibliotekssletting fjerner ikke mediefilen. Etter inventar, native
-fjerning og manuell offline sletting av `media`/`buffer` ga rollbacken ingen
-private bytes til gjenværende bruker eller administrator.
+```sh
+#!/bin/sh
+LD_LIBRARY_PATH=/lib exec /lib/ld-linux-x86-64.so.2 --library-path /lib /d-tools/yt-dlp "$@"
+```
 
-**Stoppkriterium:** ethvert restobjekt, mismatch, oppryddingsfeil eller manglende
-inventar stopper tilbakeføringen til eldre tilgangskontroll. Behold alfaens
-kontroller. E/F/B/C har dokumentert restdata og restore-/provenienshull, så
-denne betingelsen er ennå ikke bevist for alle produksjonsforløp. Ikke slett
-ukjente bibliotek-/mediemapper for å oppfylle den.
+### Tilbakeføring
 
-Når kontrollene består i isolert prøve: stopp serveren, erstatt DLL og
-kompatibel konfigurasjon, start og prøv offentlig innhold og gamle private
-referanser igjen. Først da er denne konkrete tilbakeføringskombinasjonen prøvd.
+Stopp Emby og gjenopprett én sammenhengende kopi under samme verifiserte
+tilgangskontroll. Behold siste eksterne tilbakekallingshistorikk og prøv
+slettede kontoer, rot, medier, staging, Sync, live og mellomlager før
+gjenåpning. Se [F](../F/REPORT.md) for kontrollert gjenoppretting og
+[E](../E/RECOVERY-INTEGRATION.md) for journalen. Nedgradering på samme
+datarot til en eldre DLL uten disse kontrollene er ikke støttet. En slik
+[prøve med 2.0.9.3](FOLLOWUP-REPORT.md) ga en annen bruker private data.
+Deaktivering eller `Deleted` alene gir ikke grunnlag for å fjerne kontrollene.
+La ukjente data ligge og behold serveren stoppet ved uavklart opprydding.
+
+## Godkjenning av lukket alfa
+
+En ansvarlig gjennomgår originalresultatene mot K-kravene og oppretter
+én JSON-fil per rad i [kontrollmatrisen](release_evidence.py).
+Hver fil har nøyaktig disse feltene.
+
+| Felt | Krav |
+| --- | --- |
+| Suite | Én av de seks nøklene i `REQUIRED`, uten duplikater |
+| Commit, PluginSHA256 | Full kildecommit og SHA-256 i store bokstaver for samme DLL |
+| Completed, CleanupVerified | Begge må være boolsk `true` |
+| Checks | Objekt med kontrollnavnene fra matrisen. Alle verdier må være boolsk `true` |
+| Evidence | Referanse til gjennomgåtte råresultater eller rapport, uten hemmeligheter |
+
+De tre serverrapportene omfatter Windows 4.10.1.0 og Linux 4.10.1.0 og
+4.10.3.0. De tre øvrige dekker direkteavspilling, gjenoppretting og
+samlet gjennomgang. Manglende eller mislykkede prøver stopper godkjenning.
+En oppsummering er en attest fra den som gjennomgår bevisene. Skriptet
+validerer format og binding til binærfilen. Det autentiserer ikke utsteder.
+
+```powershell
+$reports = @(Get-ChildItem -LiteralPath $reviewDirectory -Filter '*.json' -File | Select-Object -ExpandProperty FullName)
+& "$j/Build-Release.ps1" -Commit $commit -Status closed-alpha-ready -ApprovalEvidence $reports -Output "$j/bin/approved.json"
+```
+
+Kontroller også godkjent ZIP mot egen SHA-256 og gjenta pakkekontrollene.
+Arkivhash kan endre seg selv om DLL-en er identisk. Den gamle pakkebyggeren
+under PersonalChannels kan bare lage en lokal kandidat.
 
 ## Publisering
 
-En lokal ZIP eller git-push er ikke en binær utgivelse. En eventuell GitHub
-utgivelse må ha alpha-tag, prerelease=true, ZIP og separat SHA256, og beskrive
-den konkrete prøvde kombinasjonen og åpne hull. Publiser bare artefakt bygget
-fra utgivelsens commit. J har ikke opprettet tag, push eller GitHub-utgivelse.
-Før automatisering: integrer commit-/versjonsbinding i pakkebyggeren og velg
-det nødvendige godkjenningsnivået med K. Plattformtestene her gir ikke alene
-closed-alpha-ready eller bredere støttestatus.
-
-
-## Avgrenset midlertidig tiltak — 2026-10-15
-
-Når gjenværende private objekter hindrer trygg rollback, kan hele Emby-
-tjenesten holdes stoppet. Det gir full nedetid og stanser ny utlevering fra
-native, Sync, live og cache. Det er prøvd på isolert faktisk Emby med
-fungerende eierbytes før stopp og verifisert restore etterpå. Alfa av og
-DLL-bytte alene er fortsatt utilstrekkelig. Ingen produksjonstjeneste er
-stoppet som del av dette arbeidet. Se [prøve, readback og begrensninger](../NextFive/REPORT.md).
+Det finnes ingen automatisk utgivelsesjobb i `.github/workflows`.
+Publisering er et eget manuelt steg med eksplisitt godkjenning. Kontroller
+at versjonen og taggen er ledige. Opprett en annotert tag
+`v<Version>` på nøyaktig godkjent commit. Opprett en GitHub-utgivelse
+som utkast med `prerelease=true`, og legg ved den kontrollerte ZIP-filen
+og dens separate `.zip.sha256`. Oppgi serverbygg, plattformer, begrensninger
+og gjenopprettingsplan. Last ned utkastet igjen og kontroller tagg,
+commit, manifest, arkiv- og DLL-hash før publisering som forhåndsversjon.
+Ingen av bygg- eller testskriptene publiserer noe.

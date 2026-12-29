@@ -1,5 +1,125 @@
 # J – serverversjoner, plattformer og distribusjon
 
+## Sluttkontroll 29. desember 2026
+
+**J er lukket for det avtalte x64-omfanget.** Tolv isolerte serverkjøringer
+bestod 519 av 519 kontroller på samme pakkede DLL. Windows bestod 149,
+Linux 370. Alle 24 pakkekontrollene bestod. [Sluttmanifestet](FINAL-20261229.json)
+inneholder kommandoene, portene, kontrollene og identitetene til bygg og
+testoppsett. [Installasjonsplanen](INSTALLATION-PLAN.md) beskriver
+tilgangskontroll, driftsvilkår, tilbakeføring og utgivelse.
+
+| Prøve | Windows 4.10.1.0 | Linux 4.10.1.0 | LinuxServer 4.10.3.0 |
+| --- | ---: | ---: | ---: |
+| [Konflikt og tap av tilgangskontroll](Test-Platform.py) | 35 | | 49 |
+| [Beskyttet lagring, verktøy og oppgradering](Test-Platform.py) | | 32 med overgang til 4.10.3.0 | |
+| [Avbrudd under kopiering og etter indeksering](Test-Platform.py) | | | 51 |
+| [Avbrudd under nedlasting](../E/Native-Journal.py) | | 12 | |
+| [Profil, sletting og gjenoppretting](../F/Native.py) | 34 | | 46 |
+| [Slettet konto, HLS og bibliotek](../E/Native-Journal.py) | 32 | | 75 |
+| [Slettet konto, Sync, live og bilder](Test-Retirement.py) | 48 | | 60 |
+| [Direkteavspilling i Edge](Test-Remote.py) | | | 45 |
+
+### Hva som ble prøvd
+
+1. **Serverkontrakt.** Kontrollmetoden godkjente den faktiske IL-koden til
+   `ServiceController.Execute` og avviste et avvik på én byte i en løs kopi
+   med samme metodesignatur. Serverfilene var uendret. På 4.10.3.0 ble også
+   215 signaturer og hashverdier kontrollert i kjørende Emby.
+2. **Harmony og versjonsbytte.** En egen kontroll av tjenestemetoden sammenligner
+   installerte Harmony-funksjoner med de forventede funksjonene for lister,
+   referanser, hendelser og selve kontrollen. En ekstra passiv funksjon med
+   prioritet 900 og fjerning av en påkrevd referansekontroll ble prøvd hver
+   for seg på et eksisterende privat bibliotek. Administratorstatus viste
+   `DispatchVerified=false`. Eier, fremmed og anonym fikk avslag. Etter ren
+   omstart fikk eieren originalen, fremmede ble fortsatt avvist, og offentlig
+   innhold virket. Linux-oppgraderingen startet en ny 4.10.3.0-container
+   med samme lagring, historikk og plugin som på 4.10.1.0.
+3. **Rettigheter.** Linux-konto 1001 leste Embys database. Konto 2000 ble
+   nektet tilgang til databasen, historikken, nøkkelen og mediene før og
+   etter oppgradering. F kontrollerte private mapper og filer med modus
+   0700/0600 samt sikkerhetskopi og gjenoppretting. Dette forutsetter at
+   operatøren beskytter hele konfigurasjonsvolumet. Pluginen endrer ikke
+   tilgangsrettigheter til andre deler av Emby.
+4. **Kontosletting.** Med to kontoer ble native rot, nøkkel, medier og
+   staging kontrollert. En ny konto med samme navn fikk ingen arv.
+   [Den nye prøven](Test-Retirement.py) hentet et faktisk bilde i endret
+   størrelse, lastet ned og kvitterte for en Sync-fil og åpnet en filbasert
+   live-kilde. Etter sletting var den avledede bildefilen og attesten borte.
+   Gamle referanser til Sync, live, bilder og video ble avvist for begge
+   kontoene og anonymt før og etter omstart. B beholdt egen avspilling.
+   Den allerede nedlastede klientkopien kunne fortsatt leses. En eldre
+   sikkerhetskopi med samme bruker-GUID gjenåpnet ikke slettet innhold
+   med bevart ekstern historikk.
+5. **Verktøy.** Produksjonen bruker direkteavspilling. Bare prøven med
+   eldre lokale biblioteker starter yt-dlp, Node, FFmpeg og ffprobe.
+   Versjonskommandoer erstatter den gamle kontrollen av om filer finnes.
+   Manglende ffprobe, manglende kjørerett og feil arkitektur/laster ble
+   avvist. Et versjonsbytte endret fingeravtrykket, og opprinnelig sett
+   ga samme verdi igjen. Oppstartsskript for det offisielle imaget står
+   i installasjonsplanen.
+6. **Avbrudd.** Linux-serveren ble stoppet brått med en delvis nedlastet
+   fil, under kopiering til mediemappen og etter native indeksering før
+   aktivering. A fikk fungerende innhold igjen, og B beholdt originalen.
+   I en egen [prosessprøve](Program.cs) holdt en lokal HTTP-tjener en
+   faktisk yt-dlp-forespørsel åpen. Etter at foreldreprosessen ble avsluttet
+   lukket Windows forbindelsen etter 7 ms. På Linux var forbindelsen fortsatt
+   åpen etter ett sekund. Etter opprydding med `KillAbandoned` var den lukket
+   etter totalt 1 048 ms. Også vanlig oppstart og opprydding uten aktiv
+   personlig funksjon kaller nå denne rutinen. Tiden er en observasjon,
+   ingen øvre grense.
+7. **Plattformer.** Fysisk ARM64, macOS, andre libc-varianter og separat
+   Windows-tjenestekonto ble tatt ut av omfanget etter avtale. Windows kjørte
+   i tjenestemodus under innlogget konto. Eldre emulering gir ingen
+   godkjenning av fysisk maskinvare.
+8. **Distribusjon.** [Byggskriptet](Build-Release.ps1) produserte samme DLL
+   fra to rene arbeidskopier, bekreftet ZIP-innholdet og skrev separat
+   SHA-256. K-kravene er konkretisert i [seks rapporter](release_evidence.py).
+   Én bestått observasjon ga avslag. Den eldre pakkebyggeren avviste også
+   godkjenningsstatus. Den positive skjemaprøven brukte syntetiske data.
+   Ingen tag, GitHub-utgivelse, arbeidsflyt, installasjon på Lilflix eller
+   endring av en ekstern server er utført.
+
+### Reproduksjon og grenser
+
+Kildecommit `5ef7e67b1ad4428bdbaa164fca6775a363ee336e`, basert på
+`282e443`. Produksjons-DLL `A31172A9AD3C610CD43CEBC0E87BE969457C6C61ED605FA0344F415AAF23EAFC`.
+Status er `candidate-not-approved`. Testene gir ingen generell godkjenning
+av andre serverbinærer, utvidelser eller klienter. En ukjent eller fjernet
+tjenestemetode kan ikke garanteres beskyttet. Hold serveren isolert ved
+usikkerhet. Nedgradering til en eldre DLL med svakere kontroller på samme
+datarot er utenfor støttet tilbakeføring.
+
+Bygg testprosjektene i egen arbeidskopi med SDK 8.0.416 og Release.
+Prosjektene er PersonalChannels, D/Closure/Fixture, E/Fixture, F/Fixture,
+J/Fixture og J. Bruk prosjektlokale `bin` og `obj`. Pakkebygget brukte
+egne midlertidige Git-arbeidskopier. Legg DLL-en fra verifisert ZIP i
+arbeidskopiens `bin/Release/net6.0` og J-verktøyets `bin/Release/net8.0`
+etter siste bygg, før testene. Kjør kommandoene fra manifestet fra
+repo-roten med gjeldende testskript. Testene krever stoppet WatchState-grunnlag,
+de lokale testverktøyene, Docker, Python, FFmpeg, Edge, Playwright og websockets.
+Hver prøve brukte egen kopi av serverdata. DLL-hash ble verifisert før
+og etter. Prosesser, containere, volumer og midlertidige servermapper ble
+kontrollert fjernet. Bygg og lokalt prøvearkiv ligger i den isolerte arbeidskopien.
+
+Produksjonskode håndterte tilgang, HTTP, jobbstatus og opprydding.
+Testutvidelsene leverte kontrollerte medier, katalog, filbasert live-kilde,
+tidspunkt for avbrudd og Harmony-konflikter. Ingen ekte Google-kall ble
+brukt. Nettleseren kom til YouTube-spilleren. Ekstern avspilling inngikk
+ikke. De 18 separate komponentobservasjonene inkluderer to demonstrasjoner
+av svakheter i en syntetisk Harmony-kontroll. Ingen av disse er telt som
+serverprøver.
+
+Under utvikling ble også egne hendelseskontroller og en gammel testutvidelse
+registrert som konflikter. Den endelige kontrollen kjenner igjen egne
+funksjoner, og forsøkene installerer ikke den gamle prototypen. En tidligere
+omstart ga avslag til B på første kall. Oppstartstesten krever nå ferdig
+kontroll av tjenestemetoden. Den bruker den ferske administratorøkten i F,
+siden den lagrede økten falt utenfor aldersgrensen. Live-prøven følger B
+og bruker den autentiserte økten uten å oppgi en annen enhets-ID.
+Avvik under utvikling er utelatt fra tallene for de fullførte sluttprøvene.
+
+
 ## Forsiden under bibliotekoppdatering, 29. desember 2026
 
 Etter installasjon av `dfbd33c` fikk Lilflix HTTP 404 på `GetHomeSections`
