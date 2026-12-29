@@ -284,54 +284,19 @@ Ferdig når alle viktige tilstander har prøvd visning/handling og korrekt
 serveravlesning, uten uklar nøkkelbruk eller private feildetaljer.
 Startkilder: BROWSER-ALPHA-RESULT, PRODUCTION-PROFILE-UI og ANDROIDTV-ALPHA-RESULT.
 
-## J. Serverversjoner, plattformer og distribusjon — P1
+## J. Serverversjoner, plattformer og distribusjon — lukket
 
-Undersøkelse utført 2026-10-14: [rapport](verification/FollowUp/J/REPORT.md),
-37 Windows-/Linux-komponentobservasjoner, native IL-inventar og åtte
-pakkeobservasjoner. Container-recreate er prøvd med eget verktøy/syntetiske
-data. [Installasjonsplan](verification/FollowUp/J/INSTALLATION-PLAN.md) og
-pakkeverifikator er levert. Ingen Emby-server ble startet; produksjonskode,
-allowlist og Lilflix er uendret. Avgrensede funn er flyttet til rapporten.
+**Lukket 29. desember 2026 for avtalt x64-omfang.** Samme DLL bestod
+519 serverkontroller i 12 isolerte kjøringer på Windows og Linux.
+Alle 24 pakkekontrollene bestod. [Rapport](verification/FollowUp/J/REPORT.md)
+· [Sluttmanifest](verification/FollowUp/J/FINAL-20261229.json)
+· [Installasjon og utgivelse](verification/FollowUp/J/INSTALLATION-PLAN.md)
 
-- [ ] Prøv andre faktiske Emby-builds og isolert IL-avvik i ellers støttet
-  kontrakt. Offline 4.10.1.0-inventar og avvist SDK-adapter er ikke nok.
-  Verifiser også gamle private biblioteker ved manglende tilgangskroker.
-- [ ] Prøv Harmony-konflikter og versjonsoppgradering på faktiske native
-  innganger. Syntetisk prefix-konflikt omgår kontroll mens metadata består;
-  definer karantene som beskytter eksisterende samlinger ved patch-tap.
-Oppfølging av de fem siste punktene er utført 2026-10-15:
-[oppfølgingsrapport](verification/FollowUp/J/FOLLOWUP-REPORT.md). Kandidat
-`7883403A…` på faktisk Emby 4.10.1.0: Linux SIGKILL i Preparing (51/51),
-Windows server-KILL under Buffering med ekte yt-dlp (2 × 14), tjenestekonto,
-verktøy og recreate (50/50), qemu-ARM64 (31/31) og rollbackkjede til 2.0.9.3
-(52/52). [Build-Release.ps1](verification/FollowUp/J/Build-Release.ps1) bygger
-reproduserbart fra ren commit og binder InformationalVersion og status til
-bevis for DLL-hashen. Ingen produksjonskode er endret, og ingenting er publisert.
-
-- [ ] Lukk påvist lesetilgang for andre OS-brukere sammen med F: personlige
-  filer er 0644 og mapper 0755 under faktisk tjenestekonto. UID 2000 leste
-  nøkkel, profiler, journal, native DB-er og private medier, og en
-  backup med umask 0022 blir 0644. Bruk 0700/0600 og prøv på nytt.
-- [ ] Lukk påvist restdata etter slettet Emby-konto sammen med E/F: rot,
-  medier og staging blir liggende fordi jobben stopper før opprydding. En for
-  tidlig rollback til 2.0.9.3 ga andre brukere de private bytene. Native
-  bibliotekssletting fjerner ikke mediefilen. Prøv også Sync/live/cache og Windows.
-- [ ] Erstatt eksistenssjekken for verktøy med faktisk probe sammen med G/I:
-  aarch64-binær, ikke-kjørbar wrapper og manglende ffprobe gir
-  MediaToolsAvailable=true, og versjonsbytte registreres ikke. Dokumenter
-  wrapperen som trengs i det offisielle imaget (mangler `/lib64`-loader;
-  PyInstaller trenger LD_LIBRARY_PATH).
-- [ ] Utvid avbruddsprøvene: drap under kopiering/native indeksering,
-  Linux-Buffering med ekte verktøy og orphan-levetid ved blokkert nettverk.
-  Windows-orphanen avsluttet seg selv innen 1 s, men det er ikke garantert.
-- [ ] Prøv ARM64 på maskinvare med verktøy, Windows tjenestekonto/ACL og
-  macOS/andre libc. qemu-ARM64 bestod bare server- og tilgangsmatrisen.
-- [ ] Fastsett med K bevissettet som kreves for `closed-alpha-ready`, og
-  publiseringssteget (tag, prerelease, separat SHA256). Avklar `.github/workflows`.
-
-Ferdig når støttet kombinasjon og avslag ved unsupported kombinasjon er
-dokumentert og prøvd, med sikker installasjons-/tilbakeføringskjede.
-Startkilder: alpha-package/INSTALL, Build-ClosedAlphaPackage og LILFLIX-ALPHA-DEPLOYMENT.
+Prøvene dekker Emby 4.10.1.0 på Windows og Linux og 4.10.3.0 på Linux.
+Fysisk ARM64, macOS, andre libc-varianter og egen Windows-tjenestekonto
+er tatt ut av omfanget og er uprøvd. Nedgradering til en eldre plugin
+uten tilsvarende tilgangskontroll støttes ikke. Kandidaten er ikke
+publisert eller installert på Lilflix.
 
 ## Leveransemal for hver agent
 
