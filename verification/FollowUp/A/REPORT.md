@@ -1,5 +1,255 @@
 # A – API, oppdagelse og mutasjoner
 
+## Tom YouTube-rot, førstegangsinnlesing og lagrede rader, 29. desember 2026
+
+### Tom rot med begrenset mappetilgang
+
+En vanlig bruker uten personlige kanaler åpnet den tomme YouTube-roten via
+`Users/{bruker}/Items?ParentId={YouTube}&Limit=150`. Vi varierte mappetilgang
+og en blokkert testtagg uavhengig, leste tilbake hver policy og hentet
+`Channels` én gang og samme rot tre ganger per kombinasjon. Tabellen viser klienttid
+i ms fra første forespørsel til hele svaret var lest på lokal HTTP.
+Alle rotkall ga HTTP 200 med null elementer og totaltall 0.
+
+| Begrensning | Før, 2 000 videoer og 10 000 personer | Etter, samme størrelse | Etter, 13 800 videoer og 63 700 personer |
+|---|---:|---:|---:|
+| Ingen | 127–216 | 118–180 | 338–594 |
+| Bare mapper | 9 477–9 740 | 171–187 | 367–605 |
+| Bare tagg | 1 500–2 337 | 185–197 | 325–568 |
+| Begge | 11 578–11 774 | 174–250 | 388–497 |
+
+Med begge begrensningene brukte listekontrollen først 108–191 ms på
+forberedelser med 10 000 personposter. Emby brukte deretter 11 245–11 501 ms med 10 007–10 010
+ekskluderte ID-er. Av dette gikk 7–35 ms til pluginens kontroll av selve
+spørringen. Sluttkontrollen frem til skriving tok 83–105 ms, og skrivingen
+tok under 1 ms. Med rettelsen tok de samme fasene 68–95 ms, 13–27 ms,
+68–103 ms og under 1 ms. Bare fire ID-er ble sendt som unntak.
+Målingen isolerer en flaskehals ved store mengder person-ID-er. Den kan
+ikke fastslå årsaken til tidligere 68 s venting eller 404 på Lilflix.
+
+Direkte, ikke-rekursive sider fra den verifiserte YouTube-kanalen kan
+inneholde mapper og videoer. Pluginen utelukker `Person` som type før
+telling og paginering på disse sidene. Den kan også bruke typefilteret
+når alle personpostene uansett er avvist for brukeren. Eksplisitte
+person- og ID-oppslag følger fortsatt vanlig tilgangskontroll.
+Testen kontrollerte også et tillatt bibliotek og tilgang til en privat
+video for eieren og en annen bruker.
+
+### Filtre under første innlesing
+
+Sju samtidige HTTP-kall mot en kanalmappe ble startet mens Emby opprettet
+poster. Ved 10 000 personer brukte `GetPrefixes` først 24,88 s. Studioer og
+aldersgrenser overskred 25 s. Med rettelsen brukte `GetPrefixes` 4,05 s
+og alle sju svarte innen 5,88 s. Ved 63 700 personer målte vi følgende svartider.
+
+| Filter | Under innlesing, ms | Etter innlesing, ms |
+|---|---:|---:|
+| `Items/Prefixes` | 2 570 | 5 088 |
+| `Genres` | 2 501 | 4 808 |
+| `Studios` | 4 098 | 4 794 |
+| `Tags` | 2 504 | 4 586 |
+| `OfficialRatings` | 4 195 | 4 977 |
+| `Containers` | 2 478 | 5 092 |
+| `Years` | 2 505 | 4 777 |
+
+`GetPrefixes` deler nå brukerens leselås med de andre filtrene. Når
+listekall har ventet 500 ms, kan lesere som ikke trenger full personindeks
+eller en egen mappeoversikt vente på signal ved slutten av en skriveøkt.
+Det reduserer risikoen for å gå glipp av korte pauser mellom oppdateringer.
+Ventingen er begrenset til 250 ms per forsøk innenfor eksisterende frist.
+Skrivere i kø har prioritet, og gamle unntak forkastes ved endret versjon.
+
+### Lagrede rader og «Vis alle»
+
+Vi lagret en utvidelsesrad i `HomeSections` for hver av to brukere. Fire
+hentinger per bruker av forsiden, den lagrede raden og en vanlig
+`latestmedia`-rad ga forventet innhold hver gang. Testutvidelsen leverte
+`QueryResult<BaseItemDto>` med 156 kort, deriblant tre private kort på
+indeks 4, 57 og 120. Med `Limit=50` og `StartIndex=0,50,100,150,200`
+mottok eieren 50, 50, 50, 6 og 0 kort. Den andre brukeren mottok
+49, 49, 49, 6 og 0. Også én privat post alene og en forespørsel med
+en annen brukers ID ga riktig synlighet.
+
+I Emby Web åpnet vi raden og rullet til siste kort og videre i Edge på
+skrivebordet og i emulert mobilvisning. I alle fire tilfeller ba klienten
+bare om første side, `StartIndex=0&Limit=50`. Eieren så 50 kort og den
+andre brukeren 49. **«Vis alle» stopper dermed etter første side hos
+denne utvidelsen.** Vi beholder antallet kontrollerte synlige kort på
+mottatt side. Et større totaltall krever en måte å bekrefte tilgang til
+resten av utvidelsens resultater. Dette gjelder ferdig paginerte svar
+fra utvidelser. Andre klienter og fysiske mobiler er ikke undersøkt.
+
+### Minnebruk og de fire omstartene
+
+`Test-HomeInventory.py` kjørte mot 13 800 videoer med henholdsvis 1 500
+og 63 700 personposter. Hver ordinære runde sendte 15 samtidige kall for
+to brukere til `HomeSections`, `Views`, `Items`, `Items` med `ParentId`
+og `SectionItems`. Under mappeoppdateringer ble også spillelister og
+samlebokser hentet, totalt 21 kall.
+
+Referansen `37b8815` fikk to HTTP 404 i den store testen med pauset
+personlesing. Mellomversjonen `47725dc` fikk fem HTTP 404 i den samme
+fasen. Begge kjøringene stoppet før første omstart. Fire logghendelser
+på mellomversjonen viste `OutOfMemoryException` ved behandling av
+metadata og i Emby-tjenesten. Det er ikke fastslått at samtlige 404
+skyldtes minne. Grensen for .NET-heapen var 384 MiB.
+
+I `c469659` avviste en separat kontroll av den lagrede raden
+`SectionItems` mens personindeksen var uferdig. Kontrollen bekreftet
+bare individuelle unntak. Det ga tre HTTP 404 med 1 500 personer ved pauset
+personlesing og tre med 63 700 personer allerede i den første vanlige
+flisrunden. Loggen viste avvisning i `coverage`. Den endelige versjonen
+kontrollerer både tall og GUID mot begge settene og registrerer
+typefilteret for raden før innholdet hentes.
+
+Ved uferdig personindeks bruker listekall nå ett felles sett person-ID-er
+fra den verifiserte katalogversjonen. Hver spørring må dekke hele settet
+med typefilter eller individuelle unntak. Den vanlige kontrollen av alle
+andre ID-er og nye tilbakekallinger består. Ved ferdig indeks beregnes
+tilgangen fortsatt separat for hver bruker. Listekall lagrer bare
+oppslagshjelp for andre typer metadata.
+
+I [komponentprøven](Coverage/Program.cs) bestod 11 kontroller. Den målte
+45 271 528 byte med eksplisitte ID-er og 12 360 byte med delt typefilter
+for 15 spørringer over 63 700 personer. Dette er allokeringer i
+`PersonalYouTubeQueryCoverage` alene, målt på Windows med .NET 8.
+Én spørring med manglende filtrering avviste hele resultatet også ved
+samtidige kall.
+
+| Flisrunde i sekunder | 1 500 personer | 63 700 personer |
+|---|---:|---:|
+| Varm katalog | 4,21 | 6,21 |
+| Pauset personlesing | 3,94 | 5,50 |
+| Skriving til video | 2,78 | 6,48 |
+| Bildeskriving | 4,78 | 4,68 |
+| Mappeoppdatering | 7,23 | 9,90 |
+| Omstart 1 | 5,79 | 3,90 |
+| Omstart 2 | 3,75 | 3,45 |
+| Omstart 3 | 4,32 | 5,77 |
+| Omstart 4 | 5,44 | 3,77 |
+| Biblioteksskanning | 3,51 | 5,04 |
+
+I første forsøk med den endelige DLL-en og 63 700 personer svarte alle
+15 ordinære fliskall 200 på 4,04 s. Testadapteren fikk deretter ikke
+bekreftet pause i personlesingen innen 12 s. Testen stoppet før
+feilprøven og omstartene. Ved ny kjøring med uendret
+skript, samme minnegrense og samme produksjons-DLL bestod alle 104
+kontroller ved hver av de to katalogstørrelsene. Alle 156 fliskall
+per katalog ga HTTP 200. Testen med 63 700 personer fullførte under
+pausen på 5,50 s, lot en vanlig video være synlig og skjulte begge
+private personposter. Også tilbakekalling og tilgangen til personposter
+etterpå ble kontrollert. Alle relative tidsmål for skriv, skanning og
+omstart bestod. Tidsgrensen var den største av dobbel varm tid og
+varm tid pluss to sekunder, altså 12,42 s for store flisrunder.
+
+For å måle omstartene uavhengig av den kunstige pausen brukte vi også
+[Test-Cold.py](Test-Cold.py) fra `3d09d8d`. Den oppretter en egen katalog,
+oppdaterer mapper med 100 ms mellom skriv, bekrefter at skrivingen
+fortsetter og starter Emby på nytt fire ganger. Hver runde henter
+15 fliser med kontroll av private og offentlige resultater. I begge
+størrelser ga alle 90 kall HTTP 200. Første omstart følger skriverunden
+direkte. De neste tre bruker den samme katalogen uten nye testskriv.
+
+| Omstart | 1 500 personer, s | 63 700 personer, s | Lengste forberedelse, ms | Lengste skanningsfase, ms | Lengste tjenestekall, ms | Lengste sluttkontroll, ms | Lengste skriving, ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 3,76 | 3,87 | 869 | 568 | 578 | 993 | 46 |
+| 2 | 3,55 | 5,20 | 1 644 | 1 402 | 1 050 | 1 804 | 111 |
+| 3 | 4,63 | 5,29 | 2 113 | 1 170 | 3 306 | 1 412 | 374 |
+| 4 | 4,02 | 3,76 | 598 | 416 | 1 265 | 663 | 101 |
+
+Fasetidene er høyeste enkeltverdi i hver runde med 63 700 personer.
+Maksima kan komme fra forskjellige kall og skal ikke summeres.
+Skanningsfasen inngår i forberedelsen og omfatter også venting på leselås.
+
+Med 63 700 personer tok første omstart 3,90 s i den ordinære prøven og 3,87 s i den
+separate målingen. Tidligere 13,23–21,51 s etter omstart ble ikke
+gjenskapt. Ved hver omstart viste telleren én ny kildeoversikt, én
+personindeks og ingen ekstra venting på katalogjobben.
+
+**Første lasting etter masseinnlesing kan fortsatt være treg.** I den
+separate testen med 63 700 personer tok første runde etter opprettelse,
+før mappeoppdatering og omstart, 13,58 s. Runden heter
+`Warm browser tiles` i målefilen selv om dette var første flisrunde.
+Lengste forberedelse var 10,78 s, hvorav 10,08 s i skanningsfasen.
+Tilsvarende maksimum for selve Emby-kallet var 2,87 s og for
+skriving av svaret 91 ms. Etter runden var det registrert 12 bygg av
+kildeoversikten og sju ekstra ventinger siden oppstart. Dette peker
+på arbeidet med å få en stabil katalog etter endringer. Det viser
+ikke hvilken del av skanningsfasen som tok mest tid, eller at de
+tidligere trege omstartene skyldtes samme mekanisme.
+
+### Testgrunnlag og opprydding
+
+Koden bygger på `37b8815`. Målepunktene i `PersonalYouTubeItemListGate`
+tilsvarer `ee0b3d8`, og endringene i `ItemListGate.Remote`, `NativeAccess`,
+`NativeSourceBarrier`, `NativeSourceInventory`, `QueryCoverage` og
+`FolderDiscoveryGate` er samlet i `48eef1d`. Alle filene har prefikset `PersonalYouTube`.
+Kandidatens produksjons-DLL hadde SHA-256
+`47F3B69BDC3E475AA7DAC0C5A9234381E82CE0B6BD9FFBDA13DBF6CAE61A5165`.
+[Resultatene](LISTS-20261229.json) inneholder målingene, versjonene,
+portene, containerne, SHA-256 for hver DLL og kontrollene av oppryddingen.
+
+Det ble brukt separate arbeidskopier i `G:/git/.codex-worktrees/` med
+navnene `emby-A-37b8815` (uendret referanse),
+`emby-A-measure-37b8815` (målepunkter og mellomversjoner) og
+`emby-A-verify-37b8815` (sluttprøve). Hvert prosjekt
+brukte sin egen `obj/` og `bin/Release/net6.0/`, inkludert hendelsesadapteren
+og testutvidelsene under A og D. Komponentprosjektene under
+`PrivateInventory` og `A/Coverage` brukte `bin/Release/net8.0/` og egne
+`obj/`. Alle bygg lå i den aktuelle arbeidskopien.
+
+Hver HTTP-prøve fikk egen LinuxServer Emby 4.10.3.0 på Linux x64 med to
+CPU-er og 2 GiB minne, egne volumer og lokal port. Flere testinstanser
+delte vertsmaskin i deler av kjøringen. Absolutte tider kan variere med
+belastningen. `Test-Lists.py` bruker Emby og den ordinære pluginen med
+syntetiske data. [Testutvidelsen](Fixture/ListProbe.cs) måler kallene
+og kan levere ferdige kort for registrerte testrader. Den bruker testkode fra B og D. [Klienttesten](SectionPages.py) bruker Playwright med Edge.
+Google-trafikk i `Test-Remote.py` er simulert. Ingen installasjon,
+brukerkall eller belastning på Lilflix.
+
+Målet `PrepareMs` inkluderer `ScanMs` og `MetadataMs`. `NativeMs` går fra
+avsluttet forberedelse til tjenesteresultatet foreligger og inkluderer
+`QueryGateMs`. Det er ingen egen SQL-profilering. `FinalMs` går frem til
+skriveren starter, og `DeliveryMs` dekker fullføring av skriveren.
+Klientens tid inkluderer også HTTP og venting utenfor disse fasene.
+Målepunktene aktiveres bare med en abonnent i prosessen. Ingen
+brukeridentifikatorer, spørringsinnhold eller svar inngår i hendelsene.
+
+For å gjenta kjøringene i en isolert arbeidskopi med eksisterende
+Emby-testgrunnlag, LinuxServer-imaget og testverktøyene tilgjengelig
+brukes disse kommandoene fra roten.
+
+```powershell
+dotnet build verification/FollowUp/D/Closure/Fixture/Fixture.csproj -c Release
+dotnet build verification/FollowUp/A/Fixture/Fixture.csproj -c Release
+dotnet run --project verification/FollowUp/PrivateInventory/Probe.csproj -c Release
+dotnet run --project verification/FollowUp/A/Coverage/Coverage.csproj -c Release
+python verification/FollowUp/A/Test-Lists.py --linuxserver-4103 --videos 2000 --people 10000
+python verification/FollowUp/A/Test-Lists.py --linuxserver-4103 --videos 13800 --people 63700
+python verification/FollowUp/A/Test-Lists.py --linuxserver-4103 --pages
+python verification/FollowUp/J/Test-HomeInventory.py --linuxserver-4103 --videos 13800 --people 1500 --restarts 4
+python verification/FollowUp/J/Test-HomeInventory.py --linuxserver-4103 --videos 13800 --people 63700 --restarts 4
+python verification/FollowUp/A/Test-Cold.py --linuxserver-4103 --videos 13800 --people 1500 --restarts 4
+python verification/FollowUp/A/Test-Cold.py --linuxserver-4103 --videos 13800 --people 63700 --restarts 4
+python verification/FollowUp/J/Test-SectionProvider.py --linuxserver-4103
+python verification/FollowUp/J/Test-ChannelFolders.py --linuxserver-4103
+python verification/FollowUp/J/Test-Remote.py --linuxserver-4103
+```
+
+De ti fullførte HTTP-prøvene på sluttversjonen ga 587 godkjente
+observasjoner. Alle 492 fliskall i de fire fullførte forsidetestene ga
+HTTP 200. De tidligere avbrutte forsøkene er beholdt separat i målefilen.
+
+I sluttprøven bestod alle 53 kontroller med Windows-adapteren
+`PrivateInventory`, 35 i `Test-SectionProvider.py`, 42 i
+`Test-ChannelFolders.py`, 43 i `Test-Remote.py` og 77 i
+`Test-Lists.py --pages`. Begge størrelsene av mappetesten bestod
+49 kontroller hver. Ingen endringer ble gjort i J-skriptene.
+Oppstarts- og sluttkontrollene viste uendret SHA-256 for byggartefakten
+og installert test-DLL. Vi bekreftet at containere, volumer og midlertidige
+servermapper var fjernet for alle 36 lokale forsøk, også de avbrutte.
+Rålogger, brukerdata, medier og nøkler inngår ikke i resultatfilen.
+
 ## Fliskall på Lilflix, 29. desember 2026
 
 Test-DLL-en `10353B21C4B413CBD70AFE4370A101784E8434DC9FD788093033FBF2536DAB4A`
