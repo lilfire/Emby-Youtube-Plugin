@@ -18,7 +18,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
     state = json.loads((fixture / 'client-state.json').read_text())
     public = next(lib for lib in state['Libraries'] if lib['Owner'] == 'a')
     source = int(public['VideoId'])
-    call('YouTubePlugin/MyProfile', 'a', dict(ExpectedRevision=0, Channels=['UC' + 'a' * 22]))
+    profile = call('YouTubePlugin/MyProfile', 'a', dict(ExpectedRevision=0, Channels=['UC' + 'a' * 22]))
     own = call('FollowUpB/Publish', body=dict(OwnerUserId=users['a']['Id'],
         Source=public['Folder'] + '/PrivateNativeVideo_a_client.mp4', VideoId='JHomeTestA1'))
     check('Private owner fixture', own['ContentProofRecorded'])
@@ -51,6 +51,10 @@ def exercise(fixture, users, call, request, read, restart, backup):
             response = json.loads(raw)
             items = response if route == 'home' else response['Items']
             ids = {str(item['Id']) for item in items}
+            if route == 'playlists':
+                visible = sum(item.get('Name','').startswith('List bench ') for item in items)
+                print('Synthetic playlists visible to second account', visible, flush=True)
+                valid &= visible == n - restricted
             valid = not ids.intersection([own['VideoId'], own['RootId'], 'latestmedia_' + own['RootId']])
             if route == 'home':
                 valid &= 'latestmedia_' + public['LibraryId'] in ids
@@ -73,11 +77,11 @@ def exercise(fixture, users, call, request, read, restart, backup):
         check(label + ' public and foreign controls', passed)
 
     rows = ['playlists', 'boxsets', 'items', 'items', 'row', 'row', 'row', 'row']
+    n = restricted = 0
     wave('Before lists, warmup', ['home','views'])
     wave('Before lists, tiles', rows)
     wave('Before lists, repeat', rows)
     batch = 'FollowUpA/PlaylistLoad'
-    n = 0
     while n < options.count:
         size = min(options.count - n, 80)
         stored = call(batch, body=dict(Source=source, Count=size))
@@ -96,8 +100,61 @@ def exercise(fixture, users, call, request, read, restart, backup):
             restart()
         wave('Home and views ' + str(index+1), ['home','views'])
         wave('Eight tiles ' + str(index+1), rows)
+    final = call(batch, body=dict(Source=source))
+    print('After load', final, flush=True)
+    check('All synthetic lists and memberships still present', report == final)
     check('Owner can access own video', request('Users/' + users['a']['Id'] + '/Items/' + own['VideoId'],'a')[0] == 200)
     check('Other account cannot access private video', request(prefix + 'Items/' + own['VideoId'], 'b')[0] in (403,404))
+    if options.privacy:
+        marked = call(batch, body=dict(Source=source, MarkForOwner=users['a']['Id']))
+        print('First classification', marked, flush=True)
+        check('Only the imported source starts classified', marked['MemberClassified']
+              and marked['Affected'] > 0 and marked['TotalClassified'] == 0)
+        restricted = marked['Affected']
+        # Trigger discovery via a list request before any direct item lookups.
+        wave('Classify imported lists', ['playlists'])
+        def verify_import(label):
+            observed = call(batch, body=dict(Source=source))
+            print('Imported lists', label, observed, 'target count', marked['Affected'], flush=True)
+            check(label, observed['MemberClassified'] and observed['GroupMatches']
+                  and observed['Count'] == n and observed['Links'] == report['Links']
+                  and observed['Classified'] == observed['TotalClassified'] == marked['Affected'])
+        verify_import('Exactly the affected imported lists are classified')
+        def create(name, ids):
+            return call('Playlists', 'a', dict(Name=name, UserId=users['a']['Id'],
+                Ids=','.join(ids), MediaType='Video', IsPublic=True))['Id']
+        normal = create('Ordinary control', [public['VideoId']])
+        mixed = create('Personal control', [own['VideoId'], public['VideoId']])
+        time.sleep(1)
+        def contents(pid, actor, claim):
+            return request('Playlists/' + pid + '/Items?UserId=' + users[claim]['Id'], actor)
+        def allowed(pid, actor, expected):
+            status, raw = contents(pid, actor, actor)
+            return status == 200 and {item['Id'] for item in json.loads(raw)['Items']} == set(expected)
+        def denied(actor, claim):
+            status, raw = contents(mixed, actor, claim)
+            return status in (401, 403, 404) and own['Generation'].encode() not in raw and b'"Items"' not in raw
+        def controls(label):
+            check(label + ' public members for both users',
+                  all(allowed(normal, actor, [public['VideoId']]) for actor in ('a', 'b')))
+            check(label + ' owner reads mixed members', allowed(mixed, 'a', [own['VideoId'], public['VideoId']]))
+            check(label + ' foreign, forged and anonymous denied',
+                  denied('b', 'b') and denied('b', 'a') and denied(None, 'a'))
+            check(label + ' no foreign listing', mixed not in
+                  {item['Id'] for item in call(prefix + paths['playlists'], 'b')['Items']})
+        controls('Before restart')
+        verify_import('Imported classifications persist after creating playlists')
+        wave('Eight tiles with private lists', rows)
+        restart()
+        wave('Mixed lists after restart', ['playlists', 'boxsets', 'row'])
+        verify_import('Imported classifications persist across restart')
+        controls('After restart')
+        deleted = call('YouTubePlugin/MyProfile/Delete', 'a', dict(ExpectedRevision=profile['Revision']))
+        check('Owner profile revoked', deleted['State'] == 'Deleted')
+        check('Mixed playlist revoked for both accounts', denied('a', 'a') and denied('b', 'b'))
+        check('Public list still readable after revocation', allowed(normal, 'b', [public['VideoId']]))
+        verify_import('Imported lists remain classified after revocation')
+        wave('Listing after revocation', ['playlists'])
 
 
 if __name__ == '__main__':
@@ -108,7 +165,10 @@ if __name__ == '__main__':
     parser.add_argument('--count', type=int, default=1057)
     parser.add_argument('--repeat', type=int, default=3)
     parser.add_argument('--restart', action='store_true')
+    parser.add_argument('--privacy', action='store_true')
     options = parser.parse_args()
+    if options.privacy and not options.count:
+        parser.error('Privacy checks require at least one list')
     if not 248 <= options.videos <= 40000 or not 0 <= options.count <= 1100 or options.repeat < 1:
         parser.error('Invalid fixture size')
     server.main(exercise=exercise, local_fixture_storage=True)

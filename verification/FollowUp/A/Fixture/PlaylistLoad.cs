@@ -1,4 +1,3 @@
-using System.Reflection;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Playlists;
 using MediaBrowser.Controller.Providers;
@@ -13,6 +12,7 @@ public sealed class PlaylistLoad : IReturn<object>
 {
     public long Source { get; set; }
     public int Count { get; set; }
+    public Guid MarkForOwner { get; set; }
 }
 
 public sealed partial class FixtureService
@@ -46,15 +46,24 @@ public sealed partial class FixtureService
         {
             var lists = Enumerable.Range(first, request.Count).Select(n => (BaseItem)new Playlist {
                 Id = Guid.NewGuid(), Name = "List bench " + n, Parent = parent, ParentId = parent.InternalId,
-                Path = Path.Combine(Path.GetDirectoryName(source.Path)!, $"ListBench{n}.m3u")
+                Path = Path.Combine(Path.GetDirectoryName(source.Path)!, $"List bench {n}.m3u")
             }).ToList();
+            BaseItem[] MembersFor(int index) => Enumerable.Range(0, index < 851 ? 3 : 2)
+                .Select(i => sources[(index * 3 + i) % 248]).ToArray();
+            // Emby reconciles missing playlist files on the first real HTTP
+            // creation. Preserve the synthetic rows through that refresh.
+            for (var i = 0; i < lists.Count; i++)
+            {
+                using var stream = new FileStream(lists[i].Path, FileMode.CreateNew, FileAccess.Write);
+                using var writer = new StreamWriter(stream);
+                writer.WriteLine("#EXTM3U");
+                foreach (var item in MembersFor(first + i)) writer.WriteLine(item.Path);
+            }
             create.Invoke(_library, new object?[] { lists, parent, new MetadataRefreshOptions(_files),
                 new BaseItem[] { root }, true, CancellationToken.None });
             foreach (var entry in lists)
             {
-                var index = first++;
-                var members = Enumerable.Range(0, index < 851 ? 3 : 2)
-                    .Select(i => new ListItem { ListItemId = sources[(index * 3 + i) % 248].InternalId }).ToArray();
+                var members = MembersFor(first++).Select(item => new ListItem { ListItemId = item.InternalId }).ToArray();
                 add.Invoke(repository, new object[] { entry, members, false });
             }
         }
@@ -62,11 +71,30 @@ public sealed partial class FixtureService
         long[] Members(long[] ids) => _library.GetItemList(new InternalItemsQuery {
             Recursive = true, ListIds = ids, EnableTotalRecordCount = false, GroupByPresentationUniqueKey = false
         }).Select(i => i.InternalId).ToArray();
-        var observed = rows.Length > 0 && request.Count == 0
-            ? rows.SelectMany(p => Members(new[] { p.InternalId })).ToArray() : Array.Empty<long>();
-        var batched = observed.Length == 0 ? Array.Empty<long>() :
-            rows.Select(p => p.InternalId).Chunk(128).SelectMany(Members).ToArray();
-        return new { Count = rows.Length, Links = observed.Length, UniqueSources = observed.Distinct().Count(),
-            GroupMatches = observed.ToHashSet().SetEquals(batched) };
+        if (request.Count > 0) return new { Count = rows.Length };
+
+        var observed = rows.ToDictionary(p => p.InternalId, p => Members(new[] { p.InternalId }));
+        var groupMatches = observed.Keys.Chunk(128).All(ids =>
+            ids.SelectMany(id => observed[id]).ToHashSet().SetEquals(Members(ids)));
+        var scopes = Create(Production("PersonalYouTubePrivateScopes"), Personal);
+        // Simulate a previously private identity discovered after importing
+        // the lists. The synthetic source itself has no owner binding.
+        var target = sources[0];
+        if (request.MarkForOwner != Guid.Empty)
+        {
+            if (_users.GetUserById(request.MarkForOwner)?.Name != "native-privacy-fixture-a")
+                throw new ArgumentException("Synthetic owner required.");
+            var prepared = Call(Create(Production("PersonalYouTubeStore"), Personal), "Prepare", request.MarkForOwner)!;
+            var native = Production("PersonalYouTubeNativeBindings").GetNestedType("NativeItem", Any)!;
+            var aliases = Array.CreateInstance(native, 1);
+            aliases.SetValue(Create(native, target.InternalId, target.Id), 0);
+            Call(scopes, "Remember", prepared, null, aliases);
+        }
+        var known = ((long[])Get(Call(scopes, "ReadComplete"), "Numbers")!).ToHashSet();
+        var affected = observed.Where(pair => pair.Value.Contains(target.InternalId)).Select(pair => pair.Key).ToArray();
+        return new { Count = rows.Length, Links = observed.Values.Sum(ids => ids.Length),
+            UniqueSources = observed.Values.SelectMany(ids => ids).Distinct().Count(), GroupMatches = groupMatches,
+            Affected = affected.Length, Classified = affected.Count(known.Contains), TotalClassified = observed.Keys.Count(known.Contains),
+            MemberClassified = known.Contains(target.InternalId) };
     }
 }
