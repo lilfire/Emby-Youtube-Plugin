@@ -106,7 +106,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         try
         {
             reader = PersonalYouTubeNativeSourceBarrier.TryEnterNextRead(
-                Environment.TickCount64 + 50, token, out revision);
+                Environment.TickCount64 + 250, token, out revision);
         }
         catch (IOException) { return BatchStatus.Unstable; }
         if (reader == null) return BatchStatus.Unstable;
