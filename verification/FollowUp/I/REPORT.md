@@ -1,6 +1,27 @@
 # I — YouTube-innstillinger og kanalsøk, 29. desember 2026
 
-## Oppdrag og leveranse
+## Integrasjon på main 29. desember
+
+Etter at G kom inn på `ac6a1ce`, ble I integrert og prøvd på nytt på
+`bcdab501d182ce020f7aaa075c30f92e095a2345`. Kanalsøket bruker nå
+`YouTubeRequestPolicy` for kø, ventetid og kvoter. Kall med servernøkkel
+telles når de sendes. Testen bekreftet at et nytt søk fra en annen bruker
+med samme nøkkel etter oppbrukt søkekvote verken økte telleren eller sendte
+et nytt søk eller kontrolloppslag. Et direkte kanaloppslag fungerte fortsatt.
+Hver kombinasjon av tema og skjermstørrelse fikk en egen syntetisk servernøkkel
+fordi kvotestoppen nå består resten av dagen.
+
+I samme worktree og byggmapper som nedenfor besto Release-bygget uten
+advarsler eller feil. Alle 60 DOM-kontroller på port 58078 og hele
+Emby-prøven nedenfor besto på nytt. Emby 4.10.1.0 kjørte i
+`emby-i-settings-1f558abf` på loopback-port 58070 før og 58179 etter
+omstart. Google-svar var simulert i `emby-i-settings-1f558abf-api`, og
+utgående RSS-kall var sperret i testcontaineren. Bygget og installert DLL
+hadde SHA256 `F4ADC50066FC992B7446E7502A20C436346C940CDC58B5813F7170889F1D4B77`
+før start, ved omstart og etter testen. Begge containere, nettverk,
+testvolumer, sertifikater og innloggingsfil er fjernet.
+
+## Opprinnelig I-prøve før integrasjonen med G
 
 De to nye punktene i I gjelder administratorsiden og den personlige kanallisten.
 Oppgaveteksten og skissene lå i den andre arbeidskopiens lokale TODO og
@@ -112,8 +133,7 @@ sertifikatene og den installerte testkopien er fjernet. Docker og filsystem
 ble lest tilbake. Bygg og skjermbilder ligger lokalt i ignorerte mapper.
 Ingen endringer på Lilflix, ingen publisering og ingen blanding av byggmapper.
 
-Koordinatoren kan integrere grenen og fjerne de to åpne I-punktene ved
-godkjenning. Ved en senere endring av tilgangskrav bør F og I samle
+Ved en senere endring av tilgangskrav bør F og I samle
 øktkontrollene fra MyProfile og ChannelSearch i én felles funksjon.
 Historiske prøver som skriver direkte i `#ytPersonalChannels` gjelder det
 gamle skjemaet. Bruk `settings_web.py` for nåværende brukerflyt.
