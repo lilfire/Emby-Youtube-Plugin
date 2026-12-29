@@ -1,5 +1,213 @@
 # A – API, oppdagelse og mutasjoner
 
+## Ventetid med mange spillelister, 29. desember 2026
+
+Lokal reproduksjon i LinuxServer Emby 4.10.3.0 på Linux x64 med to CPU-er,
+2 GiB minne og normalt 384 MiB som grense for .NET-heap per testserver. Alle mediefiler
+og kontoer var syntetiske. Ingen test mot Lilflix, Google eller ekstern proxy.
+
+### Hva som tok tid
+
+I den første prøven med uendret produksjonskode fra `5aa1f1f` tok åtte
+samtidige kall 1,36 s uten testlister, 6,37 s med 1 057 lister og 6,87 s
+etter omstart. Vi brukte 1 500 videoer og 1 000 personposter. Med
+tidsmålingen i `df1f78b` brukte ett kall 4 431 av 4 464 ms av den innledende
+fasen på spillelister. Høyeste `ScanMs` i samme runde var 4 590 ms på et
+annet kall. `PlaylistMs` er inkludert i `ScanMs`.
+
+Hvert forsidekall hentet medlemmene i hver liste enkeltvis og leste
+tilgangsgrunnlaget på nytt for hvert medlem. `078c7b3` sjekker inntil 128
+lister samtidig. I første runde etter masseoppretting via Emby ble én måling
+likevel dårligere, 17,19 s mot 8,07 s. Neste runde tok 2,29 s mot 6,15 s.
+`f90bfab` henter også identitetene til overordnede mapper samlet.
+
+En ny prøve i `f90bfab` viste at den første runden fremdeles kunne ta
+14,93 s. I `befa70d` måtte pluginen kontrollere opptil 640 lister
+enkeltvis under samtidige endringer. I `42e1333` får hver gruppe
+vente opptil 250 ms på en ferdig skriving før den bruker den eksisterende
+leselåsen. Denne grensen gjelder ventetiden før lesing.
+Skrivere i kø får forrang mellom gruppene. Låsen slippes før enkeltvis
+klassifisering eller tildeling til eier. Ved uteblitt lås brukes den
+opprinnelige kontrollen for hele gruppen.
+
+Gruppekontrollen kan bare fastslå at ingen av kildene trenger privat
+klassifisering. Ved private kilder, nestede lister, manglende mappeidentiteter
+eller uklar tilhørighet deles gruppen opp. Den opprinnelige kontrollen
+avgjør de gjenværende listene enkeltvis. Det gis ingen rettigheter via
+gruppekontrollen, og ingen beslutninger gjenbrukes på tvers av kall.
+
+### Målinger
+
+Tiden løper fra åtte samtidige HTTP-kall startes til alle svar er lest og
+kontrollert. Før hver ordinære runde med spillelister hentes `HomeSections` og `Views` parallelt og måles
+separat. Ett kall henter spillelister, ett henter samlinger, to henter
+`Items?Limit=12` og fire henter samme offentlige `latestmedia`-rad med
+12 kort. Dette etterligner belastningen fra skjermbildet. Det finnes ingen
+komplett nettverkslogg for de enkelte radene i nettleseren.
+
+Tabellen viser sekunder for alle åtte kall på tvers av to separate servere
+per versjon med 500 videoer og 1 057 brukerlister opprettet gjennom Emby.
+Hver prøve inneholdt 2 965 koblinger til 248 ulike videoer.
+
+| Versjon (lokal port) | Etter oppretting | Gjentakelse 1 | Gjentakelse 2 | Etter omstart |
+| --- | ---: | ---: | ---: | ---: |
+| Før, `df1f78b` (55865) | 8,07 | 6,15 | – | 9,00 |
+| Før, `df1f78b` (64791) | 6,13 | 7,11 | 6,48 | 9,41 |
+| Etter, `42e1333` (57884) | 8,26 | 3,69 | 2,94 | 4,31 |
+| Etter, `42e1333` (60026) | 6,15 | 3,18 | 2,49 | 4,87 |
+
+Medianen for gjentakelsene mellom første lasting og omstart gikk fra
+6,48 s (3 målinger) til 3,06 s (4 målinger). Vi fant ingen tilsvarende
+forbedring rett etter masseoppretting. Med 13 800 videoer, 1 000
+personposter og 1 057 filbaserte lister tok første runde, gjentakelsen
+og omstarten henholdsvis 7,22 / 7,06 / 9,38 s før og 4,02 / 2,42 / 4,77 s
+etter endringen.
+
+Med `--updates` skriver Emby metadata til en offentlig video med 100 ms
+pause mellom forsøkene. Vi bekreftet at skriveren gjorde fremgang under
+kallene og at den stoppet uten feil. Tabellen viser hva som gjenstår.
+
+| Samtidige oppdateringer i `42e1333` | Under skriving | Etter skriving | Flest lister kontrollert enkeltvis per kall under skriving |
+| --- | ---: | ---: | ---: |
+| 500 videoer, filbasert | 8,43 s | 2,34 s | 33 |
+| 500 videoer, brukerlister | 7,98 s | 3,11 s | 384 |
+| 13 800 videoer, filbasert | 10,12 s | 3,38 s | 417 |
+
+Den første raden hadde maks 2,03 s i selve spillelistekontrollen. For
+siste rad var tallet 9,03 s. Tid utenfor kontrollen er også merkbar.
+Ingen av disse målingene forklarer hele ventetiden på 30–35 s i nettleseren.
+
+### Stort personregister
+
+Ved 13 800 videoer, 63 700 personposter og 384 MiB .NET-heap fikk testverktøyet
+HTTP 500 og tidsavbrudd under oppretting eller kontroll av lister. I ett av
+forsøkene på referansen bekreftet serverloggen `OutOfMemoryException`.
+En fullført prøve med første rettelse `078c7b3` tok 9,31 og 23,71 s med
+spillelister og 3,57 s etter omstart. Dette er ikke en før/etter-måling
+av den endelige kandidaten.
+
+Med 768 MiB .NET-heap og samme containergrense på 2 GiB fullførte
+både referansen og den siste varianten. Tallene gjelder 1 057 filbaserte
+lister, 13 800 videoer og 63 700 personposter. Hver celle er én
+måling av åtte kall i sekunder.
+
+| Versjon | Første runde med lister | Gjentakelse | Etter omstart |
+| --- | ---: | ---: | ---: |
+| Referanse `df1f78b` | 17,72 | 7,39 | 10,76 |
+| Lokal kandidat `42e1333` | 4,48 | 3,90 | 3,73 |
+
+I mellomversjonen `f90bfab` tok første runde 17,56 s. Neste runde hadde
+sju svar på 24,18–24,88 s og ett tidsavbrudd ved 25 s. Den ble ikke
+regnet som bestått. Med 384 MiB og den siste varianten fikk selve
+opprettingen av testlistene tidsavbrudd etter 240 bekreftede lister.
+Vi kan derfor ikke isolere effekten av minnegrensen på ferdig forside.
+Både før og etter endringen viste serverloggen konflikter mellom skriving
+og aktive listesvar under masseinnlesing. Vi har ikke verifisert om alle
+bakgrunnsskrivingene ble forsøkt på nytt.
+
+### Hva må til for å gjenbruke en indeks
+
+Emby lagrer medlemskap i databasen. Pluginen har en kildeoversikt i minnet
+og en vedvarende oversikt over kjente private identiteter. De svarer ikke
+på hvilke lister en nylig omklassifisert kilde påvirker.
+`ClassifyLegacyPlaylists` kjøres før `AcquireSourceInventory` for hver
+forespørsel. Den vanlige kildeoversikten kan gjenbruke data ved skriv til
+bildekolonnen og avgrense noen endringer til kjente video-ID-er. Det hjelper
+ikke kontrollen som allerede er gjort før den hentes.
+
+I to nye miljøer med 500 videoer ble skriveforsøkene gjentatt med
+`--updates --image-updates --repeat 1 --verify-after`. Med `--count 0`
+tok de åtte kallene 2,14 s under videooppdateringer og 1,68 s under rene
+bildeoppdateringer. Med `--count 1057` var tallene 3,39 og 3,44 s. I
+bildeprøven med lister falt opptil 128 lister tilbake til enkeltvis kontroll.
+Dette viser variasjonen fra kjøring til kjøring.
+
+Vi la til `--membership-probe` i tilgangstesten. Etter minst ett sekund
+med stabil bibliotekstilstand la testadapteren til én offentlig video via
+Embys faktiske `AddListItems`. Før og etter denne operasjonen var
+`PersonalYouTubeNativeSourceBarrier.Snapshot().Version` lik i begge
+prøvene, selv om listen gikk fra tre til fire medlemmer. En innledende
+prøve med bare databaseendring mistet den ekstra raden ved senere lesing.
+I de to gjentakelsene ble M3U-filen også oppdatert etter versjonsmålingen.
+Etter at videoen ble markert privat, skjermet pluginen 2 av 8 og 3 av 129
+lister, inkludert den nylig endrede listen. Tilgangskontrollene og
+medlemskapene holdt også etter omstart og tilbakekalling.
+
+Bibliotekets versjonsnummer alene er dermed utilstrekkelig som nøkkel
+for en hurtigbuffer. En egen indeks fra kilde til liste må følge innlegging,
+fjerning, import, overordnede mapper og nestede lister. Ved endret
+privatstatus må berørte lister kontrolleres før neste lesing. Rettigheter
+og tilbakekalling må fremdeles sjekkes for den aktuelle brukeren. Ved
+manglende endringssignaler trengs ny validering. Denne kandidaten bruker
+gruppering per kall og har ingen ny hurtigbuffer mellom forespørsler.
+
+### Tilgang og regresjon
+
+I `42e1333` opprettet testbruker B 129 lister via Emby. A hadde i tillegg
+en offentlig liste og en blandet liste. Testadapteren markerte én
+tidligere offentlig kilde som historisk privat for A. Før direkte oppslag
+fant den vanlige listeforespørselen begge berørte lister. B så nøyaktig
+127 lister. B fikk heller ikke lese innholdet via direkte oppslag i egen
+liste med privat kilde. A kunne lese sin blandede liste. Andre brukere,
+anonym tilgang og forfalsket bruker-ID ble avvist. Eieren kunne fortsatt åpne
+listen etter omstart. Da testprofilen ble
+slettet, mistet eieren tilgangen.
+Den offentlige listen var fremdeles lesbar.
+
+De 16 fullførte kjøringene med produksjonskode fra `42e1333` omfattet
+816 kontrollpunkter, inkludert gjentatte oppstartsjekker. Alle de 582
+tidsmålte HTTP-kallene i spillelisteprøvene svarte 200.
+Avvisningskontroller er egne forespørsler utenfor dette tallet.
+Fem av kjøringene dekket tom kanal, filtre, lagrede rader, sidevalg i
+Emby Web på mobil og skrivebord, uavhengig seksjonsleverandør, mapper og
+simulert fjernkatalog. Alle 53 komponentkontroller for tilgang og lagring
+på Windows bestod. Testdataene ble fjernet. Dette utvider ikke den
+tidligere avgrensningen for «Vis alle».
+
+### Gjentakelse og avgrensninger
+
+Kjør `python verification/FollowUp/A/Test-PlaylistLoad.py --linuxserver-4103`
+med argumentene i tabellen etter isolert Release-bygg av plugin, D/Closure-
+og A-fixture. Testserveren bruker de samme isolerte forberedelsene som
+`Test-Lists.py`. Standardstørrelsen er 1 500 videoer og 1 000 personposter.
+
+| Prøve | Ekstra argumenter |
+| --- | --- |
+| Brukerens spillelister | `--videos 500 --people 0 --native-lists --repeat 4 --restart --verify-after` |
+| Tilgang | `--videos 500 --people 0 --count 129 --repeat 1 --privacy --verify-after` |
+| Filbaserte lister | `--videos 13800 --people 1000 --repeat 3 --restart --verify-after` |
+| Største bibliotek | `--videos 13800 --people 63700 --repeat 3 --restart --verify-after` |
+
+Legg til `--heap-mib 768` for gjentakelsen med økt minnegrense og
+`--updates` for endringer under lasting. Referansen bruker produksjonskode
+fra `df1f78b` med den nyere testadapteren. Kjøringer under utvikling kan ha
+eldre utgaver av testskriptet. To forsøk på masseoppretting via API
+stoppet med HTTP 404 fra `POST /Playlists`, ett på referansen og ett i
+mellomversjonen `61e02b8`. De er utelatt fra tidsmålingene.
+
+Med `--native-lists` oppretter en vanlig konto spillelistene via Emby
+`POST /Playlists`. Uten dette valget lager testadapteren egne M3U-filer og
+native rader med samme koblinger i en offentlig mediemappe. De to tilfellene
+har ulik mappestruktur. Hver prøve har egne porter, datamapper og volumer.
+Noen prøver kjørte samtidig på samme vert. Tallene er sammenligninger fra
+lokale prøver, ikke et anslag for responstiden på Lilflix. Første runde
+inkluderer eventuelt samtidig bakgrunnsarbeid fra masseopprettingen.
+
+De første forsøkene med syntetiske rader og senere opprettelse av ekte
+brukerlister mistet testrader underveis. Også med filer på disk kunne vi
+se at radene forsvant fra testdatabasen. Tilgangsprøvene bruker derfor
+Emby-opprettede lister. To innledende prøver med numeriske navn traff
+1 056 av 1 057 lister og ble forkastet. Med alfanumeriske navn ble 1 057
+distinkte ID-er og 1 057 M3U-rader bekreftet. Årsaken til avviket i de to
+første prøvene er ikke fastslått.
+
+[Maskinlesbare målinger](PLAYLISTS-20261229.json) viser runder, versjoner,
+DLL-hasher, lokale porter, containere, forkastede forsøk og opprydding.
+Arbeidstrærne lå separat under `G:/git/.codex-worktrees/` med egne
+`bin/Release` og `obj` per prosjekt, inkludert adapteren. Kilde og installert
+test-DLL hadde samme SHA256 før og etter hver kjøring. Ingen rålogger,
+mediefiler eller innloggingsdata er inkludert.
+
 ## Tom YouTube-rot, førstegangsinnlesing og lagrede rader, 29. desember 2026
 
 ### Tom rot med begrenset mappetilgang
