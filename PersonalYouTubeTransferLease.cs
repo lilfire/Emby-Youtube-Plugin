@@ -84,20 +84,35 @@ internal static class PersonalYouTubeTransferLease
         }
     }
 
-    private sealed class Entry { internal readonly SemaphoreSlim Semaphore = new(1, 1); internal int Waiting; }
+    private sealed class Entry
+    {
+        internal bool Writer;
+        internal int Readers, Waiting, WaitingWriters;
+    }
     private static readonly ConcurrentDictionary<string, ConcurrentDictionary<Guid, Entry>> Roots = new(StringComparer.OrdinalIgnoreCase);
     internal sealed record State(bool Held, int Waiting);
     internal static State Snapshot(string directory, Guid owner)
     {
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
-        return Roots.TryGetValue(root, out var owners) && owners.TryGetValue(owner, out var entry)
-            ? new(entry.Semaphore.CurrentCount == 0, Volatile.Read(ref entry.Waiting)) : new(false, 0);
+        if (!Roots.TryGetValue(root, out var owners) || !owners.TryGetValue(owner, out var entry)) return new(false, 0);
+        lock (entry) return new(entry.Writer || entry.Readers > 0, entry.Waiting);
     }
     private sealed class Lease : IDisposable
     {
-        private SemaphoreSlim? _semaphore;
-        internal Lease(SemaphoreSlim semaphore) => _semaphore = semaphore;
-        public void Dispose() => Interlocked.Exchange(ref _semaphore, null)?.Release();
+        private Entry? _entry;
+        private readonly bool _shared;
+        internal Lease(Entry entry, bool shared) { _entry = entry; _shared = shared; }
+        public void Dispose()
+        {
+            var entry = Interlocked.Exchange(ref _entry, null);
+            if (entry == null) return;
+            lock (entry)
+            {
+                if (_shared) entry.Readers--;
+                else entry.Writer = false;
+                Monitor.PulseAll(entry);
+            }
+        }
     }
     internal static IDisposable Enter(string directory, Guid owner)
         => EnterCancellable(directory, owner, CancellationToken.None);
@@ -108,24 +123,41 @@ internal static class PersonalYouTubeTransferLease
     // A timeout bounds admission, not the lifetime of a native operation that
     // already owns the gate. Never release another operation's lease early.
     internal static IDisposable? TryEnterCancellable(string directory, Guid owner, TimeSpan timeout, CancellationToken cancellationToken)
+        => TryEnterOwner(directory, owner, timeout, cancellationToken, shared: false);
+    internal static IDisposable? TryEnterListRead(string directory, Guid owner, TimeSpan timeout, CancellationToken cancellationToken)
+        => TryEnterOwner(directory, owner, timeout, cancellationToken, shared: true);
+    private static IDisposable? TryEnterOwner(string directory, Guid owner, TimeSpan timeout, CancellationToken cancellationToken, bool shared)
     {
         if (owner == Guid.Empty) throw new ArgumentException("An authenticated owner is required.");
         if (timeout < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(timeout));
         if (timeout > MaximumWait) timeout = MaximumWait;
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         var entry = Roots.GetOrAdd(root, _ => new()).GetOrAdd(owner, _ => new());
-        Interlocked.Increment(ref entry.Waiting);
-        try
+        var deadline = Environment.TickCount64 + (long)Math.Ceiling(timeout.TotalMilliseconds);
+        lock (entry)
         {
-            if (!entry.Semaphore.Wait(timeout, cancellationToken)) return null;
-            if (cancellationToken.IsCancellationRequested)
+            entry.Waiting++;
+            if (!shared) entry.WaitingWriters++;
+            try
             {
-                entry.Semaphore.Release();
+                while (entry.Writer || (shared ? entry.WaitingWriters > 0 : entry.Readers > 0))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var remaining = deadline - Environment.TickCount64;
+                    if (remaining <= 0) return null;
+                    Monitor.Wait(entry, (int)Math.Min(cancellationToken.CanBeCanceled ? 50 : remaining, remaining));
+                }
                 cancellationToken.ThrowIfCancellationRequested();
+                if (shared) entry.Readers++;
+                else entry.Writer = true;
+                return new Lease(entry, shared);
             }
-            return new Lease(entry.Semaphore);
+            finally
+            {
+                entry.Waiting--;
+                if (!shared && --entry.WaitingWriters == 0) Monitor.PulseAll(entry);
+            }
         }
-        finally { Interlocked.Decrement(ref entry.Waiting); }
     }
     internal static async Task Complete(Task task, IDisposable lease)
     {

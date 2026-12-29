@@ -72,7 +72,8 @@ internal static partial class PersonalYouTubeItemListGate
         if(!scope.Active||scope.Dto is not ("GetHomeSections" or "GetSectionItems")||scope.SourceStable?.Invoke(false)!=true||scope.ReferenceAllowed==null)throw new ResourceNotFoundException("Items not found.");
         var filtered=new List<Tuple<ContentSection,BaseItem>>();
         foreach(var tuple in __result) {
-            if(tuple.Item2!=null&&!scope.ReferenceAllowed(tuple.Item2.InternalId.ToString(System.Globalization.CultureInfo.InvariantCulture)))continue;
+            if (tuple.Item2 != null && !(scope.HomeItemAllowed?.Invoke(tuple.Item2)
+                ?? scope.ReferenceAllowed(tuple.Item2.InternalId.ToString(System.Globalization.CultureInfo.InvariantCulture)))) continue;
             var section=JsonSerializer.Deserialize<ContentSection>(JsonSerializer.Serialize(tuple.Item1))??throw new InvalidDataException();
             var parent=section.GetType().GetProperty("ParentId")?.GetValue(section) as string;
             if(!string.IsNullOrEmpty(parent)&&!scope.ReferenceAllowed(parent))continue;

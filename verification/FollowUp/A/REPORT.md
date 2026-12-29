@@ -1,5 +1,85 @@
 # A – API, oppdagelse og mutasjoner
 
+## Forside under bibliotekskriving, 29. desember 2026
+
+På `37cfb2d` gjorde hver native bibliotekskriving hele kildeoversikten
+ugyldig. Neste listekall bygde den på nytt mens det holdt leselåsen.
+Samtidige kall fra samme bruker ventet også på hverandres eierlås.
+
+Bakgrunnsjobben bygger og validerer oversikten uten en leselås over
+biblioteksskanningen. Native skriv med kjente, avgrensede element-ID-er
+oppdaterer de berørte kildene. Operasjoner som kan endre avledede rader,
+forfedre eller bibliotekstier utløser større gjenoppbygging. I mellomtiden
+kan seksjonskall bruke en kontrollert oversikt med de berørte ID-ene
+utelatt. Skrivegrensen sjekker fortsatt kildeversjon, publiseringsjournal
+og innlogging før svar blir sendt.
+
+`HomeSections` kan bruke en egen oversikt over bibliotekrøttene mens den
+store oversikten bygges. Spesialkonfigurerte seksjoner får eksplisitte
+referanser kontrollert individuelt. Samtidige forsidekall kan dele
+eierens leselås, og en eiermutasjon får eksklusiv tilgang.
+
+### Prøve med 40 000 videoer
+
+Kandidaten med den avgrensede rotoversikten ble prøvd på isolert
+LinuxServer Emby 4.10.3.0 med 40 000 ordinære videoer, 2 000
+personposter og to private samlinger. Kilden var `37cfb2d` med lokale
+endringer, bygget i `G:/git/.codex-worktrees/emby-A-home-verify`.
+Stiene for bygg og mellomfiler lå under denne arbeidskopiens `bin`
+og `obj` for hvert prosjekt. Produksjons-DLL-en hadde SHA-256
+`10353B21C4B413CBD70AFE4370A101784E8434DC9FD788093033FBF2536DAB4A`.
+
+| Situasjon | Seks kall fra én bruker | Tolv kall fra to brukere |
+|---|---:|---:|
+| Varm oversikt | 5,18 s | 1,76 s |
+| Én ordinær skriving i sekundet | 1,06 s | 2,75 s |
+| Embys biblioteksskanning | 1,62 s | 3,09 s |
+| Første bølge etter omstart | | 2,81 s |
+
+Kallene gikk til Embys native `HomeSections` og `SectionItems`. Alle
+forsidekall svarte 200. Eierne fikk egne seksjoner og videoer, begge så
+den ordinære videokilden, og fremmedtilgang ble avvist. Neste forside-
+og videokall etter profilsletting bekreftet tilbakekalling. Testadapteren
+opprettet ordinære Emby-rader og publiserte syntetiske medier gjennom
+produksjonens publiseringsvei. Ingen Google-transport ble brukt.
+[Testskript](../J/Test-HomeInventory.py)
+
+Kjøringen brukte container `emby-j-home-e40f31448c41` på lokal port
+`50638`. SHA-256 samsvarte før og etter kjøring og omstart. Container,
+privat volum og midlertidig fixture ble bekreftet fjernet. Tallene
+sammenlignes med den varme kontrollen i samme kjøring. Den opprinnelige
+prøven med `37cfb2d`, 40 000 videoer og 60 000 personer målte 5,9 s
+etter omstart, 2,9 s varm, 18 s ved én skriving i sekundet og 20–22 s
+under skanning for seks samtidige kall. Tolv kall fra to brukere brukte 35 s under skanning,
+og noen ga 404. Skrivekilden på Lilflix ble ikke undersøkt.
+
+En foregående kandidat i `G:/git/.codex-worktrees/emby-A-home-latency`
+bestod samme store prøve med 1,96 s under skriving og 2,78 s under
+skanning for seks samtidige kall. SHA-256 var
+`B103EB4A7CF4F0817F9096E1377AE8F1E766EB6AA7A269904C3131BA9FAC6FF4`.
+Container `emby-j-home-c566afe9a7e9`, volum og fixture på port
+`49849` ble fjernet. Den første varianten med bare en stor
+bakgrunnsoversikt tidsavbrøt ved 40 000 videoer. Det førte til at
+`HomeSections` fikk den avgrensede rotoversikten.
+
+### Gjentakelse med 1 500 videoer
+
+Samme valgte DLL bestod omstart, ordinære skriv, skanning og tilgang på
+1 500 videoer og 1 000 personposter. Tolv kall fra to brukere tok
+2,25 s på første bølge etter omstart og 2,82 s under skanning.
+I foregående kjøring svarte alle tolv også 200 under skanning, men
+bølgen tok 3,70 s mot målegrensen på 3,49 s. Prøven ble gjentatt med
+samme grense. Container `emby-j-home-ca54eb314102` på port `55218`,
+volum og fixture ble bekreftet fjernet, og DLL-hashen samsvarte etterpå.
+
+Den valgte DLL-en bestod også 46 av 46 komponentkontroller for
+kildeoversikt og tilgang. Komponentprøven `NextFive2/MetadataChecks`
+feilet i «Visible owner metadata survives actual source/parent
+resolution» både ved prøve av bakgrunnsrettelsen og på ren
+`37cfb2d`.
+
+## Historisk første undersøkelse
+
 > Historisk første undersøkelse. Kapittel A er nå lukket innenfor dokumentert
 > støtteomfang etter installasjon av F62C10A8 og bestått faktisk Lilflix-prøve.
 > Se [gjeldende rapport og sluttbevis](Closure/REPORT.md).

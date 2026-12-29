@@ -84,6 +84,8 @@ internal static partial class PersonalYouTubeItemListGate
         internal Func<bool, bool>? SourceStable;
         internal Func<bool>? FinalTopologyCurrent;
         internal Func<string,bool>? ReferenceAllowed;
+        internal Func<BaseItem, bool>? HomeItemAllowed;
+        internal long[]? HomeRootIds;
         internal PendingRead? PreparationRead;
         internal Func<Folder, bool>? ViewSourceAllowed;
         internal Func<BaseItem, bool>? SimilarSeedAllowed;
@@ -292,6 +294,11 @@ internal static partial class PersonalYouTubeItemListGate
                     && Verified(service, "Prefixes", nameof(BeforeService)) && Verified(service, "Postfixes", nameof(AfterService))
                     && Verified(service, "Finalizers", nameof(ServiceFailed));
                 _installed = true; _error = "";
+                if (PersonalYouTubeNativeSourceBarrier.Snapshot().Installed)
+                {
+                    PersonalYouTubeNativeSourceBarrier.InventoryChanged = _access.ScheduleSourceInventory;
+                    _access.ScheduleSourceInventory();
+                }
             }
             catch (Exception) { _installed = false; _error = "UnverifiedListContract"; }
             return Snapshot();
@@ -363,16 +370,19 @@ internal static partial class PersonalYouTubeItemListGate
             phase = "legacy-playlists";
             _access!.ClassifyLegacyPlaylists(user,__2.CancellationToken);
             phase = "scan";
-            // Acquire in the same owner -> source order as cleanup. Retain
-            // both through response preparation and the bounded writer handoff.
-            // Otherwise two responses of one account can contend at the final
-            // writer, release their source snapshot, and lose it to a publisher.
-            preparationOwner=PersonalYouTubeTransferLease.TryEnterCancellable(_directory!,user?.Id??ServiceKeyOwner,PersonalYouTubeServiceReferenceGate.LeaseTimeout,__2.CancellationToken)
-                ??throw new ResourceNotFoundException("Items not found.");
-            var (sourceInventory, sourceReader) = _access!.AcquireSourceInventory(__2.CancellationToken);
-            if (sourceReader != null)
-                preparationOwner = PersonalYouTubeNativeSourceBarrier.Combine(preparationOwner, sourceReader);
-            preparationRead = new PendingRead(preparationOwner, __2.CancellationToken);
+            var homeFoldersOnly = dto == "GetHomeSections";
+            // Keep the owner -> source order through writer handoff. Home
+            // requests can share their owner lease while mutations stay exclusive.
+            var owner = user?.Id ?? ServiceKeyOwner;
+            var leaseTimeout = PersonalYouTubeServiceReferenceGate.LeaseTimeout;
+            IDisposable EnterOwner() => (dto is "GetHomeSections" or "GetSectionItems"
+                ? PersonalYouTubeTransferLease.TryEnterListRead(_directory!, owner, leaseTimeout, __2.CancellationToken)
+                : PersonalYouTubeTransferLease.TryEnterCancellable(_directory!, owner, leaseTimeout, __2.CancellationToken))
+                ?? throw new ResourceNotFoundException("Items not found.");
+            var (sourceInventory, sourceReader, sourceVersion, sourceExclusions) = _access!.AcquireSourceInventory(
+                __2.CancellationToken, EnterOwner, allowExclusions: dto == "GetSectionItems", homeFoldersOnly: homeFoldersOnly);
+            preparationOwner = sourceReader;
+            preparationRead = new PendingRead(preparationOwner!, __2.CancellationToken);
             preparationOwner = null;
             BaseItem[] inventory;
             InternalScan.Value++;
@@ -391,7 +401,8 @@ internal static partial class PersonalYouTubeItemListGate
                 foreach (var item in inventory) scannedById.TryAdd(item.InternalId, item);
                 byId = scannedById;
             }
-            var context = sourceInventory == null ? _access!.CreateListContext(user, byId) : _access!.CreateListContext(user, sourceInventory);
+            var context = sourceInventory == null ? _access!.CreateListContext(user, byId)
+                : _access!.CreateListContext(user, sourceInventory, sourceExclusions);
             var deniedIds = new HashSet<long>();
             var metadata = new List<BaseItem>();
             if (sourceInventory != null)
@@ -411,6 +422,7 @@ internal static partial class PersonalYouTubeItemListGate
             _access.RememberMetadataHints(user, witnesses.Where(pair =>
                 byId.TryGetValue(pair.Key, out var item) && item is not Person));
             deniedIds.UnionWith(deniedMetadata);
+            if (sourceExclusions != null) deniedIds.UnionWith(sourceExclusions);
             var metadataMs = ElapsedMs(started) - scanMs - ordinaryMs;
             var denied = inventory.Select(item => item.InternalId).Where(deniedIds.Contains).Distinct().ToArray();
             // Folder and home sources also have to exclude retired IDs absent
@@ -440,7 +452,9 @@ internal static partial class PersonalYouTubeItemListGate
             if (sourceInventory != null)
             {
                 scope.SourceStable = readFolders => {
-                    if(!sourceInventory.EpochCurrent(_access!,readFolders)) { Volatile.Write(ref _lastSourceFailure,"InventoryChanged"); return false; }
+                    var current = sourceExclusions == null ? sourceInventory.EpochCurrent(_access!, readFolders)
+                        : sourceInventory.CurrentExcept(_access!, sourceVersion, sourceExclusions, readFolders, checkObjects: false);
+                    if (!current) { Volatile.Write(ref _lastSourceFailure, "InventoryChanged"); return false; }
                     if(!context.AuthorityCurrent()) { Volatile.Write(ref _lastSourceFailure,"AuthorityChanged"); return false; }
                     return true;
                 };
@@ -448,8 +462,41 @@ internal static partial class PersonalYouTubeItemListGate
                 // before writing, after the source reader lease is acquired.
                 // Avoid repeating that whole graph for each intermediate SQL
                 // hook while decisions use the inventory's immutable copies.
-                scope.FinalTopologyCurrent=()=>sourceInventory.Current(_access!,false);
-                scope.SourceVersion = sourceInventory.Version;
+                scope.FinalTopologyCurrent = () => sourceExclusions == null ? sourceInventory.Current(_access!, false)
+                    : sourceInventory.CurrentExcept(_access!, sourceVersion, sourceExclusions, readFolders: false, checkObjects: true);
+                scope.SourceVersion = sourceVersion;
+            }
+            if (homeFoldersOnly)
+            {
+                scope.HomeRootIds = viewSources.Keys.ToArray();
+                var rootsByGuid = inventory.ToDictionary(item => item.Id, item => item.InternalId);
+                // Configured sections can refer to an item outside the root
+                // views. Resolve just those references under the source lease.
+                var references = new Dictionary<string, (BaseItem Item, ViewSource Source)?>(StringComparer.OrdinalIgnoreCase);
+                (BaseItem Item, ViewSource Source)? ResolveHomeReference(string reference)
+                {
+                    if (references.TryGetValue(reference, out var known)) return known;
+                    var item = _access!.AuthorizedHomeReference(reference, user);
+                    return references[reference] = item == null ? null : (item, ViewSource.Capture(item));
+                }
+                scope.ReferenceAllowed = reference => {
+                    if (long.TryParse(reference, out var number) && byId.ContainsKey(number)) return !deniedIds.Contains(number);
+                    if (Guid.TryParse(reference, out var guid) && rootsByGuid.TryGetValue(guid, out number)) return !deniedIds.Contains(number);
+                    return ResolveHomeReference(reference) is { } found && !deniedIds.Contains(found.Item.InternalId);
+                };
+                scope.HomeItemAllowed = item => {
+                    if (deniedIds.Contains(item.InternalId)) return false;
+                    if (viewSources.TryGetValue(item.InternalId, out var root)) return root.Matches(item);
+                    return ResolveHomeReference(item.InternalId.ToString(System.Globalization.CultureInfo.InvariantCulture)) is { } found
+                        && found.Source.Matches(item);
+                };
+                var sourceStable = scope.SourceStable;
+                scope.SourceStable = readFolders => sourceStable(readFolders) && (!readFolders
+                    || references.All(pair => pair.Value == null || (_access!.AuthorizedHomeReference(pair.Key, user) is { } latest
+                        && pair.Value.Value.Source.Matches(latest))));
+                var finalTopology = scope.FinalTopologyCurrent;
+                scope.FinalTopologyCurrent = () => finalTopology?.Invoke() != false
+                    && references.Values.All(found => found == null || found.Value.Source.Matches(found.Value.Item));
             }
             if (similar)
             {
@@ -582,6 +629,11 @@ internal static partial class PersonalYouTubeItemListGate
         if (scope.SimilarSeedAllowed != null && (__0.SimilarTo == null || !scope.SimilarSeedAllowed(__0.SimilarTo)))
             throw new ResourceNotFoundException("Items not found.");
         if (scope.User != null) __0.User = scope.User;
+        if (scope.HomeRootIds is { } roots)
+        {
+            var ids = __0.ItemIds is { Length: > 0 } requested ? requested.Intersect(roots).ToArray() : roots;
+            __0.ItemIds = ids.Length == 0 ? new long[] { -1 } : ids;
+        }
         // Only plain item queries; Genre/Studio/Tag aggregations return the
         // index records themselves whatever their source type filter is.
         var typeExcludesMetadata = scope.ForbiddenMetadata.Count > 0
@@ -631,11 +683,11 @@ internal static partial class PersonalYouTubeItemListGate
         scope.Coverage.Record(exclusions);
         Interlocked.Increment(ref _viewSources);
     }
-    private sealed record ViewSource(Type Type, Guid Id, long ParentId, string? Path, string? Name)
+    private sealed record ViewSource(Type Type, Guid Id, long Number, long ParentId, string? Path, string? Name)
     {
-        internal static ViewSource Capture(Folder folder) => new(folder.GetType(), folder.Id, folder.ParentId, folder.Path, folder.Name);
-        internal bool Matches(Folder folder) => folder.GetType() == Type && folder.Id == Id && folder.ParentId == ParentId
-            && folder.Path == Path && folder.Name == Name;
+        internal static ViewSource Capture(BaseItem item) => new(item.GetType(), item.Id, item.InternalId, item.ParentId, item.Path, item.Name);
+        internal bool Matches(BaseItem item) => item.GetType() == Type && item.Id == Id && item.InternalId == Number && item.ParentId == ParentId
+            && item.Path == Path && item.Name == Name;
     }
     private static void BeforeLibrarySources(ref User __0)
     {

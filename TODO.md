@@ -1,6 +1,6 @@
 # TODO: personlig YouTube etter lukket alfa
 
-Oppdatert 2026-12-28 (sluttprøvene for F og H). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
+Oppdatert 2026-12-29 (A: treg forside rettet og prøvd isolert). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
 Alfaen er installert og aktivert på Lilflix. Denne listen er en arbeidsfordeling
 for videre undersøkelser, ikke en godkjenning av full skjerming eller alle klienter.
 
@@ -93,9 +93,18 @@ Filnavn i tabellen med korte navn viser til `PersonalYouTube<Navn>.cs` i roten.
 A–K kan begynne med egne undersøkelser parallelt. Avhengigheter betyr at en
 integrert rettelse eller støtteerklæring må vente på relevant leveranse.
 
-## A. API-dekning, oppdagelse og mutasjoner — lukket
+## A. API-dekning, oppdagelse og mutasjoner — rettet og prøvd isolert
 
-Status 2026-10-19: Alle A-punkter er lukket innenfor
+Kildeoversikten bygges i bakgrunnen i arbeidskopien. `HomeSections`
+bruker bibliotekrøttene, og samtidige forsidekall kan dele eierlås.
+Prøven med 40 000 videoer bestod under skriving, skanning og omstart.
+Eier-, fremmed- og tilbakekallingskontrollene bestod. Rapporten
+viser også variasjonen mellom to mindre prøver.
+[Rapport og førmålinger](verification/FollowUp/A/REPORT.md#forside-under-bibliotekskriving-29-desember-2026)
+
+### Tidligere lukkede A-punkter
+
+Status 2026-10-19: Alle daværende A-punkter ble lukket innenfor
 [støtte-/restorekontrakten](verification/FollowUp/A/Closure/SUPPORT-CONTRACT.md).
 Godkjent F62C10A8 er installert på Lilflix etter samlet stoppet og verifisert
 backup. Faktisk Google-prøve publiserte 2/2 videoer per eier og bestod

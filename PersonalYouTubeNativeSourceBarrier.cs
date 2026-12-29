@@ -1,5 +1,7 @@
 ﻿using System.Reflection;
 using System.Security.Cryptography;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.Audio;
 using MediaBrowser.Controller.Library;
 
 namespace Emby.YouTubePlugin;
@@ -68,6 +70,11 @@ internal static class PersonalYouTubeNativeSourceBarrier
     private static bool _lastVerified;
     private static int _writers;
     private static int _readers, _waiting;
+    private const int MaximumPendingItems = 8192;
+    private static long _fullRefreshVersion;
+    private static long _publishedVersion;
+    private static readonly Dictionary<long, long> ChangedItems = new();
+    internal static Action? InventoryChanged;
     private static readonly AsyncLocal<Reader?> ReaderContext = new();
     internal sealed record State(bool Installed, long Version, int Writers, int Readers, int Waiting, string Error);
     internal static State Snapshot()
@@ -78,7 +85,7 @@ internal static class PersonalYouTubeNativeSourceBarrier
             try { verified = _verified?.Invoke() == true; } catch (Exception) { verified = false; }
             // A detected gap may contain writes that bypassed our callbacks.
             // Restoring patch metadata must never resurrect an older inventory.
-            if (_lastVerified && !verified) _version++;
+            if (_lastVerified && !verified) RecordChanges(null);
             _lastVerified = verified;
             return new(verified, _version, _writers, _readers, _waiting, verified ? "" : _verified != null ? "PatchLost" : _error);
         }
@@ -155,7 +162,34 @@ internal static class PersonalYouTubeNativeSourceBarrier
             catch (Exception error) { _verified = null; _error = phase + ":" + error.GetType().Name; return false; }
         }
     }
-    internal static IDisposable Begin(bool waitForReaders = true)
+    internal static long[]? ChangesSince(long version)
+    {
+        lock (Gate)
+            return version < Math.Max(_fullRefreshVersion, _publishedVersion) ? null
+                : ChangedItems.Where(pair => pair.Value > version).Select(pair => pair.Key).ToArray();
+    }
+    internal static void InventoryPublished(long version)
+    {
+        lock (Gate)
+        {
+            _publishedVersion = version;
+            foreach (var pair in ChangedItems.Where(pair => pair.Value <= version).ToArray())
+                ChangedItems.Remove(pair.Key);
+        }
+    }
+    private static void RecordChanges(long[]? items)
+    {
+        _version++;
+        if (items == null || items.Length > MaximumPendingItems || ChangedItems.Count + items.Length > MaximumPendingItems)
+        {
+            _fullRefreshVersion = _version;
+            ChangedItems.Clear();
+            return;
+        }
+        foreach (var id in items) ChangedItems[id] = _version;
+    }
+    internal static IDisposable Begin(bool waitForReaders = true) => BeginMutation(waitForReaders);
+    private static IDisposable BeginMutation(bool waitForReaders, MethodBase? method = null, object[]? args = null)
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(Gate))
         {
@@ -170,11 +204,12 @@ internal static class PersonalYouTubeNativeSourceBarrier
                     var remaining = deadline - Environment.TickCount64;
                     if (remaining <= 0 || !Monitor.Wait(Gate, (int)remaining)) throw new IOException("Native source writer lease timed out.");
                 }
-                _writers++; _version++;
+                RecordChanges(method == null ? null : AffectedItems(method, args!, completed: false));
+                _writers++;
             }
             finally { _waiting--; }
         }
-        return new Mutation();
+        return new Mutation(method, args);
     }
     internal static IDisposable EnterRead(long version)
     {
@@ -210,11 +245,21 @@ internal static class PersonalYouTubeNativeSourceBarrier
     }
     private sealed class Mutation : IDisposable
     {
+        private readonly MethodBase? _method;
+        private readonly object[]? _args;
         private int _disposed;
+        internal Mutation(MethodBase? method, object[]? args) { _method = method; _args = args; }
         public void Dispose()
         {
             if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
-            lock (Gate) { _writers--; _version++; }
+            lock (Gate)
+            {
+                // The repository can assign IDs during SaveItems. Readers are
+                // excluded until the finalizer records those new identities.
+                RecordChanges(_method == null ? null : AffectedItems(_method, _args!, completed: true));
+                _writers--;
+            }
+            Volatile.Read(ref InventoryChanged)?.Invoke();
         }
     }
     internal static bool IsCurrent(long version)
@@ -223,9 +268,44 @@ internal static class PersonalYouTubeNativeSourceBarrier
         return state.Installed && state.Writers == 0 && state.Version == version;
     }
     private static bool CanWait(MethodBase method) => !method.GetParameters().Any(parameter => parameter.ParameterType.FullName == "SQLitePCL.pretty.IDatabaseConnection");
-    private static void BeforeMutation(object __instance, MethodBase __originalMethod, out object? __state)
-        => __state = ReferenceEquals(__instance, _repository) || ReferenceEquals(__instance, _library) ? Begin(CanWait(__originalMethod)) : null;
-    private static void BeforeStaticMutation(MethodBase __originalMethod, out object? __state) => __state = Begin(CanWait(__originalMethod));
+    private static long[]? AffectedItems(MethodBase method, object[] args, bool completed)
+    {
+        try
+        {
+            long[]? ids = method.Name switch
+            {
+                // The transaction can also create linked rows or run a callback.
+                "SaveItems" when args[0] is List<BaseItem> items && items.Count <= MaximumPendingItems
+                    && (args.Length != 5 || args[2] == null)
+                    && items.All(item => item is Video and not (IHasArtist or IHasMusicAlbum)
+                        && item.GenreItems is not { Length: > 0 } && item.StudioItems is not { Length: > 0 }
+                        && item.TagItems is not { Length: > 0 } && item.Collections is not { Length: > 0 })
+                    => items.Select(item => item.InternalId).ToArray(),
+                "SaveImages" or "SetItemExtradata" or "ClearItemExtradata"
+                    => new[] { (long)args[Array.FindIndex(method.GetParameters(), p => p.ParameterType == typeof(long))] },
+                "UpdateValuesIfNeeded" => new[] { (long)args[2] },
+                // Cascading deletes, linked metadata and library structure
+                // writes need a rebuild of the affected topology.
+                _ => null
+            };
+            if (ids == null || (completed && ids.Any(id => id <= 0))) return null;
+            return ids.Where(id => id > 0).ToArray();
+        }
+        catch (Exception)
+        {
+            // An unavailable argument snapshot invalidates the inventory.
+            // The original native write and its finalizer still run.
+            return null;
+        }
+    }
+    private static void BeforeMutation(object __instance, MethodBase __originalMethod, object[] __args, out object? __state)
+        => __state = ReferenceEquals(__instance, _repository)
+            ? BeginMutation(CanWait(__originalMethod), __originalMethod, __args)
+            : ReferenceEquals(__instance, _library) ? Begin(CanWait(__originalMethod)) : null;
+    private static void BeforeStaticMutation(MethodBase __originalMethod, object[] __args, out object? __state)
+        => __state = __originalMethod.DeclaringType == _repository?.GetType()
+            ? BeginMutation(CanWait(__originalMethod), __originalMethod, __args)
+            : Begin(CanWait(__originalMethod));
     private static Exception? MutationFinished(Exception? __exception, object? __state)
     { (__state as IDisposable)?.Dispose(); return __exception; }
 }

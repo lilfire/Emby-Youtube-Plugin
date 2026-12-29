@@ -68,6 +68,11 @@ internal sealed partial class PersonalYouTubeNativeAccess
         return item == null ? _journal.DecideAbsentReference(reference) : DecideItem(item, authenticatedUser);
     }
     internal bool ReferenceExists(string reference) => Resolve(reference) != null;
+    internal BaseItem? AuthorizedHomeReference(string reference, User? user)
+    {
+        var item = PersonalYouTubeItemListGate.NativeRead(() => Resolve(reference));
+        return item != null && DecideItem(item, user) != Access.Denied ? item : null;
+    }
     internal string FileReference(string path)
         => PersonalYouTubeItemListGate.NativeRead(() => _library.FindIdByPath(path, false)).ToString(CultureInfo.InvariantCulture);
     internal long ResolveInternalId(string reference) => Resolve(reference)?.InternalId ?? 0;
@@ -259,8 +264,8 @@ internal sealed partial class PersonalYouTubeNativeAccess
     // objects are decided in bulk with the same source/link rule as DecideItem.
     internal ListContext CreateListContext(User? authenticatedUser, IReadOnlyDictionary<long, BaseItem> inventory)
         => new(this, authenticatedUser, inventory);
-    internal ListContext CreateListContext(User? authenticatedUser, SourceInventory inventory)
-        => new(this, authenticatedUser, inventory.ById, inventory);
+    internal ListContext CreateListContext(User? authenticatedUser, SourceInventory inventory, HashSet<long>? excluded = null)
+        => new(this, authenticatedUser, inventory.ById, inventory, excluded);
     internal sealed class ListContext
     {
         private readonly PersonalYouTubeNativeAccess _access;
@@ -271,11 +276,13 @@ internal sealed partial class PersonalYouTubeNativeAccess
         private readonly Dictionary<long, Access> _ordinary = new();
         private readonly SourceInventory? _sources;
         private readonly HashSet<long>? _potential;
+        private readonly HashSet<long>? _excluded;
         private readonly string _authorityStamp;
         internal bool AuthorityCurrent() => _authorityStamp == PersonalYouTubeSourceAuthorityStamp.Read(_access._directory, _user?.Id);
         // Sanitized counters for the gate's slow-request diagnostics.
         internal double MetadataQueryMs, MetadataLinkMs; internal int MetadataSources, MetadataLinkReads;
-        internal ListContext(PersonalYouTubeNativeAccess access, User? user, IReadOnlyDictionary<long, BaseItem> inventory, SourceInventory? sources = null)
+        internal ListContext(PersonalYouTubeNativeAccess access, User? user, IReadOnlyDictionary<long, BaseItem> inventory,
+            SourceInventory? sources = null, HashSet<long>? excluded = null)
         {
             _access = access; _user = user; _inventory = inventory;
             // Migration may append the independent scope document once. Retry
@@ -291,6 +298,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                 if (before != _authorityStamp) throw new InvalidDataException("Private source authority changed during capture.");
             }
             _sources = sources; _potential = sources?.Candidates(_snapshot);
+            _excluded = excluded;
             _folders = FolderLocations(access._library.GetVirtualFolders());
         }
         private BaseItem? Parent(long id) => _inventory.TryGetValue(id, out var item) ? item : _access._library.GetItemById(id);
@@ -298,6 +306,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         internal HashSet<long> DeniedSourceIds() => _potential!.Where(id => DecideOrdinary(_inventory[id]) == Access.Denied).ToHashSet();
         internal Access DecideOrdinary(BaseItem item)
         {
+            if (_excluded?.Contains(item.InternalId) == true) return Access.Denied;
             if (_ordinary.TryGetValue(item.InternalId, out var known)) return known;
             _ordinary[item.InternalId] = Access.Denied; // Cyclic list references fail closed.
             var decision = _sources != null && _inventory.ContainsKey(item.InternalId)
@@ -334,15 +343,22 @@ internal sealed partial class PersonalYouTubeNativeAccess
                     // Resolve the native per-user source set once, then check
                     // fresh ownership against versioned native person links.
                     // No pooled reader is held across parent/authority reads.
-                    long[] visible;
-                    using (var data = _access._library.GetReadDataContext(cancellationToken))
-                        visible = _access._library.GetInternalItemIds(new InternalItemsQuery {
+                    var graph = _sources.PersonSources(_access, cancellationToken, _excluded != null);
+                    var linked = _sources.PersonSourceIds;
+                    var permitted = new HashSet<long>();
+                    if (linked.Length > 0)
+                    {
+                        var query = new InternalItemsQuery {
                             User = _user, Recursive = true,
                             ExcludeItemTypes = new[] { "Person", "Genre", "Studio", "Tag", "MusicGenre", "MusicArtist" }
-                        }, data, cancellationToken);
-                    var permitted = visible.Where(id => _inventory.TryGetValue(id, out var source)
-                        && !IsMetadata(source) && DecideOrdinary(source) != Access.Denied).ToHashSet();
-                    var graph = _sources.PersonSources(_access, cancellationToken);
+                        };
+                        if (linked.Length <= 500) query.ItemIds = linked;
+                        long[] visible;
+                        using (var data = _access._library.GetReadDataContext(cancellationToken))
+                            visible = _access._library.GetInternalItemIds(query, data, cancellationToken);
+                        permitted.UnionWith(visible.Where(id => _inventory.TryGetValue(id, out var source)
+                            && !IsMetadata(source) && DecideOrdinary(source) != Access.Denied));
+                    }
                     foreach (var person in persons)
                         if (graph.TryGetValue(person.InternalId, out var sources))
                         {
