@@ -35,11 +35,12 @@ internal static partial class PersonalYouTubeItemListGate
         return new QueryResult<BaseItemDto> { Items = visible.ToArray(), TotalRecordCount = visible.Count };
     }
 
-    private static bool ReferenceInInventory(string reference,IReadOnlyDictionary<long,BaseItem> inventory,HashSet<long> denied)
+    private static bool ReferenceInInventory(string reference, IReadOnlyDictionary<long, BaseItem> inventory,
+        HashSet<long> denied, IReadOnlySet<long>? omittedPersons)
     {
-        if(long.TryParse(reference,out var number))return inventory.ContainsKey(number)&&!denied.Contains(number);
-        if(Guid.TryParse(reference,out var guid))return inventory.Values.Any(i=>i.Id==guid&&!denied.Contains(i.InternalId));
-        return false;
+        bool Allowed(long id) => !denied.Contains(id) && omittedPersons?.Contains(id) != true;
+        if (long.TryParse(reference, out var number)) return inventory.ContainsKey(number) && Allowed(number);
+        return Guid.TryParse(reference, out var guid) && inventory.Values.Any(i => i.Id == guid && Allowed(i.InternalId));
     }
     private static object OptimizeFolderArray(IRequest request,object result)
         =>typeof(IHttpResultFactory).GetMethods().Single(m=>m.Name=="GetResult"&&m.IsGenericMethodDefinition&&m.GetParameters().Length==3)
@@ -122,7 +123,9 @@ internal static partial class PersonalYouTubeItemListGate
             filtered.Add(Tuple.Create(section,tuple.Item2!));
         }
         __result=filtered;
-        scope.Coverage.Record(scope.Forbidden);
+        // GetSectionItems may read the saved row before its item query.
+        // Every reference above was checked against both exclusion sets.
+        scope.Coverage.RecordWithType(scope.Forbidden, scope.OmittedPersons);
     }
     private static void AfterFolderChildren(ref BaseItem[] __result)
     {

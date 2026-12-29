@@ -511,16 +511,13 @@ internal static partial class PersonalYouTubeItemListGate
                 scope.Coverage = new(denied, scope.OmittedPersons);
                 deniedCount += scope.OmittedPersons.Count;
             }
-            // Provider cards and reference strings require membership by
-            // number or GUID even when the SQL path excluded a whole type.
-            var referenceDenials = new Lazy<HashSet<long>>(() => scope.OmittedPersons == null
-                ? deniedIds : scope.AllForbidden.ToHashSet());
             scope.PreparationRead=preparationRead;
             scope.ForbiddenMetadata = deniedMetadata;
             scope.UnavailablePersonIds = context.UnavailablePersonIds;
-            scope.ReferenceAllowed=reference=>ReferenceInInventory(reference,byId,referenceDenials.Value);
+            scope.ReferenceAllowed = reference => ReferenceInInventory(reference, byId, deniedIds, scope.OmittedPersons);
             if (dto == "GetSectionItems")
-                scope.FilterSection = page => FilterSectionPage(page, context, referenceDenials.Value);
+                scope.FilterSection = page => FilterSectionPage(page, context,
+                    scope.OmittedPersons == null ? deniedIds : scope.AllForbidden.ToHashSet());
             scope.MetadataWitnesses = witnesses;
             scope.SourceStable = _ => context.AuthorityCurrent();
             // GetUserViews can run inside a native read data context. Resolve
