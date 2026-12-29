@@ -33,6 +33,20 @@ internal static partial class PersonalYouTubeItemListGate
             + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=1800" + (secure ? "; Secure" : ""));
     }
 
+    // A direct YouTube listing contains folders and videos. It can never
+    // return a Person index record. Keep explicit person/ID queries on the
+    // ordinary metadata path, including their current per-user witnesses.
+    private static bool IsChannelPage(object dto, IReadOnlyDictionary<long, BaseItem> inventory)
+    {
+        if (dto is not BaseItemsRequest query || query.Recursive || !long.TryParse(query.ParentId, out var parent)
+            || !string.IsNullOrEmpty(query.Ids) || _channels == null
+            || (!string.IsNullOrEmpty(query.IncludeItemTypes) && query.IncludeItemTypes
+                .Split(',', StringSplitOptions.TrimEntries).Contains("Person", StringComparer.OrdinalIgnoreCase)))
+            return false;
+        var item = inventory.TryGetValue(parent, out var value) ? value : _library!.GetItemById(parent);
+        return item is Channel root && YouTubeFolderWatchStateSynchronizer.OwnsChannel(_channels, root);
+    }
+
     private static PersonalRootPage? PreparePersonalRoot(Remote remote, User user, object dto, IRequest request,
         IReadOnlyDictionary<long, BaseItem> inventory, HashSet<long> denied)
     {

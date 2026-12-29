@@ -215,6 +215,28 @@ internal static class PersonalYouTubeNativeSourceBarrier
         }
         return new Mutation(method, args);
     }
+    // A polling reader easily misses the brief gaps between repository
+    // batches. Join at a completed revision without overtaking a queued
+    // writer. The caller holds its owner lease and observes the same deadline.
+    internal static IDisposable? TryEnterNextRead(long deadline, CancellationToken token, out long version)
+    {
+        using (PersonalYouTubeTransferLease.EnterMonitor(Gate))
+        {
+            version = 0;
+            var until = Math.Min(deadline, Environment.TickCount64 + 250);
+            while (_writers != 0 || _waiting != 0)
+            {
+                token.ThrowIfCancellationRequested();
+                var remaining = until - Environment.TickCount64;
+                if (remaining <= 0) return null;
+                Monitor.Wait(Gate, (int)Math.Min(remaining, 50));
+            }
+            token.ThrowIfCancellationRequested();
+            version = _version;
+            return EnterRead(version);
+        }
+    }
+
     internal static IDisposable EnterRead(long version) => AcquireReader(version, finishExistingCapture: false);
     internal static IDisposable EnterCaptureRead(long version) => AcquireReader(version, finishExistingCapture: true);
 
@@ -268,7 +290,7 @@ internal static class PersonalYouTubeNativeSourceBarrier
                 // The repository can assign IDs during SaveItems. Readers are
                 // excluded until the finalizer records those new identities.
                 RecordChanges(_method == null ? null : AffectedItems(_method, _args!, completed: true));
-                _writers--;
+                if (--_writers == 0) Monitor.PulseAll(Gate);
             }
             Volatile.Read(ref InventoryChanged)?.Invoke();
         }

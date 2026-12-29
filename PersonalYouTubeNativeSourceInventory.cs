@@ -436,7 +436,8 @@ internal sealed partial class PersonalYouTubeNativeAccess
                 return (null, enterOwner?.Invoke(), 0, null);
             }
             var inventory = Volatile.Read(ref _inventory);
-            if (state.Writers == 0 && state.Waiting == 0)
+            var joinNext = !homeFoldersOnly && !requirePersonGraph && Environment.TickCount64 - started >= 500;
+            if (joinNext || state.Writers == 0 && state.Waiting == 0)
             {
                 HashSet<long>? excluded = null;
                 if (inventory != null && inventory.Version != state.Version && allowExclusions)
@@ -455,7 +456,22 @@ internal sealed partial class PersonalYouTubeNativeAccess
                     IDisposable? reader = null;
                     try
                     {
-                        try { reader = PersonalYouTubeNativeSourceBarrier.EnterRead(state.Version); }
+                        try
+                        {
+                            if (joinNext)
+                            {
+                                reader = PersonalYouTubeNativeSourceBarrier.TryEnterNextRead(deadline, cancellationToken, out var revision);
+                                if (reader != null && revision != state.Version)
+                                {
+                                    // The previous exclusions were valid only for the old revision.
+                                    state = state with { Version = revision };
+                                    excluded = null;
+                                    inventory = Volatile.Read(ref _inventory);
+                                    needsCapture = inventory?.Version != revision;
+                                }
+                            }
+                            else reader = PersonalYouTubeNativeSourceBarrier.EnterRead(state.Version);
+                        }
                         catch (IOException) { }
                         if (reader != null && homeFoldersOnly)
                             (inventory, excluded) = ReadHomeFolders(state.Version, cancellationToken);

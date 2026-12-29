@@ -31,9 +31,9 @@ internal static partial class PersonalYouTubeItemListGate
     private static readonly object Gate = new();
     private static readonly AsyncLocal<Scope?> Current = new();
     private static readonly AsyncLocal<int> InternalScan = new();
-    // Emby Web requests the six independent filters for one folder together.
+    // Emby Web requests the prefix index and independent filters together.
     private static bool IsFolderFilter(string dto) => dto is "GetGenres" or "GetStudios" or "GetTags"
-        or "GetOfficialRatings" or "GetContainers" or "GetYears";
+        or "GetOfficialRatings" or "GetContainers" or "GetYears" or "GetPrefixes";
     // RevocableBody: the body stream rechecks authorization per read (verified
     // private assets), so the owner gate is not held while the body is sent.
     private sealed record WriterContext(Guid Owner, Func<bool> Allowed, Func<IDisposable>? SourceLease, Func<bool>? FinalSourceCheck, bool RevocableBody = false, PendingRead? PreparedRead = null, ListTiming? Timing = null);
@@ -466,7 +466,9 @@ internal static partial class PersonalYouTubeItemListGate
             var ordinaryMs = ElapsedMs(started) - scanMs;
             phase = "metadata";
             var witnesses = new Dictionary<long, long>();
-            var deniedMetadata = context.DeniedMetadata(metadata, __2.CancellationToken, witnesses, preferredWitnesses: _access.MetadataHints(user));
+            var channelPage = dto == "GetItems" && IsChannelPage(__1, byId);
+            var deniedMetadata = context.DeniedMetadata(metadata, __2.CancellationToken, witnesses,
+                preferredWitnesses: _access.MetadataHints(user), excludePersons: channelPage);
             // Person sources already have their versioned topology. Spending
             // bounded link-search hints on those witnesses evicts the Genre/
             // Studio/Tag witnesses and needlessly repeats their full searches.

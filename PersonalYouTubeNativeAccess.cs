@@ -355,7 +355,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         // one query per index object; links are verified per source.
         internal HashSet<long> DeniedMetadata(IEnumerable<BaseItem> metadata, CancellationToken cancellationToken,
             IDictionary<long, long>? witnesses = null, IReadOnlyCollection<long>? preferredSources = null,
-            IReadOnlyDictionary<long, long>? preferredWitnesses = null)
+            IReadOnlyDictionary<long, long>? preferredWitnesses = null, bool excludePersons = false)
         {
             var items = metadata.ToArray();
             UnavailablePersonIds = null;
@@ -363,8 +363,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
             var personDenied = persons.Select(item => item.InternalId).ToHashSet();
             // A server key has no user whose person links could be verified.
             // All people stay denied, including in explicit-ID item queries.
-            if (_user == null) UnavailablePersonIds = personDenied;
-            if (_user != null && !_user.Policy.IsDisabled && persons.Length > 0)
+            if (!excludePersons && _user != null && !_user.Policy.IsDisabled && persons.Length > 0)
             {
                 if (_sources == null)
                     personDenied.RemoveWhere(id => _access.DecidePerson(Parent(id) ?? persons.Single(person => person.InternalId == id), _user) != Access.Denied);
@@ -399,8 +398,11 @@ internal sealed partial class PersonalYouTubeNativeAccess
                             }
                         }
                 }
-                else UnavailablePersonIds = personDenied;
             }
+            // Every person denied is equivalent to excluding the Person
+            // type before pagination. This also covers users denied every
+            // source in the graph by their folder or tag policy.
+            if (personDenied.Count == persons.Length) UnavailablePersonIds = personDenied;
             var groups = items.Where(item => item is not Person).SelectMany(item =>
                 (MetadataLink(item) == ItemLinkType.Artists ? new[] { ItemLinkType.Artists, ItemLinkType.AlbumArtists } : new[] { MetadataLink(item)!.Value })
                 .Select(link => (Item: item, Link: link))).GroupBy(value => value.Link).ToArray();
