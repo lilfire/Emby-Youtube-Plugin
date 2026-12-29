@@ -50,28 +50,38 @@ internal sealed partial class PersonalYouTubeNativeAccess
         }
         return found.Values.Select(item=>new NativeItem(item.InternalId,item.Id)).ToArray();
     }
-    internal void ClassifyLegacyPlaylists(User? user, CancellationToken token)
-        => PersonalYouTubeItemListGate.NativeRead(()=> { ClassifyLegacyPlaylistsCore(user,token); return 0; });
-    private void ClassifyLegacyPlaylistsCore(User? user,CancellationToken token)
+    internal readonly record struct PlaylistScan(int Total, int Detailed, int Unstable);
+    private enum BatchStatus { Ordinary, Mixed, Unstable }
+
+    internal PlaylistScan ClassifyLegacyPlaylists(User? user, CancellationToken token)
+        => PersonalYouTubeItemListGate.NativeRead(() => ClassifyLegacyPlaylistsCore(user, token));
+
+    private PlaylistScan ClassifyLegacyPlaylistsCore(User? user, CancellationToken token)
     {
+        var detailed = 0;
+        var unstable = 0;
         var playlists=PersonalYouTubeItemListGate.NativeScan(_library,new InternalItemsQuery {
             Recursive=true, IncludeItemTypes=new[]{"Playlist"}, EnableTotalRecordCount=false });
         foreach (var batch in playlists.Chunk(128))
             ClassifyBatch(batch);
+        return new(playlists.Length, detailed, unstable);
 
         void ClassifyBatch(BaseItem[] batch)
         {
             token.ThrowIfCancellationRequested();
-            if (batch.Length > 1 && AllPlaylistsOrdinary(batch, token)) return;
-            // Narrow a mixed batch without repeating the full walk for every
-            // unrelated list. Keep native order and re-read after any writes.
-            if (batch.Length > 8)
+            var status = batch.Length == 1 ? BatchStatus.Mixed : CheckPlaylistBatch(batch, token);
+            if (status == BatchStatus.Ordinary) return;
+            // Only split a mixed group. A moving inventory would otherwise
+            // keep invalidating the same work at every level of the split.
+            if (status == BatchStatus.Mixed && batch.Length > 8)
             {
                 var split = batch.Length / 2;
                 ClassifyBatch(batch[..split]);
                 ClassifyBatch(batch[split..]);
                 return;
             }
+            if (status == BatchStatus.Unstable) unstable += batch.Length;
+            detailed += batch.Length;
             foreach (var playlist in batch)
             {
                 token.ThrowIfCancellationRequested();
@@ -83,15 +93,15 @@ internal sealed partial class PersonalYouTubeNativeAccess
     // A union of members can prove absence of private sources. It cannot
     // attribute them or grant access. Nested lists, known aliases and any
     // ambiguous result still need the original per-list classification.
-    private bool AllPlaylistsOrdinary(BaseItem[] batch, CancellationToken token)
+    private BatchStatus CheckPlaylistBatch(BaseItem[] batch, CancellationToken token)
     {
         var version = PersonalYouTubeNativeSourceBarrier.Snapshot();
-        if (!version.Installed || version.Writers != 0) return false;
+        if (!version.Installed || version.Writers != 0) return BatchStatus.Unstable;
         var stamp = PersonalYouTubeSourceAuthorityStamp.Read(_directory, null);
         var snapshot = _journal.ReadSnapshot();
         bool Classified(BaseItem item) => item.InternalId <= 0 || item.Id == Guid.Empty
             || snapshot.Classifications.Contains(new NativeItem(item.InternalId, item.Id));
-        if (batch.Any(p => p is not Playlist || Classified(p))) return false;
+        if (batch.Any(p => p is not Playlist || Classified(p))) return BatchStatus.Mixed;
 
         // Each user playlist can have its own directory alias. Check both
         // identities of every parent without opening one query per folder.
@@ -103,7 +113,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                 Recursive = true, ItemIds = parentIds.ToArray(), GroupByPresentationUniqueKey = false,
                 EnableTotalRecordCount = false
             });
-            if (parents.Any(Classified) || !parentIds.SetEquals(parents.Select(p => p.InternalId))) return false;
+            if (parents.Any(Classified) || !parentIds.SetEquals(parents.Select(p => p.InternalId))) return BatchStatus.Mixed;
         }
 
         // No user filter, page limit or presentation grouping: distinct
@@ -112,16 +122,17 @@ internal sealed partial class PersonalYouTubeNativeAccess
             Recursive = true, ListIds = batch.Select(p => p.InternalId).ToArray(),
             GroupByPresentationUniqueKey = false, EnableTotalRecordCount = false
         });
-        if (members.Length == 0) return false;
+        if (members.Length == 0) return BatchStatus.Mixed;
         var folders = FolderLocations(_library.GetVirtualFolders());
         foreach (var source in members)
         {
             token.ThrowIfCancellationRequested();
             if (source is Playlist || DecideOrdinaryItem(source, null, _library.GetItemById, folders, snapshot)
-                != Access.Unknown) return false;
+                != Access.Unknown) return BatchStatus.Mixed;
         }
         return stamp == PersonalYouTubeSourceAuthorityStamp.Read(_directory, null)
-            && PersonalYouTubeNativeSourceBarrier.IsCurrent(version.Version);
+            && PersonalYouTubeNativeSourceBarrier.IsCurrent(version.Version)
+            ? BatchStatus.Ordinary : BatchStatus.Unstable;
     }
 
     private void ClassifyLegacyPlaylist(BaseItem playlist, User? user, HashSet<long> visiting)
