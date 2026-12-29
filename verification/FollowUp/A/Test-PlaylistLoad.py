@@ -141,30 +141,55 @@ def exercise(fixture, users, call, request, read, restart, backup):
             restart()
         wave('Home and views ' + str(index+1), ['home','views'])
         wave('Eight tiles ' + str(index+1), rows)
-    if options.updates:
+    def during_updates(kind, images=False):
         start = call(lists.load)['Writes']
-        call(lists.load, body=dict(SourceId=source, WriteIntervalMs=100))
+        call(lists.load, body=dict(SourceId=source, WriteIntervalMs=100, WriteImages=images))
         try:
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline and call(lists.load)['Writes'] == start:
                 time.sleep(.05)
             before = call(lists.load)
-            check('Native metadata writer active', before['Running'] and before['Writes'] > start)
-            wave('Tiles during metadata updates', rows)
+            check(kind + ' writer active', before['Running'] and before['Writes'] > start)
+            wave('Tiles during ' + kind, rows)
             after = call(lists.load)
-            check('Metadata writes overlapped the requests', after['Writes'] > before['Writes'])
+            check(kind + ' overlapped the requests', after['Writes'] > before['Writes'])
         finally:
             call(lists.load, body=dict(Stop=True))
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline and call(lists.load)['Running']:
                 time.sleep(.05)
             stopped = call(lists.load)
-            check('Metadata writer stopped', not stopped['Running'] and not stopped.get('Error'))
-        wave('Tiles after metadata updates', rows)
+            check(kind + ' writer stopped', not stopped['Running'] and not stopped.get('Error'))
+        wave('Tiles after ' + kind, rows)
+
+    if options.updates:
+        during_updates('metadata updates')
+    if options.image_updates:
+        during_updates('image updates', images=True)
     report = validate_membership('Membership after measurement')
     check('Owner can access own video', request('Users/' + users['a']['Id'] + '/Items/' + own['VideoId'],'a')[0] == 200)
     check('Other account cannot access private video', request(prefix + 'Items/' + own['VideoId'], 'b')[0] in (403,404))
     if options.privacy:
+        if options.membership_probe:
+            # Distinguish the mutation from background playlist refresh.
+            deadline = time.monotonic() + 40
+            quiet = time.monotonic()
+            version = None
+            while time.monotonic() - quiet < 1:
+                barrier = call(lists.load)['Barrier']
+                if barrier['Writers'] or barrier['Waiting'] or barrier['Version'] != version:
+                    quiet = time.monotonic()
+                version = barrier['Version']
+                if time.monotonic() > deadline:
+                    raise TimeoutError('Native playlists still being refreshed')
+                time.sleep(.1)
+            result = call(batch, body=dict(Source=source, ProbeMembership=True))
+            check('A native membership-only change is persisted', result['Installed'] and result['Added']
+                  and result['Before'] == 3 and result['After'] == 4)
+            server.ROWS.append(dict(Check='Native membership and inventory revision', Passed=True, **result))
+            print('Native membership and inventory revision', result, flush=True)
+            report['Links'] += 1
+            restricted.add(playlist_name(1))
         marked = call(batch, body=dict(Source=source, MarkForOwner=users['a']['Id']))
         print('First classification', marked, flush=True)
         check('Only the imported source starts classified', marked['MemberClassified']
@@ -197,6 +222,8 @@ def exercise(fixture, users, call, request, read, restart, backup):
                   denied('b', 'b') and denied('b', 'a') and denied(None, 'a'))
             check(label + ' owner of imported list cannot read a private source',
                   denied('b', 'b', native_ids[0]) and denied('b', 'a', native_ids[0]))
+            if options.membership_probe:
+                check(label + ' new membership also protected', denied('b', 'b', native_ids[1]))
             check(label + ' no foreign listing', mixed not in
                   {item['Id'] for item in call(prefix + paths['playlists'], 'b')['Items']})
         controls('Before restart')
@@ -230,7 +257,13 @@ if __name__ == '__main__':
     parser.add_argument('--heap-mib', type=int, choices=(384, 768), default=384)
     parser.add_argument('--updates', action='store_true',
                         help='Repeat the eight calls while Emby writes public video metadata')
+    parser.add_argument('--image-updates', action='store_true',
+                        help='Repeat the eight calls during image-only library writes')
+    parser.add_argument('--membership-probe', action='store_true',
+                        help='Test native playlist invalidation before a source becomes private')
     options = parser.parse_args()
+    if options.membership_probe and (not options.privacy or options.count < 2):
+        parser.error('Membership probe requires --privacy and two or more lists')
     if options.restart and options.repeat < 2:
         parser.error('Restart needs at least two measurements')
     if options.privacy and not options.count:

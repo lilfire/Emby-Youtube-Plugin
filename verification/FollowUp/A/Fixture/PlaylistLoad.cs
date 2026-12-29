@@ -12,6 +12,7 @@ public sealed class PlaylistLoad : IReturn<object>
 {
     public long Source { get; set; }
     public int Count { get; set; }
+    public bool ProbeMembership { get; set; }
     public Guid MarkForOwner { get; set; }
 }
 
@@ -73,6 +74,35 @@ public sealed partial class FixtureService
         }).Select(i => i.InternalId).ToArray();
         if (request.Count > 0) return new { Count = rows.Length };
 
+        if (request.ProbeMembership)
+        {
+            // A cache keyed by the general inventory revision would need
+            // this native membership-only write to change the revision.
+            var playlist = rows.Single(p => p.Name == "List bench p0001x");
+            var ids = new[] { playlist.InternalId };
+            var existing = Members(ids);
+            var targetId = sources[0].InternalId;
+            if (existing.Length != 3 || existing.Contains(targetId))
+                throw new InvalidOperationException("Expected a fresh synthetic playlist.");
+            var barrier = Production("PersonalYouTubeNativeSourceBarrier").GetMethod("Snapshot", Any)!;
+            object Inspect() => barrier.Invoke(null, null)!;
+            var path = Path.Combine(_paths.DataPath, "userplaylists",
+                "List bench p0001x [playlist]", "List bench p0001x.m3u");
+            if (playlist.Path != path || !File.Exists(path) ||
+                Path.GetDirectoryName(sources[0].Path) != Path.GetDirectoryName(source.Path))
+                throw new ArgumentException("Expected native synthetic M3U.");
+            var before = Inspect();
+            add.Invoke(repository, new object[] { playlist, new[] { new ListItem { ListItemId = targetId } }, false });
+            var after = Inspect();
+            var updated = Members(ids);
+            // Keep the native file in sync after sampling the DB-only
+            // operation. Otherwise a later import can remove the new row.
+            File.AppendAllText(path, Environment.NewLine + sources[0].Path + Environment.NewLine);
+            return new { Before = existing.Length, After = updated.Length,
+                Added = updated.ToHashSet().SetEquals(existing.Append(targetId)),
+                Installed = (bool)Get(before, "Installed")! && (bool)Get(after, "Installed")!,
+                VersionChanged = (long)Get(before, "Version")! != (long)Get(after, "Version")! };
+        }
         var observed = rows.ToDictionary(p => p.InternalId, p => Members(new[] { p.InternalId }));
         var groupMatches = observed.Keys.Chunk(128).All(ids =>
             ids.SelectMany(id => observed[id]).ToHashSet().SetEquals(Members(ids)));
