@@ -64,7 +64,7 @@ namespace Emby.YouTubePlugin
                 var requestedPageToken = pageToken ?? string.Empty;
                 if (!seenPageTokens.Add(requestedPageToken))
                 {
-                    YouTubeWatchStateScan.MarkIncomplete();
+                    YouTubeWatchStateScan.RejectListing();
                     Log($"[YT] Stopping {type} pagination for {term}: repeated page token.");
                     break;
                 }
@@ -74,11 +74,15 @@ namespace Emby.YouTubePlugin
                     .ConfigureAwait(false);
                 if (doc == null)
                 {
-                    YouTubeWatchStateScan.MarkIncomplete();
+                    YouTubeWatchStateScan.RejectListing();
                     break;
                 }
 
+                if (!doc.RootElement.TryGetProperty("items", out var entries) || entries.ValueKind != JsonValueKind.Array)
+                    throw new InvalidDataException("Invalid video list.");
                 var batch = ExtractVideos(doc, IsPlaylistDocument(type));
+                if (batch.Count != entries.GetArrayLength())
+                    throw new InvalidDataException("Video list contains an entry without an ID.");
                 pageToken = GetNextPageToken(doc);
                 hasMore = !string.IsNullOrEmpty(pageToken);
                 if (!hasMore)
@@ -121,7 +125,7 @@ namespace Emby.YouTubePlugin
                     && batch.Count == 0
                     && IsShortsProbeCircuitOpen())
                 {
-                    YouTubeWatchStateScan.MarkIncomplete();
+                    YouTubeWatchStateScan.RejectListing();
                     Log($"[YT] Stopping {type} pagination for {term}: Shorts classification is temporarily unavailable.");
                     break;
                 }
@@ -201,7 +205,7 @@ namespace Emby.YouTubePlugin
             CancellationToken ct)
         {
             var liveProbe = await GetChannelLiveAndUpcomingIdsAsync(channelId, ct).ConfigureAwait(false);
-            if (!liveProbe.LookupSucceeded) YouTubeWatchStateScan.MarkIncomplete();
+            if (!liveProbe.LookupSucceeded) YouTubeWatchStateScan.RejectListing();
             var liveIds = liveProbe.VideoIds;
             if (liveIds.Count == 0)
             {
@@ -234,7 +238,7 @@ namespace Emby.YouTubePlugin
                 if (doc == null)
                 {
                     allDetailLookupsSucceeded = false;
-                    YouTubeWatchStateScan.MarkIncomplete();
+                    YouTubeWatchStateScan.RejectListing();
                     continue;
                 }
 
@@ -457,7 +461,7 @@ namespace Emby.YouTubePlugin
                         .ConfigureAwait(false);
                     if (details == null)
                     {
-                        YouTubeWatchStateScan.MarkIncomplete();
+                        YouTubeWatchStateScan.RejectListing();
                         allDetailLookupsSucceeded = false;
                         continue;
                     }

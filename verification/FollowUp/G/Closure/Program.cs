@@ -97,7 +97,7 @@ try
     var store = new PersonalYouTubeStore(root);
     var fast = new[] { TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(40) };
     PersonalYouTubeCatalog Catalog(HttpClient http, PersonalYouTubeStore? profiles = null) => new(profiles ?? store, http) { RetryDelays = fast, RequestLimit = TimeSpan.FromMilliseconds(300) };
-    PersonalYouTubeStore.Prepared Owner(PersonalYouTubeStore s, params string[] channels) { var id = Guid.NewGuid(); s.Save(id, 0, channels, "synthetic-key", false); return s.Prepare(id); }
+    PersonalYouTubeStore.Prepared Owner(PersonalYouTubeStore s, params string[] channels) { var id = Guid.NewGuid(); s.Save(id, 0, channels, "synthetic-key-" + id.ToString("N"), false); return s.Prepare(id); }
     var exe = Environment.ProcessPath!; var c0 = Chan(0);
 
     // ---- Catalog deadline and retry
@@ -115,7 +115,7 @@ try
             ("key", 400, "API_KEY_INVALID", "YouTubeKeyRejected", 1), ("server error", 503, "backendError", "YouTubeUnavailable", 3), ("unknown", 400, "other", "YouTubeRequestFailed", 1) })
         {
             calls = 0; using var http = new HttpClient(new Handler((r, t) => { calls++; return Task.FromResult(Error(status, reason)); }));
-            var error = await Failure(() => Catalog(http).ReadPageAsync(a, c0, null, default));
+            var error = await Failure(() => Catalog(http).ReadPageAsync(Owner(store, c0), c0, null, default));
             Check("G1 " + name + " has fixed code and bounded attempts", error is PersonalYouTubeJobFailure f && f.Code == expected && calls == attempts && !error.ToString().Contains("synthetic-"), new { calls });
         }
         calls = 0; using(var html = new HttpClient(new Handler((r, t) => { calls++; return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway) { Content = new StringContent("<html>") }); })))
@@ -131,7 +131,7 @@ try
         Check("G3 conflicting duplicate keeps first metadata; private and deleted entries are left out", page.Videos.Select(v => v.Title).SequenceEqual(new[] { "first", "last" }));
         int active = 0, peak = 0;
         using var many = new HttpClient(new Handler(async (r, t) => { var now = Interlocked.Increment(ref active); lock(rows) peak = Math.Max(peak, now); await Task.Delay(20, t); Interlocked.Decrement(ref active); return Json(IsChannel(r) ? Channel(r) : new { items = new[] { Item(c0, Vid(0, 1)) } }); }));
-        await Task.WhenAll(Enumerable.Range(0, 60).Select(_ => new PersonalYouTubeCatalog(store, many).ReadPageAsync(a, c0, null, default)));
+        await Task.WhenAll(Enumerable.Range(0, 60).Select(_ => new PersonalYouTubeCatalog(store, many).ReadPageAsync(Owner(store, c0), c0, null, default)));
         Check("G6 simultaneous catalog requests are bounded server-wide", peak <= 8 && peak > 1, new { peak });
     }
 
@@ -184,7 +184,20 @@ try
     PersonalYouTubeVideoBuffer Buffer() => new(root, exe, exe, exe) { RetryDelays = fast };
     const string id0 = "abcdefghijk"; var pidFile = Path.Combine(root, "pids");
     void Mode(string mode) { Environment.SetEnvironmentVariable("YT_G_MODE", mode); Environment.SetEnvironmentVariable("YT_G_PIDS", pidFile); File.Delete(pidFile); }
-    async Task<int[]> Started() { for(var i = 0; i < 200 && !File.Exists(pidFile); i++) await Task.Delay(50); var ids = JsonSerializer.Deserialize<int[]>(File.ReadAllText(pidFile))!; foreach(var id in ids) tracked.Add(id); return ids; }
+    async Task<int[]> Started()
+    {
+        for (var i = 0; ; i++)
+        {
+            try
+            {
+                var ids = JsonSerializer.Deserialize<int[]>(File.ReadAllText(pidFile))!;
+                foreach (var id in ids) tracked.Add(id);
+                return ids;
+            }
+            // On Windows the file can be visible while the move still owns it.
+            catch (IOException) when (i < 200) { await Task.Delay(50); }
+        }
+    }
     bool Staged() => Directory.Exists(Path.Combine(root, "buffer")) && Directory.EnumerateFiles(Path.Combine(root, "buffer"), "*", SearchOption.AllDirectories).Any();
     foreach(var reason in new[] { "cancel", "timeout", "profile" })
     {

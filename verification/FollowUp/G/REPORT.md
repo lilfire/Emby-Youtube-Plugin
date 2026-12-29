@@ -1,5 +1,83 @@
 # G – jobber, Google, videobuffer og lagringsgrenser
 
+## Gjenoppretting, RSS og kvoter, 29. desember 2026
+
+Alle tre punktene fra oppfølgingen av 2.1.2.3 er lukket. Kildecommit
+`0c6986753ae95f2985cdc7dec35c1af62d50cf6e` bygger på `7bc2b97`.
+Produksjons-DLL-en har SHA-256
+`0BCFFF61389E5ABDF27B2E0733B151FAABED224108A13BD9A0ED4441D946FB2A`.
+[Kontroller, versjoner og opprydding](UPLOADS-20261229.json) dekker
+204 beståtte kontroller inkludert oppstart og regresjoner.
+
+### Resultater
+
+| Kjøring | Miljø | Bestått |
+| --- | --- | ---: |
+| [Test-Uploads.py](Test-Uploads.py) med `--linuxserver-4103` | Emby 4.10.3.0, Linux x64, `emby-g-uploads-45180cdbbe9c`, port 57524 | 46 |
+| [Test-Remote.py](../J/Test-Remote.py) med `--linuxserver-4103` | Emby 4.10.3.0, Linux x64, `emby-j-home-0e2147111e0f`, port 57525 | 43 |
+| [Uploads](Uploads/Program.cs) | Windows x64, .NET 8, samtidige HTTP-kall og Atom | 15 |
+| [WatchState](../../WatchState/Program.cs) | Windows x64, .NET 8, sett-status | 25 |
+| [Closure](Closure/Program.cs) uten nett og eksterne medieverktøy | Windows x64, .NET 8, jobber, lagring og prosesser | 75 |
+
+**Ufullstendige lister.** Emby får avbrutt mappeinnlesingen før serveren
+sammenligner innhold og sletter manglende elementer. En eldre diskside
+kan ikke fullføre en ellers ny liste. Ved feil tømmes berørte listesider
+slik at neste forsøk starter på nytt. To Emby-kontoer hadde sett henholdsvis
+begge videoene og bare den første. Etter tidsavbrudd, HTTP 503 på side to og
+oppbrukt dagskvote beholdt begge ID-er og individuell historikk. Ved komplett
+oppdatering kom en ny video inn, den slettede forsvant og gjenværende video
+beholdt begge brukernes historikk. Begge mapper ble usett. Etter avspilling
+av den nye videoen var bare den første brukerens mappe sett.
+
+**RSS.** Første gyldige Atom-svar danner utgangspunktet. Inntil 64 kilder
+leses per intervall i rotasjon, med inntil 128 video-ID-er per kilde i minnet.
+En ny video avgrenser Emby-oppdateringen til riktig toppmappe. Emby ber også
+om roten. En komplett rot fra samme oppsett gjenbrukes når den finnes.
+Kanalnavn med @ blir tilgjengelige etter at ordinær skanning har funnet
+kanal-ID-en. Spillelister med egen automatisk oppdatering beholder kontrollen
+av innhold og rekkefølge og oppdaterer bare endret spilleliste.
+
+Gjentatte varsler for delt kanal, lagret spilleliste og personlig kanal ga
+ingen ekstra Data API-kall. Ved feil på andre side beholdt eieren sin
+personlige liste. Neste varsel oppdaterte bare den berørte kanalen.
+En annen bruker så fortsatt delt innhold, fikk ingen personlig mappe i
+roten og ble avvist ved direkte oppslag. Ordinær skanning etter simulert
+utløp av hurtigbufferen fanget opp en video uten RSS-varsel. Personlige
+mapper bruker den eksisterende visningen i minnet. Testen av individuell
+sett-status gjelder Emby-indekserte videoer.
+
+**API-kall.** Samme nøkkel samordner venting og nye forsøk på tvers av
+delte og personlige kanaler. Seks samtidige kall under vedvarende 429 eller
+503 utløste til sammen tre forsøk per prøve. Både sekunder og HTTP-dato
+i `Retry-After` ble respektert. Fire samtidige kall ved tom dagskvote
+utløste én forespørsel. Sperren varer til neste midnatt i stillehavstid
+og følger eksisterende skille mellom søk og øvrige kall. En annen nøkkel
+virket samtidig. En avvist personlig nøkkel ga ingen bruk av servernøkkelen.
+Ventetider, kvotesperrer og RSS-historikk er prosesslokale.
+
+### Testgrense og opprydding
+
+Før Release-byggingen ble faktiske mål og mellommapper kontrollert med
+`dotnet msbuild -getProperty` i `G:/git/.codex-worktrees/emby-G-7bc2b97`.
+Hvert prosjekt brukte egne `obj/` og `bin/Release/net6.0/` eller
+`bin/Release/net8.0/`. Dette omfattet pluginen, hendelsesadapteren,
+testtilleggene for D og G og alle tre komponentprosjektene.
+
+De isolerte serverne kjørte produksjons-DLL-en med Emby-database,
+kanalbehandler, brukerhistorikk, jobbkø og tilgangskontroller.
+[Testtillegget](Fixture/Uploads.cs) leverte syntetiske YouTube-svar,
+utløste skanning og RSS-lesing, simulerte utløpt diskbuffer og forkortet
+ventingen etter en skanning. HTTP-prøvene brukte blant annet
+`Users/{id}/Items`, `PlayedItems`, `MyProfile` og `MyJob`.
+Ingen ekte Google-konto eller direktetrafikk til Google inngikk i
+feilprøvene. Gjenopprettingen etter kvotefeil brukte en ny syntetisk
+nøkkel. Vi kontrollerte beregnet nullstillingstid uten å vente til midnatt.
+
+SHA-256 var lik i bygg, komponentprøver og installerte kopier før og etter
+serverprøvene. Begge containere, datavolumer og midlertidige servermapper
+ble fjernet. Komponentprøvens underprosesser var avsluttet. Ingen endring
+ble installert på Lilflix.
+
 ## Personlige kanaler med direkte avspilling, 29. desember 2026
 
 Kode `9a8d05f`. Testet DLL med SHA-256

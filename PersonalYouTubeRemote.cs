@@ -123,18 +123,38 @@ internal sealed class PersonalYouTubeRemote
             && root.IsVisible(live);
     }
 
-    internal async Task<int> RefreshAsync(PersonalYouTubeStore.Prepared snapshot, Action<int,int> progress, CancellationToken token)
+    internal IEnumerable<Tree> Subscriptions()
+    {
+        if (!_options.PersonalYouTubeAlphaEnabled) yield break;
+        foreach (var tree in _trees.Values)
+        {
+            var user = _users.GetUserById(tree.Identity.OwnerUserId.ToString("N"));
+            if (user != null && !user.Policy.IsDisabled && _store.IsCurrent(tree.Identity)) yield return tree;
+        }
+    }
+
+    internal async Task<int> RefreshAsync(PersonalYouTubeStore.Prepared snapshot, Action<int,int> progress,
+        CancellationToken token, HashSet<string>? onlyChannels = null)
     {
         var owner = snapshot.OwnerUserId;
         var items = new Dictionary<string, Node>(StringComparer.Ordinal);
         // A refresh of an unchanged generation keeps serving the complete
         // previous list until the replacement is ready.
-        var replacing = For(owner)?.Identity.GenerationId == snapshot.GenerationId;
+        var previous = For(owner);
+        var replacing = previous?.Identity.GenerationId == snapshot.GenerationId;
+        if (onlyChannels != null)
+        {
+            if (!replacing || !onlyChannels.IsSubsetOf(snapshot.Channels))
+                throw new OperationCanceledException();
+            foreach (var pair in previous!.Items)
+                if (!onlyChannels.Contains(pair.Value.ChannelId)) items.Add(pair.Key, pair.Value);
+        }
         var limit = Limit;
-        var done = 0;
+        var done = items.Values.Count(node => node.Video != null);
         Exception? failure = null;
         foreach (var channel in snapshot.Channels)
         {
+            if (onlyChannels != null && !onlyChannels.Contains(channel)) continue;
             token.ThrowIfCancellationRequested();
             var user = _users.GetUserById(owner.ToString("N"));
             if (user == null || user.Policy.IsDisabled || !_store.IsCurrent(snapshot)) throw new OperationCanceledException();
@@ -157,12 +177,15 @@ internal sealed class PersonalYouTubeRemote
                         if (videos.Count == limit) break;
                     }
                     next = page.NextPageToken;
-                } while (videos.Count < limit && next != null && tokens.Add(next) && tokens.Count < 10);
+                    if (videos.Count < limit && next != null && !tokens.Add(next))
+                        throw new InvalidDataException("Repeated YouTube page token.");
+                } while (videos.Count < limit && next != null && tokens.Count < 10);
             }
             catch (Exception error) when (error is InvalidDataException or JsonException or PersonalYouTubeJobFailure)
             {
                 failure ??= error;
                 if (error is PersonalYouTubeJobFailure { Code: "YouTubeQuotaExceeded" or "YouTubeKeyRejected" }) throw;
+                continue; // Never publish a failed channel's first pages.
             }
             if (videos.Count == 0) continue;
             items.Add(folder, new(folder, null, name ?? channel, thumbnail, null, channel, videos.Count));
@@ -175,10 +198,11 @@ internal sealed class PersonalYouTubeRemote
             if (!_store.PublishIfCurrent(snapshot, () => _trees[owner] = tree)) throw new OperationCanceledException();
         }
         if (failure != null) throw failure;
-        if (done == 0) throw new PersonalYouTubeJobFailure("NoVideosFound");
-        if (replacing && !_store.PublishIfCurrent(snapshot, () =>
+        token.ThrowIfCancellationRequested();
+        if ((replacing || done == 0) && !_store.PublishIfCurrent(snapshot, () =>
                 _trees[owner] = new Tree(snapshot with { ApiKey = null }, items)))
             throw new OperationCanceledException();
+        if (done == 0 && !replacing) throw new PersonalYouTubeJobFailure("NoVideosFound");
         return done;
     }
 }

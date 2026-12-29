@@ -73,10 +73,27 @@ namespace Emby.YouTubePlugin
 
         public ChannelFeatures GetChannelFeatures() => Features;
 
-        public Task<ChannelItemResult> GetChannelItems(
-            InternalChannelItemQuery query, CancellationToken cancellationToken) =>
-            YouTubeWatchStateScan.RunAsync(query.FolderId,
-                () => GetChannelItemsCore(query, cancellationToken));
+        public async Task<ChannelItemResult> GetChannelItems(
+            InternalChannelItemQuery query, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var rootKey = string.IsNullOrEmpty(query.FolderId) && Plugin.Instance is { } plugin
+                    ? PluginEntryPoint.ComputeConfigHash(plugin.Options) : null;
+                var result = await YouTubeWatchStateScan.RunAsync(query.FolderId,
+                    () => GetChannelItemsCore(query, cancellationToken)).ConfigureAwait(false);
+                if (rootKey != null && !result.Items.Any(item => item.Id == "msg"))
+                    _publicRoot = new(rootKey, result.Items.ToArray());
+                return result;
+            }
+            catch
+            {
+                // Throw before Emby computes removals. Discard earlier cached
+                // pages too, so the next pass starts at the current first page.
+                InvalidateListing(query.FolderId);
+                throw;
+            }
+        }
 
         private async Task<ChannelItemResult> GetChannelItemsCore(
             InternalChannelItemQuery query, CancellationToken cancellationToken)
@@ -95,7 +112,15 @@ namespace Emby.YouTubePlugin
             // queues pause their library.db writes. Covers refreshes started by
             // Emby's own scheduled task as well as plugin-triggered ones.
             ChannelRefreshInvoker.NoteChannelScanActivity();
-            if (string.IsNullOrEmpty(query.FolderId)) PersonalYouTubeJobs.Current?.OnChannelScan();
+            if (string.IsNullOrEmpty(query.FolderId))
+            {
+                if (Targeted.Value != null)
+                {
+                    if (string.IsNullOrEmpty(apiKey)) throw new InvalidOperationException("YouTube settings changed.");
+                    return await TargetRootAsync(config, cancellationToken).ConfigureAwait(false);
+                }
+                PersonalYouTubeJobs.Current?.OnChannelScan();
+            }
 
             if (string.IsNullOrWhiteSpace(apiKey))
                 return Msg(items, "ERROR: Please configure a YouTube API Key in the plugin settings.");
@@ -158,8 +183,8 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                Log($"[YT] GetChannelItems error: {ex}");
-                return Msg(items, $"ERROR: {ex.Message}");
+                Log($"[YT] Folder read failed ({ex.GetType().Name}).");
+                throw;
             }
         }
 

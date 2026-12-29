@@ -232,14 +232,14 @@ Ved tilbakeføring må separat tilbakekallingshistorikk beholdes. F dekker
 pluginens datamappe og den kontrollerte sikkerhetskopien. J følger opp
 Emby-databaser, øvrige lagringssteder og tilbakeføring til eldre plugin.
 
-## G. Jobber, Google, videobuffer og lagringsgrenser — P1/P2
+## G. Jobber, Google, videobuffer og lagringsgrenser — lukket
 
-Rettet og prøvd 2026-12-27: [sluttrapport](verification/FollowUp/G/Closure/REPORT.md)
-med 39 prøver på Emby 4.10.1.0 i Linux, 24 på Windows og komponentprøver på Windows og Linux.
-Opprinnelig undersøkelse: [rapport](verification/FollowUp/G/REPORT.md).
-
-Ferdig når feilmønstre gir riktig eierstatus, begrenset ressursbruk,
-kontrollert opprydding og gjenoppretting uten hemmelighets-/nøkkelfallback.
+G er fullført 29. desember 2026. [Rapport](verification/FollowUp/G/REPORT.md)
+og [testresultater](verification/FollowUp/G/UPLOADS-20261229.json) dekker
+bevaring av videoer og sett-status ved API-feil, avgrensede RSS-oppdateringer
+og felles håndtering av ventetider og kvoter. Alle 204 kontroller besto.
+YouTube-svarene var simulert. [Tidligere sluttrapport](verification/FollowUp/G/Closure/REPORT.md)
+dekker jobbene, videobufferen og lagringsgrensene.
 
 ## H. Faktiske klienter — lukket innenfor prøvd omfang
 

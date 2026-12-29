@@ -100,7 +100,7 @@ def create():
     docker('cp',str(HERE/'settings-google.cjs'),mock+':/fixture.cjs')
     docker('start',mock)
     docker('create','--name',name,'--label','purpose='+name,'--network',name,'-p','127.0.0.1::8096',
-           '--cpus','2','--memory','1200m','-e','DOTNET_GCHeapHardLimit=0x20000000',
+           '--add-host','www.youtube.com:127.0.0.1','--cpus','2','--memory','1200m','-e','DOTNET_GCHeapHardLimit=0x20000000',
            '-e','EMBY_YOUTUBE_HISTORY_ROOT=/history','-e','SSL_CERT_FILE=/config/ca.crt','-v','/config','--entrypoint','/system/EmbyServer', IMAGE,
            '-programdata','/config','-ffdetect','/bin/ffdetect','-ffmpeg','/bin/ffmpeg','-ffprobe','/bin/ffprobe','-noautorunwebapp','-nosplash','-service')
     dest = WORK/'plugins'

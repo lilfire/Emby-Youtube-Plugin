@@ -85,7 +85,9 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                return Msg(new List<ChannelItemInfo>(), $"ERROR: {ex.Message}");
+                YouTubeWatchStateScan.RejectListing();
+                Log($"[YT] Trending read failed ({ex.GetType().Name}).");
+                throw;
             }
 
             if (allVideos.Count == 0)

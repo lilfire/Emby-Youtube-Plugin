@@ -163,6 +163,9 @@ namespace Emby.YouTubePlugin
             return true;
         }
 
+        internal static DateTimeOffset NextResetUtc() =>
+            TimeZoneInfo.ConvertTimeToUtc(CurrentQuotaDay().AddDays(1), PacificTime);
+
         private static DateTime CurrentQuotaDay()
         {
             var ptNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, PacificTime);

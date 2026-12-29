@@ -176,7 +176,7 @@ namespace Emby.YouTubePlugin
                         .ConfigureAwait(false);
                     if (doc == null)
                     {
-                        YouTubeWatchStateScan.MarkIncomplete();
+                        YouTubeWatchStateScan.RejectListing();
                         continue; // network blip, leave this chunk alone
                     }
                     foreach (var qid in chunkList) queriedIds.Add(qid);
@@ -481,7 +481,7 @@ namespace Emby.YouTubePlugin
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[YouTubeChannel] EnrichBatch error: {ex.Message}");
-                YouTubeWatchStateScan.MarkIncomplete();
+                YouTubeWatchStateScan.RejectListing();
             }
             finally
             {
@@ -507,7 +507,7 @@ namespace Emby.YouTubePlugin
 
                 if (unresolvedShortCandidates?.Count > 0)
                 {
-                    YouTubeWatchStateScan.MarkIncomplete();
+                    YouTubeWatchStateScan.RejectListing();
                     batch.RemoveAll(item =>
                     {
                         var raw = item.Id;

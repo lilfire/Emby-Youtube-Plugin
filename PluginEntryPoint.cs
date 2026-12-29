@@ -55,6 +55,7 @@ namespace Emby.YouTubePlugin
         private PersonalYouTubeJobs? _personalJobs;
         private IUserDataManager? _userDataManager;
         private Timer? _pollTimer;
+        private readonly YouTubeUploadWatcher _uploads = new();
         private Timer? _resumeCheckpointSaveTimer;
         private int _pollRunning;
         private int _currentPollMinutes;
@@ -2373,6 +2374,7 @@ namespace Emby.YouTubePlugin
                     await RefreshOnConfigChange(apiKey, config, ct).ConfigureAwait(false);
 
                 await PollWatchLaterPlaylists(apiKey, watchLaterRaw, ct).ConfigureAwait(false);
+                await _uploads.PollAsync(config, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -2472,7 +2474,7 @@ namespace Emby.YouTubePlugin
             if (playlists.Count == 0 || string.IsNullOrEmpty(apiKey))
                 return;
 
-            var anyChanged = false;
+            var changedPlaylists = new List<string>();
             foreach (var playlist in playlists)
             {
                 try
@@ -2507,11 +2509,7 @@ namespace Emby.YouTubePlugin
                         }
                     }
 
-                    if (hasPrevious && changed)
-                    {
-                        YouTubeApi.InvalidateCacheContaining(playlist);
-                        anyChanged = true;
-                    }
+                    if (hasPrevious && changed) changedPlaylists.Add(playlist);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
@@ -2530,11 +2528,8 @@ namespace Emby.YouTubePlugin
             ct.ThrowIfCancellationRequested();
             SavePlaylistFingerprints();
 
-            if (anyChanged)
-            {
-                ct.ThrowIfCancellationRequested();
-                await ChannelRefreshInvoker.TriggerRefreshAsync(ChannelRefreshInvoker.ContentRefreshDepth).ConfigureAwait(false);
-            }
+            foreach (var playlist in changedPlaylists)
+                await ChannelRefreshInvoker.RefreshSourceAsync(playlist, ct).ConfigureAwait(false);
         }
 
         private static string ComputePlaylistFingerprint(IEnumerable<string> videoIds, int totalResults)
@@ -2762,6 +2757,37 @@ namespace Emby.YouTubePlugin
             _registeredChannel = null;
         }
 
+        internal static async Task RefreshSourceAsync(string id, CancellationToken token)
+        {
+            await RefreshGate.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                if (!EnsureChannelManager()) return;
+                var folder = YouTubeChannel.SourceFolder(id);
+                YouTubeChannel.InvalidateListing(folder);
+                YouTubeChannel.Targeted.Value = id;
+                Interlocked.Increment(ref _refreshActive);
+                try
+                {
+                    await _channelMgr!.RefreshChannelContent(_registeredChannel!, ContentRefreshDepth,
+                        folder, token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    YouTubeChannel.Targeted.Value = null;
+                    Interlocked.Decrement(ref _refreshActive);
+                    PluginEntryPoint.RequestFolderWatchStateSync();
+                    PluginEntryPoint.RequestHomeSectionSync("YouTube upload");
+                }
+            }
+            finally
+            {
+                RefreshGate.Release();
+                if (Interlocked.Exchange(ref _refreshAgainRequested, 0) == 1)
+                    _ = Task.Run(() => TriggerRefreshAsync());
+            }
+        }
+
         public static async Task TriggerRefreshAsync(int requestedDepth = RootRefreshDepth, bool skipIfScanActive = false)
         {
             RaiseNextRefreshDepth(requestedDepth);
@@ -2864,7 +2890,7 @@ namespace Emby.YouTubePlugin
                 // re-trigger Emby's own SaveItems "database is locked" (the empty
                 // home-screen symptom) — which retry/backoff cannot rescue
                 // because it is Emby's write, not ours, that fails.
-                Interlocked.Exchange(ref _refreshActive, 1);
+                Interlocked.Increment(ref _refreshActive);
                 var gateHandedOff = false;
                 try
                 {
@@ -2886,7 +2912,7 @@ namespace Emby.YouTubePlugin
                     _ = task.ContinueWith(
                         completedTask =>
                         {
-                            Interlocked.Exchange(ref _refreshActive, 0);
+                            Interlocked.Decrement(ref _refreshActive);
                             if (completedTask.Status == TaskStatus.RanToCompletion)
                             {
                                 PluginEntryPoint.RequestFolderWatchStateSync();
@@ -2919,7 +2945,7 @@ namespace Emby.YouTubePlugin
                     // or a synchronous throw before hand-off), drop it here so it
                     // can never stick.
                     if (!gateHandedOff)
-                        Interlocked.Exchange(ref _refreshActive, 0);
+                        Interlocked.Decrement(ref _refreshActive);
                 }
             }
             catch (Exception ex)

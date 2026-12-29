@@ -55,7 +55,7 @@ namespace Emby.YouTubePlugin
 
         private static readonly HttpClient Http = new HttpClient(
             YouTubeHttpClientFactory.CreateHandler(
-                allowAutoRedirect: true,
+                allowAutoRedirect: false,
                 automaticDecompression: DecompressionMethods.All))
         {
             // ResponseHeadersRead completes as soon as the headers arrive, so
@@ -69,7 +69,7 @@ namespace Emby.YouTubePlugin
             }
         };
 
-        private static readonly int[] RetryDelaysMs = { 1500, 4000 };
+        private static readonly TimeSpan[] RetryDelays = YouTubeRequestPolicy.DefaultDelays();
         private static readonly TimeSpan RequestAttemptTimeout = TimeSpan.FromSeconds(30);
 
         // Keep bursts gentle so YouTube is less likely to answer with 429s.
@@ -90,12 +90,12 @@ namespace Emby.YouTubePlugin
         // Acquires the gate and applies the per-call spacing rules. The caller
         // must Release the gate when the HTTP request finishes — enforced via
         // the IDisposable returned (use it with a using statement).
-        private static async Task<IDisposable> AcquireGateAsync(CancellationToken ct)
+        internal static async Task<IDisposable> AcquireGateAsync(CancellationToken ct, bool serverKey)
         {
             await ApiGate.WaitAsync(ct).ConfigureAwait(false);
             try
             {
-                await ReserveRequestStartAsync(ct).ConfigureAwait(false);
+                if (serverKey) await ReserveRequestStartAsync(ct).ConfigureAwait(false);
             }
             catch
             {
@@ -237,122 +237,12 @@ namespace Emby.YouTubePlugin
             }
         }
 
-        private static bool IsTransientError(HttpStatusCode code) =>
-            code == HttpStatusCode.TooManyRequests ||
-            code == HttpStatusCode.RequestTimeout ||
-            code == HttpStatusCode.InternalServerError ||
-            code == HttpStatusCode.BadGateway ||
-            code == HttpStatusCode.ServiceUnavailable ||
-            code == HttpStatusCode.GatewayTimeout;
-
-        private static async Task<JsonDocument> GetJsonAsync(string url, CancellationToken ct)
+        private static Task<JsonDocument> GetJsonAsync(string url, CancellationToken ct)
         {
-            HttpStatusCode? lastStatus = null;
-            Exception? lastException = null;
-
-            for (int attempt = 0; attempt <= RetryDelaysMs.Length; attempt++)
-            {
-                int? overrideDelayMs = null;
-                var shouldRetry = true;
-
-                try
-                {
-                    using (await AcquireGateAsync(ct).ConfigureAwait(false))
-                    {
-                        // Count every dispatched request, including retries and
-                        // unsuccessful API responses. Cached reads never reach
-                        // this point and therefore do not consume quota.
-                        ct.ThrowIfCancellationRequested();
-                        QuotaTracker.RecordCall(url);
-
-                        using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                        attemptCts.CancelAfter(RequestAttemptTimeout);
-                        var attemptToken = attemptCts.Token;
-
-                        using var resp = await Http.GetAsync(
-                                url,
-                                HttpCompletionOption.ResponseHeadersRead,
-                                attemptToken)
-                            .ConfigureAwait(false);
-
-                        lastException = null;
-                        if (resp.IsSuccessStatusCode)
-                        {
-                            await using var stream = await resp.Content
-                                .ReadAsStreamAsync(attemptToken).ConfigureAwait(false);
-                            return await JsonDocument.ParseAsync(stream, cancellationToken: attemptToken)
-                                .ConfigureAwait(false);
-                        }
-
-                        lastStatus = resp.StatusCode;
-
-                        if (lastStatus == HttpStatusCode.TooManyRequests)
-                        {
-                            // Honor Retry-After when present, otherwise back off
-                            // exponentially. Capped at 60s.
-                            var ra = resp.Headers.RetryAfter;
-                            int delay;
-                            if (ra?.Delta is TimeSpan delta && delta > TimeSpan.Zero)
-                                delay = (int)Math.Min(delta.TotalMilliseconds, 60_000);
-                            else if (ra?.Date is DateTimeOffset when)
-                                delay = (int)Math.Min(Math.Max((when - DateTimeOffset.UtcNow).TotalMilliseconds, 0), 60_000);
-                            else
-                                delay = Math.Min(10_000 * (1 << attempt), 60_000);
-                            overrideDelayMs = delay;
-                            Debug.WriteLine($"[YouTubeApi] Rate limited (429), attempt {attempt}, waiting {delay}ms...");
-                        }
-                        else if (!IsTransientError(lastStatus.Value))
-                        {
-                            shouldRetry = false;
-                        }
-                    }
-                }
-                catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
-                {
-                    throw new OperationCanceledException(
-                        "YouTube API request was canceled.",
-                        ex,
-                        ct);
-                }
-                catch (OperationCanceledException ex)
-                {
-                    // HttpClient timeouts surface as OperationCanceledException
-                    // even though the caller's token was not cancelled.
-                    lastException = ex;
-                    lastStatus = null;
-                    Debug.WriteLine($"[YouTubeApi] Request timed out on attempt {attempt + 1}: {ex.Message}");
-                }
-                catch (HttpRequestException ex)
-                {
-                    lastException = ex;
-                    lastStatus = null;
-                    Debug.WriteLine($"[YouTubeApi] Transport error on attempt {attempt + 1}: {ex.Message}");
-                }
-                catch (IOException ex)
-                {
-                    lastException = ex;
-                    lastStatus = null;
-                    Debug.WriteLine($"[YouTubeApi] Response stream error on attempt {attempt + 1}: {ex.Message}");
-                }
-                catch (JsonException ex)
-                {
-                    lastException = ex;
-                    lastStatus = null;
-                    Debug.WriteLine($"[YouTubeApi] Invalid JSON on attempt {attempt + 1}: {ex.Message}");
-                }
-
-                if (!shouldRetry || attempt == RetryDelaysMs.Length)
-                    break;
-
-                var nextDelay = overrideDelayMs ?? RetryDelaysMs[attempt];
-                if (nextDelay > 0)
-                    await Task.Delay(nextDelay, ct).ConfigureAwait(false);
-            }
-
-            var message = lastStatus.HasValue
-                ? $"YouTube API returned HTTP {(int)lastStatus.Value}"
-                : "YouTube API request failed before a valid response was received";
-            throw new HttpRequestException(message, lastException, lastStatus);
+            var key = System.Web.HttpUtility.ParseQueryString(new Uri(url).Query)["key"]
+                ?? throw new InvalidOperationException("Missing YouTube key.");
+            return YouTubeRequestPolicy.ReadAsync(Http, url, key, RequestAttemptTimeout, RetryDelays,
+                () => QuotaTracker.RecordCall(url), ct);
         }
 
         private static async Task<JsonDocument?> TryGetJsonAsync(string url, CancellationToken ct)
@@ -467,6 +357,10 @@ namespace Emby.YouTubePlugin
             if (freshJson != null)
                 return JsonDocument.Parse(freshJson);
 
+            // Never mix an old page with new pages during an Emby scan.
+            // Every waiter has its own scan context, even for a coalesced miss.
+            if (YouTubeWatchStateScan.RejectListing()) return null;
+
             // If YouTube is unreachable, fall back to the freshest disk copy
             // we have. Stale content beats an empty channel during an outage
             // or after quota is blown.
@@ -475,24 +369,8 @@ namespace Emby.YouTubePlugin
             if (staleHit != null)
             {
                 Debug.WriteLine("[YouTubeApi] API unavailable, serving stale cache");
-                // Keep the stale copy in memory briefly so we retry soon
-                // without hitting the disk on every request during an outage.
-                var promoted = false;
-                lock (CacheMutationLock)
-                {
-                    if (Interlocked.Read(ref _cacheGeneration) == staleReadGeneration)
-                    {
-                        var staleCachedAt = Environment.TickCount64;
-                        ResponseCache[url] = new CachedResponse(
-                            staleHit.Json,
-                            staleCachedAt,
-                            staleCachedAt + (5 * 60 * 1000),
-                            cacheTag);
-                        EvictCacheIfNeeded();
-                        promoted = true;
-                    }
-                }
-                if (promoted)
+                // A stale preview must never become a cache hit for a scan.
+                if (Interlocked.Read(ref _cacheGeneration) == staleReadGeneration)
                     return JsonDocument.Parse(staleHit.Json);
             }
 
@@ -587,8 +465,9 @@ namespace Emby.YouTubePlugin
                 // must not leave a permanently unreadable cache file in the path.
                 using (var parsed = JsonDocument.Parse(json))
                 {
-                    if (parsed.RootElement.ValueKind != JsonValueKind.Object)
-                        throw new JsonException("Cached YouTube response root is not a JSON object.");
+                    if (parsed.RootElement.ValueKind != JsonValueKind.Object ||
+                        !parsed.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+                        throw new JsonException("Cached YouTube response lacks an items array.");
                 }
                 return new DiskCacheHit(json, ageMs);
             }
@@ -896,12 +775,12 @@ namespace Emby.YouTubePlugin
                     var pl = items[0];
                     var name = GetNestedString(pl, "snippet", "title");
                     var thumb = GetBestThumbnail(pl);
-                    int count = 0;
                     if (pl.TryGetProperty("contentDetails", out var cd)
                         && cd.TryGetProperty("itemCount", out var ic)
-                        && ic.TryGetInt32(out var n))
-                        count = n;
-                    return (name, thumb, count, true);
+                        && ic.TryGetInt32(out var count) && count >= 0)
+                        return (name, thumb, count, true);
+                    YouTubeWatchStateScan.RejectListing();
+                    return (null, null, 0, false);
                 }
 
                 return (null, null, 0, true);
@@ -957,7 +836,7 @@ namespace Emby.YouTubePlugin
                       $"&key={Uri.EscapeDataString(apiKey)}";
             if (!string.IsNullOrEmpty(pageToken))
                 url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
-            return await TryGetCachedJsonAsync(url, ct, SearchTtlMs).ConfigureAwait(false);
+            return await TryGetCachedJsonAsync(url, ct, SearchTtlMs, GetPlaylistCacheTag(channelId)).ConfigureAwait(false);
         }
 
         // Playlist videos.

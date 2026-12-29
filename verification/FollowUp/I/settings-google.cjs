@@ -14,9 +14,10 @@ require('https').createServer({key: fs.readFileSync('/c/server.key'), cert: fs.r
     };
     const fail = reason => reply({error:{message:'fixture private detail',errors:[{reason}]}},403);
     const key = p.get('key');
-    console.log(path, key === 'server-test' ? 'shared' : 'personal');
+    console.log(path, key?.startsWith('server-test') ? 'shared' : 'personal');
     if (key === 'bad-test') return fail('keyInvalid');
-    if (key === 'full-test' || key === 'no-video-test' && path === 'playlistItems') return fail('quotaExceeded');
+    if (key === 'full-test') return fail('quotaExceeded');
+    if (key === 'no-video-test' && path === 'playlistItems') return fail('accessNotConfigured');
     if (text === 'quota') return fail('quotaExceeded');
     if (text === 'timeout') return;
     if (text === 'slow') await new Promise(done => setTimeout(done, 1200));

@@ -398,7 +398,11 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
 /// <summary>Tracks provider fetches, including Emby's own scheduled scans.</summary>
 internal static class YouTubeWatchStateScan
 {
-    private sealed class Fetch { public bool Incomplete; }
+    private sealed class Fetch
+    {
+        internal bool Incomplete;
+        internal bool Failed;
+    }
     private static readonly AsyncLocal<Fetch?> Current = new();
     private static readonly ConcurrentDictionary<string, (long Generation, bool Complete)> Results = new(StringComparer.Ordinal);
     private static int _active;
@@ -412,6 +416,16 @@ internal static class YouTubeWatchStateScan
         ? !result.Complete : _stateUnreadable;
     public static bool HasCompleted(string id) => Results.TryGetValue(id, out var result) && result.Complete;
     public static void MarkIncomplete() { if (Current.Value is { } fetch) fetch.Incomplete = true; }
+
+    // An unavailable optional web probe can inhibit watch aggregation without
+    // invalidating the Data API response. A failed list or details request
+    // must also prevent Emby from reconciling a partial set against its DB.
+    internal static bool RejectListing()
+    {
+        if (Current.Value is not { } fetch) return false;
+        fetch.Incomplete = fetch.Failed = true;
+        return true;
+    }
 
     public static void Initialize(string? dataPath)
     {
@@ -478,6 +492,8 @@ internal static class YouTubeWatchStateScan
             var result = await fetch().ConfigureAwait(false);
             state.Incomplete |= result.Items.Any(item => item.Id == "msg"
                 && item.Name.StartsWith("ERROR:", StringComparison.Ordinal));
+            if (state.Failed)
+                throw new InvalidDataException("YouTube folder refresh incomplete. Keeping existing items.");
             return result;
         }
         catch { state.Incomplete = true; throw; }

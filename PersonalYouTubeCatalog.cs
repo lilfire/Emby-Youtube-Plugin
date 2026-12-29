@@ -16,11 +16,9 @@ internal sealed partial class PersonalYouTubeCatalog
     }
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
         { Timeout = Timeout.InfiniteTimeSpan };
-    // Shared by all owners so that many simultaneous jobs stay bounded.
-    private static readonly SemaphoreSlim Requests = new(8, 8);
     // Covers headers and the complete body of one attempt.
     internal TimeSpan RequestLimit { get; set; } = TimeSpan.FromSeconds(30);
-    internal TimeSpan[] RetryDelays { get; set; } = { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4) };
+    internal TimeSpan[] RetryDelays { get; set; } = YouTubeRequestPolicy.DefaultDelays();
     private readonly PersonalYouTubeStore _store;
     private readonly HttpClient _client;
     // Resolve the current administrator setting at request time. Keep the
@@ -88,87 +86,18 @@ internal sealed partial class PersonalYouTubeCatalog
 
     private static bool ValidToken(string token) => token.Length is > 0 and <= 2048 && !token.Any(char.IsControl);
 
-    private sealed class Transient : Exception
-    { internal string Code { get; } internal Transient(string code) => Code = code; }
-
-    private async Task<JsonDocument> ReadAsync(string query, PersonalYouTubeStore.Prepared snapshot,
+    private Task<JsonDocument> ReadAsync(string query, PersonalYouTubeStore.Prepared snapshot,
         CancellationToken cancellationToken)
     {
-        for (var attempt = 0; ; attempt++)
+        var key = snapshot.ApiKey ?? ServerApiKey()?.Trim();
+        if (string.IsNullOrEmpty(key)) throw new InvalidOperationException("YouTube API key required.");
+        var url = "https://www.googleapis.com/youtube/v3/" + query + "&key=" + Uri.EscapeDataString(key);
+        return YouTubeRequestPolicy.ReadAsync(_client, url, key, RequestLimit, RetryDelays, () =>
         {
-            if (!_store.IsCurrent(snapshot)) throw new InvalidOperationException("Personal YouTube profile changed.");
-            await Requests.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                if (!_store.IsCurrent(snapshot)) throw new InvalidOperationException("Personal YouTube profile changed.");
-                // A rejected personal key must never charge the server quota.
-                var key = snapshot.ApiKey ?? ServerApiKey()?.Trim();
-                if (string.IsNullOrEmpty(key)) throw new InvalidOperationException("YouTube API key required.");
-                if (snapshot.ApiKey == null && ReferenceEquals(_client, Client))
-                    QuotaTracker.RecordCall("/" + query.Split('?')[0] + "?");
-                return await ReadOnceAsync(query, key, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Transient failure) when (attempt >= RetryDelays.Length) { throw new PersonalYouTubeJobFailure(failure.Code); }
-            catch (Transient) { }
-            finally { Requests.Release(); }
-            await Task.Delay(RetryDelays[attempt] * (1 + Random.Shared.NextDouble() / 4), cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private async Task<JsonDocument> ReadOnceAsync(string query, string key,
-        CancellationToken cancellationToken)
-    {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(RequestLimit);
-        try
-        {
-            using var response = await _client.GetAsync("https://www.googleapis.com/youtube/v3/" + query
-                + "&key=" + Uri.EscapeDataString(key), HttpCompletionOption.ResponseHeadersRead,
-                limit.Token).ConfigureAwait(false);
-            using var stream = await response.Content.ReadAsStreamAsync(limit.Token).ConfigureAwait(false);
-            using var buffer = new MemoryStream();
-            var bytes = new byte[8192];
-            int count;
-            while ((count = await stream.ReadAsync(bytes.AsMemory(), limit.Token).ConfigureAwait(false)) != 0)
-            {
-                if (buffer.Length + count > 4 * 1024 * 1024)
-                    throw new InvalidDataException("Personal YouTube response too large.");
-                buffer.Write(bytes, 0, count);
-            }
-            if (!response.IsSuccessStatusCode) throw Failure((int)response.StatusCode, buffer.ToArray());
-            return JsonDocument.Parse(buffer.ToArray());
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        // HTTP exceptions can contain the request URL and its API key.
-        catch (Exception error) when (error is HttpRequestException or OperationCanceledException or IOException and not PersonalYouTubeJobFailure)
-        { throw new Transient("YouTubeUnavailable"); }
-        catch (JsonException) { throw new PersonalYouTubeJobFailure("YouTubeRequestFailed"); }
-    }
-
-    // Extract only known machine-readable reasons; provider messages
-    // and request URLs can contain personal credentials.
-    private static Exception Failure(int status, byte[] body)
-    {
-        var reasons = new List<string?>();
-        try
-        {
-            using var document = JsonDocument.Parse(body);
-            if (document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("error", out var error)
-                && error.ValueKind == JsonValueKind.Object)
-                foreach (var name in new[] { "errors", "details" })
-                    if (error.TryGetProperty(name, out var values) && values.ValueKind == JsonValueKind.Array)
-                        reasons.AddRange(values.EnumerateArray().Where(value => value.ValueKind == JsonValueKind.Object)
-                            .Select(value => value.TryGetProperty("reason", out var reason) && reason.ValueKind == JsonValueKind.String ? reason.GetString() : null));
-        }
-        catch (JsonException) { }
-        // The daily project quota cannot recover within a retry; short rate limits can.
-        if (reasons.Any(reason => reason is "quotaExceeded" or "dailyLimitExceeded" or "QUOTA_EXCEEDED"))
-            return new PersonalYouTubeJobFailure("YouTubeQuotaExceeded");
-        if (reasons.Any(reason => reason is "rateLimitExceeded" or "userRateLimitExceeded" or "RATE_LIMIT_EXCEEDED"))
-            return new Transient("YouTubeQuotaExceeded");
-        if (reasons.Any(reason => reason is "keyInvalid" or "accessNotConfigured" or "ipRefererBlocked" or "forbidden"
-            or "API_KEY_INVALID" or "API_KEY_SERVICE_BLOCKED" or "API_KEY_IP_ADDRESS_BLOCKED" or "API_KEY_HTTP_REFERRER_BLOCKED" or "SERVICE_DISABLED"))
-            return new PersonalYouTubeJobFailure("YouTubeKeyRejected");
-        return status == 429 || status >= 500 ? new Transient("YouTubeUnavailable") : new PersonalYouTubeJobFailure("YouTubeRequestFailed");
+            if (!_store.IsCurrent(snapshot) || (snapshot.ApiKey == null && key != ServerApiKey()?.Trim()))
+                throw new InvalidOperationException("Personal YouTube profile changed.");
+            if (snapshot.ApiKey == null && ReferenceEquals(_client, Client))
+                QuotaTracker.RecordCall("/" + query.Split('?')[0] + "?");
+        }, cancellationToken, serverKey: snapshot.ApiKey == null);
     }
 }

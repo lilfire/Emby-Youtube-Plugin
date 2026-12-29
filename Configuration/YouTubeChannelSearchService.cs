@@ -67,20 +67,6 @@ internal sealed partial class PersonalYouTubeCatalog
 
     internal long SearchRevision(Guid owner) => _store.Read(owner).Revision;
 
-    // A generic quota error does not tell us whether channels.list is still available.
-    // Probe only on that error, with the same key and no user input.
-    private async Task<bool> CanLookupDirectly(string key, bool shared, CancellationToken token)
-    {
-        try
-        {
-            if (shared) QuotaTracker.RecordCall("/channels?");
-            using var result = await ReadOnceAsync("channels?part=id&forHandle=YouTube", key, token).ConfigureAwait(false);
-            return result.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array;
-        }
-        catch (Exception error) when (error is Transient or PersonalYouTubeJobFailure or InvalidDataException)
-        { return false; }
-    }
-
     internal async Task<ChannelMatches> LookupAsync(Guid owner, long revision, string? query, string? page,
         PersonalYouTubeRemote remote, CancellationToken token)
     {
@@ -105,15 +91,29 @@ internal sealed partial class PersonalYouTubeCatalog
         foreach (var request in requests)
         {
             var search = request.StartsWith("search?", StringComparison.Ordinal);
-            string? key = null;
-            await Requests.WaitAsync(token).ConfigureAwait(false);
+            var key = profile.HasApiKey ? _store.Prepare(owner).ApiKey : ServerApiKey()?.Trim();
+            if (SearchRevision(owner) != revision) throw new InvalidOperationException();
+            if (string.IsNullOrEmpty(key)) return new(found.Values.ToArray(), null, "MissingKey");
+
+            // The shared policy may wait for the key or retry. Check identity and
+            // charge only actual attempts, including any direct quota probe.
+            var sent = false;
+            Task<JsonDocument> Read(string path)
+            {
+                var url = "https://www.googleapis.com/youtube/v3/" + path + "&key=" + Uri.EscapeDataString(key);
+                return YouTubeRequestPolicy.ReadAsync(_client, url, key, RequestLimit, RetryDelays, () =>
+                {
+                    if (SearchRevision(owner) != revision || (!profile.HasApiKey && key != ServerApiKey()?.Trim()))
+                        throw new InvalidOperationException();
+                    if (!profile.HasApiKey && ReferenceEquals(_client, Client))
+                        QuotaTracker.RecordCall("/" + path.Split('?')[0] + "?");
+                    sent = true;
+                }, token, serverKey: !profile.HasApiKey);
+            }
+
             try
             {
-                key = profile.HasApiKey ? _store.Prepare(owner).ApiKey : ServerApiKey()?.Trim();
-                if (SearchRevision(owner) != revision) throw new InvalidOperationException();
-                if (string.IsNullOrEmpty(key)) throw new PersonalYouTubeJobFailure("MissingKey");
-                if (!profile.HasApiKey) QuotaTracker.RecordCall(search ? "/search?" : "/channels?");
-                using var doc = await ReadOnceAsync(request, key, token).ConfigureAwait(false);
+                using var doc = await Read(request).ConfigureAwait(false);
                 var root = doc.RootElement;
                 if (search && YouTubeApi.GetString(root, "nextPageToken") is string more && ValidToken(more)) next = more;
                 foreach (var item in root.GetProperty("items").EnumerateArray())
@@ -130,17 +130,27 @@ internal sealed partial class PersonalYouTubeCatalog
                     if (query != null && found.Count == 5) break;
                 }
             }
-            catch (Transient failure) { return new(found.Values.ToArray(), null, failure.Code); }
             catch (PersonalYouTubeJobFailure failure)
             {
                 var code = failure.Code;
                 if (code == "YouTubeKeyRejected") code = profile.HasApiKey ? "PersonalKeyRejected" : "ServerKeyRejected";
-                if (code == "YouTubeQuotaExceeded" && search && key != null && SearchRevision(owner) == revision)
-                    code = await CanLookupDirectly(key, !profile.HasApiKey, token).ConfigureAwait(false)
-                        ? "DirectLookupAvailable" : "SearchQuotaExceeded";
+                if (code == "YouTubeQuotaExceeded" && search)
+                {
+                    code = "SearchQuotaExceeded";
+                    // Probe the independent channels quota once on an actual
+                    // rejection. A locally blocked search must not send traffic.
+                    if (sent)
+                    {
+                        try
+                        {
+                            using var probe = await Read("channels?part=id&forHandle=YouTube").ConfigureAwait(false);
+                            code = "DirectLookupAvailable";
+                        }
+                        catch (PersonalYouTubeJobFailure) { /* No direct lookup suggestion. */ }
+                    }
+                }
                 return new(found.Values.ToArray(), null, code);
             }
-            finally { Requests.Release(); }
         }
         return new(found.Values.ToArray(), next);
     }

@@ -101,7 +101,20 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         try { running.Cancellation.Cancel(); }
         catch (AggregateException) { YouTubeChannel.LogPublic("[YT] Refresh cancellation callback failed."); }
     });
-    internal void Notify(Guid owner)
+    internal void Notify(Guid owner) => Enqueue(owner, null);
+
+    internal void NotifyUpload(PersonalYouTubeRemote.Tree tree, HashSet<string> channels)
+    {
+        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
+        {
+            var owner = tree.Identity.OwnerUserId;
+            if (_disposed || Remote?.For(owner) is not { } current || current.Identity.Revision != tree.Identity.Revision
+                || !_profiles.IsCurrent(tree.Identity) || _owners.ContainsKey(owner)) return;
+            Enqueue(owner, channels);
+        }
+    }
+
+    private void Enqueue(Guid owner, HashSet<string>? onlyChannels)
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
@@ -120,7 +133,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             };
             Func<Slot, Task> run;
             if(terminal != null) run = _cleanup == null ? _ => Task.CompletedTask : slot => CleanAsync(owner, slot, terminal);
-            else { var snapshot = _profiles.Prepare(owner); run = slot => ExecuteAsync(owner, slot, snapshot); }
+            else { var snapshot = _profiles.Prepare(owner); run = slot => ExecuteAsync(owner, slot, snapshot, onlyChannels); }
             var next = new Slot(CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token), view, run);
             Persist(view);
             if(state != null) { state.Waiting?.Cancellation.Dispose(); state.Waiting = next; return; }
@@ -193,7 +206,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         catch(OperationCanceledException) { Update(owner, slot, "Cancelled", 0, 0); }
         catch(Exception) { Update(owner, slot, "Failed", 0, 0, error: "CleanupFailed"); }
     }
-    private async Task ExecuteAsync(Guid owner, Slot slot, PersonalYouTubeStore.Prepared snapshot)
+    private async Task ExecuteAsync(Guid owner, Slot slot, PersonalYouTubeStore.Prepared snapshot, HashSet<string>? onlyChannels)
     {
         try
         {
@@ -201,9 +214,9 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             if(!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
             if (Remote != null)
             {
-                if (_cleanup != null) await _cleanup(owner, slot.Cancellation.Token).ConfigureAwait(false);
+                if (_cleanup != null && onlyChannels == null) await _cleanup(owner, slot.Cancellation.Token).ConfigureAwait(false);
                 var count = await Remote.RefreshAsync(snapshot, (done, total) => Update(owner, slot, "Fetching", done, total),
-                    slot.Cancellation.Token).ConfigureAwait(false);
+                    slot.Cancellation.Token, onlyChannels).ConfigureAwait(false);
                 if (!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
                 Update(owner, slot, "Ready", count, count);
                 return;

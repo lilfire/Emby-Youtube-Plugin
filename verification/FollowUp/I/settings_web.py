@@ -214,6 +214,8 @@ def fresh(who):
 
 
 def personal(browser,mobile,dark):
+    # Daily exhaustion is remembered by the running server for each key.
+    request(CONFIG,dict(ApiKey=f'server-test-{mobile}-{dark}'))
     fresh('alice')
     p = open_view(browser,'alice',mobile,dark)
     el=p.locator
@@ -276,7 +278,7 @@ def personal(browser,mobile,dark):
     p.reload()
     expect(el('.ytMine a').first).to_have_text('Friluftsliv')
     assert el('.ytMine a').first.get_attribute('href').endswith(channel(2))
-    for query,message in [('empty','Fant ingen kanaler'),('quota','Prøv et @brukernavn'),('https://youtu.be/video','Lim inn en lenke')]:
+    for query,message in [('empty','Fant ingen kanaler'),('https://youtu.be/video','Lim inn en lenke')]:
         q.fill(query)
         q.press('Enter')
         expect(el('.ytSearchStatus')).to_contain_text(message)
@@ -314,6 +316,9 @@ def personal(browser,mobile,dark):
     b=open_view(browser,'bob',mobile,dark)
     expect(b.locator('.ytMine a')).to_have_text('Kanal 4')
     assert not b.locator('.ytMatches').inner_text()
+    b.locator('#ytChannelQuery').fill('quota')
+    b.locator('#ytChannelQuery').press('Enter')
+    expect(b.locator('.ytSearchStatus')).to_contain_text('Prøv et @brukernavn')
     b.close()
     print('Personal search, pagination, direct links, save, Emby videos, errors, conflict, user change',mobile,dark,flush=True)
 
@@ -326,6 +331,7 @@ def prepare():
 
 
 def server_checks():
+    request(CONFIG,dict(ApiKey='server-test'))
     fresh('alice')
     actor='alice'
     profile=request(PROFILE,actor=actor)
@@ -353,8 +359,8 @@ def server_checks():
         delayed=pool.submit(lookup,'slow')
         wait(lambda:len(log())>n)
         assert lookup('abc')['ErrorCode']=='Busy'
-        assert lookup('@tur2','bob')['Items'][0]['Id']==channel(2)
         save_as(actor,[])
+        assert lookup('@tur2','bob')['Items'][0]['Id']==channel(2)
         assert delayed.result()['ErrorCode']=='ProfileConflict'
     save_as(actor,[],ApiKey='bad-test')
     before=count()
@@ -366,6 +372,10 @@ def server_checks():
     assert lookup('timeout')['ErrorCode']=='YouTubeUnavailable'
     fresh('alice')
     assert lookup('quota')['ErrorCode']=='DirectLookupAvailable'
+    before=count()
+    n=len(log())
+    assert lookup('again','bob')['ErrorCode']=='SearchQuotaExceeded'
+    assert len(log())==n and count()==before
     save_as(actor,[],ApiKey='full-test')
     assert lookup('quota')['ErrorCode']=='SearchQuotaExceeded'
     fresh(actor)
