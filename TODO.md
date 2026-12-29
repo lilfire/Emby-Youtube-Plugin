@@ -93,33 +93,23 @@ Filnavn i tabellen med korte navn viser til `PersonalYouTube<Navn>.cs` i roten.
 A–K kan begynne med egne undersøkelser parallelt. Avhengigheter betyr at en
 integrert rettelse eller støtteerklæring må vente på relevant leveranse.
 
-## A. Fliskall på Lilflix — P1
+## A. Første lasting og «Vis alle» — P1
 
-Reproduser treg visning av den tomme YouTube-roten for en konto med
-begrensede mapper og blokkerte tagger. På Lilflix svarte `Channels`
-på 159 ms, mens `Items?ParentId=…&Limit=150` ikke svarte innen 68 s.
-En annen konto uten personlige kanaler fikk 200 med null elementer på
-870 ms. Før installasjonen finnes også et kall mot samme rot med 404
-etter 55 s. Varier mappetilgang og tagger hver for seg i isolert test
-med stor katalog. Skill mellom tiden i listekontrollen, Emby-spørringen
-og levering av svaret. Årsaken er ikke fastslått. Se [målinger](verification/FollowUp/G/REPORT.md).
+- Mål venting på leselås og bygging av kildeoversikten hver for seg
+  rett etter masseinnlesing. Første flisrunde etter 13 800 videoer og
+  63 700 personposter tok 13,58 s før omstart. Ett kall brukte 10,08 s
+  i skanningsfasen. De åtte store omstartene tok 3,45–5,77 s.
+- Finn en måte å hente flere sider fra utvidelser som leverer ferdige
+  `QueryResult<BaseItemDto>` uten å avsløre antall skjulte kort.
+  Emby Web stopper etter 50 eller 49 kort i «Vis alle». Med eksplisitt
+  sidevalg fikk eieren 156 og den andre brukeren 153. Behold antallet
+  synlige kort på mottatt side inntil resten kan verifiseres.
 
-Undersøk paginering for utvidelser som leverer en ferdig side med
-`QueryResult<BaseItemDto>` til `GetSectionItems`. Vi kan bare bekrefte
-antallet synlige elementer på den mottatte siden. Kontroller klienter
-med «Vis alle» og flere sider før det eventuelt gis et større totaltall.
-
-Undersøk fortsatt treg første lasting i den store syntetiske testen.
-Etter at 13 800 videoer og 63 700 personposter ble opprettet og mapper
-oppdatert, tok første lasting etter omstart 13,23 og 21,51 s i to
-kjøringer. Tre nye omstarter uten tilsvarende endringer tok 3,40–4,03 s.
-Alle fliskall svarte 200. Enkelte tidsmål under skriving og skanning
-ble også overskredet. Bruk `--restarts 4` i `Test-HomeInventory.py`.
-
-Mål ventetid for `GetPrefixes` og kanalfiltrene under førstegangsinnlesing.
-Ta med gjentatt henting av lagrede rader fra `HomeSections` i
-forsidetesten. Første svar kan lykkes selv om neste feiler.
-[Reproduksjon og målinger](verification/FollowUp/A/REPORT.md#kanalmapper-og-filtre-på-lilflix)
+[Rapport](verification/FollowUp/A/REPORT.md) og
+[målinger](verification/FollowUp/A/LISTS-20261229.json) dekker tom
+YouTube-rot, mappetilgang, tagger, kanalfiltre, gjentatt henting av
+lagrede rader og fire omstarter per test. Alle 492 fliskall i de fire
+fullførte forsidetestene svarte 200. Lilflix er uendret.
 
 ### Tidligere lukkede A-punkter
 
