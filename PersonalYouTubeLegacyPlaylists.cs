@@ -89,9 +89,22 @@ internal sealed partial class PersonalYouTubeNativeAccess
         if (!version.Installed || version.Writers != 0) return false;
         var stamp = PersonalYouTubeSourceAuthorityStamp.Read(_directory, null);
         var snapshot = _journal.ReadSnapshot();
-        foreach (var playlist in batch)
-            if (playlist is not Playlist || playlist.InternalId <= 0
-                || PlaylistAliases(playlist).Any(snapshot.Classifications.Contains)) return false;
+        bool Classified(BaseItem item) => item.InternalId <= 0 || item.Id == Guid.Empty
+            || snapshot.Classifications.Contains(new NativeItem(item.InternalId, item.Id));
+        if (batch.Any(p => p is not Playlist || Classified(p))) return false;
+
+        // Each user playlist can have its own directory alias. Check both
+        // identities of every parent without opening one query per folder.
+        // A classified parent is sufficient to require the exact alias walk.
+        var parentIds = batch.Select(p => p.ParentId).Where(id => id != 0).ToHashSet();
+        if (parentIds.Count > 0)
+        {
+            var parents = PersonalYouTubeItemListGate.NativeScan(_library, new InternalItemsQuery {
+                Recursive = true, ItemIds = parentIds.ToArray(), GroupByPresentationUniqueKey = false,
+                EnableTotalRecordCount = false
+            });
+            if (parents.Any(Classified) || !parentIds.SetEquals(parents.Select(p => p.InternalId))) return false;
+        }
 
         // No user filter, page limit or presentation grouping: distinct
         // versions of the same video can have different privacy origins.

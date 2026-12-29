@@ -31,7 +31,8 @@ def exercise(fixture, users, call, request, read, restart, backup):
         if not loaded['Running']:
             break
         time.sleep(.25)
-    check('Synthetic catalog', loaded['People'] == options.people and loaded['Videos'] == options.videos)
+    check('Synthetic catalog', not loaded['Running'] and loaded['People'] == options.people
+          and loaded['Videos'] == options.videos)
     prefix = 'Users/' + users['b']['Id'] + '/'
     fields = '&Fields=BasicSyncInfo,CanDelete,CanDownload,PrimaryImageAspectRatio'
     page = 'Sections/latestmedia_' + public['LibraryId'] + '/Items?Limit=12' + fields
@@ -39,6 +40,12 @@ def exercise(fixture, users, call, request, read, restart, backup):
         playlists='Items?Fields=PrimaryImageAspectRatio&Recursive=true&IncludeItemTypes=Playlist',
         boxsets='Items?Fields=PrimaryImageAspectRatio&Recursive=true&IncludeItemTypes=BoxSet',
         items='Items?Limit=12&Recursive=true' + fields, row=page)
+    expected_names = set()
+    restricted = set()
+
+    def playlist_name(index):
+        return f'List bench p{index:04d}x' if options.native_lists or options.privacy else 'List bench ' + str(index)
+
     def fetch(route):
         start = time.monotonic()
         try:
@@ -52,10 +59,13 @@ def exercise(fixture, users, call, request, read, restart, backup):
             items = response if route == 'home' else response['Items']
             ids = {str(item['Id']) for item in items}
             if route == 'playlists':
-                visible = sum(item.get('Name','').startswith('List bench ') for item in items)
-                print('Synthetic playlists visible to second account', visible, flush=True)
-                valid &= visible == n - restricted
-            valid = not ids.intersection([own['VideoId'], own['RootId'], 'latestmedia_' + own['RootId']])
+                visible = [item['Name'] for item in items if item.get('Name', '').startswith('List bench ')]
+                expected = expected_names - restricted
+                print('Visible test playlists', len(visible), 'expected', len(expected), flush=True)
+                valid &= len(visible) == len(expected) and set(visible) == expected
+                if set(visible) != expected:
+                    print('Missing test labels', sorted(expected.difference(visible))[:5], flush=True)
+            valid &= not ids.intersection([own['VideoId'], own['RootId'], 'latestmedia_' + own['RootId']])
             if route == 'home':
                 valid &= 'latestmedia_' + public['LibraryId'] in ids
             if route in ('views', 'items', 'row'):
@@ -77,11 +87,36 @@ def exercise(fixture, users, call, request, read, restart, backup):
         check(label + ' public and foreign controls', passed)
 
     rows = ['playlists', 'boxsets', 'items', 'items', 'row', 'row', 'row', 'row']
-    n = restricted = 0
+    n = 0
     wave('Before lists, warmup', ['home','views'])
     wave('Before lists, tiles', rows)
     wave('Before lists, repeat', rows)
     batch = 'FollowUpA/PlaylistLoad'
+
+    def create(name, ids, actor='a'):
+        return call('Playlists', actor, dict(Name=name, UserId=users[actor]['Id'],
+            Ids=','.join(ids), MediaType='Video', IsPublic=True))['Id']
+    if options.privacy:
+        normal = create('Ordinary control', [public['VideoId']])
+        mixed = create('Personal control', [own['VideoId'], public['VideoId']])
+        time.sleep(2)
+    # Use genuine user playlists for owner/foreign controls. In a fresh
+    # server the first HTTP creation may reconcile other synthetic rows.
+    native_ids = []
+    if options.native_lists or options.privacy:
+        inventory = call('Users/' + users['a']['Id'] +
+            '/Items?IncludeItemTypes=Video&Recursive=true&SearchTerm=Inventory%20public', 'a')
+        sources = sorted((item['Id'] for item in inventory['Items']
+                          if item['Name'].startswith('Inventory public ')), key=int)
+        check('Public sources for native user playlists', len(sources) >= 248)
+        while n < options.count:
+            ids = [sources[(n*3+i) % 248] for i in range(3 if n < 851 else 2)]
+            native_ids.append(create(playlist_name(n), ids, 'b'))
+            n += 1
+            if n % 40 == 0:
+                print('Native playlists', n, flush=True)
+        check('Distinct IDs from native playlist creation', len(set(native_ids)) == n)
+        time.sleep(3)
     while n < options.count:
         size = min(options.count - n, 80)
         stored = call(batch, body=dict(Source=source, Count=size))
@@ -89,20 +124,24 @@ def exercise(fixture, users, call, request, read, restart, backup):
         if stored['Count'] != n:
             raise AssertionError(('Stored count', stored['Count'], n))
         print('Stored', n, flush=True)
-    report = call(batch, body=dict(Source=source))
-    print('Native membership', report, flush=True)
-    check('Playlist scale', report['Count'] == n and report['Links'] == min(n,851)+2*n)
-    check('All fixture members returned in groups', report['GroupMatches'])
-    if n == 1057:
-        check('Full membership sample', report['UniqueSources'] == 248 and report['Links'] == 2965)
+    expected_names.update(playlist_name(i) for i in range(n))
+
+    def validate_membership(label):
+        report = call(batch, body=dict(Source=source))
+        print(label, report, flush=True)
+        check(label, report['Count'] == n and report['Links'] == min(n, 851) + 2*n
+              and report['GroupMatches'] and report['UniqueSources'] == min(248, 3*n))
+        return report
+
+    # Optional cold run avoids priming per-list queries with the test probe.
+    if not options.verify_after:
+        validate_membership('Membership before measurement')
     for index in range(options.repeat):
         if index > 0 and options.restart and index == options.repeat-1:
             restart()
         wave('Home and views ' + str(index+1), ['home','views'])
         wave('Eight tiles ' + str(index+1), rows)
-    final = call(batch, body=dict(Source=source))
-    print('After load', final, flush=True)
-    check('All synthetic lists and memberships still present', report == final)
+    report = validate_membership('Membership after measurement')
     check('Owner can access own video', request('Users/' + users['a']['Id'] + '/Items/' + own['VideoId'],'a')[0] == 200)
     check('Other account cannot access private video', request(prefix + 'Items/' + own['VideoId'], 'b')[0] in (403,404))
     if options.privacy:
@@ -110,7 +149,9 @@ def exercise(fixture, users, call, request, read, restart, backup):
         print('First classification', marked, flush=True)
         check('Only the imported source starts classified', marked['MemberClassified']
               and marked['Affected'] > 0 and marked['TotalClassified'] == 0)
-        restricted = marked['Affected']
+        restricted.update(playlist_name(i) for i in range(n)
+                          if any((3*i+k) % 248 == 0 for k in range(3 if i < 851 else 2)))
+        check('Known set of affected lists', len(restricted) == marked['Affected'])
         # Trigger discovery via a list request before any direct item lookups.
         wave('Classify imported lists', ['playlists'])
         def verify_import(label):
@@ -120,19 +161,13 @@ def exercise(fixture, users, call, request, read, restart, backup):
                   and observed['Count'] == n and observed['Links'] == report['Links']
                   and observed['Classified'] == observed['TotalClassified'] == marked['Affected'])
         verify_import('Exactly the affected imported lists are classified')
-        def create(name, ids):
-            return call('Playlists', 'a', dict(Name=name, UserId=users['a']['Id'],
-                Ids=','.join(ids), MediaType='Video', IsPublic=True))['Id']
-        normal = create('Ordinary control', [public['VideoId']])
-        mixed = create('Personal control', [own['VideoId'], public['VideoId']])
-        time.sleep(1)
         def contents(pid, actor, claim):
             return request('Playlists/' + pid + '/Items?UserId=' + users[claim]['Id'], actor)
         def allowed(pid, actor, expected):
             status, raw = contents(pid, actor, actor)
             return status == 200 and {item['Id'] for item in json.loads(raw)['Items']} == set(expected)
-        def denied(actor, claim):
-            status, raw = contents(mixed, actor, claim)
+        def denied(actor, claim, pid=mixed):
+            status, raw = contents(pid, actor, claim)
             return status in (401, 403, 404) and own['Generation'].encode() not in raw and b'"Items"' not in raw
         def controls(label):
             check(label + ' public members for both users',
@@ -140,10 +175,12 @@ def exercise(fixture, users, call, request, read, restart, backup):
             check(label + ' owner reads mixed members', allowed(mixed, 'a', [own['VideoId'], public['VideoId']]))
             check(label + ' foreign, forged and anonymous denied',
                   denied('b', 'b') and denied('b', 'a') and denied(None, 'a'))
+            check(label + ' owner of imported list cannot read a private source',
+                  denied('b', 'b', native_ids[0]) and denied('b', 'a', native_ids[0]))
             check(label + ' no foreign listing', mixed not in
                   {item['Id'] for item in call(prefix + paths['playlists'], 'b')['Items']})
         controls('Before restart')
-        verify_import('Imported classifications persist after creating playlists')
+        verify_import('Imported classifications persist after owner reads')
         wave('Eight tiles with private lists', rows)
         restart()
         wave('Mixed lists after restart', ['playlists', 'boxsets', 'row'])
@@ -154,6 +191,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
         check('Mixed playlist revoked for both accounts', denied('a', 'a') and denied('b', 'b'))
         check('Public list still readable after revocation', allowed(normal, 'b', [public['VideoId']]))
         verify_import('Imported lists remain classified after revocation')
+        check('No read via revoked source', denied('b', 'b', native_ids[0]))
         wave('Listing after revocation', ['playlists'])
 
 
@@ -166,9 +204,15 @@ if __name__ == '__main__':
     parser.add_argument('--repeat', type=int, default=3)
     parser.add_argument('--restart', action='store_true')
     parser.add_argument('--privacy', action='store_true')
+    parser.add_argument('--native-lists', action='store_true')
+    parser.add_argument('--verify-after', action='store_true',
+                        help='Check all memberships after timing to avoid priming the query cache')
     options = parser.parse_args()
+    if options.restart and options.repeat < 2:
+        parser.error('Restart needs at least two measurements')
     if options.privacy and not options.count:
         parser.error('Privacy checks require at least one list')
-    if not 248 <= options.videos <= 40000 or not 0 <= options.count <= 1100 or options.repeat < 1:
+    if not (248 <= options.videos <= 40000 and 0 <= options.people <= 65000
+            and 0 <= options.count <= 1100 and options.repeat >= 1):
         parser.error('Invalid fixture size')
     server.main(exercise=exercise, local_fixture_storage=True)
