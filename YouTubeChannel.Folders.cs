@@ -145,6 +145,12 @@ namespace Emby.YouTubePlugin
                 .Select(s => s.Trim())
                 .Where(s => s.Length > 0);
 
+        internal static bool UsesSharedSearch(PluginConfiguration config) =>
+            SplitConfiguredItems(config.SavedItems).Any(term =>
+                IsSupportedHandle(term) || IsSupportedChannelId(term)
+                    ? config.ChannelSortBy is "viewCount" or "rating" or "relevance"
+                    : !IsSupportedPublicPlaylistId(term) && !IsPrivateWatchLaterPlaylistId(term) && !HasReservedResourcePrefix(term));
+
         internal static bool HasConfiguredSavedChannels(string? value) =>
             SplitConfiguredItems(value)
                 .Any(term => IsSupportedHandle(term) || IsSupportedChannelId(term));

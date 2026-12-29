@@ -202,13 +202,46 @@ Other playlists retain their six-hour cache. Search results are cached longer be
 `search.list` has a separate default limit of 100 calls per day, while most
 other endpoints share the regular 10,000-unit daily bucket.
 
+### Sharing the server quota
+
+Open **Personal YouTube → Server quota distribution** to review usage and
+change the split. Shared channels, playlists, saved searches, Trending and
+Categories use the server key. The server can use the entire daily budget
+when nobody is sharing it. Otherwise the plugin reserves a separate allowance
+for shared tasks in each bucket.
+
+- **Automatic** uses the highest daily server consumption in the preceding
+  seven Pacific calendar days plus 20%, rounded up and capped at the daily
+  limit. A required bucket with no recorded demand starts at 20%. With no
+  shared content, both reserves start at zero. **Manual** sets explicit
+  limits for units and searches.
+- **Equal** divides the rest among enabled accounts with personal channels
+  using the server key. A first lookup also joins the caller for that day,
+  even before they save a channel. **Weighted** accepts whole numbers from
+  0 to 100. The default is 1. A weight of 2 gets twice the share of 1,
+  and 0 prevents further personal use of the server key.
+- Limits adjust when membership or settings change. Today's usage stays
+  charged to each Emby account. Whole units go to the largest fractional
+  remainders, with account IDs breaking ties. Nobody can borrow another
+  user's unused allowance. Personal settings show only the owner's usage.
+- Personal keys do not receive a server share. Removing one allows access
+  at the next reset, including after profile deletion and recreation.
+  Use a separate Google Cloud project for an independent quota.
+
+The plugin records each outbound attempt, including retries, before sending
+it. Cached responses cost nothing. Counts are stored in `youtube-quota.json`
+under Emby's data directory. Usage recorded before upgrading counts against
+today's total without being attributed to a user. Quotas reset at midnight
+Pacific time. Other applications using the same project can exhaust the
+Google quota earlier.
+
 ## Notes
 
 - The existing shared channel feature uses the official YouTube API and player.
   Personal channels also use remote YouTube playback.
 - Personal libraries use the server's YouTube API key and quota when the user has no
   personal key. A saved personal key takes priority. Leaving the field blank keeps
-  it, and clearing it explicitly switches back to the server key. If neither key
+  it, and clearing it permits server-key use from the next daily reset. If neither key
   is configured, the channels stay saved until a key is available and a refresh starts.
   A rejected personal key does not trigger a retry on the server's quota.
 - The plugin requests captions off, but some TV and Android players may ignore this.

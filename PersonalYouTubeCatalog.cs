@@ -21,12 +21,19 @@ internal sealed partial class PersonalYouTubeCatalog
     internal TimeSpan[] RetryDelays { get; set; } = YouTubeRequestPolicy.DefaultDelays();
     private readonly PersonalYouTubeStore _store;
     private readonly HttpClient _client;
+    private readonly Action<string, Guid>? _chargeServer;
     // Resolve the current administrator setting at request time. Keep the
     // shared key out of profile snapshots, job state and public responses.
     internal Func<string?> ServerApiKey { private get; init; } = static () => null;
     internal bool HasServerApiKey => !string.IsNullOrWhiteSpace(ServerApiKey());
-    internal PersonalYouTubeCatalog(PersonalYouTubeStore store, HttpClient? client = null)
-    { _store = store; _client = client ?? Client; }
+    internal PersonalYouTubeCatalog(PersonalYouTubeStore store, HttpClient? client = null,
+        Action<string, Guid>? testMeter = null)
+    {
+        _store = store;
+        _client = client ?? Client;
+        // Synthetic HTTP clients must never charge the live server ledger.
+        _chargeServer = client == null ? (path, owner) => QuotaTracker.RecordCall(path, owner) : testMeter;
+    }
 
     internal async Task<Page> ReadPageAsync(PersonalYouTubeStore.Prepared snapshot,
         string channelId, string? pageToken, CancellationToken cancellationToken)
@@ -86,12 +93,17 @@ internal sealed partial class PersonalYouTubeCatalog
 
     private static bool ValidToken(string token) => token.Length is > 0 and <= 2048 && !token.Any(char.IsControl);
 
-    private void RecordAttempt(Guid owner, long revision, bool personal, string query)
+    private void RecordAttempt(Guid owner, long revision, string key, bool personal, string query)
     {
-        if (!ReferenceEquals(_client, Client)) return;
         var endpoint = "/" + query.Split('?')[0] + "?";
-        if (personal) _store.RecordPersonalCall(owner, revision, endpoint);
-        else QuotaTracker.RecordCall(endpoint);
+        if (!personal)
+        {
+            _chargeServer?.Invoke(endpoint, owner);
+            return;
+        }
+        // A pasted copy of the server credential is not an independent key.
+        if (key == ServerApiKey()?.Trim()) throw new PersonalYouTubeJobFailure("YouTubeKeyRejected");
+        if (ReferenceEquals(_client, Client)) _store.RecordPersonalCall(owner, revision, endpoint);
     }
 
     private Task<JsonDocument> ReadAsync(string query, PersonalYouTubeStore.Prepared snapshot,
@@ -104,7 +116,8 @@ internal sealed partial class PersonalYouTubeCatalog
         {
             if (!_store.IsCurrent(snapshot) || (snapshot.ApiKey == null && key != ServerApiKey()?.Trim()))
                 throw new InvalidOperationException("Personal YouTube profile changed.");
-            RecordAttempt(snapshot.OwnerUserId, snapshot.Revision, snapshot.ApiKey != null, query);
+            RecordAttempt(snapshot.OwnerUserId, snapshot.Revision, key, snapshot.ApiKey != null, query);
         }, cancellationToken, serverKey: snapshot.ApiKey == null);
     }
+
 }

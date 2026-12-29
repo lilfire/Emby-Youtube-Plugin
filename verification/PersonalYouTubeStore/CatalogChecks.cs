@@ -37,7 +37,9 @@ internal static class CatalogChecks
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(body)) };
         }));
         string? serverKey = "synthetic-server";
-        var catalog = new PersonalYouTubeCatalog(store, client) { ServerApiKey = () => serverKey };
+        var charges = new List<(string Path, Guid Owner)>();
+        var catalog = new PersonalYouTubeCatalog(store, client, (path, owner) => charges.Add((path, owner)))
+            { ServerApiKey = () => serverKey };
         var snapshot = store.Prepare(a);
         var ap = await catalog.ReadPageAsync(snapshot, ca, null, CancellationToken.None);
         var bp = await catalog.ReadPageAsync(store.Prepare(b), cb, null, CancellationToken.None);
@@ -88,11 +90,13 @@ internal static class CatalogChecks
         check("Key rotation during the final response discards the completed page", true);
         mode = "ok";
         var noKey = store.Read(b);
+        check("Personal attempts including retries never use the server meter", charges.Count == 0);
         store.Save(b, noKey.Revision, new[] { cb }, null, true);
         before = requests.Count;
         await catalog.ReadPageAsync(store.Prepare(b), cb, null, default);
-        check("Explicitly clearing personal key uses server key for both calls",
-            requests.Count == before + 2 && requests.Skip(before).All(r => r.Key == serverKey && r.Channel == cb));
+        check("Server-key catalog charges both calls to the owner",
+            requests.Count == before + 2 && requests.Skip(before).All(r => r.Key == serverKey && r.Channel == cb)
+            && charges.SequenceEqual(new[] { ("/channels?", b), ("/playlistItems?", b) }));
         check("No server key written to profile or prepared owner data", !store.Read(b).HasApiKey
             && store.Prepare(b).ApiKey == null && !File.ReadAllText(Path.Combine(directory, b.ToString("N") + ".json")).Contains(serverKey));
         serverKey = "server-rotated";
@@ -103,6 +107,21 @@ internal static class CatalogChecks
         before = requests.Count;
         await Reject<InvalidOperationException>(() => catalog.ReadPageAsync(store.Prepare(b), cb, null, CancellationToken.None));
         check("No configured key makes no HTTP calls", requests.Count == before);
+        var metered = new PersonalYouTubeCatalog(store, client, (path, owner) =>
+        {
+            if (owner != b) throw new Exception("Untrusted owner");
+            throw new PersonalYouTubeJobFailure(path == "/search?" ? "PersonalSearchLimit" : "PersonalUnitLimit");
+        }) { ServerApiKey = () => "server-metered" };
+        var blockedSearch = await metered.LookupAsync(b, store.Read(b).Revision, "music", null, null!, default);
+        var blockedDirect = await metered.LookupAsync(b, store.Read(b).Revision, "@music", null, null!, default);
+        var blockedCatalog = await Reject<PersonalYouTubeJobFailure>(() => metered.ReadPageAsync(store.Prepare(b), cb, null, default));
+        check("Local denial stops search, direct lookup and refresh before HTTP without probing",
+            blockedSearch.ErrorCode == "PersonalSearchLimit" && blockedDirect.ErrorCode == "PersonalUnitLimit" &&
+            blockedCatalog.Code == "PersonalUnitLimit" && requests.Count == before);
+        var copied = Guid.NewGuid();
+        store.Save(copied, 0, new[] { cb }, "server-metered", false);
+        var duplicate = await Reject<PersonalYouTubeJobFailure>(() => metered.ReadPageAsync(store.Prepare(copied), cb, null, default));
+        check("Copying the server key cannot bypass limits", duplicate.Code == "YouTubeKeyRejected" && requests.Count == before);
     }
     private static async Task<T> Reject<T>(Func<Task<PersonalYouTubeCatalog.Page>> action) where T : Exception
     { try { await action(); } catch (T error) { return error; } throw new Exception("Expected " + typeof(T).Name); }

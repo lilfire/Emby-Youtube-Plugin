@@ -105,7 +105,7 @@ internal sealed partial class PersonalYouTubeCatalog
                 {
                     if (SearchProfile(owner).Revision != revision || (!profile.HasApiKey && key != ServerApiKey()?.Trim()))
                         throw new InvalidOperationException();
-                    RecordAttempt(owner, revision, profile.HasApiKey, path);
+                    RecordAttempt(owner, revision, key, profile.HasApiKey, path);
                     sent = true;
                 }, token, serverKey: !profile.HasApiKey);
             }

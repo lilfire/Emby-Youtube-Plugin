@@ -12,6 +12,7 @@ internal sealed class PersonalYouTubeStore
     internal sealed record View(Guid OwnerUserId, Guid CollectionId, Guid GenerationId,
         long Revision, long KeyRevision, string State, string[] Channels, bool HasApiKey)
     {
+        internal DateTimeOffset ServerQuotaFrom { get; init; }
         internal DailyUsage? Usage { get; init; }
     }
     internal sealed record DailyUsage(DateTime Day, long SearchCalls, long OtherUnits);
@@ -34,6 +35,8 @@ internal sealed class PersonalYouTubeStore
     {
         public int Version { get; set; } = 1;
         public Guid OwnerUserId { get; set; }
+        // Kept across delete/recreate. Commit the cooldown with the key removal.
+        public DateTimeOffset ServerQuotaFrom { get; set; }
         public long Revision { get; set; }
         public Generation Current { get; set; } = new();
         public Generation[] Retired { get; set; } = Array.Empty<Generation>();
@@ -90,7 +93,7 @@ internal sealed class PersonalYouTubeStore
     }
     private static View PublicView(Document doc) => new(doc.OwnerUserId, doc.Current.CollectionId,
         doc.Current.GenerationId, doc.Revision, doc.Current.KeyRevision, doc.Current.State,
-        doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null) { Usage = doc.Current.Usage };
+        doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null) { Usage = doc.Current.Usage, ServerQuotaFrom = doc.ServerQuotaFrom };
 
     // Count only actual sends under the same owner lock as key replacement.
     // Usage is metadata, never a settings edit or a new publication revision.
@@ -106,8 +109,8 @@ internal sealed class PersonalYouTubeStore
         var charge = QuotaTracker.Classify(endpoint);
         doc.Current.Usage = usage with
         {
-            SearchCalls = usage.SearchCalls + (charge.IsSearch ? 1 : 0),
-            OtherUnits = usage.OtherUnits + charge.OtherUnits
+            SearchCalls = usage.SearchCalls + charge.Searches,
+            OtherUnits = usage.OtherUnits + charge.Units
         };
         Replace(ProfilePath(owner), JsonSerializer.SerializeToUtf8Bytes(doc));
     }
@@ -173,6 +176,7 @@ internal sealed class PersonalYouTubeStore
             if (clearApiKey || apiKey != null)
             {
                 if (clearApiKey || apiKey != retainedKey) doc.Current.Usage = null;
+                if (clearApiKey && retainedKey != null) doc.ServerQuotaFrom = QuotaTracker.NextResetUtc();
                 doc.Current.KeyRevision = checked(doc.Current.KeyRevision + 1);
                 doc.Current.EncryptedApiKey = apiKey == null ? null : Encrypt(doc, apiKey);
                 doc.Current.PendingApiKey = null;
@@ -219,6 +223,7 @@ internal sealed class PersonalYouTubeStore
     }
     private static void Revoke(Document doc)
     {
+        if (doc.Current.EncryptedApiKey != null) doc.ServerQuotaFrom = QuotaTracker.NextResetUtc();
         doc.Current.State = "Deleted";
         doc.Current.Channels = Array.Empty<string>();
         doc.Current.EncryptedApiKey = null;

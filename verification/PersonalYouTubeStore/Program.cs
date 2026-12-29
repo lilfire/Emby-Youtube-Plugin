@@ -50,6 +50,12 @@ try
         completed = true;
         return;
     }
+    if (args.Contains("--quota"))
+    {
+        QuotaChecks.Run(Path.Combine(root, "quota"), Check);
+        completed = true;
+        return;
+    }
     var store = new PersonalYouTubeStore(root);
     var a = Guid.NewGuid(); var b = Guid.NewGuid();
     var channel = "UC" + new string('a', 22);
@@ -211,6 +217,7 @@ try
     var concurrentCoverage = new PersonalYouTubeQueryCoverage(Array.Empty<long>());
     await Task.WhenAll(Enumerable.Range(0, 12).Select(index => Task.Run(() => concurrentCoverage.Record(new long[] { 1, index + 2 }))));
     Check("Concurrent coverage preserves intersection instead of union", concurrentCoverage.Covers(new long[] { 1 }) && !concurrentCoverage.Covers(new long[] { 2 }));
+    QuotaChecks.Run(Path.Combine(root, "quota"), Check);
     await CatalogChecks.Run(Path.Combine(root, "catalog"), Check);
     await JobChecks.Run(Path.Combine(root, "jobs"), Check);
     if (args.Contains("--buffer-youtube")) await VideoBufferChecks.Run(Path.Combine(root, "video-buffer"), Check);

@@ -368,6 +368,7 @@ define([
             this.pending = {};
             this.generation = 0;
             this.statusRequest = 0;
+            this.quotaRequest = 0;
             this.regionsRequest = 0;
             this.bind();
         }
@@ -407,6 +408,34 @@ define([
             el('btnAddSavedItem').onclick = () => this.add();
             this.view.querySelector('.ytPersonalServerReload').onclick = () => this.checkServer();
             el('retrySave').onclick = () => this.flush();
+            el('quotaPolicy').ontoggle = event => { if (event.target.open) this.loadQuota(); };
+            el('reloadQuota').onclick = () => this.loadQuota();
+            el('quotaControls').oninput = () => {
+                // A delayed usage response must not overwrite an edit in progress.
+                this.quotaRequest++;
+                el('quotaMessage').textContent = '';
+            };
+            el('quotaControls').onchange = event => {
+                if (!this.loaded || !this.quotaSettings) return;
+                const input = event.target;
+                if (!input.reportValidity()) return;
+                const settings = this.quotaSettings;
+                if (input.dataset.user) {
+                    const id = input.dataset.user;
+                    settings.Weights = settings.Weights.filter(w => w.UserId !== id);
+                    if (input.valueAsNumber !== 1) settings.Weights.push({ UserId: id, Weight: input.valueAsNumber });
+                } else {
+                    settings.Weighted = el('quotaMode').value === 'weighted';
+                    settings.ManualReserve = el('quotaReserve').value === 'manual';
+                    if (settings.ManualReserve) {
+                        settings.ReserveUnits = el('reserveUnits').valueAsNumber;
+                        settings.ReserveSearches = el('reserveSearches').valueAsNumber;
+                    }
+                    this.quotaVisibility();
+                }
+                this.quotaRequest++;
+                this.queue({ Quota: { ...settings } }, el('quotaPolicy'));
+            };
             this.form.querySelectorAll('[data-setting]').forEach(control => {
                 const number = control.type === 'number';
                 control.addEventListener(number ? 'input' : 'change', () => {
@@ -438,6 +467,9 @@ define([
             this.view.querySelector('.ytPersonalServerStatus').textContent = '';
             this.el('personalSummary').textContent = '';
             this.el('diagnostics').textContent = '';
+            this.el('quotaRows').replaceChildren();
+            this.el('quotaControls').hidden = true;
+            this.quotaSettings = null;
             this.key.value = '';
             super.onPause(options);
         }
@@ -489,7 +521,11 @@ define([
                 if (api.getSystemInfo) api.getSystemInfo().then(info => homeHelp(info.Version), () => homeHelp(''));
                 else homeHelp('');
                 setConfigurationControlsDisabled(this.view, false);
+                // The quota editor loads lazily. Its empty fields must never
+                // prevent unrelated settings from saving before it opens.
+                el('reserveUnits').disabled = el('reserveSearches').disabled = true;
                 this.loaded = true;
+                if (el('quotaPolicy').open) this.loadQuota();
                 this.titles = new Map();
                 this.renderRows();
                 if (this.saved.length || this.auto.length) {
@@ -560,6 +596,82 @@ define([
                 fetchTrendingRegions(this.api).then(result => {
                     if (revision === this.regionsRequest) populateTrendingRegions(this.view, result, el('selectTrendingRegion').value);
                 });
+            }
+        }
+
+        quotaVisibility() {
+            const el = this.el, settings = this.quotaSettings;
+            el('manualQuota').hidden = !settings.ManualReserve;
+            el('autoQuota').hidden = settings.ManualReserve;
+            el('reserveUnits').disabled = el('reserveSearches').disabled = !settings.ManualReserve;
+            el('weightHelp').hidden = !settings.Weighted;
+            el('weightHeader').textContent = settings.Weighted ? 'Weight' : '';
+            el('quotaRows').querySelectorAll('input').forEach(input => {
+                input.hidden = input.disabled = !settings.Weighted;
+            });
+        }
+
+        async loadQuota() {
+            if (!this.loaded || this.pending.Quota) return;
+            const el = this.el, request = ++this.quotaRequest, api = this.api, generation = this.generation;
+            const current = () => request === this.quotaRequest && generation === this.generation &&
+                client() === api && this.owner === api.getCurrentUserId();
+            el('quotaMessage').textContent = 'Loading…';
+            try {
+                const data = await api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/Quota'), dataType: 'json' });
+                if (!current()) return;
+                if (el('quotaControls').contains(document.activeElement) && document.activeElement.type === 'number') {
+                    el('quotaMessage').textContent = '';
+                    return;
+                }
+                const settings = this.quotaSettings = data.Settings;
+                // Emby also serializes GUIDs as 32 digits. SaveConfiguration expects dashed GUIDs.
+                const guid = id => id.toLowerCase().replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+                settings.Weights = (settings.Weights || []).map(w => ({ UserId: guid(w.UserId), Weight: w.Weight }));
+                el('quotaMode').value = settings.Weighted ? 'weighted' : 'equal';
+                el('quotaReserve').value = settings.ManualReserve ? 'manual' : 'auto';
+                el('reserveUnits').value = settings.ReserveUnits;
+                el('reserveSearches').value = settings.ReserveSearches;
+                el('autoQuota').textContent = 'Highest daily server usage in the last 7 days plus 20%, calculated separately for units and searches. ' +
+                    'Until usage is known, 20% is reserved for each required quota. Days recorded: ' + data.Days + '.';
+                const rows = el('quotaRows');
+                rows.replaceChildren();
+                const pair = (used, total) => formatNumber(used) + ' / ' + formatNumber(total);
+                const row = (name, units, searches) => {
+                    const div = document.createElement('div');
+                    div.className = 'ytShares';
+                    for (const text of [name, units, searches]) {
+                        const cell = document.createElement('span');
+                        cell.textContent = text;
+                        div.appendChild(cell);
+                    }
+                    rows.appendChild(div);
+                    return div;
+                };
+                row('Server', pair(data.Server.Units, data.Reserve.Units), pair(data.Server.Searches, data.Reserve.Searches));
+                if (data.Unattributed.Units || data.Unattributed.Searches)
+                    row('Before upgrade', data.Unattributed.Units, data.Unattributed.Searches);
+                for (const member of data.Members || []) {
+                    const q = member.Usage;
+                    const note = member.OwnKey ? ' · Personal key' : q.Deferred ? ' · Next reset' : '';
+                    const div = row(member.Name + note, pair(q.UsedUnits, q.UnitLimit), pair(q.UsedSearches, q.SearchLimit));
+                    if (note) continue;
+                    const input = document.createElement('input');
+                    const weight = settings.Weights.find(w => w.UserId === guid(member.Id));
+                    input.type = 'number';
+                    input.min = '0';
+                    input.max = '100';
+                    input.required = true;
+                    input.dataset.user = guid(member.Id);
+                    input.value = weight ? weight.Weight : 1;
+                    input.setAttribute('aria-label', 'Weight for ' + member.Name);
+                    div.appendChild(input);
+                }
+                this.quotaVisibility();
+                el('quotaControls').hidden = false;
+                el('quotaMessage').textContent = '';
+            } catch (_) {
+                if (current()) el('quotaMessage').textContent = 'Could not load quota distribution.';
             }
         }
 
@@ -709,9 +821,11 @@ define([
 
         async flush() {
             if (!this.loaded || this.saving || !Object.keys(this.pending).length) return;
-            const invalid = [...this.form.querySelectorAll('input[type=number]')].find(input => !input.validity.valid);
+            const invalid = [...this.form.querySelectorAll('input[type=number]')].find(input => !input.disabled && !input.validity.valid);
             if (invalid) {
-                this.el('advanced').open = true;
+                if (this.el('quotaPolicy').contains(invalid)) {
+                    this.el('personal').open = this.el('quotaPolicy').open = true;
+                } else this.el('advanced').open = true;
                 if (invalid.id === 'numWatchLaterPollMinutes') this.el('pollRow').hidden = false;
                 invalid.reportValidity();
                 this.feedback('Enter a whole number within the range.');
@@ -731,6 +845,7 @@ define([
                     this.checkServer();
                 }
                 if (!Object.keys(this.pending).length) this.feedback('Saved');
+                if (this.el('quotaPolicy').open) this.loadQuota();
             } catch (_) {
                 if (generation !== this.generation) return;
                 this.pending = Object.assign(patch, this.pending);
