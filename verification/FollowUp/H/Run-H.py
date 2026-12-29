@@ -193,7 +193,7 @@ def revoke_transfer(users, call, video):
 def exercise(fixture, users, call, request, read, restart, backup):
     state = json.loads((fixture / 'client-state.json').read_text())
     info = call('System/Info/Public')
-    check('Native version', info['Version'] == '4.10.1.0')
+    check('Native version', info['Version'] == server.version_for_image(server.IMAGE))
     ids, roots, titles = {}, {}, {}
     for owner in users:
         uid = users[owner]['Id']
@@ -231,7 +231,8 @@ def exercise(fixture, users, call, request, read, restart, backup):
                     '-map', '0:v', '-map', '1:a', '-map', '2:a', '-metadata:s:a:0', 'language=eng',
                     '-metadata:s:a:1', 'language=nor', '-c:v', 'libx264', '-preset', 'ultrafast',
                     '-threads', '2', '-c:a', 'aac', '-movflags', '+faststart', source]
-            server.run(*(['ffmpeg'] if server.WINDOWS else ['docker', 'exec', server.NAME, '/bin/ffmpeg']), *args)
+            native_ffmpeg = '/app/emby/bin/ffmpeg' if server.LINUXSERVER else '/bin/ffmpeg'
+            server.run(*(['ffmpeg'] if server.WINDOWS else ['docker', 'exec', server.NAME, native_ffmpeg]), *args)
             published = call('FollowUpB/Publish', body=dict(OwnerUserId=users[owner]['Id'],
                 Source=source, VideoId='HFixture' + owner.upper() + '01'))
             ids[owner], roots[owner] = published['VideoId'], published['RootId']
@@ -439,4 +440,6 @@ if __name__ == '__main__':
     assert result.get('VolumeGone', True) and all(r['Passed'] for r in result['Observations'])
     result.pop('Container')
     name = 'GOOGLE' if GOOGLE else result['Platform'].upper()
+    if server.LINUXSERVER:
+        name += '-4103'
     (HERE / 'bin' / (name + '.json')).write_text(json.dumps(result, indent=2) + '\n')

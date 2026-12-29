@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
@@ -9,10 +11,10 @@ namespace Emby.YouTubePlugin;
 // the Windows contracts. Accept only those audited byte hashes on Linux.
 internal static partial class PersonalYouTubeNativeContractHash
 {
-    private sealed record PinnedAssembly(bool Verified);
+    private sealed record PinnedAssembly(IReadOnlyDictionary<string, (string Actual, string Canonical)>? Aliases);
     private static readonly ConditionalWeakTable<Assembly, PinnedAssembly> PinnedAssemblies = new();
 
-    // Only normalize an audited metadata-token change in one exact Linux
+    // Only normalize a reviewed contract in one exact Linux
     // assembly and complete method signature. Unknown builds retain their
     // actual hash and are rejected by the existing structural/body guards.
     internal static string Canonical(MethodBase method)
@@ -22,9 +24,10 @@ internal static partial class PersonalYouTubeNativeContractHash
         var actual = Convert.ToHexString(SHA256.HashData(bytes));
         if (!OperatingSystem.IsLinux()) return actual;
         var assembly = method.Module.Assembly;
-        if (!PinnedAssemblies.GetValue(assembly, VerifyPinnedAssembly).Verified) return actual;
+        var aliases = PinnedAssemblies.GetValue(assembly, VerifyPinnedAssembly).Aliases;
+        if (aliases == null) return actual;
         var key = Signature(method);
-        return AuditedLinuxAliases.TryGetValue(key, out var contract) && contract.Actual == actual ? contract.Canonical : actual;
+        return aliases.TryGetValue(key, out var contract) && contract.Actual == actual ? contract.Canonical : actual;
     }
 
     internal static string Signature(MethodBase method)
@@ -36,17 +39,38 @@ internal static partial class PersonalYouTubeNativeContractHash
             + "::" + method.Name + "(" + string.Join(",", method.GetParameters().Select(p => TypeSignature(p.ParameterType))) + ")";
     }
 
+    private static string AssemblyFile(Assembly assembly)
+    {
+        if (assembly.Location.Length != 0 || assembly.GetName().Name != "Emby.Dlna") return assembly.Location;
+        // Emby loads plugins from memory. The file may already have been
+        // replaced by an update, so also bind the loaded MVID below.
+        var paths = Plugin.ResolveService<MediaBrowser.Common.Configuration.IApplicationPaths>()!;
+        return Path.Combine(paths.ProgramDataPath, "plugins", "Emby.Dlna.dll");
+    }
+
     private static PinnedAssembly VerifyPinnedAssembly(Assembly assembly)
     {
         try
         {
             var name = assembly.GetName().Name + ".dll";
-            if (!AuditedLinuxAssemblies.TryGetValue(name, out var expected)) return new(false);
-            using var stream = File.OpenRead(assembly.Location);
+            if (!AuditedLinuxAssemblies.ContainsKey(name) && !Linux4103Assemblies.ContainsKey(name)) return new(null);
+            using var stream = File.OpenRead(AssemblyFile(assembly));
+            if (assembly.Location.Length == 0)
+            {
+                using var pe = new PEReader(stream, PEStreamOptions.LeaveOpen);
+                var metadata = pe.GetMetadataReader();
+                if (metadata.GetGuid(metadata.GetModuleDefinition().Mvid) != assembly.ManifestModule.ModuleVersionId)
+                    return new(null);
+                stream.Position = 0;
+            }
             using var sha = SHA256.Create();
-            return new(Convert.ToHexString(sha.ComputeHash(stream)) == expected);
+            var hash = Convert.ToHexString(sha.ComputeHash(stream));
+            if (AuditedLinuxAssemblies.TryGetValue(name, out var old) && hash == old) return new(AuditedLinuxAliases);
+            if (Linux4103Assemblies.TryGetValue(name, out var current) && hash == current) return new(Linux4103Aliases);
+            if (name == "Emby.Dlna.dll" && hash == UpdatedDlnaHash) return new(UpdatedDlnaAliases);
+            return new(null);
         }
-        catch (Exception) { return new(false); }
+        catch (Exception) { return new(null); }
     }
 
     private static string TypeSignature(Type type)

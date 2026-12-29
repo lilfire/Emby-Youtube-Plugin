@@ -44,13 +44,18 @@ internal static class SoftwareFixture
             // EnableAutoUpdate=false does not stop PluginUpdateTask. Updating
             // DLNA on disk mid-run changes the audited native contract at boot.
             foreach (var contract in new[] {
-                (Name: "PluginUpdateTask", Hash: "A5EBF0EBF520CECB53D2A67202366BEDF21237D334996DEF453DB398ABB023E0"),
-                (Name: "SystemUpdateTask", Hash: "D5EEB7D573BD1530FAF555B6CF206BB74DA006ED14C036CF2603BB83F3CFBDAA") })
+                (Name: "PluginUpdateTask", Hash: "A5EBF0EBF520CECB53D2A67202366BEDF21237D334996DEF453DB398ABB023E0",
+                    Linux4103: "D09B1E69326ECFC7EE52AEDB005B0944BE83A338DDCCFF4CC87E5DBE0B55D2B4"),
+                (Name: "SystemUpdateTask", Hash: "D5EEB7D573BD1530FAF555B6CF206BB74DA006ED14C036CF2603BB83F3CFBDAA",
+                    Linux4103: "72E00C288FB0E12E146755B1D8675A4C762332A66E2F2FD614202AE3BC1E1C33") })
             {
                 var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(
                     "Emby.Server.Implementations.ScheduledTasks." + contract.Name)).Single(t => t != null)!;
                 var execute = type.GetMethods(All).Single(m => m.Name == "Execute" && m.GetParameters().Length == 3);
-                if (execute.ReturnType != typeof(Task) || Convert.ToHexString(SHA256.HashData(execute.GetMethodBody()!.GetILAsByteArray()!)) != contract.Hash)
+                var hash = Convert.ToHexString(SHA256.HashData(execute.GetMethodBody()!.GetILAsByteArray()!));
+                if (execute.ReturnType != typeof(Task) || (hash != contract.Hash && !(OperatingSystem.IsLinux()
+                    && hash == contract.Linux4103 && Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(type.Assembly.Location)))
+                    == "EA6334BF747B5DC3E96B6BF49BD47ACE8DA1367C3F3B90FBA9D6AFA4882E72A8")))
                     throw new InvalidOperationException("Unsupported native fixture update task.");
                 var updatePatch = Activator.CreateInstance(harmony.GetType("HarmonyLib.HarmonyMethod", true)!, typeof(SoftwareFixture).GetMethod(nameof(BeforeUpdate), All)!)!;
                 HarmonyType.GetMethods().Single(m => m.Name == "Patch" && m.GetParameters().Length == 5)

@@ -18,17 +18,31 @@ public sealed partial class FixtureService
         var helper = Production("PersonalYouTubeNativeContractHash");
         var signatures = helper.GetMethod("Signature", all)!;
         var canonical = helper.GetMethod("Canonical", all)!;
-        var aliases = (IReadOnlyDictionary<string, (string Actual, string Canonical)>)helper.GetField("AuditedLinuxAliases", all)!.GetValue(null)!;
-        var pins = (IReadOnlyDictionary<string, string>)helper.GetField("AuditedLinuxAssemblies", all)!.GetValue(null)!;
+        var is4103 = AppDomain.CurrentDomain.GetAssemblies().Any(a => a.GetName().Name == "Emby.Api"
+            && a.GetName().Version == new Version(4, 10, 3, 0));
+        var prefix = is4103 ? "Linux4103" : "AuditedLinux";
+        var aliases = new Dictionary<string, (string Actual, string Canonical)>(
+            (IReadOnlyDictionary<string, (string Actual, string Canonical)>)helper.GetField(prefix + "Aliases", all)!.GetValue(null)!);
+        var pins = new Dictionary<string, string>(
+            (IReadOnlyDictionary<string, string>)helper.GetField(prefix + "Assemblies", all)!.GetValue(null)!);
         var methods = new Dictionary<string, MethodBase>();
         var assemblyHashes = new Dictionary<string, string>();
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies().Where(a => pins.ContainsKey(a.GetName().Name + ".dll")))
         {
-            using var file = File.OpenRead(assembly.Location);
+            var path = (string)helper.GetMethod("AssemblyFile", all)!.Invoke(null, new object[] { assembly })!;
+            using var file = File.OpenRead(path);
             using var sha = SHA256.Create();
             assemblyHashes.Add(assembly.GetName().Name + ".dll", Convert.ToHexString(sha.ComputeHash(file)));
+            if (is4103 && assembly.GetName().Name == "Emby.Dlna"
+                && assemblyHashes["Emby.Dlna.dll"] == (string)helper.GetField("UpdatedDlnaHash", all)!.GetRawConstantValue()!)
+            {
+                pins["Emby.Dlna.dll"] = assemblyHashes["Emby.Dlna.dll"];
+                var updated = (IReadOnlyDictionary<string, (string Actual, string Canonical)>)helper.GetField("UpdatedDlnaAliases", all)!.GetValue(null)!;
+                foreach (var pair in updated) aliases[pair.Key] = pair.Value;
+            }
             foreach (var type in assembly.GetTypes())
-            foreach (var method in type.GetMethods(all | BindingFlags.DeclaredOnly))
+            foreach (var method in type.GetMethods(all | BindingFlags.DeclaredOnly).Cast<MethodBase>()
+                .Concat(type.GetConstructors(all | BindingFlags.DeclaredOnly)))
             {
                 var key = (string)signatures.Invoke(null, new object[] { method })!;
                 if (aliases.ContainsKey(key)) methods.Add(key, method);

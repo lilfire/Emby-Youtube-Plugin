@@ -1,7 +1,7 @@
 """Prepare fresh D-owned Linux data; private originals live on Linux tmpfs."""
 import argparse, hashlib, ipaddress, json, pathlib, shutil, subprocess, xml.etree.ElementTree as ET
 from docker_control import command as docker_command
-from NativeVersions import IMAGES, version_for_image
+from NativeVersions import IMAGES, LINUXSERVER_4103, version_for_image
 from FixturePaths import owned
 
 root = pathlib.Path(__file__).resolve().parents[4]
@@ -19,9 +19,13 @@ for name in ('config', 'data'):
         ignore=shutil.ignore_patterns('youtube-personal', 'personal-channels-fixture*', '*.log'))
 shutil.copyfile(baseline/'test-auth.json', destination/'test-auth.json')
 (destination/'plugins').mkdir()
-for path in ('bin/Release/net6.0/Emby.YouTubePlugin.dll',
-    'verification/PersonalChannels/bin/Release/net6.0/PersonalChannelsFixture.dll',
-    'verification/FollowUp/D/Closure/Fixture/bin/Release/net6.0/FollowUpBFixture.dll'):
+plugins = ['bin/Release/net6.0/Emby.YouTubePlugin.dll',
+           'verification/FollowUp/D/Closure/Fixture/bin/Release/net6.0/FollowUpBFixture.dll']
+if a.image != LINUXSERVER_4103:
+    # The legacy test channel registers two synthetic URLs with no playable
+    # streams. They break native DLNA Search before the actual device checks.
+    plugins.append('verification/PersonalChannels/bin/Release/net6.0/PersonalChannelsFixture.dll')
+for path in plugins:
     shutil.copyfile(root/path, destination/'plugins'/pathlib.Path(path).name)
 (destination/'data/followup-b-software-only.fixture').write_text('software-only\n')
 (destination/'data/youtube-personal').mkdir(parents=True)

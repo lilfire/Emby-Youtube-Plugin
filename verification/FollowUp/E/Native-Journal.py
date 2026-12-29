@@ -17,7 +17,10 @@ import uuid
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 SETUP = HERE.parent / 'D' / 'Closure'
-IMAGE = 'codex-emby-d-verified:4.10.1.0'
+sys.path.insert(0, str(SETUP))
+from NativeVersions import LINUXSERVER_4103, version_for_image
+LINUXSERVER = '--linuxserver-4103' in sys.argv
+IMAGE = LINUXSERVER_4103 if LINUXSERVER else 'codex-emby-d-verified:4.10.1.0'
 NAME = 'emby-e-' + uuid.uuid4().hex[:12]
 WINDOWS = '--windows' in sys.argv
 HOOKS = '--hooks' in sys.argv
@@ -41,6 +44,8 @@ ROWS = []
 
 
 def run(*args, data=None):
+    if LINUXSERVER and args[:2] == ('docker', 'exec') and '/app/emby/bin/ffmpeg' not in args:
+        args = (*args[:2], '-e', 'LD_LIBRARY_PATH=', *args[2:])
     result = subprocess.run(args, input=data, capture_output=True, timeout=50)
     if result.returncode:
         raise RuntimeError(f'{args[0]} {args[1]} failed ({result.returncode})')
@@ -73,10 +78,10 @@ def prepare(work, fixture, configure=None):
         if configure:
             source = source.replace('verification/FollowUp/D/Closure/Fixture/', 'verification/FollowUp/F/Fixture/')
         if WINDOWS and name == 'Linux-Clients.py':
-            source = source[:source.index('inspection =')] + "expected_version = '4.10.1.0'\n" + source[source.index('token = json.loads'):]
+            source = source[:source.index('inspection =')] + "expected_version = '4.10.1.0'\nlinuxserver = False\n" + source[source.index('token = json.loads'):]
             source = source.replace("'/config/d-native-media/'", "str(fixture / 'media') + '/'")
             source = source.replace("docker('exec', a.container, 'mkdir', '-p', folder)", "pathlib.Path(folder).mkdir(parents=True)")
-            source = source.replace("docker('exec', a.container, '/bin/ffmpeg',", "subprocess.run(['ffmpeg',")
+            source = source.replace("docker('exec', a.container, ffmpeg,", "subprocess.run(['ffmpeg',")
             source = source.replace("+'_client.mp4')", "+'_client.mp4'], check=True, timeout=30)")
         (scripts / name).write_text(source, encoding='utf-8')
     common = pathlib.Path(run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip())
@@ -115,8 +120,8 @@ def prepare(work, fixture, configure=None):
             wrappers = fixture / 'personal-tools'
             wrappers.mkdir()
             for tool in ('yt-dlp', 'node', 'ffmpeg', 'ffprobe'):
-                (wrappers / tool).write_bytes(('#!/bin/sh\nLD_LIBRARY_PATH=/lib exec /lib/ld-linux-x86-64.so.2 '
-                    '--library-path /lib /d-tools/' + tool + ' "$@"\n').encode())
+                loader = '' if LINUXSERVER else 'LD_LIBRARY_PATH=/lib exec /lib/ld-linux-x86-64.so.2 --library-path /lib '
+                (wrappers / tool).write_bytes(('#!/bin/sh\n' + loader + 'exec /d-tools/' + tool + ' "$@"\n').encode())
     return scripts
 
 
@@ -198,6 +203,16 @@ def probe(fixture, restart, backup, exercise=None):
         admin = call('Users/AuthenticateByName', None, dict(Username=credentials['Name'], Pw=credentials['Password']))['AccessToken']
     software = call('FollowUpB/SoftwareFixture', body={})
     check('Native update tasks pinned', software['Installed'] and software['NativeUpdateTasksPinned'])
+    if LINUXSERVER:
+        status = call('YouTubePlugin/PersonalServerStatus')
+        for gate in ('Creation', 'References', 'Lists', 'Sync', 'Events', 'Sessions', 'GlobalOutput', 'Live'):
+            check(gate + ' installed', status[gate]['Installed'])
+        check('Native source barrier', status['Lists']['SourceBarrierInstalled'])
+        check('DLNA boundary', status['GlobalOutput']['DlnaInstalled'])
+        contracts = call('FollowUpD/NativeContractAudit')
+        check('Exact LinuxServer assembly pins', contracts['AssemblyPinsMatched'])
+        check('All runtime method signatures and hashes', contracts['AllAliasesMatched']
+              and contracts['ExpectedMethods'] == contracts['FoundMethods'] == 215)
     for account in state['Users']:
         owner = account['Owner']
         login = call('Users/AuthenticateByName', None, dict(Username=account['Name'], Pw=''))
@@ -219,6 +234,10 @@ def probe(fixture, restart, backup, exercise=None):
         users[owner]['Content'] = read(published[owner]['VideoPath'])
         check('Published ' + owner, published[owner]['ContentProofRecorded'])
     controls('baseline', True)
+    if LINUXSERVER:
+        sys.path.insert(0, str(HERE.parent / 'J'))
+        from Access4103 import check_access
+        check_access(PORT, state, users, published, request, call, check)
     if KEY_LOSS:
         private = str(fixture / 'data/data/youtube-personal') if WINDOWS else PRIVATE
         key = private + '/encryption.key'
@@ -622,8 +641,12 @@ def main(configure=None, exercise=None):
     output = HERE / 'bin' / (NAME + '.json')
     output.parent.mkdir(exist_ok=True)
     expected = digest(PLUGIN)
-    result = dict(EmbyVersion='4.10.1.0', Platform='Windows' if WINDOWS else 'Linux', PluginSHA256=expected,
+    if WINDOWS and LINUXSERVER:
+        raise ValueError('LinuxServer image requires Linux')
+    result = dict(EmbyVersion=version_for_image(IMAGE), Platform='Windows' if WINDOWS else 'Linux', PluginSHA256=expected,
                   Container=NAME, Port=PORT, Observations=ROWS)
+    if LINUXSERVER:
+        result['Image'] = IMAGE
     base = HERE / 'Closure/bin' if JOBS and WINDOWS else output.parent
     base.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=base, prefix='native-') as directory:
@@ -671,7 +694,8 @@ def main(configure=None, exercise=None):
             deadline = time.monotonic() + 75
             while time.monotonic() < deadline:
                 try:
-                    req = urllib.request.Request(f'http://127.0.0.1:{PORT}/emby/PersonalChannelsFixture/ProductionServiceGate',
+                    gate = 'FollowUpB/Global' if LINUXSERVER else 'PersonalChannelsFixture/ProductionServiceGate'
+                    req = urllib.request.Request(f'http://127.0.0.1:{PORT}/emby/{gate}',
                                                  headers={'X-Emby-Token': token})
                     with urllib.request.urlopen(req, timeout=5) as response:
                         if json.load(response)['Installed']:
@@ -741,12 +765,15 @@ def main(configure=None, exercise=None):
                         '--mount', f'type=volume,source={NAME}-backup,target=/backup',
                         '--entrypoint', '/bin/chown', IMAGE, '1001:1001', PRIVATE, '/history', '/backup')
                     mounts.extend(['--user', '1001:1001', '-e', 'HOME=/tmp'])
+                prefix = '/app/emby' if LINUXSERVER else ''
+                if LINUXSERVER:
+                    mounts += ['--workdir', prefix, '-e', 'LD_LIBRARY_PATH=/app/emby/lib:/app/emby/extra/lib']
                 run('docker', 'create', '--name', NAME, '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
                     '--cpus', '2', '--memory', '2048m', '-e', 'DOTNET_GCHeapHardLimit=0x18000000',
                     '-e', 'EMBY_YOUTUBE_HISTORY_ROOT=/history',
                     '-e', 'DOTNET_GCConserveMemory=9', '-p', f'127.0.0.1:{PORT}:18180', *mounts,
-                    '--entrypoint', '/system/EmbyServer', IMAGE, '-programdata', '/config', '-ffdetect', '/bin/ffdetect',
-                    '-ffmpeg', '/bin/ffmpeg', '-ffprobe', '/bin/ffprobe', '-noautorunwebapp', '-nosplash', '-service')
+                    '--entrypoint', prefix + '/system/EmbyServer', IMAGE, '-programdata', '/config', '-ffdetect', prefix + '/bin/ffdetect',
+                    '-ffmpeg', prefix + '/bin/ffmpeg', '-ffprobe', prefix + '/bin/ffprobe', '-noautorunwebapp', '-nosplash', '-service')
                 created = True
             start()
             if JOBS and not WINDOWS and not configure:

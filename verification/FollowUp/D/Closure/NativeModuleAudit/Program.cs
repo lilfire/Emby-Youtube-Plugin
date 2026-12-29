@@ -14,7 +14,8 @@ object Normalize(string path)
     foreach (var reference in module.AssemblyReferences.Where(r => r.Name is
         "MediaBrowser.Controller" or "MediaBrowser.Model" or "MediaBrowser.Common" or "Emby.Sqlite"))
     {
-        if (reference.Version != new Version(4, 10, 1, 0) && reference.Version != new Version(4, 10, 0, 40))
+        if (reference.Version != new Version(4, 10, 1, 0) && reference.Version != new Version(4, 10, 0, 40)
+            && reference.Version != new Version(4, 10, 3, 0))
             throw new InvalidDataException("Unreviewed native dependency version.");
         ignored.Add(new { Kind = "NativeReferenceVersion", Name = reference.Name, Value = reference.Version.ToString() });
         reference.Version = new Version(0, 0, 0, 0);

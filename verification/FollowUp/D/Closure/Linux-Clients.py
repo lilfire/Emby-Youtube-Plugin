@@ -1,7 +1,7 @@
 """Native Linux client libraries/users; no replacement transport or access logic."""
 import argparse, hashlib, io, json, pathlib, subprocess, tarfile, time, urllib.error, urllib.request
 from docker_control import command as docker_command, host_path
-from NativeVersions import version_for_image
+from NativeVersions import LINUXSERVER_4103, version_for_image
 
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser(); p.add_argument('--fixture', type=pathlib.Path, required=True)
@@ -15,6 +15,8 @@ assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
     or owned(fixture,'d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-')
 inspection = json.loads(subprocess.check_output(docker_command(['inspect', a.container]), text=True,timeout=20))[0]
 expected_version = version_for_image(inspection['Config']['Image'])
+linuxserver = inspection['Config']['Image'] == LINUXSERVER_4103
+ffmpeg = '/app/emby/bin/ffmpeg' if linuxserver else '/bin/ffmpeg'
 preparation = json.loads((fixture/'preparation.json').read_text())
 assert preparation['Image'] == inspection['Config']['Image']
 assert inspection['HostConfig']['PortBindings']['18180/tcp'] == [{'HostIp':'127.0.0.1', 'HostPort':'18182'}]
@@ -38,7 +40,10 @@ def call(path, method='GET', body=None, credential=None, headers=None):
     with urllib.request.urlopen(req, timeout=30) as response: data = response.read()
     return json.loads(data) if data else None
 
-def docker(*args): subprocess.run(docker_command(args), check=True, stdout=subprocess.DEVNULL,timeout=120)
+def docker(*args):
+    if linuxserver and args[0] == 'exec' and args[2] == 'mkdir':
+        args = ('exec', '-e', 'LD_LIBRARY_PATH=', *args[1:])
+    subprocess.run(docker_command(args), check=True, stdout=subprocess.DEVNULL, timeout=120)
 def save(): state_path.write_text(json.dumps(state, indent=2)+'\n')
 
 if not a.stop:
@@ -48,8 +53,11 @@ if not a.stop:
         try:
             info = call('System/Info/Public')
             assert info['Version'] == expected_version and info['ServerName'] == 'Isolated Watch State Test'
-            call('PersonalChannelsFixture/ProductionServiceGate', 'POST', {'DisableExperimentalGuard': True})
-            if call('PersonalChannelsFixture/ProductionServiceGate')['Installed']: break
+            if linuxserver:
+                if call('FollowUpB/Global')['DlnaInstalled']: break
+            else:
+                call('PersonalChannelsFixture/ProductionServiceGate', 'POST', {'DisableExperimentalGuard': True})
+                if call('PersonalChannelsFixture/ProductionServiceGate')['Installed']: break
         except Exception: pass
         if time.monotonic() > deadline: raise RuntimeError('Owned Linux fixture readiness timed out')
         time.sleep(.25)
@@ -58,7 +66,7 @@ if not a.stop:
     for owner in ('a', 'b'):
         folder = ('/config/b-fixture-media/' if a.provider_media else '/config/d-native-media/')+owner
         docker('exec', a.container, 'mkdir', '-p', folder)
-        docker('exec', a.container, '/bin/ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
+        docker('exec', a.container, ffmpeg, '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
             '-i', 'color=c='+('blue' if owner == 'a' else 'red')+':s=160x90:r=25:d=6', '-f', 'lavfi',
             '-i', 'anullsrc=r=44100:cl=stereo', '-t', '6', '-c:v', 'libx264', '-threads', '2', '-pix_fmt',
             'yuv420p', '-c:a', 'aac', '-y', folder+'/PrivateNativeVideo_'+owner+'_client.mp4')

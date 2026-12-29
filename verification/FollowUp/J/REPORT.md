@@ -1,5 +1,78 @@
 # J – serverversjoner, plattformer og distribusjon
 
+## Emby 4.10.3.0 på Linux x64, 29. desember 2026
+
+Arbeidsgrenen `emby-4.10.3-linux` bygger på `7fdcacd`. Release-DLL
+`DE5B5F7BF4192EF4FEFB2563DB9260324132CAA3D06A68B094A99804078CE913`
+ble prøvd i isolerte Docker-containere med samme image som Lilflix,
+`lscr.io/linuxserver/emby@sha256:c4a09b0defcf0cab1a08021d22dbb64004f6b4140b131604ab56c7f5b2cdd6db`.
+Serveren rapporterte 4.10.3.0. Prøvene brukte egne testkontoer, lokale
+mediefiler og syntetisk katalog. Edge kjørte på Windows. Klientene brukte
+lokal HTTP, og det ble ikke brukt Google-kontoer eller produksjonsdata.
+
+Den tidligere DLL-en stanset arbeideren med `UnsupportedNativeContract`,
+`UnsupportedServiceContract` og `UnverifiedListContract`. Den nye DLL-en
+aktiverte opprettelse, referanser, lister, Sync, hendelser, sesjoner, globale
+utganger og live-strømming. Kildebarrieren og DLNA-kontrollen var aktive.
+
+[Kontrakttabellen](../../../PersonalYouTubeNativeContractAliases4103.cs)
+binder metodehash og full signatur til eksakte SHA-256-verdier for seks
+DLL-er. [Generatoren](Generate-4103.py) kontrollerer sammenligningsrapportens SHA-256 før
+den leser 208 endrede metodehasher med samme oppløste instruksjoner, lokale
+variabler, unntaksområder og deklarert typeform. Fem andre kontroller ble
+gjennomgått separat for bibliotekspørring, filskriving, WebSocket,
+strømoppsett og undertekstformat. DLNA har to egne kontroller. I en kjørende
+server stemte alle 215 signaturene og hashene. Ved innlasting fra minne må
+også DLNA-modulens MVID stemme med filen på disk. Sync har egen filhash.
+`GetSyncJobs` og `GetSyncTargets` har nye kall til `AssertCanManageUser`.
+
+[Tilgangstestene](Access4103.py) bruker de faktiske HTTP-, WebSocket- og
+DLNA-rutene. Den eldre kanal-fixturen registrerte to testvideoer uten
+spillbare strømmer og utløste `NullReferenceException` i Emby DLNA
+`AddVideoResource`. Den ble utelatt fra LinuxServer-oppsettet. Offentlig
+DLNA-søk og metadata fungerte etterpå. Private tall-ID-er ga SOAP-feil.
+Private GUID-er ga samme rotmappe som en ukjent GUID, uten privat navn
+eller ressurslenke. Begge brukerne fikk bare egne hendelser via WebSocket.
+
+### Verifisering
+
+| Kjøring | Bestått |
+| --- | ---: |
+| [E](../E/Native-Journal.py), DLNA 1.5.9.0, kildeskifte, skadde journaler og profiler, tilbakekalling og omstart | 217/217 |
+| E med `--account` og DLNA 1.6.3.0, avspilling, HLS, slettet konto og omstart | 74/74 |
+| [F](../F/Native.py) med `--matrix`, innlogging, fremmed bruker-ID, utløpt, sperret, tilbakekalt og slettet konto | 171/171 |
+| F, jobbavbrudd, filrettigheter, sletting og ny konto med samme navn | 48/48 |
+| [H](../H/Run-H.py), Edge, bilder, hjem, gjenopptak, stopp av aktiv strøm og Sync | 145/145 |
+
+**655/655 kontroller** på 4.10.3.0. En separat regresjonsprøve med E
+`--account` på Linux 4.10.1.0 bestod 31/31. I H mottok eieren hele
+originalen på 2 200 992 byte med bekreftet SHA-256. Den andre brukeren fikk avslag både på filtilgang og på kvittering for overføring. Den aktive strømmen stanset ved
+tilbakekalling. En allerede lastet ned lokal kopi kunne fortsatt leses.
+Hver fullført kjøring kontrollerte DLL-hashen og at testcontainer,
+testvolumer og midlertidige serverdata var fjernet.
+
+Kommandoer fra repo-roten med eksisterende isolert WatchState-grunnlag,
+Docker, .NET 8 SDK, FFmpeg, Python med `websockets` og `playwright`,
+Edge og J-verktøyene for medietestene.
+
+```powershell
+dotnet build verification/FollowUp/D/Closure/Fixture/Fixture.csproj -c Release
+dotnet build verification/FollowUp/F/Fixture/Fixture.csproj -c Release
+python verification/FollowUp/E/Native-Journal.py --linuxserver-4103
+python verification/FollowUp/E/Native-Journal.py --linuxserver-4103 --account
+python verification/FollowUp/F/Native.py --linuxserver-4103 --matrix
+python verification/FollowUp/F/Native.py --linuxserver-4103
+python verification/FollowUp/H/Run-H.py --linuxserver-4103
+```
+
+For 1.6.3.0 la jeg den oppdaterte `Emby.Dlna.dll` med SHA-256
+`45395F20A9870FDC1AD3675C8E9B8271197023DFBD0DBDCA1F3B7271E892C52F`
+i den midlertidige serverens `plugins`-mappe før oppstart. Standardoppsettet
+bruker 1.5.9.0 fra imaget. Prøvene dekker disse Linux-byggene. Andre
+4.10.3.0-bygg, fysiske klienter og installasjon på Lilflix er uprøvd.
+
+## Historisk undersøkelse fra oktober 2026
+
 Undersøkelse utført 2026-10-14. **37 komponentobservasjoner og åtte
 pakkeobservasjoner fullførte. J sitt samlede ferdigkrav er fortsatt åpent.**
 Produksjonskode, allowlists og Lilflix er uendret. Ingen ny kandidat er

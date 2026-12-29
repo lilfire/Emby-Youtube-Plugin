@@ -151,12 +151,13 @@ internal static partial class PersonalYouTubeSyncGate
                 using (var sha = SHA256.Create())
                 {
                     var hash = Convert.ToHexString(sha.ComputeHash(input));
-                    // Linux 4.10.0.40 has the same audited managed Sync module
-                    // after explicit version/MVID normalization. Retain an
-                    // exact whole-file pin; method aliases alone are insufficient.
+                    // Linux 4.10.3.0 adds AssertCanManageUser to GetSyncJobs
+                    // and GetSyncTargets. Retain the whole-file pin for each build.
                     if (hash is not ("8656B3BA3F1003303BF1A9DAB71227785CC235E5D4A6FD768EF8EB9161AD8E8D"
                         or "9868510824784509FCE4DA2E8061C00F39AB8E4C0C0A5EA35330ED1A284B79BA")
-                        && !(OperatingSystem.IsLinux() && hash == "0897503C8F4C670D2369E666850B82382AB2F7B77C6B38DD1D314CA40F3E5D30"))
+                        && !(OperatingSystem.IsLinux() && hash is
+                            "0897503C8F4C670D2369E666850B82382AB2F7B77C6B38DD1D314CA40F3E5D30"
+                            or "5261E7FAAFC3711FA2496FD58C74E8F4ECC0878CEB3BA59D9C7DB209C5BA26A9"))
                         throw new InvalidDataException("Unsupported native Sync assembly.");
                 }
                 var harmonyAssembly = EmbeddedDependencyLoader.LoadHarmonyAssembly()!;

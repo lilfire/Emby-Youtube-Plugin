@@ -23,7 +23,7 @@ files = subprocess.check_output(['git', '-C', str(root), 'ls-tree', '-r', '--nam
 # A token sequence can match a *different* baseline method, so feeding the
 # generated table back in would expand the allowlist on every regeneration.
 sources = [name for name in files if '/' not in name and name.endswith('.cs')
-           and name != 'PersonalYouTubeNativeContractAliases.cs']
+           and not name.startswith('PersonalYouTubeNativeContractAliases')]
 expected = set()
 for name in sources:
     content = subprocess.check_output(['git', '-C', str(root), 'show', a.reference_revision+':'+name]).decode('utf-8-sig')
