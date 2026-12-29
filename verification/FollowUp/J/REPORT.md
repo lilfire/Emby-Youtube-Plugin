@@ -1,5 +1,41 @@
 # J – serverversjoner, plattformer og distribusjon
 
+## Forsiden under bibliotekoppdatering, 29. desember 2026
+
+Etter installasjon av `dfbd33c` fikk Lilflix HTTP 404 på `GetHomeSections`
+og `GetUserViews`. Administrasjonssiden viste fortsatt bibliotekene.
+Loggen viste `InvalidDataException` og avbrutte kall under `scan`.
+Det hjalp å deaktivere pluginen midlertidig. En isolert test på samme
+LinuxServer-image gjenskapte 404 for begge brukerne under native
+bibliotekskrivinger med 5 000 personoppføringer.
+
+Den nye versjonen tar den eksisterende kildeleselåsen før den bygger
+oversikten og overfører låsen til HTTP-svaret. Den kontrollerer fortsatt
+objekter, kildeversjon, eier og tilgang ved levering. En manglende
+skrivekontroll gir fremdeles avslag på den native serveren.
+
+[Regresjonstesten](Test-HomeInventory.py) bruker ekte Emby-ruter, egne
+testkontoer og [syntetiske mediefiler](../D/Closure/Fixture/InventoryLoad.cs).
+Med 5 000 personoppføringer fikk begge brukerne HTTP 200 på første kall
+under oppdateringen, etter 0,58 og 1,19 sekunder. Begge så offentlige
+videoer og egne private videoer. Krysstilgang ble avvist.
+
+Med 63 703 personoppføringer tok første kall 2,63 og 4,85 sekunder.
+Begge fikk HTTP 200 under skriving. Første kall etter skrivingen tok
+2,33 og 0,88 sekunder. Begge størrelsene bestod 24/24 kontroller.
+
+Release-DLL `5E1F7038BA67F5572BE05946AE8A4A4185F8D6502E1ABBCF05BD8FFCE176FE3C`.
+Den bestod 46 komponentkontroller og 145 nettklientkontroller. E-testene
+bestod 217 kontroller av kilder, journaler og tilbakekalling og 74
+kontroller av konto, HLS og øvrige tilgangsruter. Resultatene gjelder
+isolerte servere med syntetiske medier og DLNA 1.5.9.0.
+
+```powershell
+dotnet build verification/FollowUp/D/Closure/Fixture/Fixture.csproj -c Release
+python verification/FollowUp/J/Test-HomeInventory.py --linuxserver-4103 --people 5000
+python verification/FollowUp/J/Test-HomeInventory.py --linuxserver-4103
+```
+
 ## Emby 4.10.3.0 på Linux x64, 29. desember 2026
 
 Arbeidsgrenen `emby-4.10.3-linux` bygger på `7fdcacd`. Release-DLL

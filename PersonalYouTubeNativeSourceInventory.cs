@@ -159,40 +159,67 @@ internal sealed partial class PersonalYouTubeNativeAccess
     internal long PersonGraphBuilds, PersonGraphHits;
     internal SourceInventory? ReadSourceInventory(CancellationToken cancellationToken = default)
     {
-        if (!PersonalYouTubeNativeSourceBarrier.Snapshot().Installed)
+        var (inventory, reader) = AcquireSourceInventory(cancellationToken);
+        reader?.Dispose();
+        return inventory;
+    }
+
+    // A full scan can take longer than the interval between library writes.
+    // Admit the reader before scanning and transfer that same lease to the
+    // response. There is no unprotected gap between capture and use.
+    internal (SourceInventory? Inventory, IDisposable? Reader) AcquireSourceInventory(CancellationToken cancellationToken)
+    {
+        using (PersonalYouTubeTransferLease.EnterMonitor(_inventoryGate, cancellationToken))
         {
-            // Losing the supported server's write hooks is not permission to
-            // downgrade to an unversioned response. A portable SDK adapter can
-            // still use the full-scan resolver; native HTTP requires its barrier.
-            if (_library.GetType().FullName == "Emby.Server.Implementations.Library.LibraryManager")
-                throw new InvalidDataException("Native source barrier unavailable.");
-            return null;
-        }
-        using (PersonalYouTubeTransferLease.EnterMonitor(_inventoryGate))
-        {
-            // Capture may overlap normal scans or publication. Wait for a
-            // coherent new inventory; never reuse a snapshot invalidated by a
-            // writer, and never hold a native read context while waiting.
-            var deadline = Environment.TickCount64 + 5000;
+            var deadline = Environment.TickCount64 + (long)PersonalYouTubeTransferLease.MaximumWait.TotalMilliseconds;
             do
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (_inventory?.Current(this, true) == true) { Interlocked.Increment(ref InventoryHits); return _inventory; }
                 var state = PersonalYouTubeNativeSourceBarrier.Snapshot();
-                if (!state.Installed) throw new InvalidDataException("Native source barrier unavailable.");
-                if (state.Writers == 0)
+                if (!state.Installed)
                 {
-                    var next = new SourceInventory(this, PersonalYouTubeItemListGate.NativeScan(_library, new() { Recursive = true }), state.Version);
-                    if (next.Current(this, true))
+                    if (_library.GetType().FullName == "Emby.Server.Implementations.Library.LibraryManager")
+                        throw new InvalidDataException("Native source barrier unavailable.");
+                    return (null, null);
+                }
+                if (state.Writers == 0 && state.Waiting == 0)
+                {
+                    IDisposable? reader;
+                    try { reader = PersonalYouTubeNativeSourceBarrier.EnterRead(state.Version); }
+                    catch (IOException) { reader = null; }
+                    if (reader != null)
                     {
-                        Interlocked.Increment(ref InventoryBuilds);
-                        return _inventory = next;
+                        try
+                        {
+                            var inventory = CaptureInventory(state.Version, cancellationToken);
+                            if (inventory != null)
+                            {
+                                var lease = reader;
+                                reader = null;
+                                return (inventory, lease);
+                            }
+                        }
+                        finally { reader?.Dispose(); }
                     }
                 }
-                if (Environment.TickCount64 >= deadline) break;
                 if (cancellationToken.WaitHandle.WaitOne(20)) cancellationToken.ThrowIfCancellationRequested();
-            } while (true);
+            } while (Environment.TickCount64 < deadline);
             throw new InvalidDataException("Native source inventory did not settle.");
         }
+    }
+
+    private SourceInventory? CaptureInventory(long version, CancellationToken cancellationToken)
+    {
+        if (_inventory?.Current(this, true) == true)
+        {
+            Interlocked.Increment(ref InventoryHits);
+            return _inventory;
+        }
+        var items = PersonalYouTubeItemListGate.NativeScan(_library, new() { Recursive = true });
+        var next = new SourceInventory(this, items, version);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!next.Current(this, true)) return null;
+        Interlocked.Increment(ref InventoryBuilds);
+        return _inventory = next;
     }
 }

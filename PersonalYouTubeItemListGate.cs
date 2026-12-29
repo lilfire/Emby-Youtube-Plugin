@@ -369,27 +369,11 @@ internal static partial class PersonalYouTubeItemListGate
             // writer, release their source snapshot, and lose it to a publisher.
             preparationOwner=PersonalYouTubeTransferLease.TryEnterCancellable(_directory!,user?.Id??ServiceKeyOwner,PersonalYouTubeServiceReferenceGate.LeaseTimeout,__2.CancellationToken)
                 ??throw new ResourceNotFoundException("Items not found.");
-            var sourceInventory = _access!.ReadSourceInventory(__2.CancellationToken);
-            if(sourceInventory!=null)
-            {
-                var deadline=Environment.TickCount64+5000;
-                while(true)
-                {
-                    __2.CancellationToken.ThrowIfCancellationRequested();
-                    try {
-                        var source=PersonalYouTubeNativeSourceBarrier.EnterRead(sourceInventory.Version);
-                        preparationRead=new(PersonalYouTubeNativeSourceBarrier.Combine(preparationOwner!,source),__2.CancellationToken);
-                        preparationOwner=null;break;
-                    }
-                    catch(IOException)
-                    {
-                        if(Environment.TickCount64>=deadline) throw;
-                        if(__2.CancellationToken.WaitHandle.WaitOne(20)) __2.CancellationToken.ThrowIfCancellationRequested();
-                        sourceInventory=_access.ReadSourceInventory(__2.CancellationToken)??throw new InvalidDataException("Native source inventory unavailable.");
-                    }
-                }
-            }
-            else { preparationRead=new(preparationOwner,__2.CancellationToken);preparationOwner=null; }
+            var (sourceInventory, sourceReader) = _access!.AcquireSourceInventory(__2.CancellationToken);
+            if (sourceReader != null)
+                preparationOwner = PersonalYouTubeNativeSourceBarrier.Combine(preparationOwner, sourceReader);
+            preparationRead = new PendingRead(preparationOwner, __2.CancellationToken);
+            preparationOwner = null;
             BaseItem[] inventory;
             InternalScan.Value++;
             try { inventory = sourceInventory?.Items ?? _library!.GetItemList(new InternalItemsQuery { Recursive = true }); }
