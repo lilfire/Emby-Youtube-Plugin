@@ -77,7 +77,7 @@ internal static partial class PersonalYouTubeItemListGate
     {
         internal string Route = "";
         internal long Started;
-        internal double ScanMs, MetadataMs;
+        internal double ScanMs, PlaylistMs, MetadataMs;
         internal long Prepared, Returned, Writing, QueryGateTicks;
         internal int Excluded;
         private static double Ms(long ticks) => Math.Round(ticks * 1000.0 / Stopwatch.Frequency, 2);
@@ -87,6 +87,7 @@ internal static partial class PersonalYouTubeItemListGate
             {
                 Timings.Write("List", new {
                     Route, PrepareMs = Ms(Prepared - Started), ScanMs = Math.Round(ScanMs, 2),
+                    PlaylistMs = Math.Round(PlaylistMs, 2),
                     MetadataMs = Math.Round(MetadataMs, 2), Excluded, QueryGateMs = Ms(QueryGateTicks),
                     NativeMs = Ms(Returned - Prepared), FinalMs = Ms(Writing - Returned),
                     DeliveryMs = Ms(Stopwatch.GetTimestamp() - Writing)
@@ -416,7 +417,9 @@ internal static partial class PersonalYouTubeItemListGate
                 && string.IsNullOrEmpty(__1.GetType().GetProperty("ParentId")?.GetValue(__1) as string))
                 __1.GetType().GetProperty("Recursive")!.SetValue(__1, true);
             phase = "legacy-playlists";
+            var playlistStart = Stopwatch.GetTimestamp();
             _access!.ClassifyLegacyPlaylists(user,__2.CancellationToken);
+            var playlistMs = ElapsedMs(playlistStart);
             phase = "scan";
             var homeFoldersOnly = dto is "GetHomeSections" or "GetUserViews";
             var homeTiles = dto is "GetItems" or "GetSectionItems" or "GetLatestMedia" or "GetResumeItems";
@@ -612,9 +615,9 @@ internal static partial class PersonalYouTubeItemListGate
             else if(scope.Libraries) subject?.SetValue(__1, "");
             var elapsed = ElapsedMs(started);
             if(elapsed > 1000) Diagnose(dto, "slow-prefix", auth, null, elapsed, scanned, deniedCount,
-                FormattableString.Invariant($" scanMs={scanMs:0} ordinaryMs={ordinaryMs:0} metadataMs={metadataMs:0} metadataItems={metadata.Count} metadataQueryMs={context.MetadataQueryMs:0} metadataLinkMs={context.MetadataLinkMs:0} metadataSources={context.MetadataSources} metadataLinkReads={context.MetadataLinkReads}"));
+                FormattableString.Invariant($" scanMs={scanMs:0} playlistMs={playlistMs:0} ordinaryMs={ordinaryMs:0} metadataMs={metadataMs:0} metadataItems={metadata.Count} metadataQueryMs={context.MetadataQueryMs:0} metadataLinkMs={context.MetadataLinkMs:0} metadataSources={context.MetadataSources} metadataLinkReads={context.MetadataLinkReads}"));
             if (Timings.IsEnabled())
-                scope.Timing = new ListTiming { Route = dto, Started = started, ScanMs = scanMs,
+                scope.Timing = new ListTiming { Route = dto, Started = started, ScanMs = scanMs, PlaylistMs = playlistMs,
                     MetadataMs = metadataMs, Prepared = Stopwatch.GetTimestamp() };
             preparationRead=null;
             return true;
