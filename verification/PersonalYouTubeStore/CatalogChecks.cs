@@ -58,8 +58,17 @@ internal static class CatalogChecks
         check("Transport failure does not disclose request URL or key", !failure.ToString().Contains("synthetic-a")
             && !failure.ToString().Contains("googleapis"));
         mode = "quota";
-        var quota = await Reject<PersonalYouTubeJobFailure>(() => catalog.ReadPageAsync(snapshot, ca, null, CancellationToken.None));
-        check("Quota failure reports a safe reason with no fallback catalog", quota.Code == "YouTubeQuotaExceeded" && !quota.ToString().Contains("synthetic-a"));
+        // Daily exhaustion survives later requests for the same key. Keep the
+        // invalid-key cases below independent of this simulated quota response.
+        var limited = Guid.NewGuid();
+        store.Save(limited, 0, new[] { ca }, "synthetic-limited", false);
+        var exhausted = store.Prepare(limited);
+        before = requests.Count;
+        var quota = await Reject<PersonalYouTubeJobFailure>(() => catalog.ReadPageAsync(exhausted, ca, null, CancellationToken.None));
+        check("Quota failure reports a safe reason with no fallback catalog", quota.Code == "YouTubeQuotaExceeded"
+            && !quota.ToString().Contains("synthetic-limited") && requests.Count == before + 1 && requests.Last().Key == "synthetic-limited");
+        var blocked = await Reject<PersonalYouTubeJobFailure>(() => catalog.ReadPageAsync(exhausted, ca, null, CancellationToken.None));
+        check("Exhausted personal key stays blocked before HTTP", blocked.Code == "YouTubeQuotaExceeded" && requests.Count == before + 1);
         mode = "key-rejected";
         before = requests.Count;
         var rejected = await Reject<PersonalYouTubeJobFailure>(() => catalog.ReadPageAsync(snapshot, ca, null, CancellationToken.None));

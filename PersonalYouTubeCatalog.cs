@@ -86,6 +86,14 @@ internal sealed partial class PersonalYouTubeCatalog
 
     private static bool ValidToken(string token) => token.Length is > 0 and <= 2048 && !token.Any(char.IsControl);
 
+    private void RecordAttempt(Guid owner, long revision, bool personal, string query)
+    {
+        if (!ReferenceEquals(_client, Client)) return;
+        var endpoint = "/" + query.Split('?')[0] + "?";
+        if (personal) _store.RecordPersonalCall(owner, revision, endpoint);
+        else QuotaTracker.RecordCall(endpoint);
+    }
+
     private Task<JsonDocument> ReadAsync(string query, PersonalYouTubeStore.Prepared snapshot,
         CancellationToken cancellationToken)
     {
@@ -96,8 +104,7 @@ internal sealed partial class PersonalYouTubeCatalog
         {
             if (!_store.IsCurrent(snapshot) || (snapshot.ApiKey == null && key != ServerApiKey()?.Trim()))
                 throw new InvalidOperationException("Personal YouTube profile changed.");
-            if (snapshot.ApiKey == null && ReferenceEquals(_client, Client))
-                QuotaTracker.RecordCall("/" + query.Split('?')[0] + "?");
+            RecordAttempt(snapshot.OwnerUserId, snapshot.Revision, snapshot.ApiKey != null, query);
         }, cancellationToken, serverKey: snapshot.ApiKey == null);
     }
 }

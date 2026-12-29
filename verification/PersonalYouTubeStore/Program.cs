@@ -165,6 +165,33 @@ try
     PublicationJournalChecks.Run(root, Check);
     NativeCreationChecks.Run(root, Check);
     await TransferLeaseChecks.Run(root, Check);
+    var quotaOwner = Guid.NewGuid();
+    var otherOwner = Guid.NewGuid();
+    var saved = store.Save(quotaOwner, 0, new[] { channel }, "private-test", false);
+    var other = store.Save(otherOwner, 0, new[] { channel }, "other-test", false);
+    Parallel.For(0, 12, n => store.RecordPersonalCall(quotaOwner, saved.Revision, n % 3 == 0 ? "/search?" : "/channels?"));
+    var reloaded = new PersonalYouTubeStore(root).Read(quotaOwner);
+    Check("Parallel quota writes survive reopening without editing channels or revision",
+        reloaded.Revision == saved.Revision && reloaded.Channels.SequenceEqual(saved.Channels)
+        && PersonalYouTubeQuotaView.From(reloaded) is { SearchCallsToday: 4, OtherUnitsToday: 8 });
+    Check("No usage shared with another owner", PersonalYouTubeQuotaView.From(store.Read(otherOwner))
+        is { SearchCallsToday: 0, OtherUnitsToday: 0 });
+    var oldDay = reloaded with { Usage = reloaded.Usage! with { Day = QuotaTracker.CurrentQuotaDay().AddDays(-1) } };
+    Check("Previous Pacific day is hidden", PersonalYouTubeQuotaView.From(oldDay)
+        is { SearchCallsToday: 0, OtherUnitsToday: 0 });
+    var retained = store.Save(quotaOwner, saved.Revision, Array.Empty<string>(), null, false);
+    var sameKey = store.Save(quotaOwner, retained.Revision, new[] { channel }, "private-test", false);
+    Check("Unchanged key retains usage through edits", retained.Usage == reloaded.Usage && sameKey.Usage == reloaded.Usage);
+    var changedKey = store.Save(quotaOwner, sameKey.Revision, new[] { channel }, "replacement-test", false);
+    Denied<InvalidOperationException>("Old sends cannot charge replacement key",
+        () => store.RecordPersonalCall(quotaOwner, saved.Revision, "/search?"));
+    Check("Replacement key starts fresh", PersonalYouTubeQuotaView.From(store.Read(quotaOwner))
+        is { SearchCallsToday: 0, OtherUnitsToday: 0 });
+    store.RecordPersonalCall(quotaOwner, changedKey.Revision, "/search?");
+    var cleared = store.Save(quotaOwner, changedKey.Revision, new[] { channel }, null, true);
+    Check("Cleared key drops usage", cleared.Usage == null && PersonalYouTubeQuotaView.From(cleared) == null);
+    store.RecordPersonalCall(otherOwner, other.Revision, "/channels?");
+    Check("Deletion drops usage", store.Delete(otherOwner, other.Revision).Usage == null);
     var coverage = new PersonalYouTubeQueryCoverage(new long[] { 1 });
     Check("Inventory without a filtered source cannot prove initial denials", !coverage.Covers(new long[] { 1 }));
     Check("No filtered source cannot prove an empty response", !coverage.Covers(Array.Empty<long>()));

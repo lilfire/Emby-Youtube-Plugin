@@ -105,6 +105,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
             this.el('PersonalKeyStatus').textContent = this.el('PersonalLimits').textContent = this.el('KeyHelp').textContent = '';
             this.el('Mine').replaceChildren();
             this.el('Count').textContent = '';
+            this.renderQuota(null);
             this.el('Empty').hidden = this.el('Max').hidden = true;
             this.confirmDelete(false);
             this.closeResults();
@@ -141,6 +142,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
 
         changed() {
             this.conflict = true;
+            this.renderQuota(null);
             this.jobNumber++;
             this.searchNumber++;
             this.searching = false;
@@ -176,7 +178,9 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
         }
 
         render(profile) {
+            this.quota = null;
             this.profile = profile;
+            this.renderQuota(profile.HasApiKey ? profile.Quota : null);
             this.channels = [...profile.Channels];
             this.removed.clear();
             this.removeKey = false;
@@ -189,6 +193,27 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
                 profile.HasServerApiKey ? 'Du kan la feltet stå tomt.' : missingKey;
             this.el('Key').open = !this.hasKey() && this.enabled;
             this.renderLists();
+        }
+
+        renderQuota(quota) {
+            const summary = this.el('Quota');
+            if (!quota) {
+                this.quota = null;
+                summary.hidden = true;
+                this.el('QuotaUnits').textContent = this.el('QuotaSearch').textContent = '';
+                return;
+            }
+            // A job poll may finish after a more recent channel lookup.
+            const last = this.quota;
+            if (last && (quota.Day < last.Day || quota.Day === last.Day &&
+                (quota.SearchCallsToday < last.SearchCallsToday || quota.OtherUnitsToday < last.OtherUnitsToday))) return;
+            this.quota = quota;
+            const warning = pct => pct >= 100 ? ' · Grensen er nådd' : pct >= 70 ? ' · Nær grensen' : '';
+            const used = 100 * quota.OtherUnitsToday / quota.OtherDailyLimit;
+            this.el('QuotaUnits').textContent = 'Estimert kvotebruk ' + used.toFixed(1).replace('.', ',') + ' %' + warning(used);
+            this.el('QuotaSearch').textContent = 'Søk ' + quota.SearchCallsToday + ' / ' + quota.SearchDailyLimit +
+                warning(100 * quota.SearchCallsToday / quota.SearchDailyLimit);
+            summary.hidden = false;
         }
 
         hasKey() { return this.profile && (this.profile.HasApiKey || this.profile.HasServerApiKey); }
@@ -227,6 +252,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
                 const job = await this.call('YouTubePlugin/MyJob');
                 if (number !== this.jobNumber || !this.valid(generation, job)) return;
                 if (job.ProfileRevision && job.ProfileRevision !== this.profile.Revision) { this.changed(); return; }
+                if (this.profile.HasApiKey && job.Quota) this.renderQuota(job.Quota);
                 const wasEnabled = this.enabled;
                 this.enabled = job.State !== 'Disabled' && !this.denied;
                 const messages = {
@@ -289,6 +315,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
                         this.job.textContent = disabled;
                         return;
                     }
+                    if (this.profile.HasApiKey && result.Quota) this.renderQuota(result.Quota);
                     for (const item of result.Items || []) this.info.set(item.Id, item);
                     if (result.ErrorCode) {
                         this.searchStatus.textContent = searchErrors[result.ErrorCode] || 'Kunne ikke hente kanaler. Prøv igjen.';

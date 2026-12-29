@@ -7,7 +7,7 @@ from settings_server import (CONFIG, ID, JOB, PROFILE, SEARCH, STATUS, WORK, cha
                              lookup, mock, name, request, restart, wait)
 
 
-def open_view(browser, who, mobile=False, dark=False):
+def open_view(browser, who, mobile=False, dark=False, suffix='-settings2'):
     width, height = (390,844) if mobile else (1366,768)
     page = browser.new_page(viewport={'width':width,'height':height}, has_touch=mobile, is_mobile=mobile,
                             color_scheme='dark' if dark else 'light', locale='en-US')
@@ -30,7 +30,7 @@ def open_view(browser, who, mobile=False, dark=False):
     form.locator('button[type=submit]').click()
     page.wait_for_function("() => window.ApiClient && ApiClient.getCurrentUserId() && !location.hash.includes('login')")
     admin = who == 'admin'
-    page.goto(web+'configurationpage?name=YouTube'+('Configuration' if admin else 'PersonalSettings')+'-remote1')
+    page.goto(web+'configurationpage?name=YouTube'+('Configuration' if admin else 'PersonalSettings')+suffix)
     page.locator('#youtubeConfigurationRoot' if admin else '.ytPersonalForm').wait_for()
     page.wait_for_timeout(500)
     # Emby uses its own theme, independently of prefers-color-scheme.
@@ -222,6 +222,8 @@ def personal(browser,mobile,dark):
     q=el('#ytChannelQuery')
     expect(q).to_be_enabled()
     initial = request(PROFILE,actor='alice')
+    assert initial.get('Quota') is None
+    expect(el('.ytQuota')).to_be_hidden()
     calls = []
     p.on('request',lambda req:calls.append(1) if SEARCH in req.url else None)
     def search(text, count):
@@ -369,6 +371,10 @@ def server_checks():
     assert log()[n:]==['search personal'] and count()==before
     save_as(actor,[],ApiKey='personal-test')
     assert lookup('@tur2')['Items'][0]['Id']==channel(2) and len(lookup('ok')['Items'])==5 and count()==before
+    usage = request(PROFILE,actor='alice')['Quota']
+    assert usage['SearchCallsToday']==1 and usage['OtherUnitsToday']==1
+    assert usage['SearchDailyLimit']==100 and usage['OtherDailyLimit']==10000
+    assert not request(PROFILE,actor='bob').get('Quota')
     assert lookup('timeout')['ErrorCode']=='YouTubeUnavailable'
     fresh('alice')
     assert lookup('quota')['ErrorCode']=='DirectLookupAvailable'
@@ -378,6 +384,10 @@ def server_checks():
     assert len(log())==n and count()==before
     save_as(actor,[],ApiKey='full-test')
     assert lookup('quota')['ErrorCode']=='SearchQuotaExceeded'
+    quota = request(PROFILE,actor=actor)['Quota']
+    assert quota['SearchCallsToday']==1 and quota['OtherUnitsToday']==1
+    assert lookup('again')['ErrorCode']=='SearchQuotaExceeded'
+    assert request(PROFILE,actor=actor)['Quota']==quota
     fresh(actor)
     assert lookup('@tur2')['Items'][0]['Id']==channel(2)
     for f in ['/config/data/youtube-plugin.log','/config/logs/embyserver.txt']:
@@ -397,6 +407,7 @@ def profile_checks(browser):
     request(CONFIG,dict(ApiKey='bad-test'))
     assert lookup('abc')['ErrorCode']=='ServerKeyRejected'
     request(CONFIG,dict(ApiKey=''))
+    expect(el('.ytQuota')).to_be_hidden()
     el('#ytPersonalApiKey').fill('bad-test')
     el('.ytSaveKey').click()
     expect(el('#ytChannelQuery')).to_be_enabled()
@@ -404,14 +415,27 @@ def profile_checks(browser):
     el('#ytChannelQuery').fill('Tur')
     el('#ytChannelQuery').press('Enter')
     expect(el('.ytSearchStatus')).to_contain_text('personlige nøkkel')
+    expect(el('.ytQuotaSearch')).to_have_text('Søk 1 / 100')
     el('#ytPersonalApiKey').fill('personal-test')
     el('.ytSaveKey').click()
     expect(el('.ytPersonalStatus')).to_have_text('Nøkkelen er lagret.')
+    expect(el('.ytQuotaSearch')).to_have_text('Søk 0 / 100')
     el('#ytChannelQuery').press('Enter')
     expect(el('.ytMatches .ytChannel')).to_have_count(5)
     el('.ytMatches button').first.click()
     el('.ytPersonalSave').click()
     expect(el('.ytPersonalAvailability')).to_contain_text('1 video tilgjengelig',timeout=12000)
+    expect(el('.ytQuotaSearch')).to_have_text('Søk 1 / 100')
+    quota = request(PROFILE,actor='alice')['Quota']
+    # channels.list, playlistItems.list and videos.list are separate requests.
+    assert quota['OtherUnitsToday']==3 and request(JOB,actor='alice')['Quota']==quota
+    bookmark = open_view(browser,'alice',suffix='-remote1')
+    expect(bookmark.locator('[data-title="YouTube"][data-controller*="YouTubePersonalSettingsjs-"]')).to_have_attribute(
+        'data-controller','configurationpage?name=YouTubePersonalSettingsjs-settings2')
+    expect(bookmark.locator('.ytCount')).to_have_text('(1)')
+    expect(bookmark.locator('#ytChannelQuery')).to_be_enabled()
+    expect(bookmark.locator('.ytQuotaSearch')).to_have_text('Søk 1 / 100')
+    bookmark.close()
     el('.ytClose').click()
     el('.ytMine button').last.click()
     el('.ytPersonalSave').click()
@@ -426,6 +450,8 @@ def profile_checks(browser):
     el('.ytPersonalDelete').click()
     expect(el('.ytPersonalStatus')).to_contain_text('slettet')
     assert not request(PROFILE,actor='alice')['HasApiKey']
+    expect(el('.ytQuota')).to_be_hidden()
+    assert not request(PROFILE,actor='alice').get('Quota')
     save_as('alice',[channel(99),channel(2)])
     wait(lambda:request(JOB,actor='alice')['State'] in ['Failed','Ready'])
     p.reload()
@@ -439,12 +465,18 @@ def profile_checks(browser):
     el('.ytPersonalSave').click()
     expect(el('.ytPersonalStatus')).to_have_text('Kanalene er lagret.')
     assert request(PROFILE,actor='alice')['Channels']==[channel(99),channel(2),channel(3)]
+    # Stop the previous view's automatic lookup before measuring two batches.
+    p.close()
     profile=save_as('alice',[channel(n) for n in range(10,110)],ApiKey='no-video-test')
-    wait(lambda:request(JOB,actor='alice')['State']=='Failed')
+    def failed():
+        job = request(JOB,actor='alice')
+        return job['ProfileRevision']==profile['Revision'] and job['State']=='Failed'
+    wait(failed)
     n=docker('logs',mock).count('channels personal')
     result=request(SEARCH,dict(ExpectedRevision=profile['Revision'],ResolveSaved=True),'alice')
     assert len(result['Items'])==99 and docker('logs',mock).count('channels personal')==n+2
-    p.reload()
+    p=open_view(browser,'alice')
+    el=p.locator
     expect(el('.ytMax')).to_be_visible()
     assert el('.ytMine .ytChannel').count()==100
     el('#ytChannelQuery').fill('@tur2')

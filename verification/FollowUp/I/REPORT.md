@@ -1,5 +1,43 @@
 # I — YouTube-innstillinger og kanalsøk, 29. desember 2026
 
+## Oppgradering og personlig kvote 29. desember
+
+I isolert Emby Web på Edge ga skjemaet fra `37b8815` sammen med
+JavaScript fra `282e443` en TypeError før henting av profilen.
+Kanaltelleren manglet og søkefeltet forble deaktivert. Begge versjonene
+brukte `remote1`. De nye menyene og skriptene bruker `settings2`.
+Både gammel og ny sidelenke hentet riktig skript, viste én kanal og
+aktiverte søk i en profil med én lagret kanal. Forsøket viser en mulig
+årsak til det innrapporterte skjermbildet. Nettleserens faktiske
+mellomlager på klienten er ikke undersøkt.
+
+Brukere med lagret personlig nøkkel ser estimert dagsforbruk i Emby og
+antall søk. Andre klienter og annen bruk av samme Google-prosjekt kan
+påvirke den reelle kvoten. Målingen begynner med denne oppdateringen.
+Søk og andre kall telles separat ved utsending. Profilen beholder
+målingen ved kanalendringer og omstart. Bytte til en annen nøkkel,
+fjerning av nøkkel og sletting av profilen nullstiller den. Døgnet
+følger samme stillehavstid som administratorens teller.
+
+Prøver i eget worktree med syntetiske kontoer og simulerte Google-svar
+dekket blant annet følgende.
+
+- 68 av 68 DOM-kontroller og 241 av 241 kontroller i
+  `verification/PersonalYouTubeStore/PersonalYouTubeVerification.csproj`.
+- Isolert Emby 4.10.1.0 og Edge på mobil og PC i lyst og mørkt tema.
+  Personlig bruk overlevde omstart. Et navnesøk og ett kanalabonnement
+  ga ett søk og tre øvrige kall. Et kvotestoppet søk uten utgående
+  forespørsel endret ingen teller.
+- En egen prøvenøkkel med oppbrukt kvote ble holdt adskilt fra testen
+  for avvist nøkkel. Før delingen stoppet døgnsperren også det neste
+  forsøket med samme nøkkel før forespørselen ble sendt.
+
+I prøven med 100 kanaler og simulert feil ved videohenting svarte
+Emby én gang med 404 på brukerens `Views`. Det var et separat kall fra
+Emby Web. Prøven av de to kanaloppslagene, listen med 100 kanaler og
+deaktivert «Legg til» besto. Testen lukker nå det forrige vinduet før
+måling og venter på feilstaten for riktig profilrevisjon.
+
 ## Integrasjon på main 29. desember
 
 Etter at G kom inn på `ac6a1ce`, ble I integrert og prøvd på nytt på

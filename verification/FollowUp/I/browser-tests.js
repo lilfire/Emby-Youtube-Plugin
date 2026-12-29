@@ -41,6 +41,32 @@ async function runBaseline() {
     controller.destroy({});
 }
 async function runTests() {
+    setup();
+    const quota = {Day:'2026-12-29',OtherUnitsToday:1520,OtherDailyLimit:10000,SearchCallsToday:5,SearchDailyLimit:100};
+    const badge = controller.el('Quota');
+    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings2'));
+    assert('hide-quota-without-usage', badge.hidden);
+    controller.render({...profile(),Quota:quota});
+    assert('personal-quota', !badge.hidden && badge.textContent.includes('15,2 %') && badge.textContent.includes('Søk 5 / 100'));
+    const delayedPoll = controller.loadJob();
+    controller.query.value='test';
+    const search = controller.search();
+    pending[1].resolve({OwnerUserId:ownerA,Items:[],Quota:{...quota,SearchCallsToday:6}});
+    await search;
+    pending[0].resolve({OwnerUserId:ownerA,State:'Idle',ProfileRevision:1,Quota:quota});
+    await delayedPoll;
+    assert('older-poll-does-not-undo-search', badge.textContent.includes('Søk 6 / 100'));
+    controller.renderQuota({...quota,OtherUnitsToday:7000,SearchCallsToday:100});
+    assert('quota-warnings', badge.textContent.includes('Nær grensen') && badge.textContent.includes('Grensen er nådd'));
+    controller.renderQuota({...quota,Day:'2026-12-30',OtherUnitsToday:0,SearchCallsToday:0});
+    assert('daily-reset', badge.textContent.includes('0,0 %') && badge.textContent.includes('Søk 0 / 100'));
+    controller.render({...profile(),HasApiKey:false,HasServerApiKey:true,Quota:quota});
+    assert('server-key-never-shows-usage', badge.hidden && !badge.textContent.includes('Søk'));
+    controller.render({...profile(),Quota:quota});
+    api.owner=ownerB;
+    controller.valid();
+    assert('clear-quota-on-switch', badge.hidden && !badge.textContent.includes('15,2'));
+
     for (const state of ['Disabled','Idle','WaitingForSettings','Queued','Cleaning','Fetching','Ready','Cancelled','Deleted','Failed']) {
         setup(); const task = controller.loadJob(); pending.shift().resolve({OwnerUserId:ownerA,ProfileRevision:1,State:state,CompletedVideos:2,TotalVideos:3}); await task;
         assert('visible-state-' + state, controller.job.textContent.length > 10 && controller.job.textContent !== 'Jobbstatus er ikke tilgjengelig.');

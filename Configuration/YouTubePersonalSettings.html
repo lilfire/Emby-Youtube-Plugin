@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs-remote1"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs-settings2"
      class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false"
      data-forcescrollbar="true" data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -9,6 +9,7 @@
         .ytPersonalForm p:empty { display: none; }
         .ytPersonalForm h2 { font-size: 1.2em; }
         .ytPersonalForm :is(.ytLine, .ytChannel, .ytActions) { display: flex; align-items: center; gap: .75em; justify-content: space-between; }
+        .ytPersonalForm .ytQuota { flex-wrap: wrap; padding: .8em; border-radius: .5em; background: color-mix(in srgb, currentColor 7%, transparent); }
         .ytPersonalForm .ytActions { justify-content: flex-start; flex-wrap: wrap; }
         .ytPersonalForm :is(button,summary) { margin: 0; min-height: 2.75em; cursor: pointer; white-space: normal; }
         .ytPersonalForm :is(.ytAction, a) { font: inherit; color: inherit; background: transparent; border: none; }
@@ -48,6 +49,11 @@
     </style>
     <div class="scrollSlider flex-grow" style="padding: 4.5em 1.15em 7em;">
         <div class="readOnlyContent ytPersonalForm">
+            <div class="ytLine ytQuota" role="group" aria-label="Dagens forbruk i Emby med din personlige nøkkel" hidden>
+                <strong>Personlig nøkkel</strong>
+                <span class="ytQuotaUnits"></span>
+                <span class="ytQuotaSearch"></span>
+            </div>
             <form class="ytSearchForm" role="search">
                 <h2><label for="ytChannelQuery">Finn en kanal</label></h2>
                 <div class="ytLine">
@@ -69,7 +75,7 @@
             <p class="ytEmpty" hidden>Søk etter en kanal og velg Legg til.</p>
             <div class="ytMine"></div>
             <p class="ytMax" hidden>Du har nådd grensen på 100 kanaler. Fjern en kanal før du legger til en ny.</p>
-            <p class="ytPersonalStatus" role="status" aria-live="polite"></p>
+            <p class="ytPersonalStatus" role="status" aria-live="polite">Laster inn kanalene … Hvis siden ikke svarer, oppdater den i nettleseren.</p>
             <p class="ytPersonalAvailability" role="status" aria-live="polite"></p>
             <div class="ytPersonalSaveBar ytActions">
                 <button is="emby-button" type="button" class="raised button-submit ytPersonalSave" disabled>Lagre og oppdater</button>

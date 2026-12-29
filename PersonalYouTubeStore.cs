@@ -10,7 +10,11 @@ namespace Emby.YouTubePlugin;
 internal sealed class PersonalYouTubeStore
 {
     internal sealed record View(Guid OwnerUserId, Guid CollectionId, Guid GenerationId,
-        long Revision, long KeyRevision, string State, string[] Channels, bool HasApiKey);
+        long Revision, long KeyRevision, string State, string[] Channels, bool HasApiKey)
+    {
+        internal DailyUsage? Usage { get; init; }
+    }
+    internal sealed record DailyUsage(DateTime Day, long SearchCalls, long OtherUnits);
     internal sealed record Prepared(Guid OwnerUserId, Guid CollectionId, Guid GenerationId,
         long Revision, long KeyRevision, string[] Channels, string? ApiKey);
     internal sealed class Generation
@@ -21,6 +25,8 @@ internal sealed class PersonalYouTubeStore
         public long KeyRevision { get; set; }
         public string[] Channels { get; set; } = Array.Empty<string>();
         public string? EncryptedApiKey { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public DailyUsage? Usage { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? PendingApiKey { get; set; }
     }
@@ -75,6 +81,7 @@ internal sealed class PersonalYouTubeStore
             bool needsWrite = scrub && doc.Current.State != "Deleted";
             doc.Current.State = "Deleted";
             doc.Current.EncryptedApiKey = null;
+            doc.Current.Usage = null;
             doc.Current.PendingApiKey = null;
             doc.Current.Channels = Array.Empty<string>();
             if (needsWrite) Replace(path, JsonSerializer.SerializeToUtf8Bytes(doc));
@@ -83,7 +90,28 @@ internal sealed class PersonalYouTubeStore
     }
     private static View PublicView(Document doc) => new(doc.OwnerUserId, doc.Current.CollectionId,
         doc.Current.GenerationId, doc.Revision, doc.Current.KeyRevision, doc.Current.State,
-        doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null);
+        doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null) { Usage = doc.Current.Usage };
+
+    // Count only actual sends under the same owner lock as key replacement.
+    // Usage is metadata, never a settings edit or a new publication revision.
+    internal void RecordPersonalCall(Guid owner, long revision, string endpoint)
+    {
+        using var scope = _storage.Enter();
+        var doc = Load(owner);
+        if (doc == null || doc.Revision != revision || doc.Current.EncryptedApiKey == null)
+            throw new InvalidOperationException("Personal YouTube profile changed.");
+        var today = QuotaTracker.CurrentQuotaDay();
+        var previous = doc.Current.Usage;
+        var usage = previous?.Day == today ? previous : new DailyUsage(today, 0, 0);
+        var charge = QuotaTracker.Classify(endpoint);
+        doc.Current.Usage = usage with
+        {
+            SearchCalls = usage.SearchCalls + (charge.IsSearch ? 1 : 0),
+            OtherUnits = usage.OtherUnits + charge.OtherUnits
+        };
+        Replace(ProfilePath(owner), JsonSerializer.SerializeToUtf8Bytes(doc));
+    }
+
     internal View Read(Guid owner)
     {
         if (!File.Exists(ProfilePath(owner)))
@@ -138,12 +166,13 @@ internal sealed class PersonalYouTubeStore
                 var key = apiKey == null && !clearApiKey ? retainedKey : null;
                 var old = doc.Current;
                 doc.Retired = doc.Retired.Append(new Generation { CollectionId = old.CollectionId, GenerationId = old.GenerationId, State = "Deleted", KeyRevision = old.KeyRevision }).ToArray();
-                doc.Current = new Generation { CollectionId = old.CollectionId, GenerationId = Guid.NewGuid(), KeyRevision = old.KeyRevision };
+                doc.Current = new Generation { CollectionId = old.CollectionId, GenerationId = Guid.NewGuid(), KeyRevision = old.KeyRevision, Usage = old.Usage };
                 if(key != null) doc.Current.EncryptedApiKey = Encrypt(doc, key);
             }
             doc.Current.Channels = channels.Distinct(StringComparer.Ordinal).ToArray();
             if (clearApiKey || apiKey != null)
             {
+                if (clearApiKey || apiKey != retainedKey) doc.Current.Usage = null;
                 doc.Current.KeyRevision = checked(doc.Current.KeyRevision + 1);
                 doc.Current.EncryptedApiKey = apiKey == null ? null : Encrypt(doc, apiKey);
                 doc.Current.PendingApiKey = null;
@@ -193,6 +222,7 @@ internal sealed class PersonalYouTubeStore
         doc.Current.State = "Deleted";
         doc.Current.Channels = Array.Empty<string>();
         doc.Current.EncryptedApiKey = null;
+        doc.Current.Usage = null;
         doc.Current.PendingApiKey = null;
         doc.Current.KeyRevision = checked(doc.Current.KeyRevision + 1);
         doc.Revision = checked(doc.Revision + 1);

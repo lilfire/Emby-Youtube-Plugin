@@ -47,6 +47,20 @@ public sealed class PersonalYouTubeProfileView
     public bool HasApiKey { get; set; }
     public bool HasServerApiKey { get; set; }
     public PersonalYouTubeLimitsView? Limits { get; set; }
+    public PersonalYouTubeQuotaView? Quota { get; set; }
+}
+
+public sealed record PersonalYouTubeQuotaView(DateTime Day, long SearchCallsToday, long SearchDailyLimit,
+    long OtherUnitsToday, long OtherDailyLimit)
+{
+    internal static PersonalYouTubeQuotaView? From(PersonalYouTubeStore.View profile)
+    {
+        if (!profile.HasApiKey) return null;
+        var today = QuotaTracker.CurrentQuotaDay();
+        var usage = profile.Usage?.Day == today ? profile.Usage : null;
+        return new(today, usage?.SearchCalls ?? 0, QuotaTracker.SearchDailyLimit,
+            usage?.OtherUnits ?? 0, QuotaTracker.OtherDailyLimit);
+    }
 }
 
 public sealed class PersonalYouTubeLimitsView
@@ -121,6 +135,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         OwnerUserId = value.OwnerUserId, CollectionId = value.CollectionId, GenerationId = value.GenerationId,
         Revision = value.Revision, KeyRevision = value.KeyRevision, State = value.State,
         Channels = value.Channels, HasApiKey = value.HasApiKey, Limits = Limits(),
+        Quota = PersonalYouTubeQuotaView.From(value),
         HasServerApiKey = PersonalYouTubeJobs.Current?.HasServerApiKey == true
     };
     private static PersonalYouTubeLimitsView? Limits()
@@ -147,7 +162,15 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     {
         var owner = ReadOwner();
         PersonalYouTubeJobView view;
-        try { view = PersonalYouTubeJobs.Current?.Read(owner) ?? new() { OwnerUserId = owner, State = "Disabled" }; }
+        try
+        {
+            view = PersonalYouTubeJobs.Current?.Read(owner) ?? new() { OwnerUserId = owner, State = "Disabled" };
+            if (view.ProfileRevision > 0 && view.State != "Deleted")
+            {
+                var profile = _store.Read(owner);
+                if (profile.Revision == view.ProfileRevision) view.Quota = PersonalYouTubeQuotaView.From(profile);
+            }
+        }
         catch(Exception error) when(error is IOException or InvalidDataException or UnauthorizedAccessException)
         { view = new() { OwnerUserId = owner, State = "Failed", ErrorCode = "StatusUnavailable" }; }
         return Task.FromResult<object>(view);
