@@ -17,6 +17,13 @@
         #youtubeConfigurationRoot .ytToggle > :last-child { margin: 0 .4em; }
         #youtubeConfigurationRoot .ytLine > :first-child { min-width: 0; }
         #youtubeConfigurationRoot .ytNumber input { width: 5em; }
+        #youtubeConfigurationRoot .ytShares { display: grid; grid-template-columns: minmax(6em,1.3fr) minmax(6em,1fr) minmax(5em,1fr) 5em; gap: .5em; align-items: center; font-variant-numeric: tabular-nums; padding: .55em 0; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+        #youtubeConfigurationRoot .ytShares input { box-sizing: border-box; width: 100%; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: .3em; padding: .45em; font: inherit; }
+        #youtubeConfigurationRoot #quotaPolicy p { margin: .65em 0; }
+        #youtubeConfigurationRoot #quotaPolicy select { max-width: 55%; }
+        @media (max-width: 500px) {
+            #youtubeConfigurationRoot .ytShares { grid-template-columns: minmax(3em,1fr) 5em 4em 4em; gap: .3em; font-size: .87em; }
+        }
         #youtubeConfigurationRoot .ytGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 2em; }
         #youtubeConfigurationRoot :is(.buttonStack, .ytActions) { display: flex; gap: .5em; flex-wrap: wrap; align-items: center; }
         #youtubeConfigurationRoot :is(button,.raised) { margin: 0; min-height: 2.6em; white-space: normal; }
@@ -143,6 +150,34 @@
                     <p>Users manage their own channels and optional API key in their YouTube settings. Videos play directly from YouTube.</p>
                     <p class="ytPersonalServerStatus" role="status"></p>
                     <button type="button" class="ytPersonalServerReload ytAction">Check running server</button>
+                    <details id="quotaPolicy" class="ytDetails">
+                        <summary>Server quota distribution</summary>
+                        <div id="quotaControls" hidden>
+                            <label class="ytNumber">Distribution
+                                <select id="quotaMode" is="emby-select">
+                                    <option value="equal">Equal</option>
+                                    <option value="weighted">Weighted</option>
+                                </select>
+                            </label>
+                            <label class="ytNumber">Server reserve
+                                <select id="quotaReserve" is="emby-select">
+                                    <option value="auto">Automatic</option>
+                                    <option value="manual">Manual</option>
+                                </select>
+                            </label>
+                            <div id="manualQuota" class="ytGrid">
+                                <label class="ytNumber">API units<input id="reserveUnits" is="emby-input" type="number" min="0" max="10000" required /></label>
+                                <label class="ytNumber">Searches<input id="reserveSearches" is="emby-input" type="number" min="0" max="100" required /></label>
+                            </div>
+                            <p id="autoQuota"></p>
+                            <p id="weightHelp">Weight 2 receives twice the share of weight 1. Set 0 to block personal use of the server key.</p>
+                            <div class="ytShares"><strong>Today</strong><strong>API units</strong><strong>Searches</strong><strong id="weightHeader">Weight</strong></div>
+                            <div id="quotaRows"></div>
+                            <p><small>Used / daily limit. Only active profiles and today's callers share the remaining quota. Personal keys have no fallback. Changes keep all usage already recorded today.</small></p>
+                        </div>
+                        <span id="quotaMessage" role="status"></span>
+                        <button id="reloadQuota" type="button" class="ytAction">Refresh usage</button>
+                    </details>
                     <details>
                         <summary>Diagnostics</summary>
                         <p id="diagnostics"></p>

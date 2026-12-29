@@ -18,6 +18,8 @@ public sealed class PersonalYouTubeJobView
     public DateTimeOffset UpdatedAt { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public PersonalYouTubeQuotaView? Quota { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PersonalQuotaView? ServerQuota { get; set; }
 }
 
 // One job per owner. Status never contains keys, URLs, channel names, paths
@@ -54,6 +56,32 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     internal PersonalYouTubeRemote? Remote { get; init; }
     internal PersonalYouTubeCatalog? Catalog { get; init; }
     internal bool HasServerApiKey => Catalog?.HasServerApiKey == true;
+    // Only names and key presence enter the admin view. A first search can
+    // precede creation of the profile, so include today's callers as well.
+    internal Dictionary<Guid, QuotaMember> QuotaMembers(ICollection<Guid> callers)
+    {
+        var members = new Dictionary<Guid, QuotaMember>();
+        if (_users == null || Remote == null) return members;
+        var ids = callers.ToHashSet();
+        if (Directory.Exists(_directory))
+            foreach (var path in Directory.EnumerateFiles(_directory, "*.json"))
+                if (Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var id)) ids.Add(id);
+        foreach (var id in ids)
+        {
+            if (QuotaUser(id) is not { } name) continue;
+            try
+            {
+                var profile = _profiles.Read(id);
+                var deferred = !profile.HasApiKey && profile.ServerQuotaFrom > DateTimeOffset.UtcNow;
+                if (deferred || profile.HasApiKey || profile.Channels.Length > 0 || callers.Contains(id))
+                    members[id] = new(id, name, profile.HasApiKey, deferred);
+            }
+            catch (InvalidDataException) { /* Unavailable profiles cannot send requests. */ }
+        }
+        return members;
+    }
+    internal string? QuotaUser(Guid id) =>
+        _users?.GetUserById(id.ToString("N")) is { Policy.IsDisabled: false } user ? user.Name : null;
     internal PersonalYouTubeJobs(string directory,
         Func<PersonalYouTubeStore.Prepared, Action<string, int, int>, CancellationToken, Task<PersonalYouTubeInitialRefresh.Result>> execute,
         Func<Guid, CancellationToken, Task>? cleanup = null, Func<Guid, PersonalYouTubeJobView, bool>? readyValid = null)
@@ -153,6 +181,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     }
     private void AccountDeleted(object? sender, GenericEventArgs<User> args)
     {
+        QuotaTracker.RefreshMembers();
         if (_cleanupOnly && Current != null) return;
         var owner = args.Argument.Id;
         try
@@ -166,6 +195,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     }
     private void PolicyChanged(object? sender, GenericEventArgs<User> args)
     {
+        QuotaTracker.RefreshMembers();
         if (!args.Argument.Policy.IsDisabled) return;
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {

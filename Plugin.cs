@@ -37,6 +37,7 @@ namespace Emby.YouTubePlugin
         {
             Instance = this;
             InitializePaths(applicationPaths);
+            QuotaTracker.Initialize(applicationPaths.DataPath, () => Options);
         }
 
         // Pulls a service out of Emby's IoC container via reflection. Emby

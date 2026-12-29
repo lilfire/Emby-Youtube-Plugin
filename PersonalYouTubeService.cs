@@ -173,6 +173,8 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         }
         catch(Exception error) when(error is IOException or InvalidDataException or UnauthorizedAccessException)
         { view = new() { OwnerUserId = owner, State = "Failed", ErrorCode = "StatusUnavailable" }; }
+        try { view.ServerQuota = QuotaTracker.ForOwner(owner); }
+        catch (Exception) { view.ServerQuota = null; }
         return Task.FromResult<object>(view);
     });
     public Task<object> Get(GetPersonalYouTubeServerStatus request) => Respond(() =>
@@ -238,6 +240,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         if (Owner() != owner) throw Error(HttpStatusCode.Unauthorized, "AuthenticationRequired", "Authentication required.");
         var view = Execute(() => _store.SaveCancellable(owner, input.ExpectedRevision!.Value, input.Channels!,
             input.ApiKey, input.ClearApiKey, PersonalYouTubeJobs.Current != null, Request.CancellationToken));
+        QuotaTracker.RefreshMembers();
         PersonalYouTubeJobs.Current?.Notify(owner);
         return view;
     });
@@ -246,6 +249,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         var input = await ReadInput(request.RequestStream, true, Request.CancellationToken).ConfigureAwait(false);
         if (Owner() != owner) throw Error(HttpStatusCode.Unauthorized, "AuthenticationRequired", "Authentication required.");
         var view = Execute(() => _store.DeleteCancellable(owner, input.ExpectedRevision!.Value, Request.CancellationToken));
+        QuotaTracker.RefreshMembers();
         PersonalYouTubeJobs.Current?.Notify(owner);
         return view;
     });

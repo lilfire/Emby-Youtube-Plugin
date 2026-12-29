@@ -8,7 +8,14 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
         PersonalKeyRejected: 'YouTube avviste din personlige nøkkel. Endre nøkkel og lagre på nytt.',
         ServerKeyRejected: 'YouTube avviste serverens nøkkel. Kontakt administrator eller legg inn en personlig nøkkel.'
     };
+    const quotaErrors = {
+        PersonalUnitLimit: 'Du har brukt opp dagens andel av serverens API-enheter.',
+        PersonalSearchLimit: 'Du har brukt opp dagens søk. Prøv et @brukernavn eller en kanallenke.',
+        QuotaStartsTomorrow: 'Etter at du fjerner egen nøkkel, får du tilgang til serverkvoten ved neste nullstilling.',
+        QuotaUnavailable: 'Serveren kan ikke kontrollere kvoten akkurat nå. Prøv igjen senere.'
+    };
     const searchErrors = {
+        ...quotaErrors,
         ...keyErrors,
         MissingKey: missingKey,
         InvalidChannelLink: 'Lim inn en lenke til en kanal, eller søk etter kanalnavnet.',
@@ -18,6 +25,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
         Busy: 'Et annet oppslag pågår. Prøv igjen om litt.'
     };
     const jobErrors = {
+        ...quotaErrors,
         StorageBusy: 'Samlingen din er opptatt med en annen oppgave. Prøv å lagre på nytt om litt.',
         StorageUnavailable: 'Den personlige medielagringen er ikke tilgjengelig. Kontakt administrator.',
         YouTubeQuotaExceeded: 'YouTube rapporterer at kvoten eller forespørselsgrensen er nådd. Prøv igjen senere.',
@@ -73,7 +81,8 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
             this.el('PersonalClearKey').onclick = () => {
                 this.removeKey = !this.removeKey;
                 this.key.value = '';
-                this.status.textContent = this.removeKey ? 'Den personlige nøkkelen fjernes når du lagrer.' : '';
+                this.status.textContent = this.removeKey ?
+                    'Nøkkelen fjernes når du lagrer. Serverkvoten kan tidligst brukes etter neste nullstilling.' : '';
                 this.controls();
             };
             this.key.oninput = () => this.controls();
@@ -101,6 +110,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
             this.info = new Map();
             this.query.value = this.key.value = '';
             this.status.textContent = this.job.textContent = '';
+            this.showQuota(null);
             this.el('Key').open = this.el('Options').open = false;
             this.el('PersonalKeyStatus').textContent = this.el('PersonalLimits').textContent = this.el('KeyHelp').textContent = '';
             this.el('Mine').replaceChildren();
@@ -142,6 +152,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
 
         changed() {
             this.conflict = true;
+            this.showQuota(null);
             this.renderQuota(null);
             this.jobNumber++;
             this.searchNumber++;
@@ -179,6 +190,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
 
         render(profile) {
             this.quota = null;
+            this.showQuota(null);
             this.profile = profile;
             this.renderQuota(profile.HasApiKey ? profile.Quota : null);
             this.channels = [...profile.Channels];
@@ -243,6 +255,18 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
             });
         }
 
+        showQuota(quota) {
+            const el = this.el('PersonalQuota');
+            el.hidden = !quota;
+            el.textContent = '';
+            if (!quota) return;
+            const reset = new Date(Date.now() + quota.ResetSeconds * 1000)
+                .toLocaleTimeString('nb-NO', {hour: '2-digit', minute: '2-digit'});
+            el.textContent = (quota.Deferred ? quotaErrors.QuotaStartsTomorrow :
+                'Din serverkvote i dag · API-enheter ' + quota.UsedUnits + ' / ' + quota.UnitLimit +
+                ' · Søk ' + quota.UsedSearches + ' / ' + quota.SearchLimit) + ' · Nullstilles kl. ' + reset;
+        }
+
         async loadJob() {
             clearTimeout(this.jobTimer);
             this.jobTimer = null;
@@ -255,6 +279,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
                 if (this.profile.HasApiKey && job.Quota) this.renderQuota(job.Quota);
                 const wasEnabled = this.enabled;
                 this.enabled = job.State !== 'Disabled' && !this.denied;
+                this.showQuota(this.enabled && !this.profile.HasApiKey ? job.ServerQuota : null);
                 const messages = {
                     Disabled: disabled,
                     Idle: this.profile.Channels.length ? 'Velg «Lagre og oppdater» for å hente videoer.' : '',

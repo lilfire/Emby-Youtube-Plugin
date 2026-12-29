@@ -55,6 +55,10 @@ namespace Emby.YouTubePlugin
     [Authenticated(Roles = "Admin")]
     public sealed class GetSharedYouTubeTitles : IReturn<object> { }
 
+    [Route("/YouTubePlugin/Quota", "GET")]
+    [Authenticated(Roles = "Admin")]
+    public sealed class GetYouTubeQuota : IReturn<object> { }
+
     public sealed class YouTubeConfigSaveService : IService, IRequiresRequest
     {
         private static readonly JsonSerializerOptions JsonOptions = new()
@@ -68,6 +72,12 @@ namespace Emby.YouTubePlugin
         private static readonly object SaveLock = new();
 
         public IRequest Request { get; set; } = null!;
+
+        public object Get(GetYouTubeQuota request)
+        {
+            Request.Response.AddHeader("Cache-Control", "no-store, private");
+            return QuotaTracker.AdminView();
+        }
 
         private readonly ILibraryManager _library;
         private readonly IChannelManager _channels;
@@ -177,6 +187,7 @@ namespace Emby.YouTubePlugin
                 var config = plugin.Options;
 
                 // Validate the merged snapshot before mutating the live configuration.
+                dto.Quota?.Validate();
                 if (dto.PersonalYouTubeDownloaderPath != null
                     || dto.PersonalYouTubeFfmpegPath != null || dto.PersonalYouTubeNodePath != null
                     || dto.PersonalYouTubeMaxVideos.HasValue || dto.PersonalYouTubeMaxVideoBytes.HasValue
@@ -194,6 +205,7 @@ namespace Emby.YouTubePlugin
                 // Only overwrite fields the page actually sent. Strings/numbers/bools
                 // are nullable on the DTO so a partial payload can't wipe other values.
                 if (dto.ApiKey != null) config.ApiKey = dto.ApiKey;
+                if (dto.Quota != null) config.Quota = dto.Quota;
                 if (dto.SavedItems != null) config.SavedItems = dto.SavedItems;
                 if (dto.WatchLaterPlaylist != null) config.WatchLaterPlaylist = dto.WatchLaterPlaylist;
                 if (dto.ShowTrending.HasValue) config.ShowTrending = dto.ShowTrending.Value;
@@ -259,6 +271,7 @@ namespace Emby.YouTubePlugin
         private sealed class ConfigDto
         {
             public string? ApiKey { get; set; }
+            public QuotaSettings? Quota { get; set; }
             public string? SavedItems { get; set; }
             public string? WatchLaterPlaylist { get; set; }
             public bool? ShowTrending { get; set; }

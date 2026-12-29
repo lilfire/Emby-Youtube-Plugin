@@ -19,6 +19,7 @@ Directory.CreateDirectory(dir);
 try
 {
     var store = new PersonalYouTubeStore(dir);
+    QuotaTracker.Initialize(dir, () => new PluginConfiguration());
     var handler = new Catalog();
     using var client = new HttpClient(handler);
     var shared = typeof(YouTubeApi).GetField("Http", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null);

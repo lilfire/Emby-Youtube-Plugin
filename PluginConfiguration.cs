@@ -18,6 +18,7 @@ namespace Emby.YouTubePlugin
         public long PersonalYouTubeMaxCollectionBytes { get; set; } = 2L * 1024 * 1024 * 1024;
         public long PersonalYouTubeMaxStorageBytes { get; set; } = 10L * 1024 * 1024 * 1024;
         public string ApiKey { get; set; } = "";
+        public QuotaSettings Quota { get; set; } = new();
 
         public string SavedItems { get; set; } = "";
 

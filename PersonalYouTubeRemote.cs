@@ -184,7 +184,8 @@ internal sealed class PersonalYouTubeRemote
             catch (Exception error) when (error is InvalidDataException or JsonException or PersonalYouTubeJobFailure)
             {
                 failure ??= error;
-                if (error is PersonalYouTubeJobFailure { Code: "YouTubeQuotaExceeded" or "YouTubeKeyRejected" }) throw;
+                if (error is PersonalYouTubeJobFailure { Code: "YouTubeQuotaExceeded" or "YouTubeKeyRejected"
+                    or "PersonalUnitLimit" or "QuotaStartsTomorrow" or "QuotaUnavailable" }) throw;
                 continue; // Never publish a failed channel's first pages.
             }
             if (videos.Count == 0) continue;
