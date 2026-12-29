@@ -236,6 +236,126 @@ De 126 fliskallene svarte 200. Totalt svarte 645 av 645 fliskall med
 med 63 700 personposter feilet på tid. Alle lokale testcontainere,
 volumer og midlertidige servermapper ble bekreftet fjernet.
 
+## Kanalmapper og filtre på Lilflix
+
+29. desember 2026. Kode `0d77607`, Emby 4.10.3.0, DLL med SHA-256
+`ADAD8DDFF91014325E891140527FBFC808CE6E1B5F664652A3479E25B599D3D1`.
+
+På `65f823e` kunne en ny kanalmappe vises før Emby hadde lagret noen
+videoer. Et vellykket `Items`-kall ga da null treff. Under innlesingen
+fikk filterkall også 404, og proxyen svarte senere 504 på `Views` og
+`HomeSections`. Kall med servernøkkel ble stående i flere minutter.
+
+Emby oppdaterer kanalene etter tur. Pluginen utelater nå uferdige
+YouTube-mapper fra resultatet før telling og sideinndeling. En lagret
+video direkte i mappen eller under en video-, Shorts- eller Live-mappe
+gjør kanalen synlig. Avgrensningen gjelder klientlister, slik at Emby
+fortsatt kan finne og oppdatere alle kanalene. Filtrene kan lese
+samtidig for samme bruker. Når alle personposter er utilgjengelige,
+utelukker spørringen typen `Person` i stedet for å sende titusenvis av
+person-ID-er til databasen. Eksplisitte typevalg håndteres separat.
+
+### Isolerte prøver før installasjon
+
+- Komponenttesten på Windows bestod 53 av 53 kontroller. Bygget ga
+  ingen feil eller advarsler.
+- [Kanaltesten](../J/Test-ChannelFolders.py) bestod 41 av 41 kontroller
+  med to kontoer på LinuxServer Emby 4.10.3.0 (`emby-j-home-b82f3aa92c92`,
+  port 59893). [Testadapteren](../D/Closure/Fixture/InventoryLoad.cs)
+  opprettet mapper og videoer trinnvis i Emby. Testen sjekket direkte
+  og grupperte videoer, tomme undermapper, antall, seks filtre og omstart.
+- En isolert katalogkopi på Linux med 77 322 rader, uten tilkobling
+  til produksjonsmedier eller Google, kjørte samme Emby-bilde som
+  Lilflix (`emby-youtube-filters-check-65f823e`, intern port 8096).
+  En testadapter oppdaterte en mappe med 300 ms pause. Forrige DLL
+  `8357811BE034` ga seks vellykkede filtersvar i ro. Under skriving
+  kom fem 404 etter ca. 31 s og klienten avbrøt det siste etter 115 s.
+  Med `0d77607` svarte alle tolv filterkall i to runder 200 på 5,40 og
+  4,49 s per runde. Skrivingen fortsatte. Åtte kall med servernøkkel ga
+  200 og riktige treff og antall, også ved blandede ID-er, eksplisitte
+  typevalg og forespørsler om bare utilgjengelige personer.
+- [Forsidetesten](../J/Test-HomeInventory.py) med `--linuxserver-4103`
+  brukte syntetiske data. Med 1 500 videoer og 1 000 personer
+  (`emby-j-home-83468179ccd2`, port 59986) og 13 800 videoer og 1 500
+  personer (`emby-j-home-bb827674122f`, port 60373) svarte alle 222
+  fliskall 200. Tilgangskontrollene bestod. Begge kjøringene feilet på
+  tre relative tidsmål hver. De 21 samtidige kallene under
+  mappeoppdateringer tok henholdsvis 5,89 og 7,28 s.
+
+Testcontainere, volumer og midlertidige serverdata ble fjernet og
+oppryddingen kontrollert. Ingen isolert prøve brukte ekte Google.
+
+### Kontroll gjennom lilflix.no
+
+Etter én omstart ble DLL-hashen, uendret konfigurasjon og aktive
+tilgangskontroller bekreftet. Det ble ikke tatt ny backup. På to
+innloggede kontoer svarte alle 14 standardkall ved oppstart og alle 14
+i neste runde 200. Settet omfattet `Views`, `HomeSections`, `Items`,
+spillelister, samlinger, `ParentId` og `Sections/latestmedia_…/Items`.
+`HomeSections` tok 0,98–1,08 s og `Views` 0,49–4,67 s. I andre runde
+var `SourceInventoryBuilds` 58 og `SourceInventoryWaits` 117. Begge
+feilfeltene for katalog og personlenker var tomme.
+
+En separat prøve brukte fire lagrede `items`-rader fra `HomeSections`.
+De tre med valgte `TagIds` svarte 200 med 7, 12 og 12 elementer.
+Raden med `Monitor` satt og tomme ID-lister svarte 404 etter 2–3 s.
+Loggen viser avvisning i `coverage`. Én senere serie på samme bygg
+ga først 200 med to treff, så 404 to ganger på den samme raden.
+
+Under kanaloppdateringen viste Emby 67 mapper med innhold og ingen
+tomme. «3D Printing Nerd» ga 50 episoder. Alle seks filterkall på den
+kanalen ga 200 etter 3,71–11,67 s. To tidligere kall på en annen
+kanal ble avbrutt etter testklientens 18 s. `GetPrefixes` brukte
+22 s i ett tilfelle. Ved en automatisk oppdatering brukte
+`GetLatestMedia` 21 s, og serveren logget enkelte avbrutte forespørsler.
+Alle 123 kanalene fikk innhold før administrator fjernet kanalene.
+Etter oppryddingen var ingen kanalmapper igjen.
+
+Byggene brukte egen worktree `emby-channel-filters-65f823e` med lokale
+`bin`- og `obj`-mapper per prosjekt. Bygget og installert hash ble kontrollert.
+
+## Ferdige rader fra andre utvidelser
+
+29. desember 2026. Kode `1416f71`, Emby 4.10.3.0, DLL med SHA-256
+`081CF82B2737E017D37A1F491547C14199139244127A1BD87E8DF315DF1EEAF0`.
+En utvidelse kan besvare `GetSectionItems` direkte med en
+`QueryResult<BaseItemDto>`. Uten en observert bibliotekspørring manglet
+YouTube-pluginen bevis på at kilden var filtrert. Nå tar den en kopi
+av hvert kort, kontrollerer ID-er, underliggende referanser og private
+stier mot brukerens katalog og registrerer resultatet før den vanlige
+sluttkontrollen. Ingen utvidelser er unntatt. Bare den verifiserte
+siden teller når kilden selv leverer en ferdig side.
+
+Den frakoblede katalogkopien med tredjepartsutvidelsene kunne ikke
+hente den faktiske Requested-listen. Den returnerte null treff selv
+uten YouTube-pluginen. Testcontaineren `emby-youtube-lucid-check-0d77607`
+med intern port 8096, volumene og kopien ble fjernet og dette ble bekreftet.
+
+[Den isolerte testen](../J/Test-SectionProvider.py) bruker en
+[uavhengig leverandør](../D/Closure/Fixture/SectionProvider.cs) som
+returnerer samme lagrede side til to brukere uten bibliotekskall.
+Med koden fra `0d77607` fikk også eieren 404 (`0B616E7350FD`,
+`emby-j-home-5e9d39fd1c73`, port 61571). En mellomversjon bestod
+31 kontroller (`418E32E1C1C8`, `emby-j-home-11f28a9fd938`, port 61646).
+På sluttbygget bestod alle 34 kontroller, inkludert offentlig og
+virtuelt innhold, private treff, feil bruker-ID, GUID, privat filsti i
+mediekilden, sletting og omstart (`emby-j-home-e7e2e0c31c91`, port
+61770). [Kanaltesten](../J/Test-ChannelFolders.py) bestod 41 av 41
+(`emby-j-home-79824213a8e3`, port 61872). LinuxServer-testene brukte
+syntetiske medier uten Google. Alle containere og volumer ble bekreftet
+fjernet. Windows-testene bestod 53 katalog- og 22 nyttelastkontroller.
+Worktree `emby-lucid-0d77607` hadde separate `bin`- og `obj`-mapper per
+prosjekt. Test-DLL-ene ble kontrollert før og etter kjøring.
+
+På Lilflix ble den samme slutt-DLL-en bekreftet etter omstart.
+Innstillingene var byteidentiske og eksisterende backup ble beholdt.
+Tre kall til LucidCore Requested gjennom lilflix.no svarte alle 200 med
+to treff, på 6,50, 0,70 og 0,63 s. Før oppdateringen svarte samme serie
+200, 404 og 404. Alle 14 standardkall på to kontoer ga 200, med
+`HomeSections` på 440–452 ms og `Views` på 194–452 ms. Etter at
+administrator hadde fjernet kanalene, svarte mappen 200 med null treff
+for begge kontoene. Lastetid med full kanalliste må måles separat.
+
 ## Forside under bibliotekskriving, 29. desember 2026
 
 På `37cfb2d` gjorde hver native bibliotekskriving hele kildeoversikten

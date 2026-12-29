@@ -1,7 +1,7 @@
 # TODO: personlig YouTube etter lukket alfa
 
 Oppdatert 2026-12-29. Alfaversjon `2.0.11-alpha.1`, opprinnelig utgivelsescommit `6759f86`.
-Lilflix ble tilbakeført etter at forsidekall ga 404 i prøven med YouTube-pluginen.
+Lilflix er testet med forside- og kanalrettelsene til og med `1416f71`.
 Denne listen fordeler arbeidet med videre undersøkelser.
 
 ## 0. Felles rammer og arbeidsfordeling
@@ -95,16 +95,10 @@ integrert rettelse eller støtteerklæring må vente på relevant leveranse.
 
 ## A. Fliskall på Lilflix — P1
 
-`HomeSections` svarte på Lilflix, mens `Views` og `Items` kunne vente til
-pluginen returnerte 404. Rettelsen skiller kildeoversikten fra arbeidet
-med personlenker. Alle 90 fliskall svarte 200 på isolert Emby 4.10.3.0
-med 13 800 videoer og 63 700 personposter. Samme DLL fra `d1a3f89`
-ga 404 på `Items` og `SectionItems` etter rundt 30 sekunder
-på Lilflix, mens den planlagte biblioteksskanningen var inaktiv.
-Lilflix er tilbakeført. Gjentatte mappeoppdateringer gjenskapte feilen
-på en isolert kopi av katalogen. Med den gamle DLL-en ga 20 av 28 kall
-404. Med rettelsen `8357811BE034` svarte 56 av 56 kall 200 under samme
-belastning, inkludert etter omstart. Lengste svartid på kopien var 7,21 s.
+Undersøk paginering for utvidelser som leverer en ferdig side med
+`QueryResult<BaseItemDto>` til `GetSectionItems`. Vi kan bare bekrefte
+antallet synlige elementer på den mottatte siden. Kontroller klienter
+med «Vis alle» og flere sider før det eventuelt gis et større totaltall.
 
 Undersøk fortsatt treg første lasting i den store syntetiske testen.
 Etter at 13 800 videoer og 63 700 personposter ble opprettet og mapper
@@ -113,12 +107,10 @@ kjøringer. Tre nye omstarter uten tilsvarende endringer tok 3,40–4,03 s.
 Alle fliskall svarte 200. Enkelte tidsmål under skriving og skanning
 ble også overskredet. Bruk `--restarts 4` i `Test-HomeInventory.py`.
 
-Ved neste avtalte Lilflix-prøve gjenstår det å bekrefte svartid og innhold for
-to innloggede kontoer gjennom lilflix.no ved oppstart og med varm katalog.
-Ta med spillelister, samlinger, `ParentId` og seksjonsinnhold. Kontroller
-`Lists.SourceInventoryWaits`, `SourceInventoryBuilds` og eventuelle feil
-ved samtidig kanalaktivitet.
-[Reproduksjon og målinger](verification/FollowUp/A/REPORT.md#mappeoppdateringer-på-en-isolert-kopi-av-lilflix)
+Mål ventetid for `GetPrefixes` og kanalfiltrene under førstegangsinnlesing.
+Ta med gjentatt henting av lagrede rader fra `HomeSections` i
+forsidetesten. Første svar kan lykkes selv om neste feiler.
+[Reproduksjon og målinger](verification/FollowUp/A/REPORT.md#kanalmapper-og-filtre-på-lilflix)
 
 ### Tidligere lukkede A-punkter
 
