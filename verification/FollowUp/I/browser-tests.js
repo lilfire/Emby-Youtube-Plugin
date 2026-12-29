@@ -20,7 +20,13 @@ function setup() {
         ajax(options) { requests.push(options); return new Promise((resolve, reject) => pending.push({ options, resolve, reject })); } };
     window.ApiClient = api;
     controller = new Controller(view, {}); controller.active = true;
-    controller.render(profile()); controller.saveButton.disabled = false;
+    if (controller.clear) {
+        controller.clear(); controller.api = api; controller.owner = ownerA;
+        controller.enabled = true;
+        controller.info.set(profile().Channels[0], {Name:'Channel'});
+    }
+    controller.render(profile());
+    if (controller.saveButton) controller.saveButton.disabled = false;
 }
 async function runBaseline() {
     setup(); const switched = controller.loadJob(); api.owner = ownerB;
@@ -37,88 +43,88 @@ async function runBaseline() {
 async function runTests() {
     for (const state of ['Disabled','Idle','WaitingForSettings','Queued','Cleaning','Fetching','Ready','Cancelled','Deleted','Failed']) {
         setup(); const task = controller.loadJob(); pending.shift().resolve({OwnerUserId:ownerA,ProfileRevision:1,State:state,CompletedVideos:2,TotalVideos:3}); await task;
-        assert('visible-state-' + state, controller.jobStatus.textContent.length > 10 && controller.jobStatus.textContent !== 'Jobbstatus er ikke tilgjengelig.');
+        assert('visible-state-' + state, controller.job.textContent.length > 10 && controller.job.textContent !== 'Jobbstatus er ikke tilgjengelig.');
     }
     for (const code of ['YouTubeKeyRejected','StorageUnavailable','YouTubeQuotaExceeded','YouTubeRequestFailed','CleanupFailed','RefreshFailed','StatusUnavailable','UnknownPrivateFailure']) {
         setup(); const task = controller.loadJob();
         pending.shift().resolve({ OwnerUserId: ownerA, ProfileRevision: 1, State: 'Failed', ErrorCode: code, Details: '<script>private-key</script>' }); await task;
-        assert('sanitized-browser-error-' + code, controller.jobStatus.textContent.length > 20 && !view.textContent.includes('private-key') && !controller.jobStatus.querySelector('script'));
+        assert('sanitized-browser-error-' + code, controller.job.textContent.length > 20 && !view.textContent.includes('private-key') && !controller.job.querySelector('script'));
     }
-    const text = async code => { setup(); const task = controller.loadJob(); pending.shift().resolve({ OwnerUserId: ownerA, ProfileRevision: 1, State: 'Failed', ErrorCode: code }); await task; return controller.jobStatus.textContent; };
+    const text = async code => { setup(); const task = controller.loadJob(); pending.shift().resolve({ OwnerUserId: ownerA, ProfileRevision: 1, State: 'Failed', ErrorCode: code }); await task; return controller.job.textContent; };
     const general = await text('UnknownPrivateFailure'), seen = new Set();
     for (const code of ['YouTubeUnavailable', 'YouTubeCatalogIncomplete', 'NoVideosFound', 'StorageFull', 'StorageBusy']) {
         const shown = await text(code); assert('own-text-for-' + code, shown.length > 20 && shown !== general && !seen.has(shown)); seen.add(shown);
     }
     setup(); controller.render({...profile(), Limits:{VideosPerChannel:50}});
-    assert('server-per-channel-limit', controller.limits.textContent.includes('50 videoer per kanal') && !view.textContent.includes('MiB'));
+    assert('server-per-channel-limit', controller.el('PersonalLimits').textContent.includes('50 videoer per kanal') && !view.textContent.includes('MiB'));
     setup(); controller.key.value = 'synthetic-key';
     const firstSave = controller.save(); controller.save(); controller.load();
     assert('double-save-and-reload-no-extra-request', requests.length === 1 && controller.key.value === '');
     assert('expected-revision-no-owner-parameter', JSON.parse(requests[0].data).ExpectedRevision === 1 && !('OwnerUserId' in JSON.parse(requests[0].data)));
     pending.shift().resolve(profile(ownerA, 2)); await firstSave; pending.shift().resolve({OwnerUserId:ownerA, ProfileRevision:2, State:'Ready', TotalVideos:1}); await flush();
-    assert('save-readback', controller.profile.Revision === 2 && controller.jobStatus.textContent.includes('1 videoer'));
+    assert('save-readback', controller.profile.Revision === 2 && controller.job.textContent.includes('1 video tilgjengelig'));
     setup(); const conflict = controller.save(); pending.shift().reject({status:409}); await conflict;
-    assert('revision-conflict-blocks-save-delete', !controller.profile && controller.saveButton.disabled && controller.deleteButton.disabled && controller.status.textContent.includes('annen økt'));
-    setup(); await controller.deleteCollection(); assert('delete-confirmation-no-request', requests.length === 0);
-    const deletion = controller.deleteCollection(); controller.deleteCollection(); assert('double-delete-single-request', requests.length === 1);
+    assert('revision-conflict-blocks-save-delete', controller.conflict && controller.el('PersonalSave').disabled && controller.el('PersonalDelete').disabled && controller.status.textContent.includes('annen økt'));
+    setup(); controller.el('PersonalDelete').click(); assert('delete-confirmation-no-request', requests.length === 0);
+    const deletion = controller.save(true); controller.save(true); assert('double-delete-single-request', requests.length === 1);
     pending.shift().resolve({...profile(ownerA,2), State:'Deleted', Channels:[], HasApiKey:false}); await deletion;
-    assert('delete-readback-clears-fields', controller.channels.value === '' && controller.key.value === '' && controller.deleteButton.disabled);
+    assert('delete-readback-clears-fields', controller.channels.length === 0 && controller.key.value === '' && controller.el('PersonalDelete').disabled);
     setup(); controller.load(); api.owner = ownerB; pending.shift().resolve(profile()); await flush();
-    assert('late-profile-account-switch-clears-private-fields', !controller.profile && controller.channels.value === '' && controller.keyStatus.textContent === '');
+    assert('late-profile-account-switch-clears-private-fields', !controller.profile && controller.channels.length === 0 && controller.el('PersonalKeyStatus').textContent === '');
     setup(); const oldJob = controller.loadJob(); api.owner = ownerB; pending.shift().resolve({OwnerUserId:ownerB,State:'Ready',TotalVideos:777}); await oldJob;
-    assert('late-job-switch-rejects-even-new-owner-response', !controller.profile && !controller.jobStatus.textContent.includes('777') && !controller.jobTimer);
+    assert('late-job-switch-rejects-even-new-owner-response', !controller.profile && !controller.job.textContent.includes('777') && !controller.jobTimer);
     setup(); const oldServer = controller.loadJob(); window.ApiClient = {...api}; pending.shift().resolve({OwnerUserId:ownerA,State:'Ready',TotalVideos:999}); await oldServer;
-    assert('late-job-server-switch', !controller.jobStatus.textContent.includes('999') && !controller.profile);
+    assert('late-job-server-switch', !controller.job.textContent.includes('999') && !controller.profile);
     setup(); window.ApiClient = {...api}; await controller.loadJob();
-    assert('server-switch-before-poll-no-stale-profile-request', requests.length === 0 && !controller.profile && controller.channels.value === '');
+    assert('server-switch-before-poll-no-stale-profile-request', requests.length === 0 && !controller.profile && controller.channels.length === 0);
     setup(); const switchedError = controller.loadJob(); api.owner = ownerB; pending.shift().reject({status:500}); await switchedError;
-    assert('late-job-error-clears-on-account-switch', !controller.profile && controller.channels.value === '' && !controller.jobTimer);
+    assert('late-job-error-clears-on-account-switch', !controller.profile && controller.channels.length === 0 && !controller.jobTimer);
     setup(); const stale = controller.loadJob(); const fresh = controller.loadJob(); pending[1].resolve({OwnerUserId:ownerA,ProfileRevision:1,State:'Ready',TotalVideos:2}); await fresh;
     pending[0].resolve({OwnerUserId:ownerA,ProfileRevision:1,State:'Ready',TotalVideos:888}); await stale;
-    assert('out-of-order-job-response', controller.jobStatus.textContent.includes('2 videoer') && !controller.jobStatus.textContent.includes('888'));
+    assert('out-of-order-job-response', controller.job.textContent.includes('2 videoer') && !controller.job.textContent.includes('888'));
     setup(); const paused = controller.loadJob(); controller.onPause({}); pending.shift().resolve({OwnerUserId:ownerA,State:'Ready',TotalVideos:999}); await paused;
-    assert('navigation-stops-poll-and-late-response', !controller.jobTimer && !controller.profile && !controller.jobStatus.textContent.includes('999'));
+    assert('navigation-stops-poll-and-late-response', !controller.jobTimer && !controller.profile && !controller.job.textContent.includes('999'));
     for (const status of [401,403]) {
         setup(); const expired = controller.loadJob(); pending.shift().reject({status}); await expired;
-        assert('session-' + status + '-stops-poll-clears-fields', !controller.jobTimer && !controller.profile && controller.channels.value === '' && controller.jobStatus.textContent.includes('Logg inn'));
+        assert('session-' + status + '-stops-poll-clears-fields', !controller.jobTimer && !controller.profile && controller.channels.length === 0 && controller.status.textContent.includes('Logg inn'));
     }
     setup(); const newer = controller.loadJob(); pending.shift().resolve({OwnerUserId:ownerA,ProfileRevision:2,State:'Ready',TotalVideos:5}); await newer;
-    assert('other-tab-job-revision-not-painted', controller.jobStatus.textContent.includes('annen økt') && !controller.jobTimer);
+    assert('other-tab-job-revision-not-painted', controller.status.textContent.includes('annen økt') && !controller.jobTimer);
     setup(); const switchedSave = controller.save(); api.owner = ownerB; pending.shift().reject({status:500}); await switchedSave;
-    assert('late-save-error-account-switch-clears-fields', !controller.profile && controller.channels.value === '' && controller.saveButton.disabled);
-    setup(); controller.jobStatus.textContent = 'private ready status'; controller.onPause({});
-    assert('pause-clears-existing-job-status', controller.jobStatus.textContent === '');
-    setup(); await controller.deleteCollection(); controller.cancelDelete();
-    assert('cancel-delete-no-server-mutation', !controller.deletePending && requests.length === 0);
-    await controller.deleteCollection(); const deleteConflict = controller.deleteCollection(); pending.shift().reject({status:409}); await deleteConflict;
-    assert('delete-conflict-blocks-mutations', !controller.profile && controller.saveButton.disabled && controller.deleteButton.disabled);
+    assert('late-save-error-account-switch-clears-fields', !controller.profile && controller.channels.length === 0 && controller.el('PersonalSave').disabled);
+    setup(); controller.job.textContent = 'private ready status'; controller.onPause({});
+    assert('pause-clears-existing-job-status', controller.job.textContent === '');
+    setup(); controller.el('PersonalDelete').click(); controller.el('PersonalCancelDelete').click();
+    assert('cancel-delete-no-server-mutation', !controller.pendingDelete && requests.length === 0);
+    controller.el('PersonalDelete').click(); const deleteConflict = controller.save(true); pending.shift().reject({status:409}); await deleteConflict;
+    assert('delete-conflict-blocks-mutations', controller.conflict && controller.el('PersonalSave').disabled && controller.el('PersonalDelete').disabled);
     setup(); const retainKey = controller.save();
     assert('blank-key-retains-personal-key', !('ApiKey' in JSON.parse(pending[0].options.data)) && !('ClearApiKey' in JSON.parse(pending[0].options.data)));
     pending.shift().resolve(profile(ownerA,2)); await retainKey;
-    setup(); controller.clearKey.checked = true; const clearKey = controller.save();
+    setup(); controller.el('PersonalClearKey').click(); const clearKey = controller.save();
     assert('clear-key-explicit', JSON.parse(pending[0].options.data).ClearApiKey === true && !('ApiKey' in JSON.parse(pending[0].options.data)));
     pending.shift().resolve({...profile(ownerA,2),HasApiKey:false,HasServerApiKey:true}); await clearKey;
-    assert('cleared-key-uses-server', controller.keyStatus.textContent.includes('Serverens API-nøkkel brukes') && controller.clearKey.disabled);
+    assert('cleared-key-uses-server', controller.el('PersonalKeyStatus').textContent.includes('Serverens nøkkel') && controller.el('PersonalClearKey').hidden);
     setup(); controller.render({...profile(), HasApiKey:false, HasServerApiKey:true});
     const fallback = controller.save();
     assert('server-key-never-submitted', !('ApiKey' in JSON.parse(pending[0].options.data)) && controller.key.value === '');
     pending.shift().resolve({...profile(ownerA,2),HasApiKey:false,HasServerApiKey:true}); await fallback;
     pending.shift().resolve({OwnerUserId:ownerA, ProfileRevision:2, State:'Fetching'}); await flush();
-    assert('server-key-allows-fetching', controller.jobStatus.textContent.includes('Henter videolister'));
+    assert('server-key-allows-fetching', controller.job.textContent.includes('Henter videoer'));
     setup(); const missing = controller.save();
     pending.shift().resolve({...profile(ownerA,2),HasApiKey:false,HasServerApiKey:false}); await missing;
-    assert('missing-both-keys-explained', controller.status.textContent.includes('Serveren mangler API-nøkkel'));
+    assert('missing-both-keys-explained', controller.el('KeyHelp').textContent.includes('Lagre en personlig nøkkel'));
     setup(); controller.render({...profile(), HasServerApiKey:true});
-    assert('personal-key-has-priority', controller.keyStatus.textContent.includes('personlige nøkkel brukes') && !controller.clearKey.disabled);
+    assert('personal-key-has-priority', controller.el('PersonalKeyStatus').textContent.includes('Personlig nøkkel') && !controller.el('PersonalClearKey').hidden);
     setup(); const wrongOwner = controller.load(); pending.shift().resolve(profile(ownerB)); await wrongOwner;
-    assert('foreign-profile-response-rejected', !controller.profile && controller.channels.value === '' && controller.saveButton.disabled);
+    assert('foreign-profile-response-rejected', !controller.profile && controller.channels.length === 0 && controller.el('PersonalSave').disabled);
     setup();
     const secondView = view.cloneNode(true); document.querySelector('#fixture').appendChild(secondView);
-    const secondTab = new Controller(secondView, {}); secondTab.active = true; secondTab.render(profile());
+    const secondTab = new Controller(secondView, {}); secondTab.active = true; secondTab.clear(); secondTab.api = api; secondTab.owner = ownerA; secondTab.render(profile());
     const tab1 = controller.save(), tab2 = secondTab.save();
     assert('two-tabs-send-same-expected-revision', pending.slice(0,2).every(p=>JSON.parse(p.options.data).ExpectedRevision === 1));
     pending.shift().resolve(profile(ownerA,2)); pending.shift().reject({status:409}); await Promise.all([tab1,tab2]);
-    assert('two-tabs-winning-readback-losing-conflict', controller.profile.Revision === 2 && !secondTab.profile && secondTab.saveButton.disabled);
+    assert('two-tabs-winning-readback-losing-conflict', controller.profile.Revision === 2 && secondTab.conflict && secondTab.el('PersonalSave').disabled);
     secondTab.destroy({});
     controller.destroy({});
     await new Promise((done, reject) => { const script = document.createElement('script'); script.src = '/admin.js'; script.onload = done; script.onerror = reject; document.head.appendChild(script); });
@@ -126,15 +132,20 @@ async function runTests() {
     view = document.querySelector('#fixture').firstElementChild;
     controller = new Controller(view, {}); pending = []; requests = []; api.owner = ownerA; window.ApiClient = api;
     assert('admin-no-local-media-controls', !view.querySelector('#numPersonalYouTubeMaxVideos') && !view.querySelector('#txtPersonalYouTubeDownloaderPath'));
-    const serverStatus = controller.checkPersonalServer();
+    controller.api = api; controller.owner = ownerA;
+    const serverStatus = controller.checkServer();
     pending.shift().resolve({AlphaEnabled:true, WorkerRunning:false, Creation:{Installed:false},References:{Installed:true},Lists:{Installed:true},MediaToolsAvailable:false,Details:'private-server-path'}); await serverStatus;
-    assert('admin-disabled-worker-and-playback', view.textContent.includes('Worker: stopped') && view.textContent.includes('controls: unavailable') && view.textContent.includes('Direct YouTube playback inactive') && !view.textContent.includes('private-server-path'));
-    const pausedAdmin = controller.checkPersonalServer(); controller.onPause({}); pending.shift().resolve({AlphaEnabled:true,WorkerRunning:true}); await pausedAdmin;
+    assert('admin-disabled-worker-and-playback', view.textContent.includes('Worker: stopped') && view.textContent.includes('controls: unavailable') && view.textContent.includes('Direct YouTube playback: inactive') && !view.textContent.includes('private-server-path'));
+    const pausedAdmin = controller.checkServer(); controller.onPause({}); pending.shift().resolve({AlphaEnabled:true,WorkerRunning:true}); await pausedAdmin;
     assert('admin-late-status-after-navigation', view.querySelector('.ytPersonalServerStatus').textContent === '');
     view.querySelector('#chkPersonalYouTubeAlphaEnabled').checked = true;
-    controller.saveData(view);
+    controller.loaded = true; controller.auto = []; controller.regionsLoaded = true;
+    view.querySelectorAll('input[type=number]').forEach(input => input.value = '3');
+    view.querySelector('#chkPersonalYouTubeAlphaEnabled').dispatchEvent(new Event('change'));
+    await flush();
+    controller.flush();
     const sent = JSON.parse(pending[0].options.data);
     assert('admin-enable-without-tools', sent.PersonalYouTubeAlphaEnabled && !('PersonalYouTubeMaxVideos' in sent) && !('PersonalYouTubeDownloaderPath' in sent));
     pending.shift().resolve({Saved:true}); await flush();
-    assert('admin-save-reminds-restart', view.querySelector('#youtubeConfigurationStatus').textContent.includes('Restart Emby'));
+    assert('admin-save-reminds-restart', view.querySelector('#personalSummary').textContent.includes('Restart Emby'));
 }

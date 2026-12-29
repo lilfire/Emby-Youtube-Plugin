@@ -1,4 +1,126 @@
-# I — brukerflyt, administratoroppsett og metadata
+# I — YouTube-innstillinger og kanalsøk, 29. desember 2026
+
+## Oppdrag og leveranse
+
+De to nye punktene i I gjelder administratorsiden og den personlige kanallisten.
+Oppgaveteksten og skissene lå i den andre arbeidskopiens lokale TODO og
+`docs/design-youtube-settings.md` og `docs/design-personal-youtube-settings.md`.
+De ble lest der. Koordinatoren eier TODO og integrasjonen på main.
+
+I utgangspunktet viste administratorens skjema to separate innholdslister og
+sendte hele konfigurasjonen med nøkkelfeltet ved automatisk lagring. Brukerens
+skjema krevde at man visste kanal-ID-en. Dette er funksjonelle endringer i
+grensesnittet. Profilformatet og utgivelsesstatusen er uendret.
+
+- `Configuration/YouTubeConfiguration.html` og `.js` viser én liste, nøkkelstatus
+  og to kvotetellere. Vanlige endringer lagres som delvise oppdateringer.
+  Bare **Save key** sender en ny servernøkkel. Listeendringer sender begge
+  feltene samlet. Andre innstillinger berører ingen av dem. En eldre ID i
+  begge feltene vises én gang med automatisk oppdatering.
+- `YouTubeConfigSaveService.cs` henter kjente navn fra indekserte mapper
+  direkte under serverens YouTube-kanal for administratoren. Uten et kjent
+  navn vises den lagrede verdien. Dette bruker ingen Google-kvote.
+- `Configuration/YouTubePersonalSettings.html` og `.js` skiller søketreff fra
+  valgte kanaler. **Fjern** kan angres fram til lagring. **Slett samlingen**
+  krever bekreftelse. Revisjonskonflikt sperrer nye mutasjoner og lar brukeren
+  se utkastet frem til bekreftet ny innlasting.
+- `Configuration/YouTubeChannelSearchService.cs` gir en autentisert
+  `POST /YouTubePlugin/MyProfile/ChannelSearch` med `ExpectedRevision` og
+  enten `Query` med valgfri `PageToken` eller `ResolveSaved: true`. Serveren
+  utleder eieren fra aktiv økt, kontrollerer kanaltilgang og sjekker eier og
+  revisjon igjen før svaret. Én forespørsel per eier kan være aktiv. Oppslag
+  bruker katalogens transport med tidsgrense, eksisterende personlige nøkkel
+  eller servernøkkel, og bare faste feilkoder. Søketekst sendes i POST-kroppen
+  til pluginen. Navnesøk bruker `search.list` med kanalfilter og fem treff.
+  Identifikatorer og brukernavn går til `channels.list`. En eksplisitt
+  kvotefeil på navnesøk gir ett oppslag av det offentlige YouTube-brukernavnet
+  med samme nøkkel for å avklare om direkte oppslag kan anbefales.
+- **Diagnostics** viser kontrollene fra J, inkludert `DispatchVerified`.
+  Innstillingsnavnene `PersonalYouTubeAlphaEnabled` og `AlphaEnabled`
+  er beholdt internt. Lagret valg og kjørende tjeneste vises separat.
+
+## Isolasjon og testgrunnlag
+
+| Felt | Verdi |
+| --- | --- |
+| Worktree | `G:/git/.codex-worktrees/emby-I-282e443` på `i-closure-20261229` |
+| Kilde | Startet fra `282e443`, oppdatert mot J på `7bc2b97`. Kildecommit for sluttprøven er `3b0952a37c5554bb06b9c60fbb73dc8fef2bf7e2`. |
+| Bygg | Windows, .NET SDK 8.0.416, Release net6.0, 0 advarsler og 0 feil |
+| Byggmapper | Worktreets `bin/Release/net6.0` og `obj`, samt egne `bin/Release/net6.0` og `obj` under `RuntimeAdapters/PersonalYouTubeEventAdapter`. Kontrollerte MSBuild-stiene før bygg. |
+| SHA256 | `770E8D955317774B20E2D01863D17CF4459E32994312DB779637CB888FCA8BB6` |
+| Server | Emby 4.10.1.0, Linux x64, `emby/embyserver:4.10.1.0`, egen container og nettverk `emby-i-settings-83657fac`. Kun loopback, port 57126 før og 57241 etter omstart. |
+| Testdata | `/config` med egen pluginmappe, data og logger, separat `/history` i containeren. Lokale testfiler under `verification/FollowUp/I/bin/settings`. |
+| Nettleser | Microsoft Edge 159.0.4402.78 headless på Windows, Emby-web med ekte innlogging, skjemaer, kontroller og HTTP. PC 1366 × 768 og mobilvisning med berøring 390 × 844. Testen valgte Embys installerte lyse og mørke stilark eksplisitt. |
+| Simulering | `settings-google.cjs` svarte via HTTPS på testnettverket i `emby-i-settings-83657fac-api`. Syntetiske kanaler, bilder, nøkler og videometadata. Testsertifikatet fantes bare i dette miljøet. Ingen ekte Google-konto, avspilling eller fysisk telefon ble testet. |
+
+## Slik gjentas prøven
+
+Kjør fra en separat arbeidskopi på kildeversjonen med testfilene tilgjengelige.
+Prøven krever lokalt Emby-image, Node 22 Alpine, Docker, OpenSSL, Python med
+Playwright og Edge. Bruk en ny fixture hver gang. Ta ned bare egen fixture
+også om en kontroll feiler.
+
+```powershell
+dotnet build Emby.YouTubePlugin.csproj -c Release -p:NuGetAudit=false
+node verification/FollowUp/I/Run-Browser.mjs
+python verification/FollowUp/I/settings_server.py create
+try {
+    python verification/FollowUp/I/settings_web.py first restart admin prepare personal extra
+} finally {
+    python verification/FollowUp/I/settings_server.py verify
+    python verification/FollowUp/I/settings_server.py remove
+}
+```
+
+## Resultater
+
+Den separate DOM-prøven `Run-Browser.mjs` kjørte **60 av 60 kontroller** i
+Edge på lokal port 57151. Den brukte ekte HTML og kontrollere og simulerte
+BaseView og svarrekkefølge. Det dekker blant annet 401/403, sene svar, bytte
+av server, parallelle faner, feilkoder og sletting. Den historiske
+`--baseline`-prøven gjenskapte de tre opprinnelige feilene på `e49dc06`.
+Den er adskilt fra prøven av dagens skjema.
+
+| Prøve mot Emby | Resultat |
+| --- | --- |
+| Oppsett, 4 kombinasjoner | Nøkkelfelt og guide synlige på tom server. Uferdig nøkkel ble ikke automatisk lagret. Kontrollert HTTP 503 viste feil. Nytt forsøk lagret nøkkelen. Avbrutt bytte beholdt den. |
+| Administrator, 4 kombinasjoner | **Add** synlig med tre oppføringer. Tastatur, blandede formater, ugyldige lenker, private lister, redigering og begge flytteretninger for automatisk sjekk prøvd. Gammel dobbeltregistrering forble uendret frem til eksplisitt valg. |
+| Visning og lagring | Alle fire kombinasjoner av Trending og Categories, skjult region/kategori, rask tallendring, ugyldig grense, avvist lagring og nytt forsøk prøvd med HTTP-avlesning og ny innlasting. |
+| Tjenestestatus | Bryteren ga omstartsmelding også i lukket seksjon. Simulert statusfeil viste **Status unavailable**. Reell containeromstart aktiverte jobben. Etter ny kontroll viste raden **On** og diagnostikken verifiserte tilgangskontrollene. Ingen synlig alfamerking. |
+| Personlig side | En tom profil fikk fem treff på navn. To kanaler med likt navn og ulike ID-er ble valgt, lagret og åpnet i Emby med hver sin testvideo. Den andre kontoen manglet disse mappene. Gjentatt valg via brukernavn, lenke og ID ga ingen dublett. Søket overlevde feil, og fjern/angre og konflikt med annen økt beholdt utkastet. |
+| Forsinkede svar | Eldre søk fikk ikke erstatte det nyeste. Ved bytte under søk endret testen aktiv identitet i API-klienten før svaret kom. Privat visning ble tømt. Separat innlogging som bruker B viste bare B sine kanaler. Selve byttet midt i forespørselen var simulert. |
+| Tilgang og kvote | Serveren avviste anonyme kall, brukere uten kanaltilgang og ekstra eierfelt. Manipulert UserId i URL-en endret ikke eier. Samtidige oppslag for samme eier ga Busy, mens annen eier kunne søke. Ett søk med servernøkkel økte søketelleren med én. Avvist personlig nøkkel ga bare ett personlig kall. Oppbrukt søkekvote med og uten tilgjengelig direkteoppslag og et tidsavbrudd på 15 sekunder ble prøvd. |
+| Profiler | Ingen profil- eller jobbendring ved søk. Manglende og avvist nøkkel, beholdt nøkkel ved fjerning av siste kanal og bekreftet sletting ble prøvd. 100 lagrede ID-er uten katalog ble slått opp i to grupper. En utilgjengelig kanal beholdt plass og ID ved lagring av andre kanaler. **Legg til** ble sperret ved grensen. |
+
+Oppsett, administratorside og personlig brukerflyt besto i alle fire
+kombinasjoner av skjermstørrelse og tema. De ekstra API-, nøkkel- og
+grenseprøvene kjørte én gang. Søkeordmarkøren og de personlige
+testnøklene var fraværende i de kontrollerte Emby- og pluginloggene.
+Dette dekker ikke eventuell logging i en ekstern proxy.
+
+## Oppfølging og opprydding
+
+Første mobilprøve viste at bunnavigasjonen kunne dekke lagreknappen.
+Avstanden til navigasjonen ble økt. Avkryssingsboksene på administratorsiden
+fikk rekkefølgen Embys stilark krever. Testen kontrollerer at knappen kan
+trykkes på og at valgt tilstand faktisk tegnes. Ved ny kjøring venter testen
+på at oppryddingsjobben er ferdig før den sammenligner jobbstatus før og etter søk.
+
+Bygget og installert DLL hadde samme SHA256 før start, ved omstart og etter
+sluttprøven. Containerne, testvolumene, nettverket, innloggingsfilen,
+sertifikatene og den installerte testkopien er fjernet. Docker og filsystem
+ble lest tilbake. Bygg og skjermbilder ligger lokalt i ignorerte mapper.
+Ingen endringer på Lilflix, ingen publisering og ingen blanding av byggmapper.
+
+Koordinatoren kan integrere grenen og fjerne de to åpne I-punktene ved
+godkjenning. Ved en senere endring av tilgangskrav bør F og I samle
+øktkontrollene fra MyProfile og ChannelSearch i én felles funksjon.
+Historiske prøver som skriver direkte i `#ytPersonalChannels` gjelder det
+gamle skjemaet. Bruk `settings_web.py` for nåværende brukerflyt.
+
+---
+
+## Historikk fra oktober 2026
 
 Utført 2026-10-14. Kapittelet er undersøkt, med rettelser og isolerte regresjonsprøver. Det er **ikke ferdig godkjent**: native serveravlesning etter lagring/omstart og fysisk Android TV-gjengivelse gjenstår.
 
