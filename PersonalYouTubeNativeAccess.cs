@@ -280,6 +280,31 @@ internal sealed partial class PersonalYouTubeNativeAccess
         private readonly string _authorityStamp;
         internal HashSet<long>? UnavailablePersonIds { get; private set; }
         internal bool AuthorityCurrent() => _authorityStamp == PersonalYouTubeSourceAuthorityStamp.Read(_access._directory, _user?.Id);
+        // Extensions can supply virtual IDs outside the library. Never
+        // mistake a retired private identity for a new virtual one.
+        private HashSet<Guid>? _deniedSectionGuids;
+        internal bool SectionReferenceDenied(string reference, HashSet<long> denied)
+        {
+            if (long.TryParse(reference, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
+                return denied.Contains(id) || (!_inventory.ContainsKey(id) && _snapshot.ContainsAlias(id, null));
+            if (!Guid.TryParse(reference, out var guid)) return false;
+            if (_deniedSectionGuids == null)
+            {
+                var blocked = _snapshot.PrivateGuids.ToHashSet();
+                foreach (var item in _inventory.Values)
+                    if (!denied.Contains(item.InternalId)) blocked.Remove(item.Id);
+                foreach (var number in denied)
+                    if (_inventory.TryGetValue(number, out var item)) blocked.Add(item.Id);
+                _deniedSectionGuids = blocked;
+            }
+            return _deniedSectionGuids.Contains(guid);
+        }
+        internal bool SectionPathDenied(string path)
+        {
+            if (!Path.IsPathFullyQualified(path)) return false;
+            var canonical = Path.GetFullPath(path);
+            return _access._journal.IsPrivatePath(canonical) || _access._journal.IsInternalCachePath(canonical);
+        }
         // Sanitized counters for the gate's slow-request diagnostics.
         internal double MetadataQueryMs, MetadataLinkMs; internal int MetadataSources, MetadataLinkReads;
         internal ListContext(PersonalYouTubeNativeAccess access, User? user, IReadOnlyDictionary<long, BaseItem> inventory,

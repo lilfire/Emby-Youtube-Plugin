@@ -4,13 +4,37 @@ using System.Text.Json;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Net;
+using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Querying;
+using MediaBrowser.Model.Serialization;
 using MediaBrowser.Model.Services;
 
 namespace Emby.YouTubePlugin;
 
 internal static partial class PersonalYouTubeItemListGate
 {
+    private static QueryResult<BaseItemDto> FilterSectionPage(QueryResult<BaseItemDto> page,
+        PersonalYouTubeNativeAccess.ListContext context, HashSet<long> denied)
+    {
+        var json = Plugin.ResolveService<IJsonSerializer>() ?? throw new ResourceNotFoundException("Items not found.");
+        var visible = new List<BaseItemDto>();
+        bool Blocked(string id) => context.SectionReferenceDenied(id, denied);
+        foreach (var item in page.Items ?? throw new ResourceNotFoundException("Items not found."))
+        {
+            // Never mutate or write the provider's shared DTO. A denied
+            // nested reference disqualifies its whole card, including titles.
+            var snapshot = json.SerializeToString(item);
+            if (PersonalYouTubeOutboundPayload.SectionItemDenied(snapshot, Blocked, context.SectionPathDenied)) continue;
+            var copy = json.DeserializeFromString<BaseItemDto>(snapshot);
+            if (string.IsNullOrWhiteSpace(copy?.Id) || Blocked(copy.Id)) continue;
+            visible.Add(copy);
+        }
+        // The provider may have paged an unfiltered collection. Only the
+        // entries actually checked here count towards a verified total.
+        return new QueryResult<BaseItemDto> { Items = visible.ToArray(), TotalRecordCount = visible.Count };
+    }
+
     private static bool ReferenceInInventory(string reference,IReadOnlyDictionary<long,BaseItem> inventory,HashSet<long> denied)
     {
         if(long.TryParse(reference,out var number))return inventory.ContainsKey(number)&&!denied.Contains(number);

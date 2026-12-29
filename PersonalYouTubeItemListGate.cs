@@ -87,6 +87,7 @@ internal static partial class PersonalYouTubeItemListGate
         internal Func<bool, bool>? SourceStable;
         internal Func<bool>? FinalTopologyCurrent;
         internal Func<string,bool>? ReferenceAllowed;
+        internal Func<QueryResult<BaseItemDto>, QueryResult<BaseItemDto>>? FilterSection;
         internal Func<BaseItem, bool>? HomeItemAllowed;
         internal long[]? HomeRootIds;
         internal PendingRead? PreparationRead;
@@ -456,6 +457,8 @@ internal static partial class PersonalYouTubeItemListGate
             scope.ForbiddenMetadata = deniedMetadata;
             scope.UnavailablePersonIds = context.UnavailablePersonIds;
             scope.ReferenceAllowed=reference=>ReferenceInInventory(reference,byId,deniedIds);
+            if (dto == "GetSectionItems")
+                scope.FilterSection = page => FilterSectionPage(page, context, deniedIds);
             scope.MetadataWitnesses = witnesses;
             scope.SourceStable = _ => context.AuthorityCurrent();
             // GetUserViews can run inside a native read data context. Resolve
@@ -793,6 +796,15 @@ internal static partial class PersonalYouTubeItemListGate
         try
         {
             var completed = await result.ConfigureAwait(false);
+            // An extension can serve a typed section directly, without
+            // invoking any native query. Inspect the actual page, even if
+            // the provider also made unrelated library calls.
+            if (scope.FilterSection != null && completed is QueryResult<BaseItemDto> page)
+            {
+                phase = "section-page";
+                completed = scope.FilterSection(page);
+                scope.Coverage.Record(scope.Forbidden);
+            }
             phase = "coverage";
             try
             {

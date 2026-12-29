@@ -55,10 +55,14 @@ internal static class PersonalYouTubeOutboundPayload
         }
         return reference && value.TryGetValue<long>(out var number) && denied(number.ToString(CultureInfo.InvariantCulture));
     }
-    private static bool ContainsDenied(JsonNode? node, string? name, Func<string, bool> denied) => node switch {
-        JsonValue value => ScalarDenied(value, name, denied),
-        JsonArray array => array.Any(value => ContainsDenied(value, name, denied)),
-        JsonObject value => value.Any(pair => ContainsDenied(pair.Value, pair.Key, denied)),
+    internal static bool SectionItemDenied(string json, Func<string, bool> denied, Func<string, bool> pathDenied)
+        => ContainsDenied(JsonNode.Parse(json), null, denied, pathDenied);
+    private static bool ContainsDenied(JsonNode? node, string? name, Func<string, bool> denied,
+        Func<string, bool>? pathDenied = null) => node switch {
+        JsonValue value => ScalarDenied(value, name, denied)
+            || pathDenied != null && value.TryGetValue<string>(out var text) && pathDenied(text),
+        JsonArray array => array.Any(value => ContainsDenied(value, name, denied, pathDenied)),
+        JsonObject value => value.Any(pair => ContainsDenied(pair.Value, pair.Key, denied, pathDenied)),
         _ => false
     };
     private static bool Prune(JsonNode? node, string? name, Func<string, bool> denied, ref bool changed)
