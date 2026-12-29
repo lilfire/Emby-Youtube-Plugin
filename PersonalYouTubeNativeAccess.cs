@@ -278,6 +278,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         private readonly HashSet<long>? _potential;
         private readonly HashSet<long>? _excluded;
         private readonly string _authorityStamp;
+        internal HashSet<long>? UnavailablePersonIds { get; private set; }
         internal bool AuthorityCurrent() => _authorityStamp == PersonalYouTubeSourceAuthorityStamp.Read(_access._directory, _user?.Id);
         // Sanitized counters for the gate's slow-request diagnostics.
         internal double MetadataQueryMs, MetadataLinkMs; internal int MetadataSources, MetadataLinkReads;
@@ -332,19 +333,19 @@ internal sealed partial class PersonalYouTubeNativeAccess
             IReadOnlyDictionary<long, long>? preferredWitnesses = null)
         {
             var items = metadata.ToArray();
+            UnavailablePersonIds = null;
             var persons = items.OfType<Person>().ToArray();
             var personDenied = persons.Select(item => item.InternalId).ToHashSet();
             if (_user != null && !_user.Policy.IsDisabled && persons.Length > 0)
             {
                 if (_sources == null)
                     personDenied.RemoveWhere(id => _access.DecidePerson(Parent(id) ?? persons.Single(person => person.InternalId == id), _user) != Access.Denied);
-                else
+                else if (_sources.PersonSources(_access, cancellationToken, _excluded != null) is { } graph)
                 {
                     // Resolve the native per-user source set once, then check
                     // fresh ownership against versioned native person links.
                     // No pooled reader is held across parent/authority reads.
-                    var graph = _sources.PersonSources(_access, cancellationToken, _excluded != null);
-                    var linked = _sources.PersonSourceIds;
+                    var linked = graph.SourceIds;
                     var permitted = new HashSet<long>();
                     if (linked.Length > 0)
                     {
@@ -360,7 +361,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                             && !IsMetadata(source) && DecideOrdinary(source) != Access.Denied));
                     }
                     foreach (var person in persons)
-                        if (graph.TryGetValue(person.InternalId, out var sources))
+                        if (graph.Sources.TryGetValue(person.InternalId, out var sources))
                         {
                             var witness = sources.FirstOrDefault(permitted.Contains);
                             if (witness > 0)
@@ -370,6 +371,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                             }
                         }
                 }
+                else UnavailablePersonIds = personDenied;
             }
             var groups = items.Where(item => item is not Person).SelectMany(item =>
                 (MetadataLink(item) == ItemLinkType.Artists ? new[] { ItemLinkType.Artists, ItemLinkType.AlbumArtists } : new[] { MetadataLink(item)!.Value })

@@ -27,12 +27,16 @@ def exercise(fixture, users, call, request, read, restart, backup):
     state = json.loads((fixture / 'client-state.json').read_text())
     public = state['Libraries'][0]
     published = {}
+    private_people = {}
     for lib in state['Libraries']:
         owner = lib['Owner']
         call('YouTubePlugin/MyProfile', owner, dict(ExpectedRevision=0, Channels=['UC' + owner * 22]))
         published[owner] = call('FollowUpB/Publish', body=dict(OwnerUserId=users[owner]['Id'],
             Source=lib['Folder'] + '/PrivateNativeVideo_' + owner + '_client.mp4', VideoId='JHomeTest' + owner.upper() + '1'))
         check('Published ' + owner, published[owner]['ContentProofRecorded'])
+        person = call(load, body=dict(SourceId=int(published[owner]['VideoId']), LinkFixturePerson=True))
+        check('Private native person link ' + owner, person['Linked'])
+        private_people[owner] = person['PersonId']
 
     def wait(predicate, label, seconds=600):
         deadline = time.monotonic() + seconds
@@ -82,11 +86,67 @@ def exercise(fixture, users, call, request, read, restart, backup):
         check(label + ' owner, foreign and public home sections', all(results))
         return elapsed
 
+    def browser_wave(label):
+        fields = '&Fields=BasicSyncInfo,CanDelete,CanDownload'
+
+        def fetch(owner, route):
+            if route == 'home':
+                safe = home(owner)
+                return route, 200 if safe else None, safe
+            foreign = published['b' if owner == 'a' else 'a']
+            own = published[owner]
+            prefix = 'Users/' + users[owner]['Id'] + '/'
+            paths = {
+                'views': prefix + 'Views',
+                'items': prefix + 'Items?Limit=12&Recursive=true' + fields,
+                'parent': prefix + 'Items?Limit=12&Recursive=true&IncludeItemTypes=Video&ParentId=' + public['LibraryId'] + fields,
+                'section': prefix + 'Sections/latestmedia_' + own['RootId'] + '/Items?Limit=12' + fields
+            }
+            code, data = request(paths[route], owner)
+            ids = {str(item['Id']) for item in json.loads(data).get('Items', [])} if code == 200 else set()
+            safe = bool(ids) and not ids.intersection((foreign['RootId'], foreign['VideoId']))
+            return route, code, safe and (route != 'section' or ids == {own['VideoId']})
+
+        start = time.monotonic()
+        inputs = [(owner, route) for owner in ('a', 'b', 'a')
+                  for route in ('home', 'views', 'items', 'parent', 'section')]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(inputs)) as pool:
+            jobs = [pool.submit(fetch, owner, route) for owner, route in inputs]
+            results = []
+            for (_, route), job in zip(inputs, jobs):
+                try:
+                    results.append(job.result())
+                except TimeoutError:
+                    results.append((route, None, False))
+        elapsed = time.monotonic() - start
+        print(label, round(elapsed, 2), 'seconds', [(route, code) for route, code, _ in results], flush=True)
+        server.ROWS.append(dict(Check=label, Passed=all(safe for _, _, safe in results), Calls=len(results),
+                                Seconds=round(elapsed, 3), Statuses=[(route, code) for route, code, _ in results]))
+        if not all(safe for _, _, safe in results):
+            print(label, 'source status', call(load)['Barrier'], flush=True)
+            print(label, 'list status', call('YouTubePlugin/PersonalServerStatus')['Lists'], flush=True)
+        check(label + ' public, owner and foreign controls', all(safe for _, _, safe in results))
+        return elapsed
+
     same = ('a',) * 6
     mixed = ('a', 'b') * 6
     wave('Prime', mixed)
     warm_same = wave('Warm, one user', same)
     warm_mixed = wave('Warm, two users', mixed)
+    warm_tiles = browser_wave('Warm browser tiles')
+
+    call(load, body={'PausePersonReads': True})
+    try:
+        call(load, body=dict(SourceId=int(published['a']['VideoId']), LinkFixturePerson=True))
+        wait(lambda s: s['PersonReadBlocked'], 'Native person graph read is held', seconds=12)
+        browser_wave('Browser tiles with native person reads paused')
+        selected = ','.join([public['VideoId'], *private_people.values()])
+        page = call('Items?Recursive=true&Ids=' + selected, 'a')
+        check('Pending person records stay hidden without hiding ordinary items',
+              {str(item['Id']) for item in page['Items']} == {public['VideoId']})
+        check('Browser tiles complete before the native person read resumes', call(load)['PersonReadBlocked'])
+    finally:
+        call(load, body={'PausePersonReads': False})
 
     latency_checks = []
 
@@ -98,11 +158,14 @@ def exercise(fixture, users, call, request, read, restart, backup):
                                 Seconds=round(elapsed, 3), ThresholdSeconds=round(threshold, 3)))
         print(label, 'duration near warm', passed, flush=True)
         if not passed:
-            log = fixture / 'data' / 'youtube-plugin.log'
-            if log.exists():
-                for row in log.read_text(encoding='utf-8', errors='replace').splitlines()[-1500:]:
-                    if '[YT] Item-list gate ' in row and 'dto=GetHomeSections ' in row:
-                        print(row.split('[YT] ', 1)[1], flush=True)
+            try:
+                lines = server.run('docker', 'exec', server.NAME, 'tail', '-n', '1500', '/config/data/youtube-plugin.log')
+            except RuntimeError:
+                lines = b''
+            for row in lines.decode('utf-8', errors='replace').splitlines():
+                if '[YT] Item-list gate ' in row and any('dto=' + route + ' ' in row for route in
+                        ('GetHomeSections', 'GetUserViews', 'GetItems', 'GetSectionItems')):
+                    print(row.split('[YT] ', 1)[1], flush=True)
 
     call(load, body=dict(SourceId=source, WriteIntervalMs=1000))
     before = wait(lambda s: s['Writes'] >= 2, 'Concurrent native writes')
@@ -110,6 +173,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
     try:
         near_warm('Writes, one user', wave('Writes, one user', same), warm_same)
         near_warm('Writes, two users', wave('Writes, two users', mixed), warm_mixed)
+        near_warm('Writes, browser tiles', browser_wave('Writes, browser tiles'), warm_tiles)
         after = wait(lambda s: s['Writes'] > before['Writes'], 'Writer progress after concurrent home calls', seconds=3)
         print('Writes', before['Writes'], after['Writes'], 'barrier', after['Barrier'], flush=True)
         check('Native writes continue during home calls', after['Writes'] > before['Writes'])
@@ -117,7 +181,18 @@ def exercise(fixture, users, call, request, read, restart, backup):
         call(load, body={'Stop': True})
         wait(lambda s: not s['Running'], 'Mutation cleanup')
 
+    call(load, body=dict(SourceId=source, WriteIntervalMs=1000, WriteImages=True))
+    try:
+        image_start = wait(lambda s: s['Writes'] > after['Writes'], 'Native folder image write')
+        near_warm('Images, browser tiles', browser_wave('Images, browser tiles'), warm_tiles)
+        check('Native image writes continue', wait(lambda s: s['Writes'] > image_start['Writes'],
+              'Native image writer progress', seconds=5)['Running'])
+    finally:
+        call(load, body={'Stop': True})
+        wait(lambda s: not s['Running'], 'Image mutation cleanup')
+
     restart()
+    near_warm('Restart, browser tiles', browser_wave('Restart, browser tiles'), warm_tiles)
     near_warm('Restart, two users', wave('Restart, two users', mixed), warm_mixed)
 
     if not options.skip_scan:
@@ -133,6 +208,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
         near_warm('Scan, one user', wave('Scan, one user', same), warm_same)
         check('Native library scan overlaps both waves', scan_status()['State'] == 'Running')
         near_warm('Scan, two users', wave('Scan, two users', mixed), warm_mixed)
+        near_warm('Scan, browser tiles', browser_wave('Scan, browser tiles'), warm_tiles)
         # The owned restart also terminates the native scan. On failure the
         # fixture runner removes the entire isolated container and volume.
         restart()
@@ -151,10 +227,18 @@ def exercise(fixture, users, call, request, read, restart, backup):
             code, data = request(section, viewer)
             check(owner + ' section for ' + viewer, code == status
                   and (code != 200 or [str(row['Id']) for row in json.loads(data)['Items']] == [item['VideoId']]))
+    def actors(owner):
+        data = call('Persons?Recursive=true&IncludeItemTypes=Video&SearchTerm=JInventoryActor&Limit=12', owner)
+        return {item['Name'] for item in data['Items']}
+
+    check('Native person results preserve owner and foreign decisions',
+          actors('a') == {'JInventoryActorA'} and actors('b') == {'JInventoryActorB'})
     revision = call('YouTubePlugin/MyProfile', 'a')['Revision']
     call('YouTubePlugin/MyProfile/Delete', 'a', dict(ExpectedRevision=revision))
     check('Revoked collection absent on next home call', home('a', revoked=True) and home('b', revoked=True))
     check('Revoked media denied on next call', request('Videos/' + published['a']['VideoId'] + '/stream.mp4?Static=true', 'a')[0] == 404)
+    check('Native person results use fresh authority after revocation',
+          not actors('a') and actors('b') == {'JInventoryActorB'})
     check('All timing controls near warm', all(latency_checks))
 
 
@@ -169,4 +253,4 @@ if __name__ == '__main__':
         parser.error('Video or person count outside the fixture limits.')
     if options.videos < (options.people + 999) // 1000:
         parser.error('Need one ordinary video per 1000 people.')
-    server.main(exercise=exercise)
+    server.main(exercise=exercise, local_fixture_storage=True)

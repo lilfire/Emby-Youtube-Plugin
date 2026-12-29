@@ -26,29 +26,27 @@ internal sealed partial class PersonalYouTubeNativeAccess
         private readonly string _folders;
         internal readonly BaseItem[] Items;
         internal readonly IReadOnlyDictionary<long, BaseItem> ById;
-        internal readonly long Version;
+        internal long Version { get; private set; }
         internal readonly BaseItem[] Metadata;
-        private IReadOnlyDictionary<long, long[]>? _personSources;
-        internal long[] PersonSourceIds { get; private set; } = Array.Empty<long>();
+        internal sealed record PersonGraph(IReadOnlyDictionary<long, long[]> Sources, long[] SourceIds);
+        private PersonGraph? _personGraph;
+        internal bool PersonGraphPending => Volatile.Read(ref _personGraph) == null && Metadata.Any(item => item is Person);
         // Cache only native link topology under the same audited write version
         // as the source graph. User visibility and ownership are never cached.
-        internal IReadOnlyDictionary<long, long[]> PersonSources(PersonalYouTubeNativeAccess access, CancellationToken cancellationToken,
+        internal PersonGraph? PersonSources(PersonalYouTubeNativeAccess access, CancellationToken cancellationToken,
             bool excludesChanges)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (_personSources == null || (!excludesChanges && !EpochCurrent(access, false)))
+            if (!excludesChanges && !EpochCurrent(access, false))
                 throw new InvalidDataException("Person sources changed.");
-            Interlocked.Increment(ref access.PersonGraphHits);
-            return _personSources;
+            var graph = Volatile.Read(ref _personGraph);
+            if (graph != null) Interlocked.Increment(ref access.PersonGraphHits);
+            return graph;
         }
         internal void CapturePersonSources(PersonalYouTubeNativeAccess access, SourceInventory? previous, HashSet<long>? changed)
         {
-            if (!Metadata.Any(item => item is Person))
-            {
-                _personSources = new Dictionary<long, long[]>();
-                return;
-            }
-            var retained = previous?._personSources;
+            if (!PersonGraphPending || !EpochCurrent(access, false)) return;
+            var retained = previous == null ? null : Volatile.Read(ref previous._personGraph)?.Sources;
             var links = new Dictionary<long, long[]>();
             if (retained != null && changed != null)
                 foreach (var (person, sources) in retained)
@@ -60,6 +58,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
             var refresh = retained != null && changed != null ? changed.Where(_sources.ContainsKey) : _sources.Keys.AsEnumerable();
             foreach (var chunk in refresh.Chunk(500))
             {
+                if (!PersonalYouTubeNativeSourceBarrier.IsCurrent(Version)) return;
                 var sources = chunk.ToHashSet();
                 var people = access._library.GetItemPeople(new InternalPeopleQuery {
                     ItemIds = chunk, EnableIds = true, EnableImages = false,
@@ -67,16 +66,17 @@ internal sealed partial class PersonalYouTubeNativeAccess
                 });
                 foreach (var person in people)
                 {
-                    if (!sources.Contains(person.ItemId) || person.Id <= 0) throw new InvalidDataException("Unresolved person source.");
+                    if (!sources.Contains(person.ItemId) || person.Id <= 0) continue;
                     if (!added.TryGetValue(person.Id, out var ids)) added[person.Id] = ids = new();
                     ids.Add(person.ItemId);
                 }
             }
             foreach (var (person, sources) in added)
                 links[person] = links.TryGetValue(person, out var old) ? old.Concat(sources).ToArray() : sources.ToArray();
+            var graph = new PersonGraph(links, links.Values.SelectMany(ids => ids).Distinct().ToArray());
+            if (!EpochCurrent(access, false)) return;
+            Volatile.Write(ref _personGraph, graph);
             Interlocked.Increment(ref access.PersonGraphBuilds);
-            _personSources = links;
-            PersonSourceIds = links.Values.SelectMany(ids => ids).Distinct().ToArray();
         }
         internal SourceInventory(PersonalYouTubeNativeAccess access, BaseItem[] items, long version)
             : this(access, items, version, access._library.GetVirtualFolders(), null, null) { }
@@ -184,14 +184,20 @@ internal sealed partial class PersonalYouTubeNativeAccess
         {
             var folders = access._library.GetVirtualFolders();
             if (_folders != FolderKey(folders) || !CanExclude(ids)) return null;
+            if (ids.Length == 0 && ObjectsCurrent)
+            {
+                // Image-only writes keep the same immutable source and link
+                // evidence. The new revision still fences result serialization.
+                var unchanged = (SourceInventory)MemberwiseClone();
+                unchanged.Version = version;
+                return unchanged;
+            }
             var changed = ids.ToHashSet();
             var updated = ids.Chunk(500).SelectMany(chunk => PersonalYouTubeItemListGate.NativeScan(access._library,
                 new InternalItemsQuery { Recursive = true, ItemIds = chunk })).ToArray();
             if (updated.Any(item => !changed.Contains(item.InternalId) || item is Folder || ListContext.IsMetadata(item))) return null;
-            var next = new SourceInventory(access, Items.Where(item => !changed.Contains(item.InternalId)).Concat(updated).ToArray(),
+            return new SourceInventory(access, Items.Where(item => !changed.Contains(item.InternalId)).Concat(updated).ToArray(),
                 version, folders, this, changed);
-            next.CapturePersonSources(access, this, changed);
-            return next;
         }
         private static string FolderKey(IEnumerable<MediaBrowser.Model.Entities.VirtualFolderInfo> folders)
             => System.Text.Json.JsonSerializer.Serialize(folders.Select(folder => new { folder.ItemId, folder.Locations }).OrderBy(folder => folder.ItemId));
@@ -234,13 +240,17 @@ internal sealed partial class PersonalYouTubeNativeAccess
     }
     private SourceInventory? _inventory;
     private SourceInventory? _homeInventory;
+    private sealed record PersonRefresh(SourceInventory Inventory, SourceInventory? Previous, HashSet<long>? Changed);
+    private PersonRefresh? _personRefresh;
+    private int _personWorker;
     private int _inventoryWorker;
     private int _refreshRequested;
     internal long InventoryBuilds, InventoryHits;
     internal long PersonGraphBuilds, PersonGraphHits;
+    internal string InventoryFailure = "", PersonGraphFailure = "";
     internal SourceInventory? ReadSourceInventory(CancellationToken cancellationToken = default)
     {
-        var (inventory, reader, _, _) = AcquireSourceInventory(cancellationToken);
+        var (inventory, reader, _, _) = AcquireSourceInventory(cancellationToken, requirePersonGraph: true);
         reader?.Dispose();
         return inventory;
     }
@@ -251,12 +261,16 @@ internal sealed partial class PersonalYouTubeNativeAccess
         if (Interlocked.CompareExchange(ref _inventoryWorker, 1, 0) != 0) return;
         // Repository callbacks may run inside a request or another lease.
         // The worker always reads the unfiltered library in its own context.
-        ThreadPool.UnsafeQueueUserWorkItem(_ => RefreshSourceInventory(), null);
+        using var flow = ExecutionContext.IsFlowSuppressed() ? (AsyncFlowControl?)null : ExecutionContext.SuppressFlow();
+        _ = Task.Factory.StartNew(RefreshSourceInventory, CancellationToken.None,
+            TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     private void RefreshSourceInventory()
     {
         var candidate = Volatile.Read(ref _inventory);
+        SourceInventory? previous = null;
+        HashSet<long>? changedPeopleSources = null;
         var deadline = Environment.TickCount64 + (long)PersonalYouTubeTransferLease.MaximumWait.TotalMilliseconds;
         try
         {
@@ -273,13 +287,15 @@ internal sealed partial class PersonalYouTubeNativeAccess
                         {
                             var changed = candidate != null && candidate.Version != state.Version
                                 ? PersonalYouTubeNativeSourceBarrier.ChangesSince(candidate.Version) : null;
-                            var next = changed == null ? null : candidate!.Refresh(this, state.Version, changed);
+                            previous = candidate;
+                            var next = changed == null ? null : previous!.Refresh(this, state.Version, changed);
                             if (next == null)
                             {
                                 var items = PersonalYouTubeItemListGate.NativeScan(_library, new InternalItemsQuery { Recursive = true });
                                 next = new SourceInventory(this, items, state.Version);
-                                next.CapturePersonSources(this, null, null);
+                                previous = null;
                             }
+                            changedPeopleSources = previous == null ? null : changed!.ToHashSet();
                             candidate = next;
                         }
                         if (candidate.Current(this, true))
@@ -291,17 +307,24 @@ internal sealed partial class PersonalYouTubeNativeAccess
                                     Volatile.Write(ref _inventory, candidate);
                                     PersonalYouTubeNativeSourceBarrier.InventoryPublished(candidate.Version);
                                     Interlocked.Increment(ref InventoryBuilds);
+                                    Volatile.Write(ref InventoryFailure, "");
+                                    if (candidate.PersonGraphPending)
+                                    {
+                                        Interlocked.Exchange(ref _personRefresh, new(candidate, previous, changedPeopleSources));
+                                        StartPersonWorker();
+                                    }
                                     return;
                                 }
                             }
                             else return;
                         }
                     }
-                    catch (Exception)
+                    catch (Exception error)
                     {
                         // A native read can race a mutation or server startup.
                         // Only a complete, revalidated capture may be published.
                         candidate = null;
+                        Volatile.Write(ref InventoryFailure, error.GetType().Name);
                     }
                 }
                 Thread.Sleep(20);
@@ -314,10 +337,51 @@ internal sealed partial class PersonalYouTubeNativeAccess
         }
     }
 
+    private void StartPersonWorker()
+    {
+        if (Interlocked.CompareExchange(ref _personWorker, 1, 0) != 0) return;
+        ThreadPool.UnsafeQueueUserWorkItem(_ =>
+        {
+            try
+            {
+                while (Interlocked.Exchange(ref _personRefresh, null) is { } refresh)
+                {
+                    try
+                    {
+                        refresh.Inventory.CapturePersonSources(this, refresh.Previous, refresh.Changed);
+                        if (!refresh.Inventory.PersonGraphPending) Volatile.Write(ref PersonGraphFailure, "");
+                    }
+                    catch (Exception error)
+                    {
+                        Volatile.Write(ref PersonGraphFailure, error.GetType().Name);
+                        _ = RetryPersonGraph(refresh);
+                    }
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref _personWorker, 0);
+                if (Volatile.Read(ref _personRefresh) != null) StartPersonWorker();
+            }
+        }, null);
+    }
+
+    private async Task RetryPersonGraph(PersonRefresh refresh)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+        if (!ReferenceEquals(Volatile.Read(ref _inventory), refresh.Inventory)
+            || !refresh.Inventory.PersonGraphPending
+            || !PersonalYouTubeNativeSourceBarrier.IsCurrent(refresh.Inventory.Version))
+            return;
+        if (Interlocked.CompareExchange(ref _personRefresh, refresh, null) == null)
+            StartPersonWorker();
+    }
+
     // The native read lease protects use of a completed snapshot. Capturing
     // the snapshot never takes that lease or waits for an HTTP caller.
     internal (SourceInventory? Inventory, IDisposable? Reader, long Version, HashSet<long>? Excluded) AcquireSourceInventory(
-        CancellationToken cancellationToken, Func<IDisposable>? enterOwner = null, bool allowExclusions = false, bool homeFoldersOnly = false)
+        CancellationToken cancellationToken, Func<IDisposable>? enterOwner = null, bool allowExclusions = false,
+        bool homeFoldersOnly = false, bool requirePersonGraph = false)
     {
         var deadline = Environment.TickCount64 + (long)PersonalYouTubeTransferLease.MaximumWait.TotalMilliseconds;
         do
@@ -340,7 +404,8 @@ internal sealed partial class PersonalYouTubeNativeAccess
                     if (changes is { Length: <= 500 } && inventory.CanExclude(changes))
                         excluded = changes.ToHashSet();
                 }
-                if (homeFoldersOnly || inventory?.Version == state.Version || excluded != null)
+                if ((homeFoldersOnly || inventory?.Version == state.Version || excluded != null)
+                    && (!requirePersonGraph || inventory?.PersonGraphPending == false))
                 {
                     var owner = enterOwner?.Invoke();
                     IDisposable? reader = null;

@@ -1,8 +1,8 @@
 # TODO: personlig YouTube etter lukket alfa
 
-Oppdatert 2026-12-29 (A: treg forside rettet og prøvd isolert). Versjon: `2.0.11-alpha.1`; opprinnelig utgivelsescommit `6759f86`.
-Alfaen er installert og aktivert på Lilflix. Denne listen er en arbeidsfordeling
-for videre undersøkelser, ikke en godkjenning av full skjerming eller alle klienter.
+Oppdatert 2026-12-29. Alfaversjon `2.0.11-alpha.1`, opprinnelig utgivelsescommit `6759f86`.
+Lilflix ble tilbakeført etter at forsidekall ga 404 i prøven med YouTube-pluginen.
+Denne listen fordeler arbeidet med videre undersøkelser.
 
 ## 0. Felles rammer og arbeidsfordeling
 
@@ -93,14 +93,14 @@ Filnavn i tabellen med korte navn viser til `PersonalYouTube<Navn>.cs` i roten.
 A–K kan begynne med egne undersøkelser parallelt. Avhengigheter betyr at en
 integrert rettelse eller støtteerklæring må vente på relevant leveranse.
 
-## A. API-dekning, oppdagelse og mutasjoner — rettet og prøvd isolert
+## A. Fliskall på Lilflix — P1
 
-Kildeoversikten bygges i bakgrunnen i arbeidskopien. `HomeSections`
-bruker bibliotekrøttene, og samtidige forsidekall kan dele eierlås.
-Prøven med 40 000 videoer bestod under skriving, skanning og omstart.
-Eier-, fremmed- og tilbakekallingskontrollene bestod. Rapporten
-viser også variasjonen mellom to mindre prøver.
-[Rapport og førmålinger](verification/FollowUp/A/REPORT.md#forside-under-bibliotekskriving-29-desember-2026)
+`HomeSections` svarte på Lilflix, mens `Views` og `Items` kunne vente til
+pluginen returnerte 404. Rettelsen skiller kildeoversikten fra arbeidet
+med personlenker. Alle 90 fliskall svarte 200 på isolert Emby 4.10.3.0
+med 13 800 videoer og 63 700 personposter. Eier-, fremmed- og
+tilbakekallingskontrollene bestod. Lilflix-prøven gjenstår.
+[Rapport og førmålinger](verification/FollowUp/A/REPORT.md#fliskall-på-lilflix-29-desember-2026)
 
 ### Tidligere lukkede A-punkter
 

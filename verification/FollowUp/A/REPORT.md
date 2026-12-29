@@ -1,5 +1,71 @@
 # A – API, oppdagelse og mutasjoner
 
+## Fliskall på Lilflix, 29. desember 2026
+
+Test-DLL-en `10353B21C4B413CBD70AFE4370A101784E8434DC9FD788093033FBF2536DAB4A`
+ga 404 på fliskall fra Emby Web. `HomeSections` svarte, men `Views` og
+`Items` ble stående til pluginens ventetid utløp. Serverloggen viste
+`InvalidDataException` i `scan`-fasen og omtrent 77 500 katalograder,
+inkludert 63 700 metadataposter. Etter tilbakeføring bestod
+`HomeSections`, `Views` og ordinære `Items` for to kontoer på Lilflix.
+`Items` returnerte 12 elementer per kall. De målte kallene tok 91–395 ms.
+
+I en isolert reproduksjon på Emby 4.10.3.0 holdt testadapteren igjen en
+native personlenkespørring i produksjonens katalogjobb. På `56a8621`
+svarte tre `HomeSections`-kall med 200, mens alle tolv samtidige kall til
+`Views`, `Items`, `Items` med `ParentId` og `SectionItems` nådde
+testklientens ventetid på 25 sekunder. Forsøket brukte 1 500 ordinære
+videoer og 1 000 personposter. Container `emby-j-home-348e5159a8e9`
+brukte lokal port `62720` og DLL med SHA-256
+`69252D44D7C9C3769606ADC59146869912C95EA791A9A4116D589CF8853DE116`.
+
+Rettelsen publiserer en verifisert kildeoversikt før personlenkene er
+ferdige. `Views` bruker bibliotekrøttene. Fliskall kan bruke en
+kildeoversikt med avgrensede endrede kilder utelatt, og de kan dele
+eierens leselås. Mens personlenkene verifiseres, filtrerer ordinære
+native elementspørringer på typen `Person`, slik at SQL-spørringen ikke
+trenger tusenvis av individuelle person-ID-er. Personoppslag venter på
+verifiserbare lenker. Testadapteren som kan pause native lesing ligger
+bare i testprosjektet. [Testskript](../J/Test-HomeInventory.py)
+
+Kandidaten ble bygget fra `56a8621` med endringene i denne rapporten i
+`G:/git/.codex-worktrees/emby-home-tiles-final`. Bygg og mellomfiler lå i
+`bin` og `obj` for hvert prosjekt i arbeidskopien. Produksjons-DLL-en
+hadde SHA-256 `6D22E8DD2F0E9F518E7D58B0106A915C5CF45F668E979645058DEE187D98CA26`.
+Den bestod 46 komponentkontroller for kildeoversikt og tilgang på Windows.
+De native HTTP-prøvene brukte LinuxServer Emby 4.10.3.0 og syntetiske
+medier med to private samlinger.
+
+Med 1 500 videoer og 1 000 personposter svarte alle 15 samtidige
+forsidekall 200 i løpet av 2,01 s mens personlesingen fortsatt var pauset.
+Et direkte `Items`-kall etterspurte de to private personpostene og en
+ordinær video. Bare videoen ble returnert. Etter at personlesingen var
+sluppet, bestod eier-, fremmed- og tilbakekallingskontrollene for både
+personposter og medier. Kallene svarte også 200 under ordinære skriv,
+bildeskriv, omstart og skanning. Alle responstider var innenfor de relative
+grensene for denne kjøringen. Container `emby-j-home-7f8717146528` på
+port `65035`, volum og midlertidig fixture ble fjernet. SHA-256 samsvarte
+før og etter kjøringen og ved omstart.
+
+Med 13 800 videoer og 63 700 personposter svarte alle 90 fliskall 200.
+Tabellen viser tiden til siste svar i hver bølge på 15 samtidige kall.
+
+| Situasjon | Tid |
+|---|---:|
+| Varm kildeoversikt | 11,81 s |
+| Pauset lesing av personlenker | 3,32 s |
+| Samtidige ordinære skriv | 2,90 s |
+| Samtidige bildeskriv | 2,47 s |
+| Første bølge etter omstart | 3,99 s |
+| Native biblioteksskanning | 3,75 s |
+
+Alle 78 kontroller bestod, inkludert eier- og fremmedtilgang, tilbakekalling
+og at de ordinære fliskallene fullførte før personlesingen ble sluppet.
+Container `emby-j-home-e93a7efa1ed8` på port `63220`, alle tre volumene og
+midlertidig fixture ble bekreftet fjernet. Den installerte test-DLL-en og
+byggartefakten hadde samme SHA-256 før og etter kjøringen og ved omstart.
+Den nye kandidaten er foreløpig verifisert isolert. Lilflix-prøven gjenstår.
+
 ## Forside under bibliotekskriving, 29. desember 2026
 
 På `37cfb2d` gjorde hver native bibliotekskriving hele kildeoversikten

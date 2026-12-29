@@ -281,7 +281,10 @@ internal static class PersonalYouTubeNativeSourceBarrier
                         && item.GenreItems is not { Length: > 0 } && item.StudioItems is not { Length: > 0 }
                         && item.TagItems is not { Length: > 0 } && item.Collections is not { Length: > 0 })
                     => items.Select(item => item.InternalId).ToArray(),
-                "SaveImages" or "SetItemExtradata" or "ClearItemExtradata"
+                // The audited SaveImages updates only the image column and
+                // cached ImageInfos. Item identities and source links stand.
+                "SaveImages" => Array.Empty<long>(),
+                "SetItemExtradata" or "ClearItemExtradata"
                     => new[] { (long)args[Array.FindIndex(method.GetParameters(), p => p.ParameterType == typeof(long))] },
                 "UpdateValuesIfNeeded" => new[] { (long)args[2] },
                 // Cascading deletes, linked metadata and library structure

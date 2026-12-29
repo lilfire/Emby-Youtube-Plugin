@@ -637,7 +637,7 @@ def exercise_jobs(fixture, users, call, request, read, restart, exercise=None):
     call(runtime, body=dict(Action='Stop'))
 
 
-def main(configure=None, exercise=None):
+def main(configure=None, exercise=None, local_fixture_storage=False):
     output = HERE / 'bin' / (NAME + '.json')
     output.parent.mkdir(exist_ok=True)
     expected = digest(PLUGIN)
@@ -660,6 +660,7 @@ def main(configure=None, exercise=None):
         check('Installed plugin', digest(installed) == expected)
         created = False
         volume = False
+        local_volumes = []
         process = None
         def start():
             nonlocal process
@@ -756,6 +757,19 @@ def main(configure=None, exercise=None):
                           '--mount', f'type=volume,source={VOLUME},target={PRIVATE}',
                           '--mount', history]
                 (work / 'history').mkdir()
+                if local_fixture_storage:
+                    # Give this run a Linux-native index and media filesystem.
+                    # The seed directory and artifact remain read-only inputs.
+                    data_volume, media_volume = NAME + '-data', NAME + '-media'
+                    for name in (data_volume, media_volume):
+                        run('docker', 'volume', 'create', name)
+                        local_volumes.append(name)
+                    run('docker', 'run', '--rm', '--network', 'none',
+                        '--mount', f'type=bind,source={fixture / "data"},target=/seed,readonly',
+                        '--mount', f'type=volume,source={data_volume},target=/native-data',
+                        '--entrypoint', '/bin/cp', IMAGE, '-a', '/seed/.', '/native-data')
+                    mounts += ['--mount', f'type=volume,source={data_volume},target=/config/data',
+                               '--mount', f'type=volume,source={media_volume},target=/config/d-native-media']
                 if JOBS:
                     common = pathlib.Path(run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()).parent
                     tools = common / 'verification/FollowUp/J/bin/tools'
@@ -795,6 +809,11 @@ def main(configure=None, exercise=None):
                     run('docker', 'volume', 'rm', NAME + '-history')
                     run('docker', 'volume', 'rm', NAME + '-backup')
                 result['VolumeGone'] = not run('docker', 'volume', 'ls', '--filter', 'name=' + VOLUME, '-q')
+            for name in local_volumes:
+                run('docker', 'volume', 'rm', name)
+            if local_volumes:
+                result['FixtureVolumesGone'] = all(not run('docker', 'volume', 'ls', '--filter', 'name='+name, '-q')
+                                                   for name in local_volumes)
             if process:
                 stop()
             result['ContainerGone'] = process.poll() is not None if WINDOWS else not run('docker', 'ps', '-a', '--filter', 'name=' + NAME, '-q')

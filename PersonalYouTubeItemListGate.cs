@@ -93,6 +93,7 @@ internal static partial class PersonalYouTubeItemListGate
         // Denied Genre/Studio/Tag index IDs (a subset of Forbidden) and the
         // inventory's Tag index records for the Tags route.
         internal HashSet<long> ForbiddenMetadata = new();
+        internal HashSet<long>? UnavailablePersonIds;
         internal BaseItem[] TagItems = Array.Empty<BaseItem>();
         internal Dictionary<long, long> MetadataWitnesses = new();
         internal volatile bool Active = true;
@@ -121,7 +122,8 @@ internal static partial class PersonalYouTubeItemListGate
     private static string _error = "NotInitialized";
     private static long _requests, _queries, _writes, _writesDenied, _viewSources, _countParentsDenied;
     internal sealed record State(bool Installed, string Error, long Requests, long Queries, long Writes, long WritesDenied, int AuditedDtoCount = 0, long ViewSources = 0, long CountParentsDenied = 0,
-        bool SourceBarrierInstalled = false, long SourceInventoryBuilds = 0, long SourceInventoryHits = 0, string SourceBarrierError = "", long PersonGraphBuilds = 0, long PersonGraphHits = 0);
+        bool SourceBarrierInstalled = false, long SourceInventoryBuilds = 0, long SourceInventoryHits = 0, string SourceBarrierError = "",
+        long PersonGraphBuilds = 0, long PersonGraphHits = 0, string InventoryFailure = "", string PersonGraphFailure = "");
     internal static State Snapshot()
     {
         lock (Gate)
@@ -134,7 +136,8 @@ internal static partial class PersonalYouTubeItemListGate
             }
             var barrier = PersonalYouTubeNativeSourceBarrier.Snapshot();
             return new(installed, error, Interlocked.Read(ref _requests), Interlocked.Read(ref _queries), Interlocked.Read(ref _writes), Interlocked.Read(ref _writesDenied), installed ? _subjectDtos.Count : 0, Interlocked.Read(ref _viewSources), Interlocked.Read(ref _countParentsDenied),
-                barrier.Installed, _access?.InventoryBuilds ?? 0, _access?.InventoryHits ?? 0, barrier.Error, _access?.PersonGraphBuilds ?? 0, _access?.PersonGraphHits ?? 0);
+                barrier.Installed, _access?.InventoryBuilds ?? 0, _access?.InventoryHits ?? 0, barrier.Error,
+                _access?.PersonGraphBuilds ?? 0, _access?.PersonGraphHits ?? 0, _access?.InventoryFailure ?? "", _access?.PersonGraphFailure ?? "");
         }
     }
     internal static State Install(IHttpServer server, ILibraryManager library, IAuthorizationContext authorization, string directory, IHttpResultFactory results, IAuthenticationRepository authentications)
@@ -370,17 +373,22 @@ internal static partial class PersonalYouTubeItemListGate
             phase = "legacy-playlists";
             _access!.ClassifyLegacyPlaylists(user,__2.CancellationToken);
             phase = "scan";
-            var homeFoldersOnly = dto == "GetHomeSections";
+            var homeFoldersOnly = dto is "GetHomeSections" or "GetUserViews";
+            var homeTiles = dto is "GetItems" or "GetSectionItems" or "GetLatestMedia" or "GetResumeItems";
+            var requirePersonGraph = dto == "GetPersons" || (dto == "GetItems"
+                && __1.GetType().GetProperty("IncludeItemTypes")?.GetValue(__1) is string types
+                && types.Split(',', StringSplitOptions.TrimEntries).Contains("Person", StringComparer.OrdinalIgnoreCase));
             // Keep the owner -> source order through writer handoff. Home
             // requests can share their owner lease while mutations stay exclusive.
             var owner = user?.Id ?? ServiceKeyOwner;
             var leaseTimeout = PersonalYouTubeServiceReferenceGate.LeaseTimeout;
-            IDisposable EnterOwner() => (dto is "GetHomeSections" or "GetSectionItems"
+            IDisposable EnterOwner() => (homeFoldersOnly || homeTiles
                 ? PersonalYouTubeTransferLease.TryEnterListRead(_directory!, owner, leaseTimeout, __2.CancellationToken)
                 : PersonalYouTubeTransferLease.TryEnterCancellable(_directory!, owner, leaseTimeout, __2.CancellationToken))
                 ?? throw new ResourceNotFoundException("Items not found.");
             var (sourceInventory, sourceReader, sourceVersion, sourceExclusions) = _access!.AcquireSourceInventory(
-                __2.CancellationToken, EnterOwner, allowExclusions: dto == "GetSectionItems", homeFoldersOnly: homeFoldersOnly);
+                __2.CancellationToken, EnterOwner, allowExclusions: homeTiles, homeFoldersOnly: homeFoldersOnly,
+                requirePersonGraph: requirePersonGraph);
             preparationOwner = sourceReader;
             preparationRead = new PendingRead(preparationOwner!, __2.CancellationToken);
             preparationOwner = null;
@@ -424,20 +432,20 @@ internal static partial class PersonalYouTubeItemListGate
             deniedIds.UnionWith(deniedMetadata);
             if (sourceExclusions != null) deniedIds.UnionWith(sourceExclusions);
             var metadataMs = ElapsedMs(started) - scanMs - ordinaryMs;
-            var denied = inventory.Select(item => item.InternalId).Where(deniedIds.Contains).Distinct().ToArray();
             // Folder and home sources also have to exclude retired IDs absent
             // from the current inventory. Capture them before filtering so
             // the writer can still reject any later change in authority.
-            if (dto is "GetHomeSections" or "GetSectionItems" or "GetMediaFolders"
+            if (homeFoldersOnly || dto is "GetSectionItems" or "GetMediaFolders"
                 or "GetSelectableMediaFolders" or "GetRootFolder" or "GetAncestors")
-            {
                 deniedIds.UnionWith(_access.DeniedRegisteredIds(user));
-                denied = deniedIds.ToArray();
-            }
+            // A dirty source may have been inserted after the capture. Preserve
+            // its exclusion even though it has no entry in the snapshot.
+            var denied = deniedIds.ToArray();
             deniedCount = denied.Length;
             var scope = new Scope(user, serviceToken, dto, denied, __2, (__1.GetType().FullName == "Emby.Api.GetSuggestedItems" || similar), __1.GetType().FullName == "Emby.Api.UserLibrary.GetTags", libraries);
             scope.PreparationRead=preparationRead;
             scope.ForbiddenMetadata = deniedMetadata;
+            scope.UnavailablePersonIds = context.UnavailablePersonIds;
             scope.ReferenceAllowed=reference=>ReferenceInInventory(reference,byId,deniedIds);
             scope.MetadataWitnesses = witnesses;
             scope.SourceStable = _ => context.AuthorityCurrent();
@@ -467,8 +475,9 @@ internal static partial class PersonalYouTubeItemListGate
                 scope.SourceVersion = sourceVersion;
             }
             if (homeFoldersOnly)
-            {
                 scope.HomeRootIds = viewSources.Keys.ToArray();
+            if (dto == "GetHomeSections")
+            {
                 var rootsByGuid = inventory.ToDictionary(item => item.Id, item => item.InternalId);
                 // Configured sections can refer to an item outside the root
                 // views. Resolve just those references under the source lease.
@@ -636,10 +645,22 @@ internal static partial class PersonalYouTubeItemListGate
         }
         // Only plain item queries; Genre/Studio/Tag aggregations return the
         // index records themselves whatever their source type filter is.
-        var typeExcludesMetadata = scope.ForbiddenMetadata.Count > 0
-            && __originalMethod.Name is "GetItemList" or "GetItemIds" or "GetItemsResult"
+        var plainItems = __originalMethod.Name is "GetItemList" or "GetItemIds" or "GetItemsResult";
+        var typeExcludesMetadata = plainItems && scope.ForbiddenMetadata.Count > 0
             && __0.IncludeItemTypes is { Length: > 0 } types && types.All(MediaTypes.Contains);
-        var forbidden = typeExcludesMetadata ? scope.Forbidden.Where(id => !scope.ForbiddenMetadata.Contains(id)) : scope.Forbidden;
+        IEnumerable<long> forbidden = scope.Forbidden;
+        HashSet<long>? excludedByType = null;
+        if (typeExcludesMetadata)
+            excludedByType = scope.ForbiddenMetadata;
+        else if (plainItems && scope.UnavailablePersonIds is { Count: > 0 } persons)
+        {
+            // These audited item queries filter the native item type before
+            // counting and paging. Keep pending person records hidden without
+            // sending the entire person index as individual SQL exclusions.
+            __0.ExcludeItemTypes = (__0.ExcludeItemTypes ?? Array.Empty<string>()).Append("Person").Distinct().ToArray();
+            excludedByType = persons;
+        }
+        if (excludedByType != null) forbidden = forbidden.Where(id => !excludedByType.Contains(id));
         __0.ExcludeItemIds = (__0.ExcludeItemIds ?? Array.Empty<long>()).Concat(forbidden)
             .Concat(_access!.DeniedRegisteredIds(scope.User)).Distinct().ToArray();
         if(scope.Tags && __originalMethod.Name == "GetTags")
@@ -657,7 +678,7 @@ internal static partial class PersonalYouTubeItemListGate
             scope.TagSourceStable = () => query.ItemIds?.SequenceEqual(applied) == true
                 && allowed.IsSubsetOf(VisibleTagIds(scope, true, allowed));
         }
-        scope.Coverage.Record(typeExcludesMetadata ? __0.ExcludeItemIds.Concat(scope.ForbiddenMetadata) : __0.ExcludeItemIds);
+        scope.Coverage.Record(excludedByType == null ? __0.ExcludeItemIds : __0.ExcludeItemIds.Concat(excludedByType));
         Interlocked.Increment(ref _queries);
     }
     private static void BeforeViewSources(ref User __1, ref Folder[] __2)
