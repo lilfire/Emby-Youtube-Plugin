@@ -97,7 +97,7 @@ The changes have passed 25 local regression groups and server-side checks on Emb
 - Split channels into Videos and Shorts when those folders have content.
 - Hide Shorts for your own account in shared and personal channels.
 - Hide empty playlists, categories, and Shorts folders.
-- On Emby 4.10+, open **Server settings → YouTube → Appearance** and enable **Show Latest YouTube on Home**. Each viewer gets one **Latest YouTube** row with the newest uploads from shared channels and their own personal channels, sorted by publication date. Personal videos appear as the viewer's channels finish refreshing. The plugin manages this row separately from Emby's **Latest Media** library picker.
+- On Emby 4.10+, open **Server settings → YouTube → Appearance** and enable **Show Latest YouTube on Home**. Each viewer gets one **Latest YouTube** row with the newest uploads from shared channels and their own personal channels, sorted by publication date. The row defaults to **Unplayed**. Mark a video unplayed to make it eligible again. Personal videos appear as the viewer's channels finish refreshing. The plugin manages this row separately from Emby's **Latest Media** library picker.
 - Leave **Show a separate folder and Home row for each shared channel** off to keep a single YouTube tile in **My Media**. Enable it if you also want individual shared channel folders and rows. Turning both options off restores the original Latest Media settings.
 - Track estimated daily YouTube API quota usage.
 - Derive saved-channel and Videos/Shorts/Live folder watched state from each user's accessible videos.

@@ -1240,7 +1240,7 @@ namespace Emby.YouTubePlugin
                     user.InternalId.ToString(CultureInfo.InvariantCulture) + ".json");
 
         // Unsaved layouts are implicit. Reuse the authorized automatic row
-        // without materializing defaults or changing its playback filters.
+        // without materializing defaults or overriding an explicit playstate.
         // These sections are request-local copies from AfterHomeSources.
         internal static void UseAutomaticRow(List<Tuple<ContentSection, BaseItem>> sections, IChannelManager channels)
         {
@@ -1248,6 +1248,12 @@ namespace Emby.YouTubePlugin
             for (var i = 0; i < sections.Count; i++)
             {
                 var (section, item) = sections[i];
+                if (string.Equals(section.Id, CombinedId, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Older saved layouts have no playstate on the combined row.
+                    DefaultToUnplayed(section);
+                    continue;
+                }
                 if (item is not Channel provider || section.SectionType != "latestmedia"
                     || section.Id != "latestmedia_" + provider.GetClientId()
                     || !YouTubeFolderWatchStateSynchronizer.OwnsChannel(channels, provider)) continue;
@@ -1259,14 +1265,36 @@ namespace Emby.YouTubePlugin
                 section.Id = CombinedId;
                 section.Name = CombinedTitle;
                 SetRuntimeProperty(section, "CustomName", CombinedTitle);
+                DefaultToUnplayed(section);
                 combined = true;
             }
         }
 
         private const string CombinedTitle = "Latest YouTube";
 
-        internal static ContentSection BuildCombinedSection(string providerId) =>
-            BuildLatestSection(CombinedId, CombinedTitle, providerId);
+        internal static ContentSection BuildCombinedSection(string providerId)
+        {
+            var section = BuildLatestSection(CombinedId, CombinedTitle, providerId);
+            DefaultToUnplayed(section);
+            return section;
+        }
+
+        // Query is a 4.10 runtime property. Emby filters shared items and
+        // PersonalLatestPage.Bind reads the same value before merging pages.
+        private static void DefaultToUnplayed(ContentSection section)
+        {
+            var property = section.GetType().GetProperty("Query");
+            if (property == null) return;
+            var query = property.GetValue(section);
+            if (query == null)
+            {
+                query = Activator.CreateInstance(property.PropertyType);
+                property.SetValue(section, query);
+            }
+            var played = property.PropertyType.GetProperty("IsPlayed");
+            if (played?.CanWrite == true && played.GetValue(query) == null)
+                played.SetValue(query, false);
+        }
 
         private static ContentSection BuildSection(Folder root)
         {

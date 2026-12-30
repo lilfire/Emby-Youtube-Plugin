@@ -30,6 +30,9 @@ def browser(state, server_id):
             check('Emby Web shows one combined Home row', page.get_by_text('Latest YouTube', exact=True).count() == 1
                   and 'Legacy shared TV' in page.locator('body').inner_text()
                   and 'PRemoteb' not in page.locator('body').inner_text())
+            check('Emby Web skips the played video between two unplayed uploads',
+                  'Remote PRemotea003' not in page.locator('body').inner_text()
+                  and 'Remote PRemotea004' in page.locator('body').inner_text())
             page.close()
             common = Path(home.server.run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip())
             admin = json.loads((common.parent / 'verification/WatchState/bin/emby-isolated/test-credentials.json')
@@ -108,12 +111,28 @@ def exercise(fixture, users, call, request, read, restart, backup):
         check('Forged or anonymous section denied', code in (401, 403, 404) and b'PRemotea' not in raw)
     check('Paged after sorting', page('a', 2, 2) == first[2:])
     check('Video detail without opening channel', call(route('a') + 'Items/' + first[0]['Id'], 'a')['Name'] == first[0]['Name'])
+    for owner in ('a', 'b'):
+        before = page(owner, limit=5)
+        watched = before[0]['Id']
+        mark = route(owner) + 'PlayedItems/' + watched
+        call(mark, owner, {})
+        check('Hide played personal video and fill the page by default ' + owner,
+              [v['Id'] for v in page(owner)] == [v['Id'] for v in before[1:]])
+        check('Mark unplayed restores personal video ' + owner,
+              request(mark, owner, method='DELETE')[0] == 200 and page(owner)[0]['Id'] == watched)
+
+    row = rows('b')[0]
+    def save_playstate(query):
+        call(route('b') + 'HomeSections', 'b', dict(Id=row['Id'], SectionType='latestmedia', Name=row['Name'],
+             ParentId=row['ParentId'], CustomName=row['Name'], Query=query))
+
     watched = page('b')[0]['Id']
     call(route('b') + 'PlayedItems/' + watched, 'b', {})
-    row = rows('b')[0]
-    call(route('b') + 'HomeSections', 'b', dict(Id=row['Id'], SectionType='latestmedia', Name=row['Name'],
-         ParentId=row['ParentId'], CustomName=row['Name'], Query=dict(IsPlayed=False)))
-    check('Unplayed filter before paging', len(page('b')) == 4 and watched not in [v['Id'] for v in page('b')])
+    save_playstate(dict(IsPlayed=True))
+    check('Explicit Played setting preserved', [v['Id'] for v in page('b')] == [watched])
+    save_playstate({})  # Layout saved by the previous release without a playstate.
+    check('Existing saved row also defaults to unplayed',
+          rows('b')[0]['Query']['IsPlayed'] is False and watched not in [v['Id'] for v in page('b')])
     check('Enable shared channel', call(save, body=dict(SavedItems='UC' + 'c' * 22))['Saved'])
     state = json.loads((fixture / 'client-state.json').read_text())
     shared = call(home.load, body=dict(SourceId=int(state['Libraries'][0]['VideoId']), ChannelStage=7))
@@ -123,7 +142,15 @@ def exercise(fixture, users, call, request, read, restart, backup):
               and mixed[0]['Id'] == shared['Id'] and all('PRemote' + owner in v['Name'] for v in mixed[1:]))
         check('Stable mixed paging ' + owner, page(owner, 1, 3) == mixed[1:])
     if '--web' in sys.argv:
+        call(route('a') + 'PlayedItems/' + first[1]['Id'], 'a', {})
         browser(state, call('System/Info/Public')['Id'])
+    mark = route('a') + 'PlayedItems/' + shared['Id']
+    call(mark, 'a', {})
+    check('Shared video hidden only for the viewer who watched it',
+          len(page('a')) == 4 and all(v['Id'] != shared['Id'] for v in page('a'))
+          and page('b')[0]['Id'] == shared['Id'])
+    check('Mark unplayed restores shared video',
+          request(mark, 'a', method='DELETE')[0] == 200 and page('a')[0]['Id'] == shared['Id'])
     call('YouTubePlugin/MyProfile/Delete', 'a', dict(ExpectedRevision=revision))
     check('Removing profile leaves shared row', [item['Id'] for item in page('a')] == [shared['Id']])
     check('Other account unchanged', len(page('b')) == 4)
