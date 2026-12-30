@@ -222,7 +222,6 @@ namespace Emby.YouTubePlugin
                 if (dto.MaxChannelVideos.HasValue) config.MaxChannelVideos = dto.MaxChannelVideos.Value;
                 if (dto.MaxSearchVideos.HasValue) config.MaxSearchVideos = dto.MaxSearchVideos.Value;
                 if (dto.WatchLaterPollMinutes.HasValue) config.WatchLaterPollMinutes = dto.WatchLaterPollMinutes.Value;
-                if (dto.Donate != null) config.Donate = dto.Donate;
                 if (dto.PersonalYouTubeAlphaEnabled.HasValue) config.PersonalYouTubeAlphaEnabled = dto.PersonalYouTubeAlphaEnabled.Value;
                 if (dto.PersonalYouTubeDownloaderPath != null) config.PersonalYouTubeDownloaderPath = dto.PersonalYouTubeDownloaderPath;
                 if (dto.PersonalYouTubeFfmpegPath != null) config.PersonalYouTubeFfmpegPath = dto.PersonalYouTubeFfmpegPath;
@@ -289,7 +288,6 @@ namespace Emby.YouTubePlugin
             public int? MaxChannelVideos { get; set; }
             public int? MaxSearchVideos { get; set; }
             public int? WatchLaterPollMinutes { get; set; }
-            public string? Donate { get; set; }
             public bool? PersonalYouTubeAlphaEnabled { get; set; }
             public string? PersonalYouTubeDownloaderPath { get; set; }
             public string? PersonalYouTubeFfmpegPath { get; set; }

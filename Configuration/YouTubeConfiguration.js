@@ -215,113 +215,6 @@ define([
         return 0;
     }
 
-    // Cache the latest-release lookup briefly in sessionStorage so we don't
-    // hammer GitHub on every page open, but still pick up new releases fast.
-    function fetchLatestGithubVersion() {
-        const cacheKey = 'ytPluginLatestRelease';
-        // Only cache positive results — never cache "no release found"
-        // (otherwise a single hiccup hides updates for the whole session).
-        try {
-            const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
-            if (cached && cached.v && (Date.now() - cached.t) < 60 * 1000) {
-                return Promise.resolve(cached.v);
-            }
-        } catch (e) { /* ignore */ }
-
-        const repo = 'eliasbruno124-dev/Emby-Youtube-Plugin';
-        const headers = { 'Accept': 'application/vnd.github+json' };
-        const opts = { headers, cache: 'no-store' };
-        const bust = '?_=' + Date.now();
-
-        // /releases/latest only returns releases marked as "latest". Fall back
-        // to /releases?per_page=1 if the tag was published without that flag
-        // (or if the user is using a draft / pre-release).
-        return fetch('https://api.github.com/repos/' + repo + '/releases/latest' + bust, opts)
-            .then(r => {
-                if (!r.ok) {
-                    console.log('[YT] /releases/latest returned', r.status);
-                    return null;
-                }
-                return r.json();
-            })
-            .then(json => json && (json.tag_name || json.name))
-            .catch(err => { console.log('[YT] /releases/latest failed', err); return null; })
-            .then(tag => {
-                if (tag) return tag;
-                return fetch('https://api.github.com/repos/' + repo + '/releases' + bust + '&per_page=5', opts)
-                    .then(r => r.ok ? r.json() : null)
-                    .then(arr => {
-                        if (!Array.isArray(arr) || arr.length === 0) return null;
-                        // Prefer non-draft, anything else if all are drafts.
-                        const pick = arr.find(x => x && !x.draft) || arr[0];
-                        return pick.tag_name || pick.name || null;
-                    })
-                    .catch(err => { console.log('[YT] /releases fallback failed', err); return null; });
-            })
-            .then(tag => {
-                if (!tag) {
-                    console.log('[YT] No GitHub release found for update check');
-                    return null;
-                }
-                console.log('[YT] Latest GitHub tag:', tag);
-                try { sessionStorage.setItem(cacheKey, JSON.stringify({ v: tag, t: Date.now() })); } catch (e) { }
-                return tag;
-            });
-    }
-
-    function renderPluginCredits(view, apiClient) {
-        const versionEl = view.querySelector('#ytPluginVersion');
-        const badgeEl = view.querySelector('#ytUpdateBadge');
-        if (!versionEl) return;
-
-        const showUpdateBadge = (latest) => {
-            if (!badgeEl) return;
-            badgeEl.textContent = 'Update available: ' + String(latest).replace(/^v/i, '').split('-')[0];
-            badgeEl.style.cssText = 'display:inline-block;padding:2px 10px;border-radius:999px;background:#d12c2c;color:#fff;font-weight:700;font-size:0.8em;letter-spacing:0.02em;';
-        };
-
-        const finish = (currentVersion) => {
-            versionEl.textContent = (currentVersion || 'unknown').split('-')[0];
-            console.log('[YT] Installed plugin version =', currentVersion);
-            fetchLatestGithubVersion().then(latest => {
-                if (!latest) return;
-                if (!currentVersion) {
-                    console.log('[YT] Installed version unavailable; update comparison skipped. Latest published tag:', latest);
-                    return;
-                }
-                const cmp = compareVersions(latest, currentVersion);
-                console.log('[YT] Version check installed=' + currentVersion + ' latest=' + latest + ' cmp=' + cmp);
-                if (cmp > 0) showUpdateBadge(latest);
-            });
-        };
-
-        const findPlugin = (plugins) => {
-            if (!Array.isArray(plugins)) return null;
-            // Match by Id first (case-insensitive). Some Emby builds drop
-            // dashes from the GUID, so compare normalized too.
-            const wantA = pluginId.toLowerCase();
-            const wantB = wantA.replace(/-/g, '');
-            const byId = plugins.find(p => {
-                const id = ((p && p.Id) || '').toLowerCase();
-                return id === wantA || id.replace(/-/g, '') === wantB;
-            });
-            if (byId) return byId;
-            // Fall back to matching by name.
-            return plugins.find(p =>
-                p && typeof p.Name === 'string'
-                && p.Name.toLowerCase().indexOf('youtube') >= 0);
-        };
-
-        if (apiClient && typeof apiClient.getInstalledPlugins === 'function') {
-            apiClient.getInstalledPlugins().then(plugins => {
-                const me = findPlugin(plugins);
-                finish(me ? me.Version : null);
-            }, err => { console.log('[YT] getInstalledPlugins failed', err); finish(null); });
-        } else {
-            finish(null);
-        }
-    }
-
     function parseEntry(raw) {
         let value = raw;
         const badLink = 'Use a YouTube channel or playlist link.';
@@ -513,7 +406,6 @@ define([
                 });
                 renderQuota(this.view, config);
                 this.showKeyEditor(!this.hasKey);
-                renderPluginCredits(this.view, api);
                 const homeHelp = version => {
                     if (generation !== this.generation) return;
                     const supported = !version || compareVersions(version, '4.10') >= 0;
@@ -828,7 +720,7 @@ define([
             const invalid = [...this.form.querySelectorAll('input[type=number]')].find(input => !input.disabled && !input.validity.valid);
             if (invalid) {
                 if (this.el('quotaPolicy').contains(invalid)) {
-                    this.el('personal').open = this.el('quotaPolicy').open = true;
+                    this.el('quotaPolicy').open = true;
                 } else this.el('advanced').open = true;
                 if (invalid.id === 'numWatchLaterPollMinutes') this.el('pollRow').hidden = false;
                 invalid.reportValidity();

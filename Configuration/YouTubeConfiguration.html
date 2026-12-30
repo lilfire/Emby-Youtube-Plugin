@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-latest1"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-settings4"
     class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false" data-forcescrollbar="true"
     data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -151,38 +151,38 @@
                     <p>Users manage their own channels and optional API key in their YouTube settings. Videos play directly from YouTube.</p>
                     <p class="ytPersonalServerStatus" role="status"></p>
                     <button type="button" class="ytPersonalServerReload ytAction">Check running server</button>
-                    <details id="quotaPolicy" class="ytDetails">
-                        <summary>Server quota distribution</summary>
-                        <div id="quotaControls" hidden>
-                            <label class="ytNumber">Distribution
-                                <select id="quotaMode" is="emby-select">
-                                    <option value="equal">Equal</option>
-                                    <option value="weighted">Weighted</option>
-                                </select>
-                            </label>
-                            <label class="ytNumber">Server reserve
-                                <select id="quotaReserve" is="emby-select">
-                                    <option value="auto">Automatic</option>
-                                    <option value="manual">Manual</option>
-                                </select>
-                            </label>
-                            <div id="manualQuota" class="ytGrid">
-                                <label class="ytNumber">API units<input id="reserveUnits" is="emby-input" type="number" min="0" max="10000" required /></label>
-                                <label class="ytNumber">Searches<input id="reserveSearches" is="emby-input" type="number" min="0" max="100" required /></label>
-                            </div>
-                            <p id="autoQuota"></p>
-                            <p id="weightHelp">Weight 2 receives twice the share of weight 1. Set 0 to block personal use of the server key.</p>
-                            <div class="ytShares"><strong>Today</strong><strong>API units</strong><strong>Searches</strong><strong id="weightHeader">Weight</strong></div>
-                            <div id="quotaRows"></div>
-                            <p><small>Used / daily limit. Only active profiles and today's callers share the remaining quota. Personal keys have no fallback. Changes keep all usage already recorded today.</small></p>
-                        </div>
-                        <span id="quotaMessage" role="status"></span>
-                        <button id="reloadQuota" type="button" class="ytAction">Refresh usage</button>
-                    </details>
                     <details>
                         <summary>Diagnostics</summary>
                         <p id="diagnostics"></p>
                     </details>
+                </details>
+                <details id="quotaPolicy">
+                    <summary>Server quota distribution</summary>
+                    <div id="quotaControls" hidden>
+                        <label class="ytNumber">Distribution
+                            <select id="quotaMode" is="emby-select">
+                                <option value="equal">Equal</option>
+                                <option value="weighted">Weighted</option>
+                            </select>
+                        </label>
+                        <label class="ytNumber">Server reserve
+                            <select id="quotaReserve" is="emby-select">
+                                <option value="auto">Automatic</option>
+                                <option value="manual">Manual</option>
+                            </select>
+                        </label>
+                        <div id="manualQuota" class="ytGrid">
+                            <label class="ytNumber">API units<input id="reserveUnits" is="emby-input" type="number" min="0" max="10000" required /></label>
+                            <label class="ytNumber">Searches<input id="reserveSearches" is="emby-input" type="number" min="0" max="100" required /></label>
+                        </div>
+                        <p id="autoQuota"></p>
+                        <p id="weightHelp">Weight 2 receives twice the share of weight 1. Set 0 to block personal use of the server key.</p>
+                        <div class="ytShares"><strong>Today</strong><strong>API units</strong><strong>Searches</strong><strong id="weightHeader">Weight</strong></div>
+                        <div id="quotaRows"></div>
+                        <p><small>Used / daily limit. Only active profiles and today's callers share the remaining quota. Personal keys have no fallback. Changes keep all usage already recorded today.</small></p>
+                    </div>
+                    <span id="quotaMessage" role="status"></span>
+                    <button id="reloadQuota" type="button" class="ytAction">Refresh usage</button>
                 </details>
                 <details id="advanced">
                     <summary>Advanced Settings</summary>
@@ -217,13 +217,6 @@
                         </div>
                         <p id="quotaReset"></p>
                         <small>Local estimates. Google Cloud Console shows total usage across your project. YouTube may still reject a saved key.</small>
-                    </div>
-                </details>
-                <details>
-                    <summary>About &amp; Support <small id="ytUpdateBadge"></small></summary>
-                    <div class="ytActions">YouTube Plugin v<span id="ytPluginVersion"></span>
-                        <a href="https://github.com/eliasbruno124-dev/Emby-Youtube-Plugin" target="_blank" rel="noopener noreferrer">GitHub</a>
-                        <a id="btnDonate" href="https://paypal.me/eliasbruno123" target="_blank" rel="noopener noreferrer">Donate</a>
                     </div>
                 </details>
                 <div id="youtubeConfigurationStatus" role="status" hidden>

@@ -56,8 +56,6 @@ namespace Emby.YouTubePlugin
 
         public int WatchLaterPollMinutes { get; set; } = 3;
 
-        public string Donate { get; set; } = "https://paypal.me/eliasbruno123";
-
         [XmlIgnore]
         public string QuotaStatus => QuotaTracker.FormatStatus();
 

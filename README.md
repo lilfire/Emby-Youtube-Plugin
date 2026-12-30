@@ -218,7 +218,7 @@ other endpoints share the regular 10,000-unit daily bucket.
 
 ### Sharing the server quota
 
-Open **Personal YouTube → Server quota distribution** to review usage and
+Open **Server quota distribution** in the plugin settings to review usage and
 change the split. Shared channels, playlists, saved searches, Trending and
 Categories use the server key. The server can use the entire daily budget
 when nobody is sharing it. Otherwise the plugin reserves a separate allowance
