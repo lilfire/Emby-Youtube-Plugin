@@ -66,7 +66,11 @@ internal sealed class PersonalYouTubeRemote
 {
     internal sealed record Node(string Id, string? Parent, string Name, string? Image, ChannelItemInfo? Video,
         string ChannelId, int? Children = null);
-    internal sealed record Tree(PersonalYouTubeStore.Prepared Identity, Dictionary<string, Node> Items);
+    internal sealed record Tree(PersonalYouTubeStore.Prepared Identity, Dictionary<string, Node> Items)
+    {
+        internal ILookup<string, string> Videos { get; } = Items.Values.Where(n => n.Video != null)
+            .ToLookup(n => n.ChannelId, n => n.Id);
+    }
     private readonly ConcurrentDictionary<Guid, Tree> _trees = new();
     private readonly PersonalYouTubeStore _store;
     private readonly PersonalYouTubeCatalog _catalog;
@@ -112,6 +116,13 @@ internal sealed class PersonalYouTubeRemote
     internal static bool Virtual(string? id) => id is { Length: 16 } && id[0] == '8'
         && id.All(c => c is >= '0' and <= '9');
     internal Tree? For(Guid owner) => _trees.TryGetValue(owner, out var tree) ? tree : null;
+    internal Dictionary<string, HashSet<string>>? ReadPlayed(Tree tree) => _store.ReadPlayed(tree.Identity);
+    internal Dictionary<string, HashSet<string>>? SetPlayed(Tree tree, Node node, bool played, CancellationToken token)
+    {
+        var videos = node.Video == null ? tree.Videos[node.ChannelId].ToArray() : new[] { node.Id };
+        return _store.SetPlayed(tree.Identity, node.ChannelId, videos, played,
+            () => ReferenceEquals(For(tree.Identity.OwnerUserId), tree), token);
+    }
     internal void Invalidate(Guid owner, long revision)
     {
         if (_trees.TryGetValue(owner, out var tree) && tree.Identity.Revision != revision)

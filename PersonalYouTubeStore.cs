@@ -30,6 +30,8 @@ internal sealed class PersonalYouTubeStore
         public string State { get; set; } = "Draft";
         public long KeyRevision { get; set; }
         public string[] Channels { get; set; } = Array.Empty<string>();
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, HashSet<string>>? PlayedVideos { get; set; }
         public string? EncryptedApiKey { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DailyUsage? Usage { get; set; }
@@ -100,6 +102,7 @@ internal sealed class PersonalYouTubeStore
             bool needsWrite = scrub && doc.Current.State != "Deleted";
             doc.Current.State = "Deleted";
             doc.HideShorts = false;
+            doc.Current.PlayedVideos = null;
             doc.Current.EncryptedApiKey = null;
             doc.Current.Usage = null;
             doc.Current.PendingApiKey = null;
@@ -193,6 +196,9 @@ internal sealed class PersonalYouTubeStore
             doc.Current.Channels = channels.Distinct(StringComparer.Ordinal).ToArray();
             // Older settings pages omit this field when editing channels or keys.
             if (hideShorts.HasValue) doc.HideShorts = hideShorts.Value;
+            if (doc.Current.PlayedVideos is { } played)
+                foreach (var removed in played.Keys.Except(doc.Current.Channels).ToArray())
+                    played.Remove(removed);
             if (clearApiKey || apiKey != null)
             {
                 if (clearApiKey || apiKey != retainedKey) doc.Current.Usage = null;
@@ -246,6 +252,7 @@ internal sealed class PersonalYouTubeStore
         if (doc.Current.EncryptedApiKey != null) doc.ServerQuotaFrom = QuotaTracker.NextResetUtc();
         doc.Current.State = "Deleted";
         doc.HideShorts = false;
+        doc.Current.PlayedVideos = null;
         doc.Current.Channels = Array.Empty<string>();
         doc.Current.EncryptedApiKey = null;
         doc.Current.Usage = null;
@@ -270,12 +277,44 @@ internal sealed class PersonalYouTubeStore
             return MatchesCurrent(request);
         }
     }
-    private bool MatchesCurrent(Prepared request)
+    private bool MatchesCurrent(Prepared request) => CurrentDocument(request) != null;
+    private Document? CurrentDocument(Prepared request)
     {
         var doc = Load(request.OwnerUserId);
         return doc != null && doc.Current.State == "Draft" && doc.Revision == request.Revision
             && doc.Current.CollectionId == request.CollectionId && doc.Current.GenerationId == request.GenerationId
-            && doc.Current.KeyRevision == request.KeyRevision && doc.HideShorts == request.HideShorts;
+            && doc.Current.KeyRevision == request.KeyRevision && doc.HideShorts == request.HideShorts ? doc : null;
+    }
+
+    internal Dictionary<string, HashSet<string>>? ReadPlayed(Prepared request)
+    {
+        using var scope = _storage.Enter();
+        return CurrentDocument(request)?.Current.PlayedVideos;
+    }
+
+    // Like quota usage, marks are private metadata, not a settings revision.
+    // Serialize read/modify/write with refresh publication and profile removal.
+    internal Dictionary<string, HashSet<string>>? SetPlayed(Prepared request, string channel, string[] videos, bool played,
+        Func<bool> currentTree, CancellationToken token)
+    {
+        using var scope = _storage.Enter(token);
+        var doc = CurrentDocument(request);
+        if (doc == null || !currentTree() || !doc.Current.Channels.Contains(channel) || videos.Length == 0)
+            return null;
+        var channels = doc.Current.PlayedVideos ??= new();
+        if (!channels.TryGetValue(channel, out var marks))
+        {
+            if (!played) return channels;
+            channels[channel] = marks = new();
+        }
+        var before = marks.Count;
+        if (played) marks.UnionWith(videos);
+        else marks.ExceptWith(videos);
+        if (marks.Count == before) return channels;
+        if (marks.Count == 0) channels.Remove(channel);
+        token.ThrowIfCancellationRequested();
+        Replace(ProfilePath(request.OwnerUserId), JsonSerializer.SerializeToUtf8Bytes(doc));
+        return channels;
     }
     // A short, synchronous server-owned publication runs in the same critical
     // section as Save/Delete. Never perform network work, await, or queue later

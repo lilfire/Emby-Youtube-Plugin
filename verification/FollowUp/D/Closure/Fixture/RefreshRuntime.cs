@@ -20,6 +20,7 @@ public sealed class DRefreshRuntimeRequest : IReturn<object>
     public string Node { get; set; } = "";
     public bool Rearm { get; set; }
     public bool SyntheticServerKey { get; set; }
+    public bool IncludeExtraVideo { get; set; }
     public long ItemId { get; set; }
 }
 
@@ -69,7 +70,7 @@ public sealed partial class FixtureService
             void Set(string name, object value) => configuration.GetType().GetProperty(name)!.SetValue(configuration, value);
             Set("PersonalYouTubeAlphaEnabled", true);
             if (request.SyntheticServerKey) Set("ApiKey", "fixture-server-key");
-            Set("MaxChannelVideos", 50);
+            Set("MaxChannelVideos", request.IncludeExtraVideo ? 51 : 50);
             Set("PersonalYouTubeMaxVideos", 2);
             RefreshCatalog = new HttpClient(new DRefreshCatalog { Remote = true });
             RefreshJobs = Production("PersonalYouTubeJobRuntime").GetMethod("Start", Any)!

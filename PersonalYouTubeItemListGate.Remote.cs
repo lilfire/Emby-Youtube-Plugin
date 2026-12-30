@@ -62,8 +62,10 @@ internal static partial class PersonalYouTubeItemListGate
         if (!remote.Allowed(tree, user, root)) return null;
         remote.Root = root;
         AuthorizeImages(remote, request, user, _authorization!.GetAuthorizationInfo(request).Token);
+        var watch = new WatchState(tree, remote.ReadPlayed(tree));
         var folders = tree.Items.Values.Where(n => n.Parent == null && Matches(n, query.SearchTerm))
-            .Select(n => (ToItem(n, root), n.ChannelId)).ToArray();
+            .Select(n => (Item: ToItem(n, root, watch), n.ChannelId))
+            .Where(f => MatchesPlayed(f.Item, query)).ToArray();
         if (folders.Length == 0) return null;
         var page = new PersonalRootPage(dto, () => remote.Allowed(tree, user, root), folders, inventory,
             query.StartIndex ?? 0, query.Limit, query.SortBy ?? "", Descending(query));
@@ -105,7 +107,33 @@ internal static partial class PersonalYouTubeItemListGate
         return new() { TotalRecordCount = all.Length, Items = all.Skip(start).Take(limit ?? int.MaxValue).ToArray() };
     }
 
-    private static BaseItemDto ToItem(Remote.Node node, Channel root)
+    private sealed record WatchState(Remote.Tree Tree, Dictionary<string, HashSet<string>>? Marks)
+    {
+        internal UserItemDataDto For(Remote.Node node)
+        {
+            var watched = Marks?.GetValueOrDefault(node.ChannelId);
+            var data = new UserItemDataDto { ItemId = node.Id, Key = node.Id };
+            if (node.Video != null)
+                data.Played = watched?.Contains(node.Id) == true;
+            else
+            {
+                var remaining = Tree.Videos[node.ChannelId].Count(id => watched?.Contains(id) != true);
+                data.UnplayedItemCount = remaining;
+                data.Played = node.Children > 0 && remaining == 0;
+            }
+            data.PlayCount = data.Played ? 1 : 0;
+            return data;
+        }
+    }
+
+    private static bool MatchesPlayed(BaseItemDto item, BaseItemsRequest query)
+    {
+        if (query.IsPlayed.HasValue && query.IsPlayed != item.UserData.Played) return false;
+        var excluded = item.UserData.Played ? "IsUnplayed" : "IsPlayed";
+        return query.Filters?.Split(',', StringSplitOptions.TrimEntries).Contains(excluded, StringComparer.OrdinalIgnoreCase) != true;
+    }
+
+    private static BaseItemDto ToItem(Remote.Node node, Channel root, WatchState watch)
     {
         var video = node.Video;
         var rootId = root.InternalId.ToString(CultureInfo.InvariantCulture);
@@ -120,11 +148,14 @@ internal static partial class PersonalYouTubeItemListGate
             PrimaryImageAspectRatio = video == null ? 1.0 : 16.0 / 9,
             ImageTags = node.Image == null ? new() : new() { [ImageType.Primary] = node.Id },
             SupportsSync = false, CanDelete = false, CanDownload = false, SupportsResume = false,
-            UserData = new UserItemDataDto { ItemId = node.Id, Key = node.Id }
+            UserData = watch.For(node)
         };
     }
 
-    // Only handle this plugin's virtual nodes on explicit read routes. No
+    private const string MarkPlayed = "Emby.Server.MediaEncoding.Api.MarkPlayedItem";
+    private const string MarkUnplayed = "Emby.Server.MediaEncoding.Api.MarkUnplayedItem";
+
+    // Only handle this plugin's virtual nodes on explicit routes. No
     // network or profile reads on unrelated views, home rows or native items.
     private static bool TryPersonalItem(Remote remote, object dto, IRequest request, ref Task<object> result)
     {
@@ -133,6 +164,7 @@ internal static partial class PersonalYouTubeItemListGate
         var selected = route switch {
             "Emby.Api.UserLibrary.GetItems" => string.IsNullOrEmpty(query?.ParentId) ? query?.Ids : query.ParentId,
             "Emby.Api.UserLibrary.GetItem" or "Emby.Api.Library.GetAncestors" or "Emby.Api.Images.GetItemImage"
+                or MarkPlayed or MarkUnplayed
                 or "Emby.Server.MediaEncoding.Api.GetPlaybackInfo" or "Emby.Server.MediaEncoding.Api.GetPostedPlaybackInfo"
                 => dto.GetType().GetProperty("Id")?.GetValue(dto) as string,
             "Emby.Api.UserLibrary.GetGenres" or "Emby.Api.UserLibrary.GetStudios" or "Emby.Api.UserLibrary.GetTags"
@@ -164,16 +196,24 @@ internal static partial class PersonalYouTubeItemListGate
             && remote.Allowed(tree, user, root);
         if (!Allowed()) throw Missing();
         Remote.Node Find(string key) => tree.Items.TryGetValue(key, out var item) ? item : throw Missing();
-        BaseItemDto Item(Remote.Node item) => ToItem(item, root);
+        WatchState? watch = null;
+        BaseItemDto Item(Remote.Node item) => ToItem(item, root, watch ??= new(tree, remote.ReadPlayed(tree)));
         var headers = new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" };
         object Json<T>(T value) where T : class => _results!.GetResult(request, value, headers);
         var node = Find(selected.Split(',')[0]);
         object writer;
-        if (route == "Emby.Api.UserLibrary.GetItems" && dto is BaseItemsRequest query)
+        if (route is MarkPlayed or MarkUnplayed)
+        {
+            if (selected != node.Id || !Guid.TryParse(subject, out var owner) || owner != user.Id) throw Missing();
+            var marks = remote.SetPlayed(tree, node, route == MarkPlayed, request.CancellationToken) ?? throw Missing();
+            writer = Json(new WatchState(tree, marks).For(node));
+        }
+        else if (route == "Emby.Api.UserLibrary.GetItems" && dto is BaseItemsRequest query)
         {
             var nodes = string.IsNullOrEmpty(query.ParentId) ? selected.Split(',').Select(Find)
                 : tree.Items.Values.Where(n => n.Parent == node.Id);
-            var rows = nodes.Where(n => Matches(n, query.SearchTerm)).Select(Item);
+            var rows = nodes.Where(n => Matches(n, query.SearchTerm)).Select(Item)
+                .Where(item => MatchesPlayed(item, query));
             writer = Json(Page(rows, query.StartIndex ?? 0, query.Limit, query.SortBy, Descending(query)));
         }
         else if (route == "Emby.Api.UserLibrary.GetItem") writer = Json(Item(node));

@@ -1,4 +1,5 @@
 """Owner-only metadata on the actual Emby YouTube root, simulated Google transport."""
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib.util
 import json
@@ -53,6 +54,11 @@ def browser(fixture, root, video):
             page.goto(origin + '/web/index.html#!/list/list.html?parentId=' + root)
             page.get_by_text('Catalog a', exact=True).first.click()
             page.get_by_text('Remote PRemotea002', exact=True).first.click()
+            for expected in (False, True):
+                with page.expect_response(lambda r: '/PlayedItems/' + video in r.url) as change:
+                    page.locator('.btnPlaystate:visible').first.click()
+                check('Web toggles played to ' + str(expected), change.value.status == 200
+                      and change.value.json()['Played'] == expected)
             page.locator('button.btnMainPlay:visible').first.click()
             deadline = time.monotonic() + 10
             while not iframe and time.monotonic() < deadline:
@@ -64,8 +70,8 @@ def browser(fixture, root, video):
 
 
 def exercise(fixture, users, call, request, read, restart, backup):
-    def start(server):
-        call(runtime, body=dict(Action='StartRemote', SyntheticServerKey=server))
+    def start(server, extra=False):
+        call(runtime, body=dict(Action='StartRemote', SyntheticServerKey=server, IncludeExtraVideo=extra))
 
     def wait(owner, state='Ready'):
         deadline = time.monotonic() + 15
@@ -104,7 +110,8 @@ def exercise(fixture, users, call, request, read, restart, backup):
     check('Fifty remote videos, no library', job['TotalVideos'] == 50 and not job.get('LibraryId'))
     a, b = root('a'), root('b')
     profile = call('YouTubePlugin/MyProfile', 'a')
-    check('Per-channel limit without video budget', profile['Limits'] == {'VideosPerChannel': 50})
+    check('Per-channel limit without video budget', profile['Limits']['VideosPerChannel'] == 50
+          and set(profile['Limits']) == {'VideosPerChannel', 'ShortsDisabled'})
     check('No key copied into profile', profile['HasServerApiKey'] and not profile['HasApiKey'])
     rows = browse('a', a)
     check('Owner sees their folder', any(f['Name'] == 'Catalog a' for f in rows['Items']))
@@ -122,6 +129,62 @@ def exercise(fixture, users, call, request, read, restart, backup):
     detail = call(prefix('a') + '/' + vid, 'a')
     check('Detail and duration', detail['RunTimeTicks'] == 3193 * 10000000 and
           detail['Path'].startswith('https://www.youtube.com/watch?v=PRemotea002&'))
+
+    def mark(item, method='POST', viewer='a', subject='a', denied=False):
+        path = 'Users/' + users[subject]['Id'] + '/PlayedItems/' + item
+        expected = method == 'POST'
+        if method == 'alias':
+            path, method = path + '/Delete', 'POST'
+        code, body = request(path, viewer, method=method)
+        if denied:
+            check('Reject invalid mark', code in (401, 403, 404) and b'PRemote' not in body)
+            return
+        check('PlayedItems ' + method + ' HTTP ' + str(code), code == 200)
+        data = json.loads(body)
+        check('Mark returns user data', data['ItemId'] == item and data['Played'] == expected)
+
+    def played(item):
+        return call(prefix('a') + '/' + item, 'a')['UserData']['Played']
+
+    def filtered(parent, query):
+        return call(prefix('a') + '?ParentId=' + parent + '&' + query, 'a')
+
+    mark(vid)
+    check('Single mark leaves channel open', played(vid) and not played(folder))
+    check('Filter before paging', filtered(folder, 'IsPlayed=false&Limit=1')['TotalRecordCount'] == 49
+          and [v['Id'] for v in filtered(folder, 'Filters=IsPlayed')['Items']] == [vid])
+    mark(vid, 'DELETE', 'b', 'b', True)
+    mark(vid, 'DELETE', 'a', 'b', True)
+    mark(folder, viewer=None, denied=True)
+    check('No changes on denied writes', played(vid) and not played(folder))
+    batch = {item['Id'] for item in videos['Items'][1:7]}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(mark, batch))
+    check('Simultaneous marks preserved', {v['Id'] for v in filtered(folder, 'IsPlayed=true')['Items']}
+          == batch | {vid})
+    mark(folder)
+    check('Channel marks all displayed videos', played(folder) and
+          all(item['UserData']['Played'] for item in browse('a', folder)['Items']))
+    check('Hide watched channel', folder not in {f['Id'] for f in filtered(a, 'IsPlayed=false')['Items']}
+          and folder in {f['Id'] for f in filtered(a, 'Filters=IsPlayed')['Items']})
+    mark(vid, 'alias')
+    check('Unwatch reopens channel', not played(vid) and not played(folder) and
+          folder in {f['Id'] for f in filtered(a, 'Filters=IsUnplayed')['Items']})
+    mark(vid)
+    check('Last video closes channel', played(folder))
+    call(runtime, body=dict(Action='Stop'))
+    restart()
+    start(True, extra=True)
+    wait('a')
+    browse('a', a)
+    check('Personal marks survive restart', played(vid) and
+          filtered(folder, 'IsPlayed=true')['TotalRecordCount'] == 50)
+    check('New video reopens channel', not played(folder) and
+          filtered(folder, 'IsPlayed=false')['TotalRecordCount'] == 1)
+    mark(folder, 'DELETE')
+    check('Channel clears all videos', not played(folder) and
+          not any(item['UserData']['Played'] for item in browse('a', folder)['Items']))
+    mark(vid)
     image = 'Items/' + vid + '/Images/Primary?tag=' + vid
     check('Owner image', request(image, 'a')[0] == 200)
     play = 'Items/' + vid + '/PlaybackInfo'
@@ -153,6 +216,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
     check('Server key after clear', call(runtime)['CatalogCalls'][-1]['KeySHA256'] ==
           hashlib.sha256(b'fixture-server-key').hexdigest().upper())
     call('YouTubePlugin/MyProfile/Delete', 'a', dict(ExpectedRevision=saved['Revision']))
+    mark(vid, denied=True)
     check('Retired links rejected', request(play, 'a')[0] in (401, 403, 404))
     check('Removed immediately', 'Catalog a' not in json.dumps(browse('a', a)))
     call(runtime, body=dict(Action='Stop'))

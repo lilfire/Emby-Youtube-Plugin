@@ -41,6 +41,13 @@ scans refresh personal lists in the background at most once per 30 minutes.
 Restarting Emby rebuilds the in-memory list. This view does not index personal videos for global
 search, offline Sync or native watch history.
 
+Use Emby's **Mark played** or **Mark unplayed** on a personal video or channel.
+Marking a channel applies to all videos in its current listing, including those
+on other pages. A new unwatched video makes the channel unwatched again.
+The plugin saves these marks in your private profile across refreshes and
+restarts. Removing a channel clears its marks. Deleting the profile clears all
+personal marks.
+
 Earlier alpha builds created local libraries. Keep their access controls
 installed until any existing libraries have been removed and cleanup verified.
 The deployment and playback reports below describe those older builds.

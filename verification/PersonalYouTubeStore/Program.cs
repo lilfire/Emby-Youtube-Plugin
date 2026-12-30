@@ -84,7 +84,19 @@ try
     File.WriteAllText(aFile, aOriginal);
     var recreated = new PersonalYouTubeStore(root);
     Check("Fresh store recovers persisted identities and keys", recreated.Read(a).GenerationId == av.GenerationId && recreated.Prepare(a).ApiKey == "synthetic-a-key");
+    var videoIds = new[] { "8000000000000001", "8000000000000002" };
+    Check("Replaced listing rejects stale marks", store.SetPlayed(snapshot, channel, videoIds, true, () => false, default) == null
+        && File.ReadAllText(aFile) == aOriginal);
+    store.SetPlayed(snapshot, channel, videoIds, true, () => true, default);
+    Check("Marks are persistent, private and revision neutral", recreated.ReadPlayed(snapshot)![channel].SetEquals(videoIds)
+        && store.ReadPlayed(store.Prepare(b)) == null && store.IsCurrent(snapshot)
+        && !JsonSerializer.Serialize(store.Read(a)).Contains(videoIds[0]));
+    var markedProfile = File.ReadAllText(aFile);
+    store.SetPlayed(snapshot, channel, videoIds, true, () => true, default);
+    Check("Repeated marks preserve stored data", File.ReadAllText(aFile) == markedProfile);
     av = store.Delete(a, av.Revision);
+    Check("Deleted profile clears marks and rejects late writes", !File.ReadAllText(aFile).Contains(videoIds[0])
+        && store.SetPlayed(snapshot, channel, videoIds, true, () => true, default) == null);
     Check("Deletion invalidates prepared snapshot and clears secret", !store.IsCurrent(snapshot) && !av.HasApiKey && av.State == "Deleted");
     Denied<InvalidOperationException>("Deleted generation cannot prepare requests", () => store.Prepare(a));
     av = store.Save(a, av.Revision, new[] { channel }, "synthetic-new-a-key", false);
