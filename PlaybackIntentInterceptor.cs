@@ -11,13 +11,12 @@ using MediaBrowser.Model.Querying;
 using MediaBrowser.Model.Services;
 using System;
 using System.Collections;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using static Emby.YouTubePlugin.PlaybackProperties;
 
 namespace Emby.YouTubePlugin
 {
@@ -53,19 +52,13 @@ namespace Emby.YouTubePlugin
     internal static class PlaybackIntentInterceptor
     {
         private const string HarmonyId = "emby.youtubeplugin.playback-intent";
-        private static readonly TimeSpan IntentTtl = TimeSpan.FromSeconds(30);
-        private static readonly Regex YouTubeVideoIdRegex = new(
-            @"(?:youtube\.com/watch\?v=|youtu\.be/|/vi/|[?&]v=)([A-Za-z0-9_-]{6,})",
-            RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static readonly ConcurrentDictionary<string, PlaybackIntent> Intents = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly PlaybackIntentStore Intents = new();
         private static readonly object Sync = new();
         private static object? _harmony;
         private static Type? _harmonyType;
-        private static DateTime _lastCleanupUtc = DateTime.MinValue;
         private static int _playbackInfoLogsRemaining = 24;
         private static int _mediaSourceNormalizeLogsRemaining = 24;
         private static int _startStampSuppressLogsRemaining = 12;
-        private static int _legacyTabletSourceLogsRemaining = 12;
         private static int _requestSubtitleSuppressLogsRemaining = 16;
 
         internal static void Install()
@@ -175,10 +168,7 @@ namespace Emby.YouTubePlugin
         }
 
         internal static bool TryConsume(string? userId, long itemId, string? deviceId, out PlaybackIntent intent)
-        {
-            lock (Sync)
-                return TryConsumeCore(userId, itemId, deviceId, out intent, out _);
-        }
+            => Intents.TryConsume(userId, itemId, deviceId, out intent, out _);
 
         internal static bool TryConsumeForResume(
             string? userId,
@@ -186,97 +176,7 @@ namespace Emby.YouTubePlugin
             string? deviceId,
             out PlaybackIntent intent,
             out bool ambiguous)
-        {
-            lock (Sync)
-                return TryConsumeCore(userId, itemId, deviceId, out intent, out ambiguous);
-        }
-
-        private static bool TryConsumeCore(
-            string? userId,
-            long itemId,
-            string? deviceId,
-            out PlaybackIntent intent,
-            out bool ambiguous)
-        {
-            // PlaybackStart consumes the intent once. If nothing was captured,
-            // the caller should avoid guessing and simply leave playback alone.
-            ambiguous = false;
-            CleanupExpired();
-
-            var normalizedUserId = Normalize(userId);
-            var normalizedItemId = itemId.ToString(CultureInfo.InvariantCulture);
-            var normalizedDeviceId = Normalize(deviceId);
-
-            // Without a device identifier, two simultaneous requests for the
-            // same item are ambiguous. Do not borrow another player's start.
-            if (string.IsNullOrEmpty(normalizedDeviceId)
-                && Intents.Values.Where(candidate =>
-                        string.Equals(candidate.UserId, normalizedUserId, StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(candidate.ItemId, normalizedItemId, StringComparison.OrdinalIgnoreCase)
-                        && DateTime.UtcNow - candidate.CapturedUtc <= IntentTtl)
-                    .Distinct().Take(2).Count() > 1)
-            {
-                ambiguous = true;
-                intent = default!;
-                return false;
-            }
-
-            if (TryConsumeKey(MakeKey(normalizedUserId, normalizedItemId, normalizedDeviceId), out intent))
-                return true;
-
-            if (TryConsumeCompatibleKey(
-                    MakeKey(normalizedUserId, normalizedItemId, string.Empty),
-                    normalizedDeviceId,
-                    out intent))
-                return true;
-
-            // Some clients omit or rename device ids between PlaybackInfo and
-            // PlaybackStart. A fresh same-user/same-item intent is still safe.
-            foreach (var kvp in Intents.ToArray())
-            {
-                var candidate = kvp.Value;
-                if (!string.Equals(candidate.UserId, normalizedUserId, StringComparison.OrdinalIgnoreCase)
-                    || !string.Equals(candidate.ItemId, normalizedItemId, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                if (!string.IsNullOrEmpty(normalizedDeviceId)
-                    && !string.IsNullOrEmpty(candidate.DeviceId)
-                    && !string.Equals(candidate.DeviceId, normalizedDeviceId, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                if (TryConsumeKey(kvp.Key, out intent))
-                    return true;
-            }
-
-            intent = default!;
-            return false;
-        }
-
-        private static bool TryConsumeKey(string key, out PlaybackIntent intent)
-        {
-            if (Intents.TryRemove(key, out intent!)
-                && DateTime.UtcNow - intent.CapturedUtc <= IntentTtl)
-            {
-                RemoveIntentAliases(intent);
-                return true;
-            }
-
-            intent = default!;
-            return false;
-        }
-
-        private static void RemoveIntentAliases(PlaybackIntent consumed)
-        {
-            foreach (var pair in Intents)
-            {
-                if (ReferenceEquals(pair.Value, consumed))
-                    Intents.TryRemove(pair);
-            }
-        }
+            => Intents.TryConsume(userId, itemId, deviceId, out intent, out ambiguous);
 
         private static bool PatchPublicMethod(
             object harmony,
@@ -480,7 +380,7 @@ namespace Emby.YouTubePlugin
         private static void SanitizeYouTubePlaybackInfoRequest(object service, object requestDto)
         {
             var serviceRequest = GetServiceRequest(service);
-            var itemId = Normalize(GetStringProperty(requestDto, "Id"));
+            var itemId = PlaybackIntentStore.Normalize(GetStringProperty(requestDto, "Id"));
             if (string.IsNullOrEmpty(itemId))
                 return;
 
@@ -575,13 +475,13 @@ namespace Emby.YouTubePlugin
 
         private static string ResolveRequestUserId(IRequest? request, object requestDto)
         {
-            var userId = Normalize(GetStringProperty(requestDto, "UserId"));
+            var userId = PlaybackIntentStore.Normalize(GetStringProperty(requestDto, "UserId"));
             if (string.IsNullOrEmpty(userId))
-                userId = Normalize(GetRequestValue(request, "UserId"));
+                userId = PlaybackIntentStore.Normalize(GetRequestValue(request, "UserId"));
             if (string.IsNullOrEmpty(userId))
-                userId = Normalize(GetRequestValue(request, "X-Emby-User-Id"));
+                userId = PlaybackIntentStore.Normalize(GetRequestValue(request, "X-Emby-User-Id"));
             if (string.IsNullOrEmpty(userId))
-                userId = Normalize(GetRequestValue(request, "X-MediaBrowser-UserId"));
+                userId = PlaybackIntentStore.Normalize(GetRequestValue(request, "X-MediaBrowser-UserId"));
             if (!string.IsNullOrEmpty(userId))
                 return userId;
 
@@ -590,7 +490,7 @@ namespace Emby.YouTubePlugin
             // session still carries the user. Only accept an unambiguous device
             // match so a shared/reused device id can never attach the playback
             // intent to the wrong user.
-            var deviceId = Normalize(GetDeviceId(request));
+            var deviceId = PlaybackIntentStore.Normalize(GetDeviceId(request));
             if (string.IsNullOrEmpty(deviceId))
                 return string.Empty;
 
@@ -598,7 +498,7 @@ namespace Emby.YouTubePlugin
             var candidates = sessionManager?.Sessions
                 .Where(session => session.UserInternalId > 0
                                   && string.Equals(
-                                      Normalize(session.DeviceId),
+                                      PlaybackIntentStore.Normalize(session.DeviceId),
                                       deviceId,
                                       StringComparison.OrdinalIgnoreCase))
                 .ToArray();
@@ -629,7 +529,7 @@ namespace Emby.YouTubePlugin
             // In Emby 4.9 GET keeps StartTimeTicks in the query string, while
             // POST can carry it directly on the request DTO. Read both.
             var serviceRequest = GetServiceRequest(service);
-            var itemId = Normalize(GetStringProperty(requestDto, "Id"));
+            var itemId = PlaybackIntentStore.Normalize(GetStringProperty(requestDto, "Id"));
             var userId = ResolveRequestUserId(serviceRequest, requestDto);
             if (string.IsNullOrEmpty(userId) && serviceRequest != null)
                 userId = Plugin.ResolveService<IAuthorizationContext>()?.GetAuthorizationInfo(serviceRequest)?.User?.Id.ToString("N") ?? "";
@@ -648,20 +548,9 @@ namespace Emby.YouTubePlugin
             if (isPlayback && hasStartTimeTicks)
             {
                 LogPlaybackInfoCapture(serviceRequest, itemId, effectiveStartTimeTicks);
-                CleanupExpired();
-
-                var deviceId = Normalize(GetDeviceId(serviceRequest));
+                var deviceId = PlaybackIntentStore.Normalize(GetDeviceId(serviceRequest));
                 var intent = new PlaybackIntent(itemId, userId, deviceId, effectiveStartTimeTicks, DateTime.UtcNow);
-
-                // Store an exact key plus a same-user/item fallback. The short TTL
-                // prevents an abandoned click from influencing later playback.
-                lock (Sync)
-                {
-                    Intents[MakeKey(userId, itemId, deviceId)] = intent;
-
-                    if (!string.IsNullOrEmpty(deviceId))
-                        Intents[MakeKey(userId, itemId, string.Empty)] = intent;
-                }
+                Intents.Capture(intent);
             }
 
             var client = GetRequestValue(serviceRequest, "X-Emby-Client")
@@ -760,7 +649,7 @@ namespace Emby.YouTubePlugin
                     if (ShouldSuppressYouTubeStartStamp(context))
                         LogYouTubeStartStampSuppressed(context);
                     else
-                        StampYouTubeStartTime(
+                        PlaybackMediaSources.StampYouTubeStartTime(
                             response,
                             context.StartTimeTicks,
                             includePlayerHints: true);
@@ -794,74 +683,8 @@ namespace Emby.YouTubePlugin
                 $"[YT] PlaybackInfo normalized {result.Changed} YouTube media source(s) for {clientKind}{nativePart}. Item={context.ItemId}, IsPlayback={context.IsPlayback}, StartTimeTicks={context.StartTimeTicks}, MaxStreamingBitrate={context.MaxStreamingBitrate}, Client={context.Client}, Device={context.DeviceName}, Ip={context.IpAddress}, UA={Shorten(context.UserAgent, 160)}.");
         }
 
-        private static void StampYouTubeStartTime(
-            object? response,
-            long startTimeTicks,
-            bool includePlayerHints = true)
-        {
-            var mediaSources = response?.GetType()
-                .GetProperty("MediaSources", BindingFlags.Instance | BindingFlags.Public)
-                ?.GetValue(response) as IEnumerable;
-            if (mediaSources == null)
-                return;
-
-            var changed = 0;
-            var seconds = Math.Max(0, startTimeTicks / TimeSpan.TicksPerSecond);
-            foreach (var mediaSource in mediaSources)
-            {
-                if (mediaSource == null)
-                    continue;
-
-                var pathProp = mediaSource.GetType()
-                    .GetProperty("Path", BindingFlags.Instance | BindingFlags.Public);
-                if (pathProp?.CanWrite != true)
-                    continue;
-
-                var path = pathProp.GetValue(mediaSource) as string;
-                var stampedPath = PatchYouTubeUrl(
-                    path,
-                    seconds,
-                    includePlayerHints);
-                if (string.IsNullOrEmpty(stampedPath)
-                    || string.Equals(path, stampedPath, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                pathProp.SetValue(mediaSource, stampedPath);
-                SetNullableLongProperty(mediaSource, "ContainerStartTimeTicks", startTimeTicks);
-                changed++;
-            }
-
-            if (changed > 0)
-                YouTubeChannel.LogPublic($"[YT] PlaybackInfo media source stamped with YouTube start={seconds}s.");
-        }
-
         private static bool ShouldSuppressYouTubeStartStamp(PlaybackInfoPatchContext context)
             => YouTubeChannel.IsAndroidTvClient(context.Client);
-
-        private static bool IsLikelyNativeAndroidTablet(PlaybackInfoPatchContext context)
-        {
-            if (!context.IsLikelyNativeAndroid
-                || IsLikelyFireTvOrAndroidTv(
-                    context.Client,
-                    context.DeviceName,
-                    context.UserAgent))
-                return false;
-
-            if (ContainsIgnoreCase(context.DeviceName, "Tab")
-                || ContainsIgnoreCase(context.DeviceName, "Tablet")
-                || ContainsIgnoreCase(context.UserAgent, "SM-X"))
-            {
-                return true;
-            }
-
-            return ContainsIgnoreCase(context.UserAgent, "Android")
-                   && ContainsIgnoreCase(context.UserAgent, "Safari/")
-                   && !ContainsIgnoreCase(context.UserAgent, "Mobile")
-                   && !ContainsIgnoreCase(context.UserAgent, "TV")
-                   && !ContainsIgnoreCase(context.DeviceName, "TV");
-        }
 
         private static bool IsLikelyNativeAndroidTabletRequest(IRequest? request)
         {
@@ -871,48 +694,7 @@ namespace Emby.YouTubePlugin
             var client = GetRequestValue(request, "X-Emby-Client");
             var deviceName = GetRequestValue(request, "X-Emby-Device-Name");
             var userAgent = request?.UserAgent ?? request?.Headers["User-Agent"];
-            if (IsLikelyFireTvOrAndroidTv(client, deviceName, userAgent))
-                return false;
-
-            if (ContainsIgnoreCase(deviceName, "Tab")
-                || ContainsIgnoreCase(deviceName, "Tablet")
-                || ContainsIgnoreCase(userAgent, "SM-X"))
-            {
-                return true;
-            }
-
-            return ContainsIgnoreCase(userAgent, "Android")
-                   && ContainsIgnoreCase(userAgent, "Safari/")
-                   && !ContainsIgnoreCase(userAgent, "Mobile")
-                   && !ContainsIgnoreCase(userAgent, "TV")
-                   && !ContainsIgnoreCase(deviceName, "TV");
-        }
-
-        private static bool IsLikelyFireTvOrAndroidTv(
-            string? client,
-            string? deviceName,
-            string? userAgent)
-        {
-            return ContainsIgnoreCase(deviceName, "Fire TV")
-                   || ContainsIgnoreCase(deviceName, "FireTV")
-                   || ContainsIgnoreCase(deviceName, "AFT")
-                   || ContainsIgnoreCase(userAgent, "Fire TV")
-                   || ContainsIgnoreCase(userAgent, "AFT")
-                   || ContainsIgnoreCase(userAgent, "Android TV")
-                   || ContainsIgnoreCase(deviceName, "Android TV")
-                   || ContainsIgnoreCase(client, "AndroidTv")
-                   || ContainsIgnoreCase(client, "Android TV")
-                   || ContainsIgnoreCase(client, "Emby for Android TV");
-        }
-
-        private static void LogNativeAndroidTabletLegacySource(PlaybackInfoPatchContext context, string videoId)
-        {
-            if (_legacyTabletSourceLogsRemaining <= 0)
-                return;
-
-            _legacyTabletSourceLogsRemaining--;
-            YouTubeChannel.LogPublic(
-                $"[YT] PlaybackInfo using official YouTube watch source for native Android tablet. Video={videoId}, Item={context.ItemId}, Client={context.Client}, Device={context.DeviceName}, UA={Shorten(context.UserAgent, 160)}.");
+            return DeviceClassifier.IsNativeAndroidTablet(true, client, deviceName, userAgent);
         }
 
         private static void LogYouTubeStartStampSuppressed(PlaybackInfoPatchContext context)
@@ -926,124 +708,10 @@ namespace Emby.YouTubePlugin
                 $"[YT] PlaybackInfo YouTube start={seconds}s suppressed for Android TV. Item={context.ItemId}, Client={context.Client}.");
         }
 
+        // Keep the interceptor entry point used by the native compatibility fixture.
         private static PlaybackInfoNormalizationResult NormalizeYouTubeMediaSources(
-            object? response,
-            string? youTubeVideoId,
-            PlaybackInfoPatchContext context)
-        {
-            var mediaSources = response?.GetType()
-                .GetProperty("MediaSources", BindingFlags.Instance | BindingFlags.Public)
-                ?.GetValue(response) as IEnumerable;
-            if (mediaSources == null)
-                return new PlaybackInfoNormalizationResult(0, 0);
-
-            var changed = 0;
-            var nativeDirectPlayDisabled = 0;
-            var androidTv = YouTubeChannel.IsAndroidTvClient(context.Client);
-            foreach (var mediaSource in mediaSources)
-            {
-                if (mediaSource == null)
-                    continue;
-
-                var pathProp = mediaSource.GetType()
-                    .GetProperty("Path", BindingFlags.Instance | BindingFlags.Public);
-                var path = pathProp?.GetValue(mediaSource) as string;
-
-                // The library item is the authoritative source of the video id.
-                // Only when that lookup is unavailable do we fall back to a
-                // YouTube URL still present on the media source. We never key off
-                // a bare id so a non-YouTube item can't be misidentified.
-                var videoId = youTubeVideoId;
-                if (string.IsNullOrEmpty(videoId))
-                {
-                    videoId = ExtractYouTubeVideoId(path)
-                              ?? ExtractYouTubeVideoId(GetStringProperty(mediaSource, "OriginalPath"))
-                              ?? ExtractYouTubeVideoId(GetStringProperty(mediaSource, "DirectStreamUrl"));
-                }
-
-                if (string.IsNullOrEmpty(videoId))
-                    continue;
-
-                var mediaSourceChanged = false;
-
-                // Rewrite the path to a clean watch URL so the web client's
-                // YouTube player canPlayItem() matches and the embed gets the id.
-                if (pathProp?.CanWrite == true)
-                {
-                    var normalizedPath = YouTubeChannel.GetYouTubeWatchUrl(videoId, playerHints: !androidTv);
-                    if (!string.IsNullOrEmpty(normalizedPath)
-                        && !string.Equals(path, normalizedPath, StringComparison.Ordinal))
-                    {
-                        pathProp.SetValue(mediaSource, normalizedPath);
-                        if (IsLikelyNativeAndroidTablet(context))
-                            LogNativeAndroidTabletLegacySource(context, videoId);
-                        mediaSourceChanged = true;
-                    }
-                }
-
-                // Existing library items can carry a stored ~40 Mbps bitrate that
-                // trips a client's bitrate cap (e.g. iPad web at 4 Mbps) into a
-                // transcode it cannot perform for a YouTube watch page.
-                if (IsLikelyNativeAndroidTablet(context))
-                {
-                    mediaSourceChanged |= SetBoolProperty(mediaSource, "IsRemote", false);
-                    mediaSourceChanged |= SetPropertyToNull(mediaSource, "Bitrate");
-                    mediaSourceChanged |= SetPropertyToNull(mediaSource, "ContainerStartTimeTicks");
-                }
-                else
-                {
-                    mediaSourceChanged |= SetBoolProperty(mediaSource, "IsRemote", !androidTv);
-                    mediaSourceChanged |= SetNumberProperty(mediaSource, "Bitrate", 1_000_000);
-                }
-                mediaSourceChanged |= SetBoolProperty(mediaSource, "SupportsProbing", false);
-                mediaSourceChanged |= SetStringPropertyToNull(mediaSource, "ProbePath");
-                mediaSourceChanged |= SetPropertyToNull(mediaSource, "ProbeProtocol");
-
-                if (context.IsLikelyNativeTheater)
-                {
-                    // Native Theater clients without a browser engine treat Path
-                    // as raw video. A YouTube watch URL is HTML, so advertising
-                    // direct play here causes MPV/native playback to spin or fail.
-                    mediaSourceChanged |= SetBoolProperty(mediaSource, "SupportsDirectPlay", false);
-                    mediaSourceChanged |= SetStringPropertyToNull(mediaSource, "DirectStreamUrl");
-                    nativeDirectPlayDisabled++;
-                }
-                else
-                {
-                    // Browser/webview clients need the source to remain selectable
-                    // so their YouTube player can claim the item and embed it.
-                    mediaSourceChanged |= SetBoolProperty(mediaSource, "SupportsDirectPlay", true);
-                }
-
-                mediaSourceChanged |= SetBoolProperty(mediaSource, "SupportsDirectStream", false);
-                mediaSourceChanged |= SetBoolProperty(mediaSource, "SupportsTranscoding", false);
-                mediaSourceChanged |= SetBoolProperty(mediaSource, "RequiresOpening", false);
-                mediaSourceChanged |= SetBoolProperty(mediaSource, "RequiresClosing", false);
-                mediaSourceChanged |= SetBoolProperty(mediaSource, "RequiresLooping", false);
-
-                // YouTube captions are controlled by the official player. Do not
-                // expose synthetic streams to Emby: stale virtual selections can
-                // otherwise make the iframe turn captions back on.
-                mediaSourceChanged |= ClearListProperty(mediaSource, "MediaStreams");
-                mediaSourceChanged |= SetPropertyToNull(mediaSource, "DefaultAudioStream");
-                mediaSourceChanged |= SetPropertyToNull(mediaSource, "DefaultAudioStreamIndex");
-                mediaSourceChanged |= SetNumberProperty(
-                    mediaSource,
-                    "DefaultSubtitleStreamIndex",
-                    -1);
-                mediaSourceChanged |= SetPropertyToNull(mediaSource, "VideoStream");
-
-                // Drop any transcode plan Emby attached before we forced direct play.
-                mediaSourceChanged |= SetStringPropertyToNull(mediaSource, "TranscodingUrl");
-                mediaSourceChanged |= SetStringPropertyToNull(mediaSource, "TranscodingSubProtocol");
-                mediaSourceChanged |= SetStringPropertyToNull(mediaSource, "TranscodingContainer");
-
-                if (mediaSourceChanged)
-                    changed++;
-            }
-
-            return new PlaybackInfoNormalizationResult(changed, nativeDirectPlayDisabled);
-        }
+            object? response, string? youTubeVideoId, PlaybackInfoPatchContext context)
+            => PlaybackMediaSources.Normalize(response, youTubeVideoId, context);
 
         // Resolves the canonical YouTube video id for a library item id using the
         // same strict check (watch path + matching provider id + plugin external
@@ -1099,83 +767,6 @@ namespace Emby.YouTubePlugin
             return null;
         }
 
-        private static string? ExtractYouTubeVideoId(string? value)
-        {
-            if (string.IsNullOrEmpty(value))
-                return null;
-
-            var match = YouTubeVideoIdRegex.Match(value);
-            return match.Success ? match.Groups[1].Value : null;
-        }
-
-        private static string? PatchYouTubeUrl(
-            string? path,
-            long? startSeconds,
-            bool includePlayerHints = true)
-        {
-            if (string.IsNullOrWhiteSpace(path)
-                || !Uri.TryCreate(path, UriKind.Absolute, out var uri)
-                || !IsYouTubeHost(uri.Host))
-            {
-                return null;
-            }
-
-            var queryParts = uri.Query.TrimStart('?')
-                .Split(new[] { '&' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(p =>
-                {
-                    var keyEnd = p.IndexOf('=');
-                    var key = keyEnd >= 0 ? p.Substring(0, keyEnd) : p;
-                    if (startSeconds.HasValue
-                        && (string.Equals(key, "t", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(key, "start", StringComparison.OrdinalIgnoreCase)))
-                    {
-                        return false;
-                    }
-
-                    if (string.Equals(key, "playsinline", StringComparison.OrdinalIgnoreCase))
-                        return false;
-
-                    if (string.Equals(key, "enablejsapi", StringComparison.OrdinalIgnoreCase))
-                        return false;
-
-                    return true;
-                })
-                .ToList();
-
-            if (includePlayerHints)
-            {
-                queryParts.Add("playsinline=1");
-                queryParts.Add("enablejsapi=1");
-            }
-            if (startSeconds.HasValue)
-            {
-                var secondsText = startSeconds.Value.ToString(CultureInfo.InvariantCulture);
-                queryParts.Add($"t={secondsText}s");
-                queryParts.Add($"start={secondsText}");
-            }
-
-            var builder = new UriBuilder(uri)
-            {
-                Query = string.Join("&", queryParts),
-                Fragment = string.Empty
-            };
-            return builder.Uri.ToString();
-        }
-
-        private static bool SetStringPropertyToNull(object source, string name)
-        {
-            var prop = source.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
-            if (prop?.CanWrite != true || prop.PropertyType != typeof(string))
-                return false;
-
-            if (prop.GetValue(source) is null)
-                return false;
-
-            prop.SetValue(source, null);
-            return true;
-        }
-
         private static bool IsYouTubeLiveItem(string? itemId)
         {
             if (string.IsNullOrEmpty(itemId))
@@ -1195,125 +786,6 @@ namespace Emby.YouTubePlugin
                 YouTubeChannel.LogPublic($"[YT] PlaybackInfo live-item lookup failed: {ex.Message}");
                 return false;
             }
-        }
-
-        private static bool SetPropertyToNull(object source, string name)
-        {
-            var prop = source.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
-            if (prop?.CanWrite != true)
-                return false;
-
-            if (prop.PropertyType.IsValueType
-                && Nullable.GetUnderlyingType(prop.PropertyType) == null)
-            {
-                return false;
-            }
-
-            if (prop.GetValue(source) is null)
-                return false;
-
-            prop.SetValue(source, null);
-            return true;
-        }
-
-        private static bool ClearListProperty(object source, string name)
-        {
-            var prop = source.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
-            if (prop?.GetValue(source) is not IList list || list.Count == 0)
-                return false;
-
-            try
-            {
-                list.Clear();
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static bool IsYouTubeHost(string host) =>
-            host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase)
-            || host.Equals("youtu.be", StringComparison.OrdinalIgnoreCase);
-
-        private static void SetNullableLongProperty(object source, string name, long value)
-        {
-            var prop = source.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
-            if (prop?.CanWrite == true
-                && (prop.PropertyType == typeof(long) || prop.PropertyType == typeof(long?)))
-            {
-                prop.SetValue(source, value);
-            }
-        }
-
-        private static bool SetNullableIntProperty(object source, string name, int? value)
-        {
-            var prop = source.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
-            if (prop?.CanWrite != true
-                || (prop.PropertyType != typeof(int) && prop.PropertyType != typeof(int?)))
-            {
-                return false;
-            }
-
-            if (!value.HasValue && prop.PropertyType == typeof(int))
-                return false;
-
-            var current = prop.GetValue(source);
-            if (current is int currentInt && value.HasValue && currentInt == value.Value)
-                return false;
-
-            if (current == null && !value.HasValue)
-                return false;
-
-            prop.SetValue(source, value.HasValue ? value.Value : null);
-            return true;
-        }
-
-        private static bool SetBoolProperty(object source, string name, bool value)
-        {
-            var prop = source.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
-            if (prop?.CanWrite != true
-                || (prop.PropertyType != typeof(bool) && prop.PropertyType != typeof(bool?)))
-            {
-                return false;
-            }
-
-            var current = prop.GetValue(source);
-            if (current is bool currentBool && currentBool == value)
-                return false;
-
-            prop.SetValue(source, value);
-            return true;
-        }
-
-        private static bool SetNumberProperty(object source, string name, int value)
-        {
-            var prop = source.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
-            if (prop?.CanWrite != true)
-                return false;
-
-            var current = prop.GetValue(source);
-            if (prop.PropertyType == typeof(int) || prop.PropertyType == typeof(int?))
-            {
-                if (current is int currentInt && currentInt == value)
-                    return false;
-
-                prop.SetValue(source, value);
-                return true;
-            }
-
-            if (prop.PropertyType == typeof(long) || prop.PropertyType == typeof(long?))
-            {
-                if (current is long currentLong && currentLong == value)
-                    return false;
-
-                prop.SetValue(source, (long)value);
-                return true;
-            }
-
-            return false;
         }
 
         private static IRequest? GetServiceRequest(object service)
@@ -1400,40 +872,6 @@ namespace Emby.YouTubePlugin
                 // the primary path and unsupported collection shapes are fine.
             }
 
-            return false;
-        }
-
-        private static bool TryConsumeCompatibleKey(
-            string key,
-            string deviceId,
-            out PlaybackIntent intent)
-        {
-            while (Intents.TryGetValue(key, out var candidate))
-            {
-                // The shared no-device fallback may have been overwritten by a
-                // concurrent request from another device. Never consume that
-                // request when both sides identify different devices.
-                if (!string.IsNullOrEmpty(deviceId)
-                    && !string.IsNullOrEmpty(candidate.DeviceId)
-                    && !string.Equals(candidate.DeviceId, deviceId, StringComparison.OrdinalIgnoreCase))
-                {
-                    break;
-                }
-
-                if (!Intents.TryRemove(new KeyValuePair<string, PlaybackIntent>(key, candidate)))
-                    continue;
-
-                if (DateTime.UtcNow - candidate.CapturedUtc <= IntentTtl)
-                {
-                    RemoveIntentAliases(candidate);
-                    intent = candidate;
-                    return true;
-                }
-
-                break;
-            }
-
-            intent = default!;
             return false;
         }
 
@@ -1544,102 +982,5 @@ namespace Emby.YouTubePlugin
         private static bool ContainsIgnoreCase(string? value, string needle) =>
             !string.IsNullOrEmpty(value)
             && value.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
-
-        private static string Shorten(string value, int maxLength)
-        {
-            if (value.Length <= maxLength)
-                return value;
-
-            return value.Substring(0, maxLength) + "...";
-        }
-
-        private static string? GetStringProperty(object source, string name)
-        {
-            return source.GetType()
-                .GetProperty(name, BindingFlags.Instance | BindingFlags.Public)
-                ?.GetValue(source) as string;
-        }
-
-        private static long? TryReadLongProperty(object source, string name)
-        {
-            var value = source.GetType()
-                .GetProperty(name, BindingFlags.Instance | BindingFlags.Public)
-                ?.GetValue(source);
-            return TryReadLong(value);
-        }
-
-        private static int? TryReadIntProperty(object source, string name)
-        {
-            var value = source.GetType()
-                .GetProperty(name, BindingFlags.Instance | BindingFlags.Public)
-                ?.GetValue(source);
-            return TryReadInt(value);
-        }
-
-        private static int? TryReadInt(object? value)
-        {
-            return value switch
-            {
-                int intValue => intValue,
-                long longValue when longValue >= int.MinValue && longValue <= int.MaxValue => (int)longValue,
-                string text when int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) => parsed,
-                _ => null
-            };
-        }
-
-        private static long? TryReadLong(object? value)
-        {
-            return value switch
-            {
-                long longValue => longValue,
-                int intValue => intValue,
-                string text when long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) => parsed,
-                _ => null
-            };
-        }
-
-        private static bool? TryReadBoolProperty(object source, string name)
-        {
-            var value = source.GetType()
-                .GetProperty(name, BindingFlags.Instance | BindingFlags.Public)
-                ?.GetValue(source);
-            return TryReadBool(value);
-        }
-
-        private static bool? TryReadBool(object? value)
-        {
-            return value switch
-            {
-                bool boolValue => boolValue,
-                string text when bool.TryParse(text, out var parsed) => parsed,
-                _ => null
-            };
-        }
-
-        private static void CleanupExpired()
-        {
-            // Keep the dictionary small and make sure stale intents cannot be
-            // reused after a cancelled playback attempt.
-            var now = DateTime.UtcNow;
-            if (now - _lastCleanupUtc < IntentTtl)
-                return;
-
-            _lastCleanupUtc = now;
-            foreach (var kvp in Intents)
-            {
-                if (now - kvp.Value.CapturedUtc > IntentTtl)
-                    Intents.TryRemove(kvp);
-            }
-        }
-
-        private static string MakeKey(string userId, string itemId, string deviceId)
-        {
-            return $"{Normalize(userId)}|{Normalize(itemId)}|{Normalize(deviceId)}";
-        }
-
-        private static string Normalize(string? value)
-        {
-            return (value ?? string.Empty).Trim();
-        }
     }
 }

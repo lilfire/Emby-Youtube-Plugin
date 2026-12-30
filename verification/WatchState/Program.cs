@@ -395,6 +395,7 @@ using (var f = new Fixture(migrateLegacy: true))
     await f.WaitFor(() => !f.Data(1, 10).Played && !f.Data(1, 20).Played);
     passed++; Console.WriteLine("PASS legacy migration: actual owner, branches, scan gate, save retry, idempotency and video events");
 }
+passed += PlaybackChecks.Run();
 Console.WriteLine($"{passed} checks passed. Actual Emby REST/client filtering requires integration validation.");
 
 public class Proxy : DispatchProxy
