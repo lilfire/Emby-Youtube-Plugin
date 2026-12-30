@@ -201,15 +201,15 @@ avspilling på skjermen er ikke bekreftet.
 
 ## Bakgrunn og vilkår
 
-- [Katalogen med standardinnstillinger](../../../PersonalYouTubeItemListGate.Remote.cs)
+- [Katalogen med standardinnstillinger](../../../src/Emby/Discovery/PersonalYouTubeItemListGate.Remote.cs)
   sender en YouTube-lenke. AndroidTv velger da den innebygde nettspilleren.
   For å bruke Emby må både elementet og avspillingssvaret vise til en
   faktisk mediekilde gjennom serveren.
-- [Den gamle rutinen](../../../PersonalYouTubeInitialRefresh.cs) henter
+- [Den gamle rutinen](../../../src/Personal/Legacy/PersonalYouTubeInitialRefresh.cs) henter
   hele utvalget og publiserer det som et lokalt bibliotek. På Lilflix er de
   gamle grensene to videoer og 256 MiB per video. En lang video kan dermed
   falle utenfor allerede før avspilling.
-- Den [eksisterende HLS-koden](../../../PersonalYouTubeHlsTransport.cs)
+- Den [eksisterende HLS-koden](../../../src/Emby/Transport/PersonalYouTubeHlsTransport.cs)
   krever en verifisert originalfil. For direkte levering av segmenter må
   serveren i stedet knytte kilden til en godkjent bruker, enhet, økt,
   video og gjeldende katalogversjon. Kontroller tilgang ved hvert segment,

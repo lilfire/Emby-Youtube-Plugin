@@ -1,6 +1,6 @@
 # Personlige profilruter i produksjonspluginen
 
-Implementert og kontrollert 2026-10-12, etter brukerens tillatelse til produksjonskode etter planen. [PersonalYouTubeService.cs](../../PersonalYouTubeService.cs) bruker [PersonalYouTubeStore.cs](../../PersonalYouTubeStore.cs). Endringen er kjørt i isolert Emby 4.10.1.0, ikke deployert til hovedserveren.
+Implementert og kontrollert 2026-10-12, etter brukerens tillatelse til produksjonskode etter planen. [PersonalYouTubeService.cs](../../src/Personal/PersonalYouTubeService.cs) bruker [PersonalYouTubeStore.cs](../../src/Personal/Storage/PersonalYouTubeStore.cs). Endringen er kjørt i isolert Emby 4.10.1.0, ikke deployert til hovedserveren.
 
 ## Rutene
 

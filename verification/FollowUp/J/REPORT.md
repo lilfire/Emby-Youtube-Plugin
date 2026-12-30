@@ -171,7 +171,7 @@ Den tidligere DLL-en stanset arbeideren med `UnsupportedNativeContract`,
 aktiverte opprettelse, referanser, lister, Sync, hendelser, sesjoner, globale
 utganger og live-strømming. Kildebarrieren og DLNA-kontrollen var aktive.
 
-[Kontrakttabellen](../../../PersonalYouTubeNativeContractAliases4103.cs)
+[Kontrakttabellen](../../../src/Emby/Compatibility/PersonalYouTubeNativeContractAliases4103.cs)
 binder metodehash og full signatur til eksakte SHA-256-verdier for seks
 DLL-er. [Generatoren](Generate-4103.py) kontrollerer sammenligningsrapportens SHA-256 før
 den leser 208 endrede metodehasher med samme oppløste instruksjoner, lokale

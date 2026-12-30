@@ -175,6 +175,13 @@ The changes have passed 25 local regression groups and server-side checks on Emb
 
 The API key only needs access to public YouTube data. After installation, open the plugin settings and use the built-in **Setup Guide** to create and restrict the key.
 
+## Development
+
+Build with `dotnet build Emby-Youtube-Plugin.sln -c Release`. The solution builds
+the runtime adapter before embedding it in the plugin DLL. See the
+[source map](docs/architecture.md) and [regression guide](verification/README.md)
+for the component boundaries, test commands and optional Emby checks.
+
 ## Installation
 
 For **2.0.10-alpha.1 personal libraries**, use the alpha instructions above.

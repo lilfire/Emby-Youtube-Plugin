@@ -72,8 +72,7 @@ ekte YouTube, unntatt i belastningsfasen, der en ferdig MP4 brukes.
 - Imaget stopper hele containeren når serveren dør. KILL-prøven overstyrer dette
   for å etterligne Linux uten container.
 - Én valgt video som ikke kan hentes, stopper fortsatt hele jobben.
-- `../Program.cs` og `Run-G.ps1` dokumenterer gammel oppførsel og bygger ikke
-  lenger mot ny kode.
+- [Den tidligere G-testen](https://github.com/lilfire/Emby-Youtube-Plugin/tree/184ddab/verification/FollowUp/G) forutsatte feil som senere er rettet. Kjøring med dagens kode bruker [Closure](Program.cs).
 
 ## Sammenslåing med D
 

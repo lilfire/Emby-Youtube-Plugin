@@ -45,6 +45,8 @@ Verify-K kontrollerer filhashene i indeksen, valgte evidensinnganger, E/I og
 ferske G-kildeattestasjoner, publikasjonssjekk og prosess-/portreadback.
 Bestått integritet gjør ikke de indekserte personvernfeilene bestått.
 
+Historisk kommando for [den gamle G-testen](https://github.com/lilfire/Emby-Youtube-Plugin/tree/184ddab/verification/FollowUp/G) før den ble erstattet av Closure.
+
 ```powershell
 dotnet run --project verification/FollowUp/G/G.csproj -c Release -- verification/FollowUp/K/bin/runtime-g
 powershell -NoProfile -File verification/FollowUp/K/Read-Cleanup.ps1

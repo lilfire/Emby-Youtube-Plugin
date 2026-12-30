@@ -199,7 +199,7 @@ og paginationprøvene stopper før native publisher, med null-adapter som aldri
 skal nås i det dokumenterte feilforløpet. Ingen nye produksjonsrettelser,
 installasjon, serverendringer, HA-kall eller bruk av andre aktive fixturer.
 
-Kjør fra repository med `./verification/FollowUp/G/Run-G.ps1`. Runneren feiler
+Den [historiske kjøringen](https://github.com/lilfire/Emby-Youtube-Plugin/blob/184ddab/verification/FollowUp/G/Run-G.ps1) gjelder den gamle implementasjonen. Dagens `Run-G.ps1` kjører [regresjonstestene](Closure/Program.cs). Den gamle kjøringen feiler
 dersom en forventet observasjon ikke reproduseres eller opprydding ikke består.
 `RequirementMet=false` er tilsiktet evidens om et hull, ikke bestått ferdigkrav.
 

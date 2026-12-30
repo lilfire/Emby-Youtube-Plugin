@@ -1,6 +1,6 @@
 # Første produksjonskomponent: personlig profillagring
 
-2026-10-12. Brukeren autoriserte «Tillat implementering etter planen», med isolert verifisering først. [PersonalYouTubeStore.cs](../../PersonalYouTubeStore.cs) er nå en del av produksjonsprosjektet. Dette er en byggestein, ikke en ferdig personlig YouTube-funksjon eller et bevis for full skjerming.
+2026-10-12. Brukeren autoriserte «Tillat implementering etter planen», med isolert verifisering først. [PersonalYouTubeStore.cs](../../src/Personal/Storage/PersonalYouTubeStore.cs) er nå en del av produksjonsprosjektet. Dette er en byggestein, ikke en ferdig personlig YouTube-funksjon eller et bevis for full skjerming.
 
 ## Implementert
 

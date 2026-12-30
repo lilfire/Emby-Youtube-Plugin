@@ -8,7 +8,7 @@ configuration, token, private data or deployment was accessed or changed.
 ## Findings
 
 1. **Confirmed availability defect: null-user requests are always rejected.**
-   [BeforeService](../PersonalYouTubeItemListGate.cs) lines 211–241 checks
+   [BeforeService](../src/Emby/Discovery/PersonalYouTubeItemListGate.cs) lines 211–241 checks
    `GetAuthorizationInfo(request).User` and rejects null before executing any
    native service. It does not distinguish a server API key from other
    authentication states. The component probe reproduces the precise generic
@@ -19,7 +19,7 @@ configuration, token, private data or deployment was accessed or changed.
 
 2. **Confirmed broad cost: the full scan is followed by repeated native and
    storage resolution.** The prefix scans the library for every covered DTO.
-   [DecideOrdinaryItem](../PersonalYouTubeNativeAccess.cs) lines 164–185 calls
+   [DecideOrdinaryItem](../src/Emby/Native/PersonalYouTubeNativeAccess.cs) lines 164–185 calls
    GetCollectionFolders, walks parents, and calls GetVirtualFolders for each
    ordinary item, including ordinary non-YouTube content. Its journal decision
    loads bindings, journal, and the direct binding lookup again; these loaders
@@ -45,9 +45,9 @@ configuration, token, private data or deployment was accessed or changed.
    native shortcuts or cached result paths need explicit source-coverage tests.
 
 4. **There are concrete scan-failure candidates beyond null fields.**
-   [NativeBindings.DecideItem](../PersonalYouTubeNativeBindings.cs) lines
+   [NativeBindings.DecideItem](../src/Emby/Native/PersonalYouTubeNativeBindings.cs) lines
    135–140 throws for nonpositive native IDs, empty GUIDs or invalid ancestors.
-   [PublicationJournal](../PersonalYouTubePublicationJournal.cs) rejects
+   [PublicationJournal](../src/Personal/Recovery/PersonalYouTubePublicationJournal.cs) rejects
    missing required markers/journals and corrupt documents, checks source
    cardinality, and canonicalizes every supplied nonempty path. Native calls,
    storage reads and path conversion can throw. One unrelated inventory item
@@ -58,7 +58,7 @@ configuration, token, private data or deployment was accessed or changed.
    in an isolated reproduction before choosing a correction.
 
 5. **Disabling the alpha setting does not disable these gates.**
-   [PluginEntryPoint.Run](../PluginEntryPoint.cs) lines 179–199 installs both
+   [PluginEntryPoint.Run](../src/Plugin/PluginEntryPoint.cs) lines 179–199 installs both
    service-reference and item-list gates whenever its library/data dependencies
    are present. PersonalYouTubeAlphaEnabled is checked only for job startup.
    The bug report's “turn off the gate” is not an available configuration
