@@ -1,5 +1,5 @@
 """Actual JobRuntime/VideoBuffer publication; controlled catalog and generated local input."""
-import argparse, atexit, hashlib, json, pathlib, re, subprocess, time, urllib.error, urllib.parse, urllib.request
+import uuid, argparse, atexit, hashlib, json, pathlib, re, subprocess, time, urllib.error, urllib.parse, urllib.request
 from docker_control import command as docker_command, host_path
 
 root = pathlib.Path(__file__).resolve().parents[4]
@@ -12,8 +12,8 @@ p.add_argument('--derived', action='store_true')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
 from FixturePaths import owned as owned_fixture
-storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or owned_fixture(fixture,'d-closure-refresh-20261027-','d-closure-linux-derived-20261027-')
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve(strict=True)
+assert fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or owned_fixture(fixture,'d-closure-refresh-preview-','d-closure-linux-derived-preview-')
 output = fixture/'refresh-runtime.json'
 assert not output.exists()
 linux = a.platform == 'Linux'
@@ -23,7 +23,7 @@ if linux:
     assert inspection['State']['Running'] and inspection['Config']['Image']=='codex-emby-d-verified:4.10.1.0'
     assert any(m['Destination']=='/config' and host_path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
     image=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
-    image_proof=json.loads((storage/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
+    image_proof=json.loads((storage/'d-linux-image-preview-01/fresh-unpack.json').read_text())
     assert image_proof['Completed'] and image['RootFS']['Layers']==image_proof['ExpectedDiffIDs']
 state_path = fixture/'client-state.json' if linux else root/'verification/PersonalChannels/bin/native-client-state.json'
 state = json.loads(state_path.read_text(encoding='utf-8-sig'))
@@ -271,9 +271,10 @@ finally:
             assert snapshot['LocalCalls']==len(snapshot['Publications'])==5 and all(
                 value['SHA256']==value['ActualSHA256']==generated_hash for pub in snapshot['Publications'] for value in pub['Buffers'])
             assert hashlib.sha256(downloader.read_bytes()).hexdigest().upper()==download_sha
-            journal = private_json('publication-journal.json')
-            check('Actual lifecycle preserves all five publication tombstones after deletion', len(journal['Entries']) == 5
-                and sum(entry['State'] == 'Preparing' for entry in journal['Entries']) == 2)
+            entries = [entry for user in users.values()
+                       for entry in private_json('publication-owners/'+uuid.UUID(user['Id']).hex+'.json')['Journal']['Entries']]
+            check('Actual lifecycle preserves all five publication tombstones after deletion', len(entries) == 5
+                and sum(entry['State'] == 'Preparing' for entry in entries) == 2)
             check('Actual lifecycle removes private media and buffer files', private_media_absent())
             native = call('Library/VirtualFolders/Query')['Items']
             roots = {str(publication['RootId']) for publication in snapshot['Publications']}

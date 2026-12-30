@@ -110,7 +110,7 @@ namespace Emby.YouTubePlugin
                     QuotaMember? first = null;
                     if (owner is Guid id)
                     {
-                        if (!config.PersonalYouTubeAlphaEnabled || _jobs?.QuotaUser(id) is not { } name)
+                        if (!config.PersonalYouTubeEnabled || _jobs?.QuotaUser(id) is not { } name)
                             throw new PersonalYouTubeJobFailure("QuotaUnavailable");
                         if (!members.ContainsKey(id)) first = new(id, name, false);
                     }
@@ -145,7 +145,7 @@ namespace Emby.YouTubePlugin
         {
             lock (StateLock)
             {
-                if (_options?.Invoke() is not { PersonalYouTubeAlphaEnabled: true } config ||
+                if (_options?.Invoke() is not { PersonalYouTubeEnabled: true } config ||
                     PersonalYouTubeJobs.Current?.HasServerApiKey != true) return null;
                 var state = State();
                 var members = Members(state);

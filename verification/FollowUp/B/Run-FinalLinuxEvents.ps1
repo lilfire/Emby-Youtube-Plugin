@@ -13,7 +13,7 @@ Push-Location $repo
 try{
     foreach($case in $cases){
         $key=$case.Key
-        $destination="D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019/native-linux-final-$Suffix-$key"
+        $destination="D:/CodexFixtures/Emby-Youtube-Plugin-Preview/native-linux-final-$Suffix-$key"
         $container="codex-emby-b-linux-final-$Suffix-$key"
         $native=Join-Path $PSScriptRoot "bin/LINUX-$Suffix-$key.json"
         $evidence=Join-Path $PSScriptRoot "LINUX-$Suffix-$key-EVIDENCE.json"

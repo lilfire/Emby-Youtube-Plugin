@@ -80,7 +80,7 @@ public sealed partial class FixtureService
             .MakeGenericMethod(contract,typeof(CloudProviderProxy)).Invoke(null,null)!;
         var proxy=(CloudProviderProxy)provider;proxy.Owner=user.InternalId;proxy.Target="b-isolated-cloud-"+user.InternalId;
         var taskRoot=Path.GetDirectoryName(_paths.ProgramDataPath)!;
-        if (!Path.GetFullPath(taskRoot).StartsWith(@"D:\CodexFixtures\Emby-Youtube-Plugin-B-20261019\",StringComparison.OrdinalIgnoreCase))
+        if (!Path.GetFullPath(taskRoot).StartsWith(@"D:\CodexFixtures\Emby-Youtube-Plugin-Preview\",StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Dedicated Windows B fixture required.");
         proxy.Directory=Path.Combine(taskRoot,"provider-exports");
         var manager=SyncManager;var field=manager.GetType().GetField("_providers",Any)!;

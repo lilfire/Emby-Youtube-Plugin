@@ -141,7 +141,7 @@ def follow(subjects):
     n.EVIDENCE["WorldReadablePersonalFiles"] = len(world)
     sensitive = {"encryption.key": f"{PERSONAL}/encryption.key",
                  "profile": f"{PERSONAL}/{a['Id'].replace('-', '')}.json",
-                 "journal": f"{PERSONAL}/publication-journal.json",
+                 "journal": f"{PERSONAL}/publication-owners/{a['Id'].replace('-', '').lower()}.json",
                  "native-library-db": "/config/data/library.db",
                  "native-users-db": "/config/data/users.db"}
     _, media, _ = sh(f"find {PERSONAL}/media -type f -name '*.mp4' | head -1")
@@ -202,7 +202,7 @@ def follow(subjects):
     accepted_older = status()["MediaToolsAvailable"]
     sh(f"cp {TOOLDIR}/bin/yt-dlp-latest {TOOLDIR}/bin/yt-dlp", user=SERVICE)
     newer = sh(f"{TOOLDIR}/yt-dlp --version", user=SERVICE)[1]
-    n.check("Tool downgrade/update changes actual version; status unchanged (no version contract)",
+    n.check("Switching tools changes actual version; status unchanged (no version contract)",
             older == fetched["yt-dlp-previous"]["Release"] and newer == fetched["yt-dlp"]["Release"] and accepted_older,
             Older=older, Newer=newer, StatusAcceptedOlder=accepted_older)
     mismatches = {}

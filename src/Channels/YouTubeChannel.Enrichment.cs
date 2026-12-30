@@ -36,7 +36,7 @@ namespace Emby.YouTubePlugin
         // For batches that already have full metadata (Trending / Categories),
         // run the URL probe to catch Shorts the API didn't tag for us. No extra
         // quota — just hits the cached probe results.
-        internal static async Task ApplyShortsProbeUpgradeAsync(
+        internal static async Task ClassifyShortsAsync(
             List<ChannelItemInfo> batch,
             CancellationToken ct,
             bool filterShorts = false,

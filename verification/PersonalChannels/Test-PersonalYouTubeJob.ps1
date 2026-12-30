@@ -1,22 +1,22 @@
 . (Join-Path $PSScriptRoot 'NativeReadyHelpers.ps1')
 $profileRoot=[IO.Path]::GetFullPath((Join-Path $root 'data/data/youtube-personal'))
 $stage='setup';$workerStarted=$false;$library=$null
-if(Test-Path -LiteralPath $profileRoot){throw 'Alpha job test requires absent isolated profiles'}
-function WaitAlphaJob($state){
+if(Test-Path -LiteralPath $profileRoot){throw 'Preview job test requires absent isolated profiles'}
+function WaitPersonalJob($state){
     $deadline=[DateTime]::UtcNow.AddMinutes(3)
     do{
         $job=Call 'YouTubePlugin/MyJob' $subjects.a.Headers
         if($job.State -eq $state){return $job}
-        if($job.State -eq 'Failed'){throw ('Alpha job failed: '+$job.ErrorCode)}
+        if($job.State -eq 'Failed'){throw ('Preview job failed: '+$job.ErrorCode)}
         Start-Sleep -Milliseconds 200
     }while([DateTime]::UtcNow -lt $deadline)
-    throw ('Alpha job did not reach '+$state)
+    throw ('Preview job did not reach '+$state)
 }
 function PersonalLibraryCount($libraries){
     $managedBase=[IO.Path]::GetFullPath((Join-Path $profileRoot 'media'))+[IO.Path]::DirectorySeparatorChar
     return @($libraries|Where-Object{$_.Locations.Count -eq 1 -and [IO.Path]::GetFullPath($_.Locations[0]).StartsWith($managedBase)}).Count
 }
-function RestartAlphaWorker([switch]$PendingStatus){
+function RestartPersonalWorker([switch]$PendingStatus){
     $before=(Call 'PersonalChannelsFixture/Guard').BootId
     Call 'PersonalChannelsFixture/PersonalJobs' $admin Delete|Out-Null
     $script:workerStarted=$false
@@ -33,12 +33,12 @@ function RestartAlphaWorker([switch]$PendingStatus){
     & $control|Out-Null
     $deadline=[DateTime]::UtcNow.AddSeconds(40)
     do{try{$guard=Call 'PersonalChannelsFixture/Guard';if($guard.Ready -and $guard.BootId -ne $before){break}}catch{};Start-Sleep -Milliseconds 100}while([DateTime]::UtcNow -lt $deadline)
-    if(-not $guard.Ready -or $guard.BootId -eq $before){throw 'Alpha server restart was not verified'}
+    if(-not $guard.Ready -or $guard.BootId -eq $before){throw 'Preview server restart was not verified'}
     $mode=Call 'PersonalChannelsFixture/ProductionServiceGate' $admin Post @{DisableExperimentalGuard=$true}
     if($mode.ExperimentalEnabled -or -not $mode.Production.Installed){throw 'Production controls unavailable after restart'}
     $started=Call 'PersonalChannelsFixture/PersonalJobs' $admin Post @{}
     $script:workerStarted=$started.Started
-    if(-not $script:workerStarted){throw 'Alpha worker did not restart'}
+    if(-not $script:workerStarted){throw 'Preview worker did not restart'}
 }
 try{
     & (Join-Path $PSScriptRoot 'Start-NativeClientFixture.ps1')|Out-Null
@@ -46,8 +46,8 @@ try{
     $journal=Get-Content $statePath -Raw|ConvertFrom-Json
     foreach($actor in @('a','b')){
         $user=@($journal.Users|Where-Object Owner -eq $actor)[0]
-        $login=Call 'Users/AuthenticateByName' @{Authorization="MediaBrowser Client=`"Closed alpha job verification`", Device=`"Isolated`", DeviceId=`"alpha-job-$actor`", Version=`"1`""} Post @{Username=$user.Name;Pw=''}
-        if($login.User.Id -ne $user.UserId -or $login.User.Policy.IsAdministrator){throw 'Wrong alpha test identity'}
+        $login=Call 'Users/AuthenticateByName' @{Authorization="MediaBrowser Client=`"Closed preview job verification`", Device=`"Isolated`", DeviceId=`"preview-job-$actor`", Version=`"1`""} Post @{Username=$user.Name;Pw=''}
+        if($login.User.Id -ne $user.UserId -or $login.User.Policy.IsAdministrator){throw 'Wrong preview test identity'}
         $subjects[$actor]=@{UserId=$user.UserId;Headers=@{'X-Emby-Token'=$login.AccessToken}}
     }
     $bPolicy=(Call "Users/$($subjects.b.UserId)").Policy
@@ -61,22 +61,22 @@ try{
     $workerStarted=$started.Started
     if(-not $workerStarted){throw 'Production job runtime did not start'}
     $draft=Call 'YouTubePlugin/MyProfile' $subjects.a.Headers Post @{ExpectedRevision=0;Channels=@()}
-    $waiting=WaitAlphaJob 'WaitingForSettings'
+    $waiting=WaitPersonalJob 'WaitingForSettings'
     if($waiting.State -ne 'WaitingForSettings'){throw 'Empty profile unexpectedly started media extraction'}
     $rows.Add(@{Label='Saving incomplete settings reports WaitingForSettings';State=$waiting.State})
     $media=Join-Path $profileRoot ('media/'+$subjects.a.UserId+'/'+$draft.CollectionId.Replace('-','')+'/'+$draft.GenerationId.Replace('-',''))
-    $library=@{Owner='alpha';Name=('YouTube '+$draft.GenerationId.Replace('-',''));LibraryId='';Folder=$media;PlannedRenameName=('YouTube '+$draft.GenerationId.Replace('-',''))}
+    $library=@{Owner='preview';Name=('YouTube '+$draft.GenerationId.Replace('-',''));LibraryId='';Folder=$media;PlannedRenameName=('YouTube '+$draft.GenerationId.Replace('-',''))}
     $journal.Libraries+=@($library)
     $journal|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $statePath -Encoding UTF8
     $stage='save starts production background job'
-    $saved=Call 'YouTubePlugin/MyProfile' $subjects.a.Headers Post @{ExpectedRevision=$draft.Revision;Channels=@('UC'+('a'*22));ApiKey='synthetic-alpha-personal-key'}
+    $saved=Call 'YouTubePlugin/MyProfile' $subjects.a.Headers Post @{ExpectedRevision=$draft.Revision;Channels=@('UC'+('a'*22));ApiKey='synthetic-preview-personal-key'}
     $deadline=[DateTime]::UtcNow.AddMinutes(3)
     $seen=@()
     do{
         $job=Call 'YouTubePlugin/MyJob' $subjects.a.Headers
         $seen+=@($job.State)
         if($job.OwnerUserId.Replace('-','') -ne $subjects.a.UserId -or $job.ProfileRevision -ne $saved.Revision){throw 'Job owner or profile revision mismatch'}
-        if($job.State -eq 'Failed'){throw 'Production alpha background job failed'}
+        if($job.State -eq 'Failed'){throw 'Production preview background job failed'}
         if($job.State -eq 'Ready'){break}
         Start-Sleep -Milliseconds 200
     }while([DateTime]::UtcNow -lt $deadline)
@@ -110,8 +110,8 @@ try{
     foreach($pending in @($false,$true)){
         $stage=if($pending){'recovery after native activation before Ready'}else{'completed library survives actual server restart'}
         $beforeJob=$job
-        RestartAlphaWorker -PendingStatus:$pending
-        $job=WaitAlphaJob 'Ready'
+        RestartPersonalWorker -PendingStatus:$pending
+        $job=WaitPersonalJob 'Ready'
         $afterItems=Call "Users/$($subjects.a.UserId)/Items?ParentId=$($job.LibraryId)&Recursive=true&IncludeItemTypes=Video" $subjects.a.Headers
         $nativeLibraries=(Call 'Library/VirtualFolders/Query' $admin).Items
         $ownAfter=Request "Videos/$video/stream.mp4?Static=true" $subjects.a.Headers
@@ -130,9 +130,9 @@ try{
     $saved=Call 'YouTubePlugin/MyProfile' $subjects.a.Headers Post @{ExpectedRevision=$saved.Revision;Channels=@('UC'+('b'*22))}
     if($saved.GenerationId -eq $draft.GenerationId -or -not $saved.HasApiKey){throw 'Published replacement reused identity or discarded owner key'}
     $media=Join-Path $profileRoot ('media/'+$subjects.a.UserId+'/'+$saved.CollectionId.Replace('-','')+'/'+$saved.GenerationId.Replace('-',''))
-    $replacement=@{Owner='alpha-refresh';Name=('YouTube '+$saved.GenerationId.Replace('-',''));LibraryId='';Folder=$media;PlannedRenameName=('YouTube '+$saved.GenerationId.Replace('-',''))}
+    $replacement=@{Owner='preview-refresh';Name=('YouTube '+$saved.GenerationId.Replace('-',''));LibraryId='';Folder=$media;PlannedRenameName=('YouTube '+$saved.GenerationId.Replace('-',''))}
     $journal.Libraries+=@($replacement);$journal|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $statePath -Encoding UTF8
-    $job=WaitAlphaJob 'Ready'
+    $job=WaitPersonalJob 'Ready'
     $replacement.LibraryId=[string]$job.LibraryId
     $journal|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $statePath -Encoding UTF8
     if($job.LibraryId -eq $oldRoot -or (Test-Path -LiteralPath $oldMedia)){throw 'Replacement kept retired native root or media'}
@@ -150,7 +150,7 @@ try{
     $saved=Call 'YouTubePlugin/MyProfile' $subjects.a.Headers Post @{ExpectedRevision=$saved.Revision;Channels=@('UC'+('b'*22))}
     $pendingName='YouTube '+$saved.GenerationId.Replace('-','')
     $pendingMedia=Join-Path $profileRoot ('media/'+$subjects.a.UserId+'/'+$saved.CollectionId.Replace('-','')+'/'+$saved.GenerationId.Replace('-',''))
-    $pendingLibrary=@{Owner='alpha-crash';Name=$pendingName;LibraryId='';Folder=$pendingMedia;PlannedRenameName=$pendingName}
+    $pendingLibrary=@{Owner='preview-crash';Name=$pendingName;LibraryId='';Folder=$pendingMedia;PlannedRenameName=$pendingName}
     $journal.Libraries+=@($pendingLibrary);$journal|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $statePath -Encoding UTF8
     Call 'PersonalChannelsFixture/NativeCreationGate' $admin Post @{Name=$pendingName;ReserveIdentity=$false}|Out-Null
     $deadline=[DateTime]::UtcNow.AddMinutes(3)
@@ -170,7 +170,7 @@ try{
     & $control|Out-Null
     $deadline=[DateTime]::UtcNow.AddSeconds(40)
     do{try{$guard=Call 'PersonalChannelsFixture/Guard';if($guard.Ready -and $guard.BootId -ne $beforeBoot){break}}catch{};Start-Sleep -Milliseconds 100}while([DateTime]::UtcNow -lt $deadline)
-    if(-not $guard.Ready -or $guard.BootId -eq $beforeBoot){throw 'Interrupted alpha server failed to restart'}
+    if(-not $guard.Ready -or $guard.BootId -eq $beforeBoot){throw 'Interrupted preview server failed to restart'}
     $mode=Call 'PersonalChannelsFixture/ProductionServiceGate' $admin Post @{DisableExperimentalGuard=$true}
     if($mode.ExperimentalEnabled -or -not $mode.Production.Installed){throw 'Production controls unavailable after interruption'}
     $started=Call 'PersonalChannelsFixture/PersonalJobs' $admin Post @{};$workerStarted=$started.Started
@@ -179,9 +179,9 @@ try{
     if($recoveredProfile.GenerationId -eq $saved.GenerationId -or -not $recoveredProfile.HasApiKey){throw 'Preparing repair failed to rotate identity and retain key'}
     $saved=$recoveredProfile
     $media=Join-Path $profileRoot ('media/'+$subjects.a.UserId+'/'+$saved.CollectionId.Replace('-','')+'/'+$saved.GenerationId.Replace('-',''))
-    $recoveredLibrary=@{Owner='alpha-recovery';Name=('YouTube '+$saved.GenerationId.Replace('-',''));LibraryId='';Folder=$media;PlannedRenameName=('YouTube '+$saved.GenerationId.Replace('-',''))}
+    $recoveredLibrary=@{Owner='preview-recovery';Name=('YouTube '+$saved.GenerationId.Replace('-',''));LibraryId='';Folder=$media;PlannedRenameName=('YouTube '+$saved.GenerationId.Replace('-',''))}
     $journal.Libraries+=@($recoveredLibrary);$journal|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $statePath -Encoding UTF8
-    $job=WaitAlphaJob 'Ready';$recoveredLibrary.LibraryId=[string]$job.LibraryId
+    $job=WaitPersonalJob 'Ready';$recoveredLibrary.LibraryId=[string]$job.LibraryId
     $journal|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $statePath -Encoding UTF8
     $nativeLibraries=(Call 'Library/VirtualFolders/Query' $admin).Items
     if([string]$pendingLibrary.LibraryId -in @($nativeLibraries|ForEach-Object ItemId) -or (Test-Path -LiteralPath $pendingMedia)
@@ -196,7 +196,7 @@ try{
     $rows.Add(@{Label='Actual process interruption in native Preparing and automatic recovery';ActualProcessKilled=$true;InterruptedRootGone=$true;InterruptedMediaGone=$true;NativeLibraryCount=1;OwnerVideoStatus=$recoveredOwn.Status;ForeignVideoStatus=$recoveredForeign.Status;BMediaUnchanged=$true})
     $stage='profile deletion'
     Call 'YouTubePlugin/MyProfile/Delete' $subjects.a.Headers Post @{ExpectedRevision=$saved.Revision}|Out-Null
-    $deleted=WaitAlphaJob 'Deleted'
+    $deleted=WaitPersonalJob 'Deleted'
     if($deleted.State -ne 'Deleted' -or $deleted.LibraryId){throw 'Deleted collection retained active job status'}
     $revoked=Request "Videos/$video/stream.mp4?Static=true" $subjects.a.Headers
     if($revoked.Status -ne 404){throw 'Deleted background publication still accessible'}
@@ -206,19 +206,19 @@ try{
     $completed=$true
 }catch{$failure=$_.Exception.Message;throw}finally{
     try{
-        @{Completed=$completed;Failure=$failure;LastStage=$stage;Observations=$rows.ToArray();Scope='Real authenticated save/status, production jobs, media and native libraries; actual restarts, simulated Publishing over active publication, real process interruption in Preparing, replacement and deletion. Controlled Google transport; no main server or physical app.'}|ConvertTo-Json -Depth 8|Set-Content (Join-Path $PSScriptRoot 'bin/personal-alpha-job-results.json') -Encoding UTF8
+        @{Completed=$completed;Failure=$failure;LastStage=$stage;Observations=$rows.ToArray();Scope='Real authenticated save/status, production jobs, media and native libraries; actual restarts, simulated Publishing over active publication, real process interruption in Preparing, replacement and deletion. Controlled Google transport; no main server or physical app.'}|ConvertTo-Json -Depth 8|Set-Content (Join-Path $PSScriptRoot 'bin/personal-job-results.json') -Encoding UTF8
     }finally{
         try{
             if($workerStarted){Call 'PersonalChannelsFixture/PersonalJobs' $admin Delete|Out-Null}
             & (Join-Path $PSScriptRoot 'Start-NativeClientFixture.ps1') -Stop|Out-Null
             if(Test-Path -LiteralPath $profileRoot){
                 $expected=[IO.Path]::GetFullPath((Join-Path $root 'data/data/youtube-personal'))
-                if($profileRoot -ne $expected -or -not $profileRoot.StartsWith([IO.Path]::GetFullPath($root)+[IO.Path]::DirectorySeparatorChar)){throw 'Unsafe alpha profile cleanup'}
-                $allowed=@('encryption.key','native-reference-bindings.json','native-reference-bindings.required','publication-journal.json','publication-journal.required','DTi8wZ1a1TA.mp4')+@($subjects.Values|ForEach-Object{$_.UserId+'.json'})
-                if(@(Get-ChildItem -LiteralPath $profileRoot -Recurse -Force|Where-Object{($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or (-not $_.PSIsContainer -and $_.Name -notin $allowed)}).Count){throw 'Unexpected alpha cleanup file'}
+                if($profileRoot -ne $expected -or -not $profileRoot.StartsWith([IO.Path]::GetFullPath($root)+[IO.Path]::DirectorySeparatorChar)){throw 'Unsafe preview profile cleanup'}
+                $allowed=@('encryption.key','native-reference-bindings.json','native-reference-bindings.required','publication-journal.required','DTi8wZ1a1TA.mp4')+@($subjects.Values|ForEach-Object{$id=([Guid]$_.UserId).ToString('N'); $id+'.json'; $id+'.json.required'})
+                if(@(Get-ChildItem -LiteralPath $profileRoot -Recurse -Force|Where-Object{($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or (-not $_.PSIsContainer -and $_.Name -notin $allowed)}).Count){throw 'Unexpected preview cleanup file'}
                 [IO.Directory]::Delete($profileRoot,$true)
             }
         }finally{$client.Dispose()}
     }
 }
-Write-Output ('Personal alpha job observations='+$rows.Count)
+Write-Output ('Personal preview job observations='+$rows.Count)

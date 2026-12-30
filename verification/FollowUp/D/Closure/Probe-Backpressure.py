@@ -10,8 +10,8 @@ p.add_argument('--load-seconds',type=int,default=300)
 a=p.parse_args(); fixture=a.fixture.resolve(strict=True)
 linux=a.platform=='Linux'
 from FixturePaths import owned as owned_fixture
-external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
-external_owned=owned_fixture(fixture,'d-closure-pressure-20261027-') and fixture.name.removeprefix('d-closure-pressure-20261027-').isdigit()
+external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve()
+external_owned=owned_fixture(fixture,'d-closure-pressure-preview-') and fixture.name.removeprefix('d-closure-pressure-preview-').isdigit()
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin') or external_owned) and 0<=a.load_seconds<=600
 if linux: assert a.container and a.container.startswith('codex-emby-d-source-')
 output=fixture/'backpressure.json'; assert not output.exists()

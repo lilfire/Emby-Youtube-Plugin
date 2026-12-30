@@ -6,7 +6,7 @@ if($HlsChain -or $OtherHls -or $MetadataTransports){$DescribeResults=$true}
 if($Suffix -notmatch '\A[a-z0-9-]{3,20}\z'){throw 'Safe unique suffix required'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 . (Join-Path $PSScriptRoot 'Locations.ps1')
-$destination=Join-Path $DStorage "d-closure-linux-derived-20261027-$Suffix"
+$destination=Join-Path $DStorage "d-closure-linux-derived-preview-$Suffix"
 $container="codex-emby-d-source-$Suffix"
 $output=Join-Path $destination 'transport-baseline.json'
 Push-Location $repo

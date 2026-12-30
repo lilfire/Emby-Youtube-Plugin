@@ -26,9 +26,9 @@ assert not a.matrix or not any((a.range_matrix,a.source_boundaries,a.hls_chain,a
 assert not a.hls_chain or a.describe_results, 'HLS acceptance requires decoding received native media'
 assert not a.hls_verbs_only or a.hls_chain and a.verb_matrix and not a.source_boundaries
 fixture = a.fixture.resolve(strict=True)
-external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve()
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
-    or owned(fixture,'d-closure-verbs-20261027-','d-closure-linux-derived-20261027-')) and not a.output.exists()
+    or owned(fixture,'d-closure-verbs-preview-','d-closure-linux-derived-preview-')) and not a.output.exists()
 assert a.output.resolve().parent == fixture
 admin = json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
 state_path = fixture/'client-state.json' if a.platform == 'Linux' else root/'verification/PersonalChannels/bin/native-client-state.json'
@@ -58,7 +58,7 @@ if a.platform == 'Linux':
     expected_version = version_for_image(inspection['Config']['Image'])
     image_proof=None
     if inspection['Config']['Image']=='codex-emby-d-verified:4.10.1.0':
-        image_proof=json.loads((external/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
+        image_proof=json.loads((external/'d-linux-image-preview-01/fresh-unpack.json').read_text())
         image=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
         assert image_proof['Completed'] and image['RootFS']['Layers']==image_proof['ExpectedDiffIDs']
     elif inspection['Config']['Image'] == OLD_IMAGE:
@@ -170,7 +170,7 @@ def check(label, passed, **details):
     if not passed: raise AssertionError(label)
 
 def hls_verbs(target,kind,depth,segment_length=None):
-    # Only hls1 segment HEAD is declared by this native build. Legacy segment
+    # Only hls1 segment HEAD is declared by this native build. Live segment
     # and variant-playlist HEAD may return the native method-not-allowed result.
     declared_head='/hls1/' in urllib.parse.urlsplit(base+target).path
     for verb in ('HEAD','OPTIONS'):
@@ -456,8 +456,8 @@ try:
         hls_chain('Videos/'+published['a']['VideoId']+'/master.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts')
         hls_chain('Audio/'+published['a']['VideoId']+'/master.m3u8?AudioCodec=aac&SegmentContainer=ts')
         if a.other_hls:
-            hls_chain('Videos/'+published['a']['VideoId']+'/live.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts', kind='LiveLegacyVideo')
-            hls_chain('Audio/'+published['a']['VideoId']+'/live.m3u8?AudioCodec=aac&SegmentContainer=ts', kind='LiveLegacyAudio')
+            hls_chain('Videos/'+published['a']['VideoId']+'/live.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts', kind='LiveVideo')
+            hls_chain('Audio/'+published['a']['VideoId']+'/live.m3u8?AudioCodec=aac&SegmentContainer=ts', kind='LiveAudio')
         if a.verb_matrix:
             profile=call('YouTubePlugin/MyProfile',users['a']['Token'])
             deleted=call('YouTubePlugin/MyProfile/Delete',users['a']['Token'],'POST',{'ExpectedRevision':profile['Revision']})
@@ -590,7 +590,7 @@ try:
                 hls_references.clear()
                 hls_chain('Videos/'+published['a']['VideoId']+'/master.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts')
                 if a.other_hls:
-                    hls_chain('Videos/'+published['a']['VideoId']+'/live.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts', kind='LiveLegacyVideo')
+                    hls_chain('Videos/'+published['a']['VideoId']+'/live.m3u8?VideoCodec=h264&AudioCodec=aac&SegmentContainer=ts', kind='LiveVideo')
             boundary('BeforeRead')
             future = pool.submit(request, path, users['a']['Token'])
             try:

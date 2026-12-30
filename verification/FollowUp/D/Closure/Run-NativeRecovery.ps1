@@ -6,7 +6,7 @@ if($Platform -eq 'Windows'){
     & (Join-Path $PSScriptRoot 'Run-NativeRaces.ps1') -Suffix $Suffix -Platform Windows -RestartChecks -ExtendedIO:$ExtendedIO
     exit $LASTEXITCODE
 }
-$destination=Join-Path $DStorage ('d-closure-linux-derived-20261027-'+$Suffix)
+$destination=Join-Path $DStorage ('d-closure-linux-derived-preview-'+$Suffix)
 $container='codex-emby-d-source-'+$Suffix
 $volume='codex-emby-d-private-'+$Suffix
 $native=Join-Path $destination 'native-races.json'

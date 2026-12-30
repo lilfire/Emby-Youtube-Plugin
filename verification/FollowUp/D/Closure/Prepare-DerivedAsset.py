@@ -2,10 +2,10 @@
 import argparse, hashlib, json, pathlib, subprocess
 p=argparse.ArgumentParser(); p.add_argument('--destination',type=pathlib.Path,required=True)
 p.add_argument('--audio-seconds',type=int,choices=range(12,121),default=12); a=p.parse_args()
-storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
-dest=a.destination.resolve(); assert dest.parent==storage and dest.name.startswith('d-derived-assets-20261027-') and not dest.exists()
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve()
+dest=a.destination.resolve(); assert dest.parent==storage and dest.name.startswith('d-derived-assets-preview-') and not dest.exists()
 for parent in dest.parents: assert not parent.is_symlink() and not (hasattr(parent,'is_junction') and parent.is_junction())
-dest.mkdir(); tool=storage/'d-closure-pressure-20261027-05/server/system/ffmpeg.exe'; probe=tool.with_name('ffprobe.exe')
+dest.mkdir(); tool=storage/'d-closure-pressure-preview-05/server/system/ffmpeg.exe'; probe=tool.with_name('ffprobe.exe')
 output=dest/'PrivateNativeVideo_noise_client.mp4'
 command=[str(tool),'-hide_banner','-loglevel','error','-f','lavfi','-i','color=c=blue:s=640x360:r=25:d=12,noise=alls=100:allf=t+u',
     '-f','lavfi','-i',f'sine=frequency=440:sample_rate=48000:duration={a.audio_seconds}','-c:v','libx264','-preset','ultrafast','-crf','0','-threads','2',

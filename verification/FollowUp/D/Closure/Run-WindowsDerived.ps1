@@ -1,12 +1,12 @@
 param([ValidatePattern('\A[0-9]{2}\z')][string]$Suffix='01',
-    [ValidateSet('dynamic','universal','adaptive','legacy')][string[]]$Transport=@(),
+    [ValidateSet('dynamic','universal','adaptive','live_hls')][string[]]$Transport=@(),
     [ValidatePattern('\A[0-9]{2}\z')][string]$AssetSet='02',[switch]$RevokeOnly)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
-$storage='D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019'
-$destination=Join-Path $DStorage ('d-closure-derived-20261027-'+$Suffix)
-$asset=Join-Path $storage ('d-derived-assets-20261027-'+$AssetSet+'/PrivateNativeVideo_noise_client.mp4')
+$storage='D:/CodexFixtures/Emby-Youtube-Plugin-Preview'
+$destination=Join-Path $DStorage ('d-closure-derived-preview-'+$Suffix)
+$asset=Join-Path $storage ('d-derived-assets-preview-'+$AssetSet+'/PrivateNativeVideo_noise_client.mp4')
 & python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline $DSharedBaseline --destination $destination --port 18180 --disable-hardware-detection
 if($LASTEXITCODE -ne 0){throw 'D Windows preparation failed'}
 $env:PERSONAL_YOUTUBE_TEST_ROOT=$destination; $env:PERSONAL_YOUTUBE_TEST_PORT='18180'; $env:PERSONAL_YOUTUBE_TEST_HEAP_LIMIT='0x18000000'

@@ -170,7 +170,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
             revoke_account()
             wait(cleaned, 'A removed before restore')
             backup(True)
-            # The disabled-alpha startup still runs recovery. The service
+            # The disabled-feature startup still runs recovery. The service
             # gate can be ready before that worker consumes the restore request.
             # Let it verify the restored directories before starting D's worker.
             marker = private + '/restore-media.request'

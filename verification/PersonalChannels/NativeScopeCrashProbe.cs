@@ -49,7 +49,7 @@ internal static class ScopeCrashProbe
     private static object Invoke(object target, string method, params object?[] args) => target.GetType().GetMethod(method, Flags)!.Invoke(target, args)!;
     internal static object Run(Guid owner, string scenario)
     {
-        if (scenario is not ("first-migration" or "alias-update" or "complete-migration" or "committed-update"))
+        if (scenario is not ("first-scope-write" or "alias-update" or "complete-scope-index" or "committed-update"))
             throw new ArgumentException("Unknown synthetic crash scenario");
         if (Installed) throw new InvalidOperationException("Only one crash per server process");
         var assembly = AppDomain.CurrentDomain.GetAssemblies().Single(value => value.GetName().Name == "Emby.YouTubePlugin");
@@ -72,9 +72,9 @@ internal static class ScopeCrashProbe
                 transpiler: new HarmonyMethod(typeof(ScopeCrashProbe), nameof(Transpile)));
             Installed = true;
             // Only synthetic fixture state is reset; lock excludes concurrent
-            // scope readers. Intact legacy authorities were read above.
-            if (scenario == "first-migration") { File.Delete(path); File.Delete(marker); }
-            if (scenario == "complete-migration")
+            // scope readers. Intact owner records were read above.
+            if (scenario == "first-scope-write") { File.Delete(path); File.Delete(marker); }
+            if (scenario == "complete-scope-index")
             {
                 var text = File.ReadAllText(path);
                 if (!text.Contains("\"Complete\":true")) throw new InvalidOperationException("Complete baseline required");
@@ -84,7 +84,7 @@ internal static class ScopeCrashProbe
             Armed = true;
             try
             {
-                if (scenario is "first-migration" or "complete-migration") Invoke(scopes, "Reconcile", items, entries);
+                if (scenario is "first-scope-write" or "complete-scope-index") Invoke(scopes, "Reconcile", items, entries);
                 else
                 {
                     var native = bindings.GetType().GetNestedType("NativeItem", BindingFlags.NonPublic)!;

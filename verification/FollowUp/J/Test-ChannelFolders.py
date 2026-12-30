@@ -53,7 +53,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(routes)) as pool:
         for route, status in zip(routes, pool.map(fetch, routes)):
             check('Channel filter ' + route, status == 200)
-    # A cached admin page can still submit the old flags. Neither may override a viewer.
+    # Unknown fields on an admin request must not override viewer preferences.
     call('YouTubePlugin/SaveConfiguration', body=dict(ShowShorts=False, HideShorts=True))
     ids = seed(6)
     listing('Grouped', ['Videos', 'Shorts'])

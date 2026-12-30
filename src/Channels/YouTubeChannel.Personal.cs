@@ -20,7 +20,7 @@ public partial class YouTubeChannel
         HttpClient? probeClient, CancellationToken token)
     {
         var regular = videos.Where(item => !item.Id.StartsWith(ReelPrefix, StringComparison.Ordinal)).ToList();
-        await ApplyShortsProbeUpgradeAsync(regular, token, filterShorts: true,
+        await ClassifyShortsAsync(regular, token, filterShorts: true,
             personalProbeClient: probeClient ?? ShortsProbeHttp).ConfigureAwait(false);
         return regular.ToArray();
     }

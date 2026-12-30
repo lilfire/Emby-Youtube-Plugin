@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
 if($Suffix -notmatch '\A[a-z0-9-]{3,20}\z'){throw 'Safe unique suffix required'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
-$destination=Join-Path $DStorage "d-closure-linux-derived-20261027-$Suffix"
+$destination=Join-Path $DStorage "d-closure-linux-derived-preview-$Suffix"
 $container="codex-emby-d-source-$Suffix"
 $output=Join-Path $destination 'refresh-runtime.json'
 $tools=$DSharedLinuxTools

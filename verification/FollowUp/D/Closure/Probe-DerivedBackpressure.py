@@ -3,7 +3,7 @@ import argparse, atexit, concurrent.futures, hashlib, http.client, json, os, pat
 from docker_control import command as docker_command, host_path, control as docker_control
 root=pathlib.Path(__file__).resolve().parents[4]
 p=argparse.ArgumentParser(); p.add_argument('--fixture',type=pathlib.Path,required=True); p.add_argument('--asset',type=pathlib.Path,required=True)
-p.add_argument('--transport',action='append',choices=['dynamic','universal','adaptive','legacy'])
+p.add_argument('--transport',action='append',choices=['dynamic','universal','adaptive','live_hls'])
 p.add_argument('--revoke-only',action='store_true')
 p.add_argument('--container')
 p.add_argument('--plateau-timeout',type=float)
@@ -13,24 +13,24 @@ plateau_timeout=a.plateau_timeout if a.plateau_timeout is not None else (60 if l
 assert 1<=plateau_timeout<=120
 assert not a.revoke_only or a.transport and len(a.transport)==1
 from FixturePaths import owned as owned_fixture
-storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve()
 if linux:
     assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
-        or owned_fixture(fixture,'d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-derived-')
+        or owned_fixture(fixture,'d-closure-linux-derived-preview-')) and a.container.startswith('codex-emby-d-derived-')
     inspection=json.loads(subprocess.check_output(docker_command(['inspect',a.container]),text=True,timeout=20))[0]
     assert inspection['State']['Running'] and inspection['Config']['Image'] in ('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0')
     image_details=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
     image_proof=None
     if inspection['Config']['Image']=='codex-emby-d-verified:4.10.1.0':
-        image_proof=json.loads((storage/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
+        image_proof=json.loads((storage/'d-linux-image-preview-01/fresh-unpack.json').read_text())
         assert image_proof['Completed'] and image_proof['RegistryIndex']=='sha256:997e8c1ea1fde7d303eb455143e7be77dc4f20cb06acb11ffdcbcfaa87186ec2'
         assert image_details['RootFS']['Layers']==image_proof['ExpectedDiffIDs']
     assert inspection['HostConfig']['PortBindings']['18180/tcp']==[{'HostIp':'127.0.0.1','HostPort':'18182'}]
     assert any(m['Destination']=='/config' and host_path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
     assert '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs'] and asset.parent==fixture/'d-assets'
 else:
-    assert owned_fixture(fixture,'d-closure-derived-20261027-') and fixture.name.removeprefix('d-closure-derived-20261027-').isdigit()
-    assert asset.parent.parent==storage and asset.parent.name.startswith('d-derived-assets-20261027-')
+    assert owned_fixture(fixture,'d-closure-derived-preview-') and fixture.name.removeprefix('d-closure-derived-preview-').isdigit()
+    assert asset.parent.parent==storage and asset.parent.name.startswith('d-derived-assets-preview-')
 
 def native(path): return '/config/'+path.resolve().relative_to(fixture).as_posix() if linux else str(path)
 def local(path):
@@ -61,7 +61,7 @@ def persist():
         PluginSHA256=digest((plugin/'Emby.YouTubePlugin.dll').read_bytes()),FixtureSHA256=digest((plugin/'FollowUpBFixture.dll').read_bytes()),
         NativeImage=dict(ImageId=inspection['Image'],RequestedImage=inspection['Config']['Image'],RepackProof=image_proof) if linux else None,
         DockerControl=docker_control() if linux else None,PlateauObservationDeadlineSeconds=plateau_timeout,
-        Transports=a.transport or ['dynamic','universal','adaptive','legacy'],RevocationOnly=a.revoke_only,Observations=rows,Cleanup=cleanup,Diagnostics=diagnostics),indent=2)+'\n')
+        Transports=a.transport or ['dynamic','universal','adaptive','live_hls'],RevocationOnly=a.revoke_only,Observations=rows,Cleanup=cleanup,Diagnostics=diagnostics),indent=2)+'\n')
     checkpoint.replace(output)
 atexit.register(persist)
 def request(path,token=admin,method='GET',body=None,trace=None,device=None):
@@ -169,10 +169,10 @@ try:
     source=published['a']['VideoId']; options='VideoCodec=h264&AudioCodec=aac&VideoBitrate=50000000&AudioBitrate=128000&SegmentContainer=ts&SegmentLength=4'
     cases=[('dynamic','Videos/'+source+'/stream.mp4?Static=false&VideoCodec=mpeg4&AudioCodec=aac&VideoBitrate=50000000&AudioBitrate=128000'),
         ('universal','Audio/'+source+'/universal?Container=wav&AudioCodec=pcm_s16le&AudioChannels=8&AudioSampleRate=192000'),
-        ('adaptive','Videos/'+source+'/master.m3u8?'+options),('legacy','Videos/'+source+'/live.m3u8?'+options)]
+        ('adaptive','Videos/'+source+'/master.m3u8?'+options),('live_hls','Videos/'+source+'/live.m3u8?'+options)]
     for label,path in cases:
         if a.transport and label not in a.transport: continue
-        if label in ('adaptive','legacy'): path=hls_segment(path)
+        if label in ('adaptive','live_hls'): path=hls_segment(path)
         if a.revoke_only:
             sock,row,prefix=open_unread(path,label); controls(label)
             expected=local(row['Output']).read_bytes()

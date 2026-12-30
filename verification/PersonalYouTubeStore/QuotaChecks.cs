@@ -10,7 +10,7 @@ internal static class QuotaChecks
         var c = new Guid(3, 0, 0, new byte[8]);
         var own = Guid.NewGuid();
         QuotaMember[] users = { new(a, "A", false), new(b, "B", false), new(c, "C", false), new(own, "D", true) };
-        var config = new PluginConfiguration { PersonalYouTubeAlphaEnabled = true, SavedItems = "news" };
+        var config = new PluginConfiguration { PersonalYouTubeEnabled = true, SavedItems = "news" };
         var state = new QuotaLedger { Date = today };
         QuotaAllocation Plan() => new(config, state, users);
         string? Attempt(Guid? id, QuotaAmount amount)
@@ -91,7 +91,7 @@ internal static class QuotaChecks
             && Attempt(c, new(4950, 49)) == null && Attempt(c, new(1, 0)) == "YouTubeQuotaExceeded" &&
             Attempt(b, new(0, 1)) == "YouTubeQuotaExceeded" && state.Today == QuotaAllocation.Total);
         state.Advance(today.AddDays(8));
-        config.PersonalYouTubeAlphaEnabled = false;
+        config.PersonalYouTubeEnabled = false;
         check("Full budget when personal feature is disabled", Plan().Reserve == QuotaAllocation.Total);
 
         var serializer = new System.Xml.Serialization.XmlSerializer(typeof(PluginConfiguration));

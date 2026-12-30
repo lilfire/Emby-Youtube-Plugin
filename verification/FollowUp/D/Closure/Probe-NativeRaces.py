@@ -14,8 +14,8 @@ p.add_argument('--extended-io', action='store_true')
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
 from FixturePaths import owned as owned_fixture
-storage= pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-assert owned_fixture(fixture,'d-closure-verbs-20261027-', 'd-closure-linux-derived-20261027-')
+storage= pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve(strict=True)
+assert owned_fixture(fixture,'d-closure-verbs-preview-', 'd-closure-linux-derived-preview-')
 linux = a.platform == 'Linux'
 if linux:
     assert a.container and a.container.startswith('codex-emby-d-source-')
@@ -345,9 +345,10 @@ try:
             Source=source_inputs[owner], VideoId='DRaces'+owner.upper()+'0001'))
         check('Publisher records '+owner+' original content proof', published[owner]['ContentProofRecorded'])
         users[owner]['Hash'] = digest(read(published[owner]['VideoPath'])); positive(owner)
-    journal_path = personal+'/publication-journal.json'
-    journal = json.loads(read(journal_path))
-    check('Both native publications have active journal entries', len(journal['Entries']) == 2 and all(e['State'] == 'Active' for e in journal['Entries']))
+    journal_paths = {key: personal+'/publication-owners/'+uuid.UUID(users[key]['Id']).hex+'.json' for key in ('a','b')}
+    journal_path = journal_paths['a']
+    journals = [json.loads(read(path))['Journal'] for path in journal_paths.values()]
+    check('Both native publications have active journal entries', all(len(j['Entries']) == 1 and j['Entries'][0]['State'] == 'Active' for j in journals))
     public()
     for action in ('Path', 'VideoParent', 'PhysicalParent', 'LibrarySource'):
         try:
@@ -388,14 +389,16 @@ try:
         for change in ('Preparing', 'MissingEntry'):
             for phase in ('BeforeRequest', 'AfterSomeBytes'):
                 prior = read(journal_path)
-                document = json.loads(prior)
+                record = json.loads(prior)
+                document = record['Journal']
                 entries = document['Entries']
                 current = next(e for e in entries if uuid.UUID(e['GenerationId']).hex == published['a']['Generation'])
                 if change == 'Preparing':
                     current['State'] = 'Preparing'
                     current['Root'] = None
                 else: document['Entries'] = [e for e in entries if e is not current]
-                modified = json.dumps(document).encode()
+                record['Digest'] = digest(json.dumps(document, separators=(',', ':')).encode())
+                modified = json.dumps(record).encode()
                 label = 'Active journal '+change+' '+phase
                 saved[journal_path] = prior
                 try:
@@ -425,7 +428,7 @@ try:
         finally: restore_hardlink()
         recover_retired_file_identity(required=True)
         positive('a'); positive('b'); public()
-    for name in ('native-reference-bindings.json', 'publication-journal.json', 'original-content-attestations.json'):
+    for name in ('native-reference-bindings.json', 'publication-journal.required', 'original-content-attestations.json'):
         path = personal+'/'+name; saved[path] = read(path)
         try:
             write(path, b'{invalid-d-owned-document')

@@ -7,7 +7,7 @@ p.add_argument('--output',type=pathlib.Path,required=True)
 p.add_argument('--container',required=True)
 p.add_argument('--port',type=int,default=18172)
 a=p.parse_args();fixture=a.fixture.resolve(strict=True)
-assert fixture.is_relative_to(pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve())
+assert fixture.is_relative_to(pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve())
 assert a.container.startswith('codex-emby-b-linux-') and not a.output.exists()
 admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
 base=f'http://127.0.0.1:{a.port}/emby/'

@@ -31,7 +31,7 @@ paths=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/B/Run-PushTr
     root/'verification/FollowUp/B/Build-Candidate.py',root/'verification/FollowUp/B/Prepare-Isolated.py',
     root/'verification/EmbyFixture/Start-IsolatedServer.ps1',root/'verification/PersonalChannels/Start-NativeClientFixture.ps1',
     root/'verification/PersonalChannels/NativeReadyHelpers.ps1',root/'verification/FollowUp/B/Outbound/Program.cs']
-production=any(row['Label']=='Production boundaries are ready after removing competing legacy fixture hooks' and row['Pass'] for row in native['Observations'])
+production=any(row['Label']=='Production boundaries are ready after removing competing fixture hooks' and row['Pass'] for row in native['Observations'])
 result=dict(BClosed=False,ProductionInstalled=production,Scope=native['Scope'],CandidateBuild=build,
     NativeControls=len(native['Observations']),ComponentControls=component['Passed'],
     NativeResultSHA256=digest(a.native),ComponentResultSHA256=digest(a.component),

@@ -45,7 +45,7 @@ def prepare(work, fixture, configure):
         common = Path(server.run('git', 'rev-parse', '--path-format=absolute', '--git-common-dir').decode().strip()).parent
         tools = str(common / 'verification/PersonalChannels/bin/media-tools') + '/'
     ffmpeg = shutil.which('ffmpeg') if server.WINDOWS else tools + 'ffmpeg'
-    for key, value in dict(PersonalYouTubeAlphaEnabled='true',
+    for key, value in dict(PersonalYouTubeEnabled='true',
                            PersonalYouTubeDownloaderPath=tools + ('yt-dlp.exe' if server.WINDOWS else 'yt-dlp'),
                            PersonalYouTubeNodePath='C:/Program Files/nodejs/node.exe' if server.WINDOWS else tools + 'node',
                            PersonalYouTubeFfmpegPath=ffmpeg,
@@ -378,7 +378,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
         page.set_default_timeout(30000)
         page.on('response', response)
         login('a')
-        page.goto(BASE + 'web/index.html#!/configurationpage?name=YouTubePersonalSettings-alpha1')
+        page.goto(BASE + 'web/index.html#!/configurationpage?name=YouTubePersonalSettings')
         page.locator('.ytPersonalSave:visible:enabled').wait_for()
         check('Web personal settings', page.locator('#ytPersonalChannels:visible').input_value() == 'UC' + 22*'a'
               and not page.locator('#ytPersonalApiKey:visible').input_value())

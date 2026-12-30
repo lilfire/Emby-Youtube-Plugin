@@ -4,7 +4,7 @@ if($Suffix -notmatch '\A[a-z0-9-]{3,24}\z'){throw 'Safe unique fixture suffix re
 $engine=& docker info --format '{{.OSType}}' 2>$null
 if($LASTEXITCODE -ne 0 -or $engine -ne 'linux'){throw 'A working local Linux Docker engine is required'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
-$destination="D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019/native-linux-final-$Suffix"
+$destination="D:/CodexFixtures/Emby-Youtube-Plugin-Preview/native-linux-final-$Suffix"
 $container="codex-emby-b-linux-final-$Suffix"
 $native=Join-Path $PSScriptRoot "bin/LINUX-FINAL-$Suffix.json"
 $evidence=Join-Path $PSScriptRoot "LINUX-FINAL-$Suffix-EVIDENCE.json"

@@ -11,7 +11,7 @@ p.add_argument('--destination', type=pathlib.Path, required=True)
 p.add_argument('--image',choices=tuple(IMAGES),default='emby/embyserver:4.10.1.0')
 a = p.parse_args(); baseline = a.baseline.resolve(strict=True); destination = a.destination.resolve()
 assert (destination.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
-    or owned(destination,'d-closure-linux-derived-20261027-')) and not destination.exists()
+    or owned(destination,'d-closure-linux-derived-preview-')) and not destination.exists()
 for ancestor in destination.parents:
     assert not ancestor.is_symlink() and not (hasattr(ancestor, 'is_junction') and ancestor.is_junction())
 for name in ('config', 'data'):
@@ -22,7 +22,7 @@ shutil.copyfile(baseline/'test-auth.json', destination/'test-auth.json')
 plugins = ['bin/Release/net6.0/Emby.YouTubePlugin.dll',
            'verification/FollowUp/D/Closure/Fixture/bin/Release/net6.0/FollowUpBFixture.dll']
 if a.image != LINUXSERVER_4103:
-    # The legacy test channel registers two synthetic URLs with no playable
+    # The synthetic test channel registers two synthetic URLs with no playable
     # streams. They break native DLNA Search before the actual device checks.
     plugins.append('verification/PersonalChannels/bin/Release/net6.0/PersonalChannelsFixture.dll')
 for path in plugins:

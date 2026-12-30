@@ -8,9 +8,9 @@ p.add_argument('--container'); p.add_argument('--aliases',action='store_true'); 
 a=p.parse_args(); fixture=a.fixture.resolve(strict=True)
 linux=bool(a.container); assert not linux or not a.aliases
 assert not a.loopback or linux
-storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve(strict=True)
 from FixturePaths import owned as owned_fixture
-assert owned_fixture(fixture,'d-closure-linux-derived-20261027-' if linux else 'd-closure-file-20261027-')
+assert owned_fixture(fixture,'d-closure-linux-derived-preview-' if linux else 'd-closure-file-preview-')
 if linux:
     assert a.container.startswith('codex-emby-d-')
     inspection=json.loads(subprocess.check_output(docker_command(['inspect',a.container]),text=True,timeout=20))[0]
@@ -18,7 +18,7 @@ if linux:
     assert any(m['Destination']=='/config' and host_path(m['Source']).resolve()==fixture for m in inspection['Mounts'])
     assert inspection['Config']['Image']=='codex-emby-d-verified:4.10.1.0' and '/config/data/youtube-personal' in inspection['HostConfig']['Tmpfs']
     image=json.loads(subprocess.check_output(docker_command(['image','inspect',inspection['Image']]),text=True,timeout=20))[0]
-    repack=json.loads((storage/'d-linux-image-20261027-01/fresh-unpack.json').read_text())
+    repack=json.loads((storage/'d-linux-image-preview-01/fresh-unpack.json').read_text())
     assert repack['Completed'] and image['RootFS']['Layers']==repack['ExpectedDiffIDs']
 output=fixture/'file-route.json'; assert not output.exists()
 state=json.loads((fixture/'client-state.json' if linux else root/'verification/PersonalChannels/bin/native-client-state.json').read_text(encoding='utf-8-sig'))

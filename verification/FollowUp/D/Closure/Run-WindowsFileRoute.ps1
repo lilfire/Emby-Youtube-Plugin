@@ -2,13 +2,13 @@ param([Parameter(Mandatory=$true)][ValidatePattern('\A[0-9]{2}\z')][string]$Suff
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
-$archive=Join-Path $DStorage "d-closure-file-20261027-$Suffix"
+$archive=Join-Path $DStorage "d-closure-file-preview-$Suffix"
 if(Test-Path -LiteralPath $archive){throw 'Preserve existing route evidence'}
 if($ShortNames){
     $Aliases=$true
     $repo=& (Join-Path $PSScriptRoot 'Stage-ShortNames.ps1') -Suffix $Suffix
 }
-$destination=Join-Path $repo "bin/d/d-closure-file-20261027-$Suffix"
+$destination=Join-Path $repo "bin/d/d-closure-file-preview-$Suffix"
 $tools=Join-Path $repo 'verification/FollowUp/D/Closure'
 & python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline $DSharedBaseline --destination $destination --port 18180 --disable-hardware-detection
 if($LASTEXITCODE -ne 0){throw 'D Windows raw-file preparation failed'}

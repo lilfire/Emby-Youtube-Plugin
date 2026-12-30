@@ -1,4 +1,4 @@
-"""Validate the K closed-alpha review for a particular J build. No server data."""
+"""Validate the K preview review for a particular J build. No server data."""
 import argparse
 import hashlib
 import json
@@ -12,14 +12,14 @@ REQUIRED = {
     "linux-4.10.1.0-x64": {"owner", "foreign", "anonymous", "public", "delete", "restart", "permissions"},
     "linux-4.10.3.0-x64": {"owner", "foreign", "anonymous", "public", "delete", "restart", "permissions"},
     "remote": {"catalog", "playback", "thumbnail", "revocation", "key-isolation", "browser"},
-    "recovery": {"restore", "rollback", "conflict", "contract-drift", "crash", "sync", "live", "cache"},
-    "review": {"scope", "known-limits", "privacy", "installation", "rollback-plan"},
+    "recovery": {"restore", "revocation-after-restore", "conflict", "contract-drift", "crash", "sync", "live", "cache"},
+    "review": {"scope", "known-limits", "privacy", "installation", "recovery-plan"},
 }
 
 
 def validate(rows, commit, plugin):
     if not isinstance(rows, list) or len(rows) != len(REQUIRED):
-        raise ValueError("Incomplete closed-alpha evidence")
+        raise ValueError("Incomplete preview evidence")
     seen = set()
     for row in rows:
         if not isinstance(row, dict):

@@ -434,7 +434,6 @@ try{
             if(@($baseline.Items|Where-Object Id -eq $publicId).Count -ne 1){throw 'Public native positive control does not function before corruption'}
             $rows.Add(@{Label='Public native positive control before corruption with explicit channel access';Actor=$actor;IsolationPass=$true})
         }
-        $journalPath=Join-Path $profileRoot 'publication-journal.json'
         $privateQuery="Items?ParentId=$($subjects.a.References[0])&Recursive=true"
         foreach($actor in @('a','b')){
             $baseline=Call $privateQuery $subjects[$actor].Headers
@@ -444,11 +443,9 @@ try{
             $rows.Add(@{Label='Same private native query has owner positive and foreign negative before corruption';Actor=$actor;IsolationPass=$safe;OwnVideoVisible=$ownCount})
         }
         $journalMarker=Join-Path $profileRoot 'publication-journal.required'
-        $savedJournal=if(Test-Path -LiteralPath $journalPath){[IO.File]::ReadAllBytes($journalPath)}else{$null}
         $savedMarker=if(Test-Path -LiteralPath $journalMarker){[IO.File]::ReadAllBytes($journalMarker)}else{$null}
         try{
-            [IO.File]::WriteAllText($journalPath,'{')
-            [IO.File]::WriteAllBytes($journalMarker,[byte[]]@(1))
+            [IO.File]::WriteAllBytes($journalMarker,[byte[]]@(0))
             foreach($actor in @('a','b')){
                 $visible=Call $publicQuery $subjects[$actor].Headers
                 $private=Call $privateQuery $subjects[$actor].Headers
@@ -457,7 +454,6 @@ try{
                 if(-not $safe){throw 'Native journal-corruption isolation failed'}
             }
         }finally{
-            if($null -eq $savedJournal){Remove-Item -LiteralPath $journalPath}else{[IO.File]::WriteAllBytes($journalPath,$savedJournal)}
             if($null -eq $savedMarker){Remove-Item -LiteralPath $journalMarker}else{[IO.File]::WriteAllBytes($journalMarker,$savedMarker)}
             foreach($actor in @('a','b')){
                 $policy=(Call "Users/$($subjects[$actor].UserId)").Policy

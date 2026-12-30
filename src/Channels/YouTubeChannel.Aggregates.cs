@@ -93,7 +93,7 @@ namespace Emby.YouTubePlugin
             // Mark untagged Shorts in the shared index for per-viewer filtering.
             try
             {
-                await ApplyShortsProbeUpgradeAsync(allVideos, ct).ConfigureAwait(false);
+                await ClassifyShortsAsync(allVideos, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -101,7 +101,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                Log($"[YT] Trending Shorts upgrade failed: {ex.Message}");
+                Log($"[YT] Trending Shorts classification failed: {ex.Message}");
             }
 
             return new ChannelItemResult

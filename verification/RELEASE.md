@@ -1,8 +1,8 @@
 # Installasjon og utgivelse for personlig YouTube
 
-Planen gjelder lukkede prøver på x64. Se [testoversikten](../docs/verification.md)
-for prøvd omfang. [Installasjonsveiledningen](PersonalChannels/alpha-package/INSTALL.md)
-og [begrensningene](PersonalChannels/alpha-package/KNOWN-LIMITS.md)
+Planen gjelder `1.0.0-preview.1` på x64. Se [testoversikten](../docs/verification.md)
+for testomfang. [Installasjonsveiledningen](PersonalChannels/package/INSTALL.md)
+og [begrensningene](PersonalChannels/package/KNOWN-LIMITS.md)
 følger med i pakken.
 
 ## Bygg og kontroll
@@ -29,52 +29,21 @@ alene bekrefter ikke hvem som ga ut pakken.
 ## Isolert førprøve
 
 1. Hold prøveserveren utilgjengelig for ordinære klienter. Bruk to
-   syntetiske kontoer og eget innhold. Verifiser lagring og historikk før
-   oppstart. Eldre lokale biblioteker må beholde all tilgangskontroll.
+   syntetiske kontoer og eget innhold. Følg installasjonsveiledningen
+   for et tomt dataområde og separat historikk.
 2. Bruk nøyaktig DLL fra arkivet. Kontroller SHA-256 på serveren både
    før start og etter stopp. Les serverversjon, `DispatchVerified` og
    alle tilgangskontrollene i administratorstatus. Verifiser offentlig
    innhold, eget innhold, fremmed konto og anonyme forespørsler.
-3. Ved oppgradering på Linux må den nye containeren få samme datastier,
-   serverkonto, private volumer og separat historikk. Prøv omstart,
-   kontosletting, eldre referanser og avbrutt jobb. Kontroller at en annen
-   OS-bruker ikke kan lese database, profil, nøkkel, mediefiler eller backup.
+3. Prøv omstart, kontosletting, avbrutt jobb og tilbakekalling. Kontroller
+   at en annen OS-bruker ikke kan lese database, profil, nøkkel eller backup.
 4. Ved ukjent serverkontrakt, bortfall av tilgangskontroll eller uavklart
    inventar skal serveren forbli isolert eller stoppet. Den ekstra sperren på
    `ServiceController.Execute` kan avvise også ordinære kall ved konflikt.
    En ukjent eller helt fjernet tjenestemetode kan ikke beskyttes fra samme
    metode. Fjern konflikten, start rent og gjenta alle tilgangsprøvene.
 
-### Eldre lokale medier og verktøy
-
-Dagens brukerflyt henter katalogmetadata og spiller av direkte hos YouTube.
-Bare de lokale testjobbene bruker yt-dlp, Node, FFmpeg og ffprobe.
-FFprobe skal ligge ved siden av FFmpeg. Prøven kjører versjonskommandoene
-som serverkonto, med 15 sekunder per verktøy. Ved versjonsbytte under
-kjøring krever testjobben ny oppstart. Versjonskontrollen kan ikke bekrefte
-avsender eller filintegritet. Kontroller også kilden og filhashene.
-
-I det prøvde offisielle imaget for 4.10.1.0 mangler standardlasteren under
-`/lib64`. Bruk ett oppstartsskript per verktøy med riktig navn og målfil.
-PyInstaller trenger også `LD_LIBRARY_PATH` ved ny oppstart av prosessen.
-
-```sh
-#!/bin/sh
-LD_LIBRARY_PATH=/lib exec /lib/ld-linux-x86-64.so.2 --library-path /lib /d-tools/yt-dlp "$@"
-```
-
-### Tilbakeføring
-
-Stopp Emby og gjenopprett én sammenhengende kopi under samme verifiserte
-tilgangskontroll. Behold siste eksterne tilbakekallingshistorikk og prøv
-slettede kontoer, rot, medier, staging, Sync, live og mellomlager før
-gjenåpning. Nedgradering på samme datarot til en eldre DLL uten disse
-kontrollene er ikke støttet. En tidligere prøve med 2.0.9.3 ga en annen
-bruker tilgang til private data.
-Deaktivering eller `Deleted` alene gir ikke grunnlag for å fjerne kontrollene.
-La ukjente data ligge og behold serveren stoppet ved uavklart opprydding.
-
-## Godkjenning av lukket alfa
+## Godkjenning av forhåndsutgaven
 
 En ansvarlig gjennomgår originalresultatene og oppretter
 én JSON-fil per rad i [kontrollmatrisen](FollowUp/J/release_evidence.py).
@@ -96,7 +65,7 @@ validerer format og binding til binærfilen. Det autentiserer ikke utsteder.
 
 ```powershell
 $reports = @(Get-ChildItem -LiteralPath $reviewDirectory -Filter '*.json' -File | Select-Object -ExpandProperty FullName)
-& "$j/Build-Release.ps1" -Commit $commit -Status closed-alpha-ready -ApprovalEvidence $reports -Output "$j/bin/approved.json"
+& "$j/Build-Release.ps1" -Commit $commit -Status preview-ready -ApprovalEvidence $reports -Output "$j/bin/approved.json"
 ```
 
 Kontroller også godkjent ZIP mot egen SHA-256 og gjenta pakkekontrollene.

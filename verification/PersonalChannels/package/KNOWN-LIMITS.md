@@ -1,22 +1,14 @@
-# Avgrensninger for lukket alfa
+# Begrensninger i 1.0.0-preview.1
 
-- J dekker isolerte prøver på x64 med Emby 4.10.1.0 på Windows og Linux
-  og 4.10.3.0 i LinuxServer på Linux. En annen serverbinær med samme
-  versjonsnummer kan ha en annen kontrakt. Fysisk ARM64, macOS, andre
-  libc-varianter og egen Windows-tjenestekonto inngår ikke.
-- Aktuell avspilling åpner YouTube hos klienten. Den personlige listen
-  gir ingen lokal videokopi, global indeksering, offline Sync eller garanti
-  om at alle klienter kan spille av videoen. Nettleserprøven bruker
-  simulert katalog og stopper ved kallet til YouTube-spilleren.
-- Eldre biblioteker kan finnes etter en oppgradering. En konflikt på
-  den verifiserte tjenestemetoden kan gi HTTP 404 også for ordinære kall.
-  Hold serveren isolert, fjern konflikten og kontroller en ren omstart.
-  Serverkontoen, administrator og øvrige utvidelser må være betrodd.
-  Dersom selve kontrollen mangler, kan ikke pluginen garantere karantene.
-- En tilbakekalling gjelder videre levering fra serveren. Kopier som
-  klienten allerede har lastet ned og eksterne YouTube-lenker blir ikke
-  slettet. Tilbakeføring til en eldre DLL med svakere kontroller støttes
-  ikke. Se INSTALL.md om gjenoppretting med separat historikk.
-- En tom YouTube-mappe kan svare sent med enkelte tilgangsbegrensninger.
-  Enkeltkall kan bli avvist mens serveren gjenoppretter tilgangskontroller.
-  Resultater fra en isolert prøve gjelder den prøvde pakken og konfigurasjonen.
+- Bruk testkontoer på en isolert server. Kontroller kombinasjonen av
+  Emby-bygg, operativsystem, klient og utvidelser før bruk. To serverbygg
+  med samme versjonsnummer kan ha ulike interne grensesnitt.
+- Personlige lister lagrer metadata. Videoene spilles av hos YouTube.
+  Klientstøtte varierer. Frakoblet avspilling via Sync støttes ikke.
+- Serverkontoen, administratorer og øvrige utvidelser må være betrodd.
+  Konflikter mellom utvidelser kan gi HTTP 404 også for ordinære kall.
+  Følg kontrollene i INSTALL.md og hold serveren isolert ved feil.
+- Tilbakekalling begrenser videre levering fra Emby. Kopier hos klienten
+  og eksterne YouTube-lenker påvirkes ikke.
+- Store biblioteker kan bruke tid på første lasting. «Vis alle» i Emby Web
+  kan stoppe etter første side når tilgangskontrollen filtrerer treff.

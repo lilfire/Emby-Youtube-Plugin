@@ -38,10 +38,10 @@ public sealed partial class FixtureService
         {
             var data = Path.GetFullPath(_paths.DataPath);
             var fixture = Path.GetDirectoryName(Path.GetDirectoryName(data)!);
-            var storage = Path.GetFullPath("D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019");
+            var storage = Path.GetFullPath("D:/CodexFixtures/Emby-Youtube-Plugin-Preview");
             var marker = Path.Combine(data, "followup-d-refresh.fixture");
             ownedWindows = fixture != null && string.Equals(Path.GetDirectoryName(fixture), storage, StringComparison.OrdinalIgnoreCase)
-                && System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(fixture), "\\Ad-closure-refresh-20261027-[a-z0-9-]+\\z")
+                && System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(fixture), "\\Ad-closure-refresh-preview-[a-z0-9-]+\\z")
                 && string.Equals(data, Path.Combine(fixture, "data", "data"), StringComparison.OrdinalIgnoreCase)
                 && File.Exists(marker) && File.ReadAllText(marker) == "isolated-d-refresh\n";
         }
@@ -68,7 +68,7 @@ public sealed partial class FixtureService
                 throw new InvalidOperationException("Existing runtime must be preserved.");
             var configuration = Create(Production("PluginConfiguration"));
             void Set(string name, object value) => configuration.GetType().GetProperty(name)!.SetValue(configuration, value);
-            Set("PersonalYouTubeAlphaEnabled", true);
+            Set("PersonalYouTubeEnabled", true);
             if (request.SyntheticServerKey) Set("ApiKey", "fixture-server-key");
             Set("MaxChannelVideos", request.IncludeExtraVideo ? 51 : 50);
             Set("PersonalYouTubeMaxVideos", 2);
@@ -93,7 +93,7 @@ public sealed partial class FixtureService
             // discovery reflects every loaded assembly before this route runs).
             var configuration = Create(Production("PluginConfiguration"));
             void Set(string name, object value) => configuration.GetType().GetProperty(name)!.SetValue(configuration, value);
-            Set("PersonalYouTubeAlphaEnabled", true);
+            Set("PersonalYouTubeEnabled", true);
             if (request.SyntheticServerKey) Set("ApiKey", "fixture-server-key");
             Set("PersonalYouTubeDownloaderPath", request.Downloader);
             Set("PersonalYouTubeFfmpegPath", request.Ffmpeg);

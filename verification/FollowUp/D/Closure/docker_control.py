@@ -9,8 +9,8 @@ def control():
     if not CONTROL.exists(): return None
     value=json.loads(CONTROL.read_text(encoding='utf-8-sig'))
     binary=pathlib.Path(value['WindowsCLI']).resolve(strict=True)
-    storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-    assert binary.is_relative_to(storage/'d-linux-image-20261027-01/cli')
+    storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve(strict=True)
+    assert binary.is_relative_to(storage/'d-linux-image-preview-01/cli')
     assert hashlib.sha256(binary.read_bytes()).hexdigest().upper()==value['CLISHA256']
     assert re.fullmatch(r'/mnt/host/d/[A-Za-z0-9_./-]+',value['LinuxCLI'])
     pid=value['DaemonPID']; assert isinstance(pid,int) and pid>1

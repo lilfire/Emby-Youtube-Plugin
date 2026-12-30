@@ -299,9 +299,6 @@ namespace Emby.YouTubePlugin
                 c.ShowRootFoldersAtTopLevel ? "1" : "0",
                 c.ShowTrending ? "1" : "0",
                 c.ShowCategories ? "1" : "0",
-                // Keep the old hash slot so only indexes that excluded Shorts
-                // need a content refresh on startup. Personal choices never change it.
-                "1",
                 (c.TrendingRegion ?? "").Trim(),
                 (c.TrendingCategory ?? "").Trim(),
                 c.ShowLikeCount ? "1" : "0",

@@ -16,7 +16,7 @@ if options.movies:
     setup=origin.read_text(encoding='utf-8-sig').replace('CollectionType="homevideos"','CollectionType="movies"').replace('IncludeItemTypes=Video','IncludeItemTypes=Movie')
     exec(compile(setup,str(origin),'exec'),n.__dict__)
 else:spec.loader.exec_module(n)
-n.REPO=options.worktree.resolve();n.NAME='emby-youtube-a-playlists-20261016'
+n.REPO=options.worktree.resolve();n.NAME='emby-youtube-a-playlists-preview'
 n.RELAY=n.NAME+'-http';n.PORT=18127;n.BASE=f'http://127.0.0.1:{n.PORT}/emby/'
 n.BIN=HERE/'bin'/options.output.stem;n.OUTPUT=options.output.resolve()
 n.PLUGIN_PATH=options.plugin.resolve() if options.plugin else None

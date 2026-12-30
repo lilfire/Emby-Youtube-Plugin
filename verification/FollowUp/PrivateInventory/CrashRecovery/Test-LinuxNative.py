@@ -115,7 +115,7 @@ def run(subjects):
     for file in FILES:
         n.docker("cp", f"{n.NAME}:{ROOT}{file}", str(baseline / file))
     n.EVIDENCE["Scenarios"] = []
-    for index, scenario in enumerate(("first-migration", "alias-update", "complete-migration", "committed-update")):
+    for index, scenario in enumerate(("first-scope-write", "alias-update", "complete-scope-index", "committed-update")):
         if index:
             n.docker("stop", "--time", "15", n.NAME)
         # Reset only the paired synthetic scope authority while server is stopped.

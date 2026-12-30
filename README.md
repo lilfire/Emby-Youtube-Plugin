@@ -11,11 +11,10 @@ does not sign in to a Google account, import private Watch Later playlists or
 sync YouTube watch history.
 
 > [!IMPORTANT]
-> **Personal YouTube is in closed alpha.** This branch still uses version
-> `2.0.11-alpha.1`. Use controlled test accounts and content. The current
-> [verification summary](docs/verification.md) used Emby Server
-> **4.10.1.0** components on Windows. Complete isolation across all Emby
-> routes and clients has not been verified.
+> **1.0.0-preview.1** is the first preview. Use a fresh, isolated Emby
+> server with test accounts. [Offline checks](docs/verification.md) cover
+> Emby Server **4.10.1.0** components on Windows. Verify access from each
+> client before using personal content.
 
 [Installation](#installation) · [Personal YouTube](#personal-youtube) ·
 [Home and playback](#home-and-playback) · [Quota](#quota) ·
@@ -25,19 +24,11 @@ sync YouTube watch history.
 
 ### Install the plugin
 
-1. Get `Emby.YouTubePlugin.dll` from the build you want to run. To use the
-   exact code on this branch, [build it from source](#development). Earlier
-   builds can share the same version number.
-2. Stop Emby Server, copy the DLL into the `plugins` folder in Emby's program
-   data directory, then start the server.
-3. Open **Server settings → YouTube** in Emby Web. If you still see the
-   previous settings page after an upgrade, refresh the browser cache.
-
-> [!WARNING]
-> Some earlier alpha builds created local media libraries. Keep their access
-> controls in place until you have removed those libraries and verified cleanup.
-> See the [upgrade and recovery instructions](verification/PersonalChannels/alpha-package/INSTALL.md) before
-> upgrading an installation that used local personal libraries.
+1. [Build the plugin](#development) or extract the preview package.
+2. Stop Emby Server. Copy `Emby.YouTubePlugin.dll` into the `plugins`
+   folder in Emby's program data directory. For Docker, configure a separate
+   persistent history volume as described in the [installation guide](verification/PersonalChannels/package/INSTALL.md).
+3. Start the server and open **Server settings → YouTube** in Emby Web.
 
 ### Set up shared content
 
@@ -274,7 +265,6 @@ Released under the [MIT License](LICENSE).
 
 **[Elias Bruno](https://github.com/eliasbruno124-dev)** created the
 [original Emby YouTube Plugin](https://github.com/eliasbruno124-dev/Emby-Youtube-Plugin).
-This project began as a fork of [his version 2.0.9.3](https://github.com/eliasbruno124-dev/Emby-Youtube-Plugin/tree/V2.0.9.3).
 Thank you, Elias, for building the original plugin and sharing its source code.
 
 [Support Elias Bruno on PayPal](https://paypal.me/eliasbruno123)

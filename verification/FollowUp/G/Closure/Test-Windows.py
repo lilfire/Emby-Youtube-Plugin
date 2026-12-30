@@ -91,7 +91,7 @@ def setup():
     n.call("Startup/User", dict(Name="g-admin", Password=password), token=""); n.call("Startup/RemoteAccess", dict(EnableAutomaticPortMapping=False), token=""); n.call("Startup/Complete", {}, token="")
     n.ADMIN = n.call("Users/AuthenticateByName", dict(Username="g-admin", Pw=password), token="")["AccessToken"]
     n.wait(lambda: any(p["Id"].replace("-", "") == n.PLUGIN_ID for p in n.call("Plugins")), 60, "plugin load")
-    n.configure(PersonalYouTubeAlphaEnabled=True, PersonalYouTubeDownloaderPath=getattr(o, "yt_dlp"), PersonalYouTubeNodePath=o.node, PersonalYouTubeFfmpegPath=o.ffmpeg,
+    n.configure(PersonalYouTubeEnabled=True, PersonalYouTubeDownloaderPath=getattr(o, "yt_dlp"), PersonalYouTubeNodePath=o.node, PersonalYouTubeFfmpegPath=o.ffmpeg,
                 PersonalYouTubeMaxVideos=5, PersonalYouTubeMaxVideoBytes=160 << 20, PersonalYouTubeMaxCollectionBytes=160 << 20, PersonalYouTubeMaxStorageBytes=2 << 30)
     restart(); E["ServerVersion"] = n.call("System/Info")["Version"]
     n.check("Installed plugin is the tested build", hashlib.sha256((DATA / "plugins/Emby.YouTubePlugin.dll").read_bytes()).hexdigest().upper() == E["PluginSHA256"])

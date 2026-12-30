@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix="youtube-j-package-") as work:
         if scenario == "tamper": files["Emby.YouTubePlugin.dll"] += b"tamper"
         if scenario == "traversal": files["../escape.dll"] = b"escape"
         if scenario == "missing": del files["LICENSE"]
-        if scenario == "stable-version": manifest["Version"] = "2.0.10"
+        if scenario == "stable-version": manifest["Version"] = "1.0.0"
         if scenario == "wrong-size": manifest["Files"][0]["Bytes"] += 1
         if scenario == "no-commit": manifest.pop("Commit")
         if scenario == "foreign-commit":
@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory(prefix="youtube-j-package-") as work:
             manifest["Version"] = manifest["Version"][:-1] + "9"
             manifest["InformationalVersion"] = manifest["Version"] + "+" + manifest["Commit"]
         if scenario.startswith("ready-"):
-            manifest["Status"] = "closed-alpha-ready"
+            manifest["Status"] = "preview-ready"
             row = dict(Path="evidence.json", SHA256="0" * 64, PluginSHA256Matches=True, Completed=True, Observations=5, Failed=0)
             if scenario == "ready-without-approval": manifest["Approval"] = []
             if scenario == "ready-unbound-approval": manifest["Approval"] = [dict(row, PluginSHA256Matches=False)]

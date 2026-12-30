@@ -201,8 +201,7 @@ public sealed partial class FixtureService
             case 4:
             case 5:
             case 7:
-                // Legacy shared channel item, as persisted before the player
-                // parameters were removed from newly created watch URLs.
+                // Shared video used by the playback and Home checks.
                 const string id = "JSharedTv01";
                 var channel = stage == 4 ? source.Parent : _library.GetItemList(new InternalItemsQuery {
                     Recursive = true, IncludeItemTypes = new[] { "Channel" }
@@ -216,21 +215,21 @@ public sealed partial class FixtureService
                     create.Invoke(_library, new object?[] { new List<BaseItem> { parent }, channel,
                         new MetadataRefreshOptions(_files), new BaseItem[] { channel }, true, CancellationToken.None });
                 }
-                Video legacy = stage == 7 ? new MediaBrowser.Controller.Entities.TV.Episode() : new Video();
-                legacy.Id = Guid.NewGuid();
-                legacy.Name = "Legacy shared TV";
-                legacy.ExternalId = id;
-                legacy.Parent = parent;
-                legacy.ParentId = parent.InternalId;
-                legacy.Path = "https://www.youtube.com/watch?v=" + id + "&playsinline=1&enablejsapi=1";
-                legacy.RunTimeTicks = TimeSpan.FromMinutes(10).Ticks;
-                legacy.SetProviderId("YouTube", id);
+                Video sharedItem = stage == 7 ? new MediaBrowser.Controller.Entities.TV.Episode() : new Video();
+                sharedItem.Id = Guid.NewGuid();
+                sharedItem.Name = "Shared TV";
+                sharedItem.ExternalId = id;
+                sharedItem.Parent = parent;
+                sharedItem.ParentId = parent.InternalId;
+                sharedItem.Path = "https://www.youtube.com/watch?v=" + id;
+                sharedItem.RunTimeTicks = TimeSpan.FromMinutes(10).Ticks;
+                sharedItem.SetProviderId("YouTube", id);
                 if (stage == 7)
-                    legacy.PremiereDate = legacy.DateCreated = new DateTimeOffset(2026, 9, 2, 10, 0, 0, TimeSpan.Zero);
-                if (stage == 5) legacy.AddStudio("Fixture YouTube studio");
-                create.Invoke(_library, new object?[] { new List<BaseItem> { legacy }, parent,
+                    sharedItem.PremiereDate = sharedItem.DateCreated = new DateTimeOffset(2026, 9, 2, 10, 0, 0, TimeSpan.Zero);
+                if (stage == 5) sharedItem.AddStudio("Fixture YouTube studio");
+                create.Invoke(_library, new object?[] { new List<BaseItem> { sharedItem }, parent,
                     new MetadataRefreshOptions(_files), new BaseItem[] { stage == 4 ? root : channel }, true, CancellationToken.None });
-                return new { Id = legacy.InternalId.ToString(), Parent = parent.InternalId.ToString() };
+                return new { Id = sharedItem.InternalId.ToString(), Parent = parent.InternalId.ToString() };
             default: throw new ArgumentOutOfRangeException(nameof(stage));
         }
         return new { Ids = ChannelItems.ToDictionary(p => p.Key, p => p.Value.InternalId.ToString()) };

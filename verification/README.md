@@ -19,22 +19,19 @@ On Windows, invoke the script with `powershell.exe -NoProfile -File` if
 running from another shell. The test programs are console executables and
 fail the run on a nonzero exit code. A solution build alone does not run them.
 
-For the most complete offline comparison, supply a trusted DLL from a previous
-checkout and the system directory of Emby Server 4.10.1.0 for Windows.
+For the full offline comparison, use a trusted second build of the same
+preview and the system directory of Emby Server 4.10.1.0 for Windows.
 
 ```powershell
 ./verification/Run-Regression.ps1 -IncludeStress `
-    -BaselinePlugin $previousDll `
+    -BaselinePlugin $previewDll `
     -ServerSystem $embySystem `
     -DashboardPath (Join-Path $embySystem 'dashboard-ui')
 ```
 
 The paths are optional and resolved from the caller's current directory.
 The baseline check loads code from the specified DLL. Use a trusted build
-with the same embedded resources and line endings. Builds from before the
-text-only Setup Guide include a retired image service and seven extra PNGs,
-so a strict comparison across that change will fail. Omit `-BaselinePlugin`
-when checking the new guide against Emby alone.
+with the same embedded resources and line endings.
 
 - `-BaselinePlugin` compares exported types and members, manifest names and
   non-DLL resource bytes. With `-DashboardPath` it also compares the output of
@@ -44,7 +41,7 @@ when checking the new guide against Emby alone.
 - `-ServerSystem` runs [the native assembly check](Regression/Invoke-EmbySmoke.ps1)
   in a separate process. It copies just the selected Emby assemblies to a
   unique temporary directory. It tests dispatcher wiring, missing hooks,
-  page aliases and simulated identities. No daemon is started.
+  settings pages and simulated identities. No daemon is started.
 - `-IncludeStress` runs [Stress](Suites/Stress/Program.cs) with synthetic
   media tools and HTTP. It exercises timeouts, process termination, queue
   fairness, concurrent saves and storage limits. Allow several minutes.
@@ -99,7 +96,7 @@ python verification/FollowUp/D/Closure/Generate-NativeContractAliases.py --audit
 ## Isolation and evidence
 
 - Give each concurrent test run a separate worktree, including build outputs
-  for all project references. Check older scripts for fixed paths, ports,
+  for all project references. Check scripts for fixed paths, ports,
   container names and external dependencies before running them.
 - Use dedicated server data, plugin directories, logs and test accounts.
   Keep production servers, physical clients and other runs' fixtures separate.

@@ -31,7 +31,7 @@ $source=@('src/Emby/Native/PersonalYouTubeNativeSourceBarrier.cs','src/Emby/Disc
     WindowsNativeObservations=$native.Observations.Count;ComponentObservations=$component.Observations.Count
     LinuxRuntimeObservations=$runtime.Observations.Count;NativeCleanup=$cleanup
     SeparateReadback=@{ServerStopped=$stopped;ProfilesGone=$profilesGone;FixtureGone=$fixtureGone;ProbeContainersGone=$containerGone}
-    Source=$source;LilflixChanged=$false;LinuxNativeHttpVerified=$false
+    Source=$source;LinuxNativeHttpVerified=$false
     Scope='Exact Linux binary contracts and production Harmony boundary probe; actual Windows native HTTP regression. Linux native DB/HTTP and automatic scope-pair recovery remain open.'
 }|ConvertTo-Json -Depth 10|Set-Content (Join-Path $PSScriptRoot 'SUMMARY.json') -Encoding UTF8
 Write-Output 'Hashes, completed matrices and separate cleanup readback verified.'

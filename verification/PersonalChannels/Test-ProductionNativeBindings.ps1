@@ -217,7 +217,7 @@ try{
         if(Test-Path -LiteralPath $profileRoot){
             $dir=[IO.Path]::GetFullPath($profileRoot);$allowed=[IO.Path]::GetFullPath($root)+[IO.Path]::DirectorySeparatorChar
             if(-not $dir.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase)){throw 'Unsafe production binding cleanup'}
-            $names=@('encryption.key','native-reference-bindings.json','native-reference-bindings.required','publication-journal.json','publication-journal.required')+@($subjects.Values|ForEach-Object{$_.UserId+'.json'})
+            $names=@('encryption.key','native-reference-bindings.json','native-reference-bindings.required','publication-journal.required')+@($subjects.Values|ForEach-Object{$id=([Guid]$_.UserId).ToString('N'); $id+'.json'; $id+'.json.required'})
             $files=@(Get-ChildItem -LiteralPath $dir -Force)
             if(@($files|Where-Object{$_.PSIsContainer -or $_.Name -notin $names}).Count){throw 'Unexpected production binding file retained'}
             foreach($file in $files){Remove-Item -LiteralPath $file.FullName}

@@ -358,7 +358,7 @@ define([
                 this.owner = api.getCurrentUserId();
                 this.hasKey = !!(config.ApiKey || '').trim();
                 this.restart = false;
-                this.savedPersonal = !!config.PersonalYouTubeAlphaEnabled;
+                this.savedPersonal = !!config.PersonalYouTubeEnabled;
                 this.regionsLoaded = false;
                 this.saved = splitEntries(config.SavedItems);
                 this.auto = splitEntries(config.WatchLaterPlaylist);
@@ -552,7 +552,7 @@ define([
             try {
                 const status = await api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/PersonalServerStatus'), dataType: 'json' });
                 if (this.statusRequest !== id || client() !== api || this.owner !== api.getCurrentUserId()) return;
-                this.savedPersonal = !!status.AlphaEnabled;
+                this.savedPersonal = !!status.PersonalYouTubeEnabled;
                 this.serverStatus(status);
             } catch (_) {
                 if (this.statusRequest === id) this.serverStatus(null, 'Status unavailable');
@@ -710,8 +710,8 @@ define([
                 await this.saving;
                 if (generation !== this.generation) return;
                 if (patch.WatchLaterPollMinutes) this.pollInterval = patch.WatchLaterPollMinutes;
-                if ('PersonalYouTubeAlphaEnabled' in patch) {
-                    this.savedPersonal = patch.PersonalYouTubeAlphaEnabled;
+                if ('PersonalYouTubeEnabled' in patch) {
+                    this.savedPersonal = patch.PersonalYouTubeEnabled;
                     this.restart = true;
                     this.checkServer();
                 }

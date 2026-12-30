@@ -2,7 +2,7 @@
 import argparse,pathlib,json,subprocess,os,time,urllib.request,hashlib,datetime
 p=argparse.ArgumentParser();p.add_argument('--worktree',type=pathlib.Path,required=True);p.add_argument('--heap',choices=('512','1024','default'),required=True);p.add_argument('--output',type=pathlib.Path,required=True);a=p.parse_args()
 root=a.worktree.resolve();native=root/'verification/WatchState/bin/emby-isolated'
-assert (native/'.A-closure-owner').read_text(encoding='utf-8-sig').strip()=='Private native Windows A closure fixture 2026-10-16'
+assert (native/'.A-closure-owner').read_text(encoding='utf-8-sig').strip()=='Private native Windows A closure fixture'
 control=root/'verification/EmbyFixture/Start-IsolatedServer.ps1'
 subprocess.run(['powershell','-NoProfile','-File',str(control),'-Stop'],check=True,capture_output=True)
 target=native/'server/system/EmbyServer.exe'

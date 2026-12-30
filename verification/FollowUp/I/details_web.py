@@ -1,4 +1,4 @@
-"""Run against the disposable settings_server.py fixture with the alpha enabled."""
+"""Run against the disposable settings_server.py fixture with the Personal YouTube enabled."""
 import sys
 from playwright.sync_api import sync_playwright
 from settings_server import data, request, channel, PROFILE, JOB, wait, WORK

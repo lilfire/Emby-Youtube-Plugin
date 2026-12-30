@@ -203,7 +203,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
         wait(lambda s: not s['Running'], 'Image mutation cleanup')
 
     # Folder updates force full rebuilds even while RefreshLibrary is idle.
-    # The writer must keep running past the client timeout on the old build.
+    # The writer must keep running past the client timeout.
     prior_writes = call(load)['Writes']
     call(load, body=dict(SourceId=source, WriteIntervalMs=100, WriteFolder=True))
     try:

@@ -79,7 +79,7 @@ def main():
         WindowsNativeMetadataObservations=119, ComponentObservations=46, GateComponent=gate,
         WindowsViewBaselineComparisons=baseline_comparisons, WindowsCleanup=fixture_cleanup,
         SeparateCleanupReadback=cleanup | dict(LinuxContainersGone=True, LinuxNetworkGone=True),
-        LilflixChanged=False, Scope="Nested native view-source reads removed; exact candidate regression, not universal platform, discovery or crash-recovery acceptance")
+        Scope="Nested native view-source reads removed; exact candidate regression, not universal platform, discovery or crash-recovery acceptance")
     (HERE / "VIEW-READ-SUMMARY.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps(dict(Completed=True, PluginSHA256=plugin_hash, LinuxObservations=550,
         WindowsMetadataObservations=119, ComponentObservations=62, CleanupVerified=True)))

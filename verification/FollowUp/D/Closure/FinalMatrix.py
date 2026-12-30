@@ -16,7 +16,7 @@ RUNTIMES = {'WINDOWS':('Windows','4.10.1.0'), 'LINUX':('Linux','4.10.1.0'),
             'LINUX-4100040':('Linux','4.10.0.40')}
 BASE = ('routes','clients','providers','providerio','ranges','sources')
 SUPPLEMENT = ('file','owner','recovery','refresh','pressure','derived')
-REVOKE = ('dynamic','universal','adaptive','legacy')
+REVOKE = ('dynamic','universal','adaptive','live_hls')
 COMPONENTS = ('admission','store')
 RECORD = dict(routes='Matrix',clients='Matrix',providers='Matrix',providerio='Matrix',
               sources='HlsEvidence',ranges='RangeEvidence',file='FileRouteEvidence',
@@ -47,7 +47,7 @@ def plan(runtime, suite, number):
     old = runtime=='LINUX-4100040'
     tag = suite+('old' if old else '')+str(number)
     base = ROOT/'bin/d'
-    prefix='d-closure-verbs-20261027-' if windows else 'd-closure-linux-derived-20261027-'
+    prefix='d-closure-verbs-preview-' if windows else 'd-closure-linux-derived-preview-'
     folder=base/(prefix+tag)
     def command(name,*arguments):
         return ['powershell.exe','-NoLogo','-NonInteractive','-File',str(HERE/('Run-'+name+'.ps1')),*arguments]
@@ -72,16 +72,16 @@ def plan(runtime, suite, number):
     elif suite=='recovery':
         yield folder,command('NativeRecovery','-Platform',side,'-Suffix',tag,'-ExtendedIO')
     elif suite=='pressure':
-        folder=(base/('d-closure-pressure-20261027-'+str(number)) if windows else HERE/'bin'/('linux-source-'+tag))
+        folder=(base/('d-closure-pressure-preview-'+str(number)) if windows else HERE/'bin'/('linux-source-'+tag))
         yield folder,command(side+'Backpressure','-Suffix',str(number) if windows else tag,'-LoadSeconds','300')
     elif suite=='file':
-        if windows: folder=base/('d-closure-file-20261027-'+str(number))
+        if windows: folder=base/('d-closure-file-preview-'+str(number))
         yield folder,command(side+'FileRoute','-Suffix',str(number) if windows else tag,
                              '-ShortNames' if windows else '-Loopback')
     elif suite=='derived':
         for offset,mode in enumerate(('',*REVOKE)):
             suffix = str(number+offset)
-            folder = base/('d-closure-derived-20261027-'+suffix if windows else prefix+'derived'+suffix)
+            folder = base/('d-closure-derived-preview-'+suffix if windows else prefix+'derived'+suffix)
             args = ['-Transport',mode,'-RevokeOnly'] if mode else []
             yield folder,command(side+'Derived','-Suffix',suffix if windows else 'derived'+suffix,*args)
 

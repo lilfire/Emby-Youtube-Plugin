@@ -104,13 +104,12 @@ def android_tv(fixture, root, folder, vid, owner, request, call):
     headers['X-Emby-Token'] = tv('Users/AuthenticateByName', dict(Username=user, Pw=''))['AccessToken']
     items = f'Users/{owner}/Items'
     public = json.loads((fixture / 'client-state.json').read_text())['Libraries'][0]
-    legacy = call(home.load, body=dict(SourceId=int(public['VideoId']), ChannelStage=4))
-    shared = legacy['Id']
+    sharedItem = call(home.load, body=dict(SourceId=int(public['VideoId']), ChannelStage=4))
+    shared = sharedItem['Id']
     clean = 'https://www.youtube.com/watch?v=JSharedTv01'
-    original = clean + '&playsinline=1&enablejsapi=1'
     detail = items + '/' + shared
-    check('Pre-existing shared path', call(detail, 'a')['Path'] == original)
-    for label, query in [('list', 'ParentId=' + legacy['Parent']), ('queue', 'Ids=' + shared)]:
+    check('Shared item path', call(detail, 'a')['Path'] == clean)
+    for label, query in [('list', 'ParentId=' + sharedItem['Parent']), ('queue', 'Ids=' + shared)]:
         rows = tv(items + '?' + query + '&Fields=Path,MediaSources')['Items']
         row = next(x for x in rows if x['Id'] == shared)
         check('Shared TV ' + label, row['Path'] == clean and
@@ -122,7 +121,7 @@ def android_tv(fixture, root, folder, vid, owner, request, call):
         info = tv(f'Items/{shared}/PlaybackInfo?UserId={owner}', body)
         check('Shared TV playback ' + ('GET' if body is None else 'POST'),
               info['MediaSources'][0]['Path'] == clean and not info['MediaSources'][0].get('IsRemote'))
-    check('Shared Web path unchanged', call(detail, 'a')['Path'] == original)
+    check('Shared Web path unchanged', call(detail, 'a')['Path'] == clean)
     channel = next(x for x in tv(items + '?ParentId=' + root)['Items'] if x['Id'] == folder)
     tag = channel['ImageTags']['Primary']
     path = image_path(folder, tag)

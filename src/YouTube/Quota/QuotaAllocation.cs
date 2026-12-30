@@ -49,7 +49,7 @@ internal sealed class QuotaAllocation
         Deferred = members.Where(m => m.Deferred).Select(m => m.Id).ToHashSet();
         var eligible = members.Where(m => !m.OwnKey && !m.Deferred)
             .ToDictionary(m => m.Id, m => weights.GetValueOrDefault(m.Id, 1));
-        var reserve = !config.PersonalYouTubeAlphaEnabled || !eligible.Values.Any(w => w > 0) ? Total :
+        var reserve = !config.PersonalYouTubeEnabled || !eligible.Values.Any(w => w > 0) ? Total :
             settings.ManualReserve ? new QuotaAmount(settings.ReserveUnits, settings.ReserveSearches) :
             Automatic(config, ledger.History);
         var personal = ledger.Personal;

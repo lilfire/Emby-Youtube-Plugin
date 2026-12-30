@@ -5,10 +5,10 @@ if(Get-Process EmbyServer -ErrorAction SilentlyContinue){throw 'Shared isolated 
 if(Get-NetTCPConnection -LocalPort 18096 -State Listen -ErrorAction SilentlyContinue){throw 'Shared fixture port occupied'}
 $out=Join-Path $PSScriptRoot 'bin'
 New-Item -ItemType Directory -Force $out|Out-Null
-$source=Get-Content (Join-Path $scripts 'Test-PersonalYouTubeAlphaJob.ps1') -Raw
+$source=Get-Content (Join-Path $scripts 'Test-PersonalYouTubeJob.ps1') -Raw
 $start=$source.IndexOf('    foreach($pending in @($false,$true)){')
 $end=$source.IndexOf('    $completed=$true',$start)
-if($start -lt 0 -or $end -lt 0){throw 'Alpha fixture seam changed'}
+if($start -lt 0 -or $end -lt 0){throw 'Preview fixture seam changed'}
 $source=$source.Substring(0,$start)+"    . (Join-Path `$fChapter 'Collect-Permissions-F.ps1')`n    . (Join-Path `$fChapter 'Probe-F.ps1')`n"+$source.Substring($end)
 $source=$source.Replace('$PSScriptRoot','$scripts')
 $source=$source.Replace('Real authenticated save/status, production jobs, media and native libraries; actual restarts, simulated Publishing over active publication, real process interruption in Preparing, replacement and deletion. Controlled Google transport; no main server or physical app.','F: actual authenticated profiles/jobs, native publication and playback; identical key/channel for two owners; disabled/revoked/deleted accounts, same name new GUID. Controlled Google catalog transport; real yt-dlp media extraction; no main server or physical app.')
@@ -16,7 +16,7 @@ $fChapter=$PSScriptRoot
 $fStarted=[DateTime]::UtcNow
 try{& ([scriptblock]::Create($source))}
 finally{
-    $file=Join-Path $scripts 'bin/personal-alpha-job-results.json'
+    $file=Join-Path $scripts 'bin/personal-job-results.json'
     if((Test-Path $file) -and (Get-Item $file).LastWriteTimeUtc -ge $fStarted){Copy-Item $file (Join-Path $out 'integration-results.json')}
     else{throw 'No fresh F integration evidence'}
     $deadline=[DateTime]::UtcNow.AddSeconds(12)

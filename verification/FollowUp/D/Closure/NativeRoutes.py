@@ -266,22 +266,22 @@ class Routes:
         invalid = dict(params,PlaySessionId=uuid.uuid4().hex) if session else dict(params,CurrentSubtitleStreamIndex=0)
         self.negative('/Videos/{Id}/'+kind+'.m3u8',base+urlencode(invalid),'GET','a','wrong-session' if session else 'not-a-caption')
 
-    def hls(self,family,container,legacy):
+    def hls(self,family,container,live_hls):
         p = self.p
-        kind = 'live' if legacy else 'master'
+        kind = 'live' if live_hls else 'master'
         tag = family+'-'+kind+'-'+container
         query = dict(AudioCodec='aac',SegmentContainer=container,SegmentLength=3)
         if family=='Videos': query['VideoCodec']='h264'
-        if legacy: query['PlaySessionId']=uuid.uuid4().hex
+        if live_hls: query['PlaySessionId']=uuid.uuid4().hex
         links = self.playlist(family,kind,family+'/'+self.id+'/'+kind+'.m3u8?'+urlencode(query),tag)
         if not links: return
-        if not legacy:
+        if not live_hls:
             links = self.playlist(family,'main',links[0],tag)
         if not links: return
-        route='/'+family+'/{Id}/'+('hls' if legacy else 'hls1')+'/{PlaylistId}/{SegmentId}.{SegmentContainer}'
+        route='/'+family+'/{Id}/'+('hls' if live_hls else 'hls1')+'/{PlaylistId}/{SegmentId}.{SegmentContainer}'
         # Ask for the last fragment before init, concurrently with the other
         # references. This used to wait forever for a missing native callback.
-        if not legacy:
+        if not live_hls:
             requests=list(reversed(links))
             with concurrent.futures.ThreadPoolExecutor(max_workers=len(requests)) as pool:
                 pending=[pool.submit(self.fetch,target,'a') for target in requests]
@@ -291,7 +291,7 @@ class Routes:
                 ReverseOrderSHA256=[p.digest(x[1]) for x in outcome])
         parts=[]
         for index,url in enumerate(links):
-            assert ('/hls/' if legacy else '/hls1/') in url
+            assert ('/hls/' if live_hls else '/hls1/') in url
             parts.append(self.segment(family,route,url,tag+'-'+str(index)))
         merged = b''.join(part[0] for part in parts)
         decoded = p.decode_transport(merged,'joined-'+str(len(p.rows))) if merged else None
@@ -301,7 +301,7 @@ class Routes:
         self.note('Decoded full HLS rendition',decoded and decoded['Decoded'] and shape and
             sorted(v['Codec'] for v in decoded['Streams'])==expected,Case=tag,DecodedResponse=decoded,
             ExpectedCodecs=expected,FragmentStructure=shape,Parts=[x[1] for x in parts])
-        if legacy and family=='Videos' and container=='mp4':
+        if live_hls and family=='Videos' and container=='mp4':
             self.captions(query['PlaySessionId'])
 
     def surviving(self):
@@ -320,8 +320,8 @@ class Routes:
         self.captions()
         for container in ('mp4','ts'):
             for family in ('Videos','Audio'):
-                for legacy in (False,True):
-                    self.hls(family,container,legacy)
+                for live_hls in (False,True):
+                    self.hls(family,container,live_hls)
         active = p.call('YouTubePlugin/MyProfile',self.token['a'])
         deleted = p.call('YouTubePlugin/MyProfile/Delete',self.token['a'],'POST',dict(ExpectedRevision=active['Revision']))
         p.check('Production profile retired with issued references outstanding',deleted['State']=='Deleted')

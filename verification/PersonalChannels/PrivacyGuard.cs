@@ -198,12 +198,7 @@ internal static class PrivacyGuard
     {
         if (!Installed) throw new InvalidOperationException("Privacy hooks are unavailable.");
         var owner = users.GetUserById(ownerId) ?? throw new ArgumentException("Unknown owner");
-#if LEGACY_NATIVE_ROOT
-        // Compile-time control for the isolated root-deletion counterexample.
-        var nativeReferences = new Dictionary<string, long>();
-#else
         var nativeReferences = NativeReferenceLedger.Reconcile(library, users, rootOwnerUserIds);
-#endif
         var roots = library.GetItemList(new MediaBrowser.Controller.Entities.InternalItemsQuery { IsFolder = true, Recursive = true })
             .OfType<MediaBrowser.Controller.Channels.Channel>()
             .Where(channel => channel.Name.StartsWith("Personal Fixture ", StringComparison.Ordinal))
@@ -213,11 +208,7 @@ internal static class PrivacyGuard
         {
             var root = library.GetItemById(long.Parse(pair.Key));
             if (root == null) {
-#if LEGACY_NATIVE_ROOT
-                throw new ArgumentException("Unknown private library root");
-#else
                 continue; // Missing private identity was verified by the durable ledger.
-#endif
             }
             if (root is not MediaBrowser.Controller.Entities.Folder || !root.Name.StartsWith("Private Native Fixture ", StringComparison.Ordinal))
                 throw new ArgumentException("Only synthetic native fixture roots are supported");

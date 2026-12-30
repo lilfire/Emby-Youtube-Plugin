@@ -10,7 +10,7 @@ p.add_argument('--disable-hardware-detection', action='store_true')
 a = p.parse_args()
 source = a.baseline.resolve(strict=True)
 destination = a.destination.resolve()
-external = pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+external = pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve()
 assert (destination.is_relative_to(ROOT) or destination.is_relative_to(external)) and not destination.exists(), 'A new task-owned location is required'
 for ancestor in (destination, *destination.parents):
     assert not ancestor.is_symlink() and not (hasattr(ancestor, 'is_junction') and ancestor.is_junction()), 'Linked destination ancestor'

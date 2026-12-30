@@ -3,14 +3,13 @@
 The server loads one `Emby.YouTubePlugin.dll`. The [project](../Emby.YouTubePlugin.csproj)
 stays at the repository root to keep build and packaging commands stable.
 Only `src/**/*.cs` is compiled into the main project. The adapter has its own
-project and is embedded alongside Harmony. The server-facing target stays
-on .NET 6 for existing Emby installations.
+project and is embedded alongside Harmony. The server-facing target is .NET 6.
 
 ## Source map
 
 | Directory | Responsibilities |
 | --- | --- |
-| [Plugin](../src/Plugin) | Plugin registration, startup, shutdown, configuration and upgrades |
+| [Plugin](../src/Plugin) | Plugin registration, startup, shutdown, configuration and settings pages |
 | [Configuration](../src/Configuration) | Server endpoints, validation, channel lookup and shared content settings |
 | [Channels](../src/Channels) | Shared channel tree, folder mapping, Shorts detection, polling and repairs |
 | [YouTube](../src/YouTube) | API requests, retries, shared responses, video metadata and quota accounting |
@@ -22,7 +21,8 @@ on .NET 6 for existing Emby installations.
 | [Infrastructure](../src/Infrastructure) | Logging, HTTP client creation and embedded dependency loading |
 
 The top-level [Configuration](../Configuration) directory holds browser assets.
-Page aliases, type names and embedded resource names are compatibility contracts.
+Emby loads `YouTubeConfiguration` for administrators and `YouTubePersonalSettings`
+for viewers. Each page references its own embedded JavaScript controller.
 The player HTML has an explicit manifest name. Keep the adapter resource name
 consistent with [EmbeddedDependencyLoader](../src/Infrastructure/EmbeddedDependencyLoader.cs).
 
@@ -31,8 +31,7 @@ consistent with [EmbeddedDependencyLoader](../src/Infrastructure/EmbeddedDepende
 1. [PluginEntryPoint](../src/Plugin/PluginEntryPoint.cs) coordinates the lifetime
    of the poller, resume coordinator, image repairs, playback hooks and Home sync.
 2. [PersonalYouTubeBootstrap](../src/Personal/PersonalYouTubeBootstrap.cs) installs
-   access checks before starting the catalog worker. Cleanup of prior publications
-   can still run when personal browsing is disabled.
+   access checks before starting the catalog worker. Account cleanup can run when personal browsing is disabled.
 3. Emby indexes the shared channel globally. Personal items are projected into
    authorized responses by [Discovery](../src/Emby/Discovery). The session and
    the current profile determine access. A virtual item ID alone grants no access.
@@ -47,16 +46,15 @@ consistent with [EmbeddedDependencyLoader](../src/Infrastructure/EmbeddedDepende
    [HomeSectionStore](../src/Home/HomeSectionStore.cs) records the original layout
    and exclusions before the manager modifies user settings.
 
-## Compatibility and historical code
+## Storage and runtime boundaries
 
-- [Legacy](../src/Personal/Legacy) isolates the older local publication path.
-  `StartLocalFixture` is still invoked by verification through reflection. The
-  normal catalog uses `Start`. The cleanup path still uses the tool-process helper.
-  Keep journal, recovery and native access checks available for old collections.
-- [Playback](../src/Playback) contains the active caption guard.
-- Private Harmony callbacks and runtime property names require explicit checks
-  before renaming. The public `YouTubeChannel.LogPublic` entry remains available
-  for previous callers. Internally, services log through `PluginLog`.
+- Each account has a separate publication journal under `publication-owners`.
+  The store verifies its owner, digest and required markers before use.
+  Recovery can isolate a damaged owner record from other accounts.
+- [Fixtures](../src/Personal/Fixtures) provides the local job used by isolated
+  server tests. The personal catalog plays directly through YouTube.
+- Harmony callbacks, native service names and runtime property names depend
+  on the Emby server build. Check the bindings against the target assemblies.
 
 ## List performance and paging
 
@@ -69,5 +67,5 @@ also mean that a path did not use that worker. Do not sum these with `ScanMs`.
 
 For extension-provided pages the plugin counts only cards checked for the
 current user. Returning the provider's unfiltered total could expose hidden
-items. The remaining client paging limitation and the large-library measurements
+items. The remaining client paging limitation and the large-library test plan
 are documented in [TODO](../TODO.md).

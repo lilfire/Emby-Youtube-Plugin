@@ -52,7 +52,7 @@ try{
     }
     Call 'PersonalChannelsFixture/ProductionServiceGate' $admin Post @{DisableExperimentalGuard=$true}|Out-Null
     $productionStartup=(Call 'PersonalChannelsFixture/ProductionServiceGate').Installed
-    Row @{Label='Production boundaries are ready after removing competing legacy fixture hooks';Pass=[bool]$productionStartup}
+    Row @{Label='Production boundaries are ready after removing competing fixture hooks';Pass=[bool]$productionStartup}
     $preparation=Get-Content (Join-Path $root 'preparation.json') -Raw|ConvertFrom-Json
     if($preparation.HardwareDetectionStartupDisabled){
         $software=Call 'FollowUpB/SoftwareFixture'

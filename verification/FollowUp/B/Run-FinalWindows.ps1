@@ -30,7 +30,7 @@ if($StartAt){
 Push-Location $repo
 try{
     foreach($case in $cases){
-        $destination="D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019/native-$Prefix-$($case.Key)"
+        $destination="D:/CodexFixtures/Emby-Youtube-Plugin-Preview/native-$Prefix-$($case.Key)"
         $native=Join-Path $PSScriptRoot "bin/$Prefix-$($case.Key).json"
         $evidence=Join-Path $PSScriptRoot "$($Prefix.ToUpperInvariant())-$($case.Key.ToUpperInvariant())-EVIDENCE.json"
         if((Test-Path -LiteralPath $destination) -or (Test-Path -LiteralPath $native) -or (Test-Path -LiteralPath $evidence)){throw 'Do not overwrite a previous final run'}

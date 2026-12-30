@@ -1,6 +1,6 @@
 param(
     [string]$Commit='HEAD',
-    [ValidateSet('candidate-not-approved','closed-alpha-ready')][string]$Status='candidate-not-approved',
+    [ValidateSet('candidate-not-approved','preview-ready')][string]$Status='candidate-not-approved',
     # Reviewed suite reports for this exact DLL. See verification/RELEASE.md.
     [string[]]$ApprovalEvidence=@(),
     [string]$Output=''
@@ -28,7 +28,7 @@ try {
     [xml]$project=Get-Content -LiteralPath (Join-Path $work 'Emby.YouTubePlugin.csproj') -Raw
     $group=@($project.Project.PropertyGroup)[0]
     $version=[string]$group.Version
-    if($version -notmatch '^(\d+)\.(\d+)\.(\d+)-alpha\.[1-9]\d*$'){throw 'Commit does not carry an alpha prerelease version'}
+    if($version -notmatch '^(\d+)\.(\d+)\.(\d+)-preview\.[1-9]\d*$'){throw 'Commit does not carry a preview version'}
     $assemblyExpected="$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
     if([string]$group.AssemblyVersion -ne $assemblyExpected){throw 'AssemblyVersion does not match Version'}
     $sdk=(Native { dotnet --version }).Trim()
@@ -47,13 +47,13 @@ try {
         $approvals=@((Native { python (Join-Path $PSScriptRoot 'release_evidence.py') $sha $pluginHash @ApprovalEvidence } | Out-String | ConvertFrom-Json))
     }
     $approved=$approvals.Count -gt 0
-    if($Status -eq 'closed-alpha-ready' -and -not $approved){throw 'closed-alpha-ready requires the full K review bound to the commit and DLL'}
+    if($Status -eq 'preview-ready' -and -not $approved){throw 'preview-ready requires the full K review bound to the commit and DLL'}
 
     $candidate=Join-Path $packages "$version-$($sha.Substring(0,12))-$stamp"
     New-Item -ItemType Directory $candidate | Out-Null
     $sources=[ordered]@{'Emby.YouTubePlugin.dll'=$dll;'thumb.png'=(Join-Path $work 'thumb.png');'LICENSE'=(Join-Path $work 'LICENSE');
-        'INSTALL.md'=(Join-Path $work 'verification/PersonalChannels/alpha-package/INSTALL.md');
-        'KNOWN-LIMITS.md'=(Join-Path $work 'verification/PersonalChannels/alpha-package/KNOWN-LIMITS.md')}
+        'INSTALL.md'=(Join-Path $work 'verification/PersonalChannels/package/INSTALL.md');
+        'KNOWN-LIMITS.md'=(Join-Path $work 'verification/PersonalChannels/package/KNOWN-LIMITS.md')}
     foreach($name in $sources.Keys){Copy-Item -LiteralPath $sources[$name] -Destination (Join-Path $candidate $name)}
     $entries=@($sources.Keys|Sort-Object|ForEach-Object{[ordered]@{Name=$_;SHA256=(Hash (Join-Path $candidate $_));Bytes=(Get-Item -LiteralPath (Join-Path $candidate $_)).Length}})
     [ordered]@{Version=$version;AssemblyVersion=$assembly;InformationalVersion=$informational;Commit=$sha;Status=$Status;

@@ -9,7 +9,7 @@ p.add_argument('--port',type=int,default=18172)
 p.add_argument('--keep-on-failure',action='store_true')
 a=p.parse_args()
 fixture=a.fixture.resolve(strict=True)
-storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve()
 assert fixture.is_relative_to(storage) and not a.output.exists() and a.container.startswith('codex-emby-b-linux-')
 admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']
 base=f'http://127.0.0.1:{a.port}/emby/'

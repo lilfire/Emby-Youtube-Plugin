@@ -3,7 +3,7 @@ import importlib.util,pathlib,json,time,concurrent.futures
 HERE=pathlib.Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('metadata_scale_setup',HERE/'Test-Playlists.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);n=m.n
-n.NAME='emby-youtube-a-metadata-scale-20261019';n.RELAY=n.NAME+'-http';n.PORT=18131;n.BASE=f'http://127.0.0.1:{n.PORT}/emby/'
+n.NAME='emby-youtube-a-metadata-scale-preview';n.RELAY=n.NAME+'-http';n.PORT=18131;n.BASE=f'http://127.0.0.1:{n.PORT}/emby/'
 captured=n.docker
 def diagnostic_docker(*args):
  if args==('logs',n.NAME):

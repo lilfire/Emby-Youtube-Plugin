@@ -1,4 +1,4 @@
-"""Verify a closed-alpha ZIP without extracting or installing it.
+"""Verify a preview ZIP without extracting or installing it.
 
 Checks internal consistency only; a manifest shipped in the same ZIP does not
 authenticate its publisher. Supply a separately trusted archive SHA256.
@@ -33,11 +33,11 @@ def verify(path, trusted_sha256=None):
         if sum(entry.file_size for entry in entries) > LIMIT:
             raise ValueError("Expanded archive too large")
         manifest = json.loads(archive.read("manifest.json").decode("utf-8-sig"))
-        version = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)-alpha\.[1-9][0-9]*", manifest["Version"])
+        version = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)-preview\.[1-9][0-9]*", manifest["Version"])
         if not version:
             raise ValueError("Unsupported prerelease version")
         if manifest["AssemblyVersion"] != ".".join(version.groups()) + ".0" or manifest["Status"] not in (
-                "candidate-not-approved", "closed-alpha-ready"):
+                "candidate-not-approved", "preview-ready"):
             raise ValueError("Unsupported package metadata")
         commit = manifest.get("Commit", "")
         if not re.fullmatch(r"[0-9a-f]{40}", commit) or manifest.get("InformationalVersion") != manifest["Version"] + "+" + commit:
@@ -54,7 +54,7 @@ def verify(path, trusted_sha256=None):
             raise ValueError("DLL InformationalVersion differs from manifest")
         plugin = hashlib.sha256(dll).hexdigest().upper()
         approvals = manifest.get("Approval") or []
-        approved = validate(approvals, commit, plugin) if approvals or manifest["Status"] == "closed-alpha-ready" else False
+        approved = validate(approvals, commit, plugin) if approvals or manifest["Status"] == "preview-ready" else False
     return dict(Version=manifest["Version"], Status=manifest["Status"], Commit=commit, ArchiveSHA256=digest,
                 PluginSHA256=plugin, Approved=approved, TrustedArchiveHashChecked=bool(trusted_sha256), FilesVerified=len(rows),
                 Limitation="No server startup, native cleanup or publisher signature; approval rows are manifest claims")

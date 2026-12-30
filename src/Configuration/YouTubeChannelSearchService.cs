@@ -196,7 +196,7 @@ public sealed class YouTubeChannelSearchService : IService, IRequiresRequest
     private bool Available(User user)
     {
         var policy = user.Policy;
-        if (Plugin.Instance?.Options.PersonalYouTubeAlphaEnabled != true || !PersonalYouTubeDispatchGuard.Verified()
+        if (Plugin.Instance?.Options.PersonalYouTubeEnabled != true || !PersonalYouTubeDispatchGuard.Verified()
             || !policy.EnableMediaPlayback
             || policy.BlockUnratedItems.Contains(MediaBrowser.Model.Configuration.UnratedItem.ChannelContent)) return false;
         var roots = _library.GetItemList(new InternalItemsQuery { Recursive = true, IncludeItemTypes = new[] { "Channel" } });

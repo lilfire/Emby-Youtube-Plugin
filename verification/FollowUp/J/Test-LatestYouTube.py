@@ -28,7 +28,7 @@ def browser(state, server_id):
             page.get_by_text('Latest YouTube', exact=True).first.wait_for()
             page.get_by_text('Remote PRemotea002', exact=True).first.wait_for()
             check('Emby Web shows one combined Home row', page.get_by_text('Latest YouTube', exact=True).count() == 1
-                  and 'Legacy shared TV' in page.locator('body').inner_text()
+                  and 'Shared TV' in page.locator('body').inner_text()
                   and 'PRemoteb' not in page.locator('body').inner_text())
             check('Emby Web skips the played video between two unplayed uploads',
                   'Remote PRemotea003' not in page.locator('body').inner_text()
@@ -48,7 +48,7 @@ def browser(state, server_id):
             form.locator('input[type=password]').fill(admin['Password'])
             form.locator('button[type=submit]').click()
             page.get_by_text('My Media', exact=True).first.wait_for()
-            page.goto(web + 'configurationpage?name=YouTubeConfiguration-settings7')
+            page.goto(web + 'configurationpage?name=YouTubeConfiguration')
             page.locator('#chkShowLatestYouTubeOnHome:checked').wait_for(state='attached')
             check('Server settings distinguish combined and separate rows',
                   page.locator('#homeRowsDescription').is_visible()
@@ -130,8 +130,8 @@ def exercise(fixture, users, call, request, read, restart, backup):
     call(route('b') + 'PlayedItems/' + watched, 'b', {})
     save_playstate(dict(IsPlayed=True))
     check('Explicit Played setting preserved', [v['Id'] for v in page('b')] == [watched])
-    save_playstate({})  # Layout saved by the previous release without a playstate.
-    check('Existing saved row also defaults to unplayed',
+    save_playstate({})
+    check('A row without a playstate defaults to unplayed',
           rows('b')[0]['Query']['IsPlayed'] is False and watched not in [v['Id'] for v in page('b')])
     check('Enable shared channel', call(save, body=dict(SavedItems='UC' + 'c' * 22))['Saved'])
     state = json.loads((fixture / 'client-state.json').read_text())

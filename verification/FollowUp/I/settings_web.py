@@ -7,7 +7,7 @@ from settings_server import (CONFIG, ID, JOB, PROFILE, SEARCH, STATUS, WORK, cha
                              lookup, mock, name, request, restart, wait)
 
 
-def open_view(browser, who, mobile=False, dark=False, suffix=None):
+def open_view(browser, who, mobile=False, dark=False):
     width, height = (390,844) if mobile else (1366,768)
     page = browser.new_page(viewport={'width':width,'height':height}, has_touch=mobile, is_mobile=mobile,
                             color_scheme='dark' if dark else 'light', locale='en-US')
@@ -30,9 +30,7 @@ def open_view(browser, who, mobile=False, dark=False, suffix=None):
     form.locator('button[type=submit]').click()
     page.wait_for_function("() => window.ApiClient && ApiClient.getCurrentUserId() && !location.hash.includes('login')")
     admin = who == 'admin'
-    if suffix is None:
-        suffix = '-settings7' if admin else '-settings5'
-    page.goto(web+'configurationpage?name=YouTube'+('Configuration' if admin else 'PersonalSettings')+suffix)
+    page.goto(web+'configurationpage?name=YouTube'+('Configuration' if admin else 'PersonalSettings'))
     page.locator('#youtubeConfigurationRoot' if admin else '.ytPersonalForm').wait_for()
     page.wait_for_timeout(500)
     # Emby uses its own theme, independently of prefers-color-scheme.
@@ -62,7 +60,7 @@ def config():
 
 
 def first(browser, mobile, dark):
-    request(CONFIG,dict(ApiKey='',PersonalYouTubeAlphaEnabled=False,ShowTrending=False,ShowCategories=False))
+    request(CONFIG,dict(ApiKey='',PersonalYouTubeEnabled=False,ShowTrending=False,ShowCategories=False))
     assert lookup('blocked-before-start')['ErrorCode']=='Disabled'
     p = open_view(browser,'admin',mobile,dark)
     el = p.locator
@@ -95,7 +93,7 @@ def first(browser, mobile, dark):
     el('#cancelKey').click()
     assert config()['ApiKey']=='server-test'
     el('#personal > summary').press('Enter')
-    el('#chkPersonalYouTubeAlphaEnabled + span').click()
+    el('#chkPersonalYouTubeEnabled + span').click()
     el('#personal > summary').click()
     expect(el('#saveStatus')).to_have_text('Saved')
     expect(el('#personalSummary')).to_contain_text('Restart Emby')
@@ -108,15 +106,15 @@ def first(browser, mobile, dark):
     el('#personal > summary').click()
     el('.ytPersonalServerReload').click()
     expect(el('.ytPersonalServerStatus')).to_contain_text('Running server: Off')
-    assert 'alpha' not in el('#youtubeConfigurationRoot').inner_text().lower()
+    expect(el('#guideToggle')).to_have_text('Setup Guide')
     p.close()
     print('Initial key, rejected and retried save, restart pending, status unavailable and retry',mobile,dark, flush=True)
 
 
 def admin(browser,mobile,dark):
-    legacy = dict(SavedItems='@old; PLdup, Music',WatchLaterPlaylist='PLdup',WatchLaterPollMinutes=9,
+    settings = dict(SavedItems='@old; PLdup, Music',WatchLaterPlaylist='PLdup',WatchLaterPollMinutes=9,
                   ShowTrending=True,ShowCategories=True,TrendingRegion='NO',TrendingCategory='10',MaxSearchVideos=34)
-    request(CONFIG,legacy)
+    request(CONFIG,settings)
     p = open_view(browser,'admin',mobile,dark)
     el = p.locator
     def toggle(name):
@@ -146,7 +144,7 @@ def admin(browser,mobile,dark):
             saved()
             snap = config()
             for k in ['SavedItems','WatchLaterPlaylist','WatchLaterPollMinutes','TrendingRegion','TrendingCategory']:
-                assert snap[k]==legacy[k],k
+                assert snap[k]==settings[k],k
     saved()
     expect(el('#selectTrendingCategory')).to_have_value('10')
     expect(el('#selectTrendingRegion')).to_have_value('NO')
@@ -445,9 +443,9 @@ def profile_checks(browser):
     quota = request(PROFILE,actor='alice')['Quota']
     # channels.list, playlistItems.list and videos.list are separate requests.
     assert quota['OtherUnitsToday']==3 and request(JOB,actor='alice')['Quota']==quota
-    bookmark = open_view(browser,'alice',suffix='-remote1')
-    expect(bookmark.locator('[data-title="YouTube"][data-controller*="YouTubePersonalSettingsjs-"]')).to_have_attribute(
-        'data-controller','configurationpage?name=YouTubePersonalSettingsjs-settings5')
+    bookmark = open_view(browser,'alice')
+    expect(bookmark.locator('[data-title="YouTube"][data-controller*="YouTubePersonalSettingsjs"]')).to_have_attribute(
+        'data-controller','configurationpage?name=YouTubePersonalSettingsjs')
     expect(bookmark.locator('.ytCount')).to_have_text('(1)')
     expect(bookmark.locator('#ytChannelQuery')).to_be_enabled()
     expect(bookmark.locator('.ytQuotaSearch')).to_have_text('Søk 1 / 100')

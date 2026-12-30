@@ -1,4 +1,4 @@
-# Runs inside the existing alpha fixture after A has real native playback.
+# Runs inside the existing preview fixture after A has real native playback.
 function FRecord($label,$pass,$details=@{}){
     $details.Label=$label;$details.Passed=[bool]$pass;$rows.Add($details)
     if(-not $pass){throw ('F assertion failed: '+$label)}
@@ -33,7 +33,7 @@ function FPair($label,$id,$owner,$foreign,$deniedStatus=404){
     FRecord $label ($positive.Status -eq 200 -and $positive.Bytes.Length -gt 1000 -and $negative.Status -eq $deniedStatus) @{OwnerStatus=$positive.Status;OwnerBytes=$positive.Bytes.Length;ForeignStatus=$negative.Status}
 }
 $stage='F shared key/channel complete publication'
-$bProfile=Call 'YouTubePlugin/MyProfile' $subjects.b.Headers Post @{ExpectedRevision=0;Channels=@('UC'+('a'*22));ApiKey='synthetic-alpha-personal-key'}
+$bProfile=Call 'YouTubePlugin/MyProfile' $subjects.b.Headers Post @{ExpectedRevision=0;Channels=@('UC'+('a'*22));ApiKey='synthetic-preview-personal-key'}
 $bLibrary=FTrack 'b' $bProfile
 $bJob=FWait 'b' 'Ready';$bLibrary.LibraryId=[string]$bJob.LibraryId
 $journal|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $statePath -Encoding UTF8
@@ -70,7 +70,7 @@ $pendingLibrary.LibraryId=[string]$gate.InternalId
 $journal|ConvertTo-Json -Depth 12|Set-Content -LiteralPath $statePath -Encoding UTF8
 $message=[System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Post,"$base/YouTubePlugin/MyProfile")
 $message.Headers.TryAddWithoutValidation('X-Emby-Token',[string]$subjects.a.Headers['X-Emby-Token'])|Out-Null
-$message.Content=[System.Net.Http.StringContent]::new((@{ExpectedRevision=$saved.Revision;Channels=@('UC'+('b'*22));ApiKey='synthetic-alpha-personal-key'}|ConvertTo-Json),[Text.Encoding]::UTF8,'application/json')
+$message.Content=[System.Net.Http.StringContent]::new((@{ExpectedRevision=$saved.Revision;Channels=@('UC'+('b'*22));ApiKey='synthetic-preview-personal-key'}|ConvertTo-Json),[Text.Encoding]::UTF8,'application/json')
 $response=$null
 try{
     $task=$client.SendAsync($message)

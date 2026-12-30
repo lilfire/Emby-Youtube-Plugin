@@ -1,15 +1,15 @@
 param([Parameter(Mandatory=$true)][ValidatePattern('\A[a-z0-9-]{3,20}\z')][string]$Suffix,
-    [ValidateSet('dynamic','universal','adaptive','legacy')][string[]]$Transport=@(),[switch]$RevokeOnly,
+    [ValidateSet('dynamic','universal','adaptive','live_hls')][string[]]$Transport=@(),[switch]$RevokeOnly,
     [ValidateSet('emby/embyserver:4.10.1.0','codex-emby-d-verified:4.10.1.0')][string]$Image='codex-emby-d-verified:4.10.1.0')
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
-$destination=Join-Path $DStorage "d-closure-linux-derived-20261027-$Suffix"
+$destination=Join-Path $DStorage "d-closure-linux-derived-preview-$Suffix"
 $container="codex-emby-d-derived-$Suffix"
 $output=Join-Path $destination 'derived-backpressure.json'
 & python (Join-Path $PSScriptRoot 'Prepare-Linux.py') --baseline $DSharedBaseline --destination $destination --image $Image
 if($LASTEXITCODE -ne 0){throw 'D Linux preparation failed'}
 New-Item -ItemType Directory -Path (Join-Path $destination 'd-assets')|Out-Null
-$assets='D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019/d-derived-assets-20261027-02'
+$assets='D:/CodexFixtures/Emby-Youtube-Plugin-Preview/d-derived-assets-preview-02'
 foreach($name in @('asset.json','PrivateNativeVideo_noise_client.mp4')){Copy-Item -LiteralPath (Join-Path $assets $name) -Destination (Join-Path $destination 'd-assets')}
 $mount="type=bind,source=$([IO.Path]::GetFullPath($destination)),target=/config"
 & python (Join-Path $PSScriptRoot 'docker_control.py') run -d --name $container --cap-drop ALL --security-opt no-new-privileges --cpus 2 --memory 2048m -e DOTNET_GCHeapHardLimit=0x18000000 -e DOTNET_GCConserveMemory=9 -p 127.0.0.1:18182:18180 --mount $mount --tmpfs /config/data/youtube-personal:rw,nosuid,size=768m --entrypoint /system/EmbyServer $Image -programdata /config -ffdetect /bin/ffdetect -ffmpeg /bin/ffmpeg -ffprobe /bin/ffprobe -noautorunwebapp -nosplash -service

@@ -26,7 +26,7 @@ try {
     Check("collection-over-storage", false, () => Validate(collection: 5242880));
     Check("oversized-budget", false, () => Validate(storage: 1099511627777));
     Check("maximum-boundaries", true, () => Validate(videos: 10000, video: 4294967296, collection: 1099511627776, storage: 1099511627776));
-    var publisher = File.ReadAllText("src/Personal/Legacy/PersonalYouTubeNativePublisher.cs");
+    var publisher = File.ReadAllText("src/Personal/Fixtures/PersonalYouTubeNativePublisher.cs");
     if (!publisher.Contains("video.Overview = metadata.Description.Replace(\"<\", \"&lt;\").Replace(\">\", \"&gt;\");")) throw new Exception("Reinspect metadata path.");
     foreach (var raw in new[] { "Rock & roll", "It's \"quoted\"", "Rock &amp; roll", "<script>alert('synthetic')</script>" })
     {

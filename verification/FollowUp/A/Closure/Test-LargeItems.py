@@ -3,7 +3,7 @@ import importlib.util,pathlib,json,time,urllib.parse,datetime
 HERE=pathlib.Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('playlist_setup',HERE/'Test-Playlists.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);n=m.n
-n.NAME='emby-youtube-a-large-items-20261016';n.RELAY=n.NAME+'-http';n.PORT=18131;n.BASE=f'http://127.0.0.1:{n.PORT}/emby/'
+n.NAME='emby-youtube-a-large-items-preview';n.RELAY=n.NAME+'-http';n.PORT=18131;n.BASE=f'http://127.0.0.1:{n.PORT}/emby/'
 
 def follow(subjects):
     n.EVIDENCE['LargeItemsRunnerSHA256']=m.digest(pathlib.Path(__file__))

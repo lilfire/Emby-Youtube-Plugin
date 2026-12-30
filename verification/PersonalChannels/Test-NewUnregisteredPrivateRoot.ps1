@@ -81,7 +81,7 @@ try{
             $journal|ConvertTo-Json -Depth 12|Set-Content $statePath -Encoding UTF8
             $rows.Add(@{Label='Actual native creation paused before source options';NativeExists=$true;CreateHttpPending=$true;LocationsCount=$gate.Locations.Count})
             if($ReserveIdentity -or $CreationContext){
-                $publication=Get-Content (Join-Path $profileRoot 'publication-journal.json') -Raw|ConvertFrom-Json
+                $publication=(Get-Content -LiteralPath (Join-Path $profileRoot ('publication-owners/'+([Guid]$subjects.a.UserId).ToString('N')+'.json')) -Raw|ConvertFrom-Json).Journal
                 $entry=@($publication.Entries|Where-Object{$_.GenerationId.Replace('-','') -eq $reserved.GenerationId.Replace('-','')})
                 if($entry.Count -ne 1 -or $entry[0].State -ne 'Preparing' -or $entry[0].ReservedRootId.Replace('-','') -ne $created.LibraryGuid){throw 'Actual native root GUID was not durably reserved'}
                 $rows.Add(@{Label='Actual root GUID durably reserved while native create is paused';ReservedIdentityMatches=$true;State='Preparing'})
@@ -287,7 +287,7 @@ try{
         if(Test-Path -LiteralPath $profileRoot){
             $allowedRoot=[IO.Path]::GetFullPath((Join-Path $root 'data/data/youtube-personal'))
             if($profileRoot -ne $allowedRoot -or -not $profileRoot.StartsWith([IO.Path]::GetFullPath($root)+[IO.Path]::DirectorySeparatorChar)){throw 'Unsafe profile-tree cleanup'}
-            $allowedNames=@('encryption.key','native-reference-bindings.json','native-reference-bindings.required','publication-journal.json','publication-journal.required')+@($subjects.Values|ForEach-Object{$_.UserId+'.json'})
+            $allowedNames=@('encryption.key','native-reference-bindings.json','native-reference-bindings.required','publication-journal.required')+@($subjects.Values|ForEach-Object{$id=([Guid]$_.UserId).ToString('N'); $id+'.json'; $id+'.json.required'})
             if($BufferedPublication){$allowedNames+=@('DTi8wZ1a1TA.mp4')}
             $entries=@(Get-ChildItem -LiteralPath $profileRoot -Recurse -Force)
             if(@($entries|Where-Object{($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or (-not $_.PSIsContainer -and $_.Name -notin $allowedNames)}).Count){throw 'Unexpected file or link retained during bounded cleanup'}

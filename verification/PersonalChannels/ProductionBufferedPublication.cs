@@ -9,6 +9,8 @@ namespace PersonalChannelsFixture;
 
 internal static class ProductionBufferedPublication
 {
+    private static string DownloaderPath => Path.GetFullPath(Path.Combine(
+        Path.GetDirectoryName(FixturePlugin.StatePath)!, "../../../../../PersonalChannels/bin/media-tools/yt-dlp.exe"));
     private static IDisposable? _jobs;
     private static HttpClient? _jobHttp;
     internal static object StartJobs(ILibraryManager library, IFileSystem files, IUserManager users)
@@ -17,13 +19,13 @@ internal static class ProductionBufferedPublication
         var directory = Path.Combine(Path.GetDirectoryName(FixturePlugin.StatePath)!, "youtube-personal");
         var configuration = Create("PluginConfiguration");
         void Set(string name, object value) => configuration.GetType().GetProperty(name)!.SetValue(configuration, value);
-        Set("PersonalYouTubeDownloaderPath", "C:/git/Emby-Youtube-Plugin/verification/PersonalChannels/bin/media-tools/yt-dlp.exe");
+        Set("PersonalYouTubeDownloaderPath", DownloaderPath);
         Set("PersonalYouTubeFfmpegPath", Path.GetFullPath(Path.Combine(Path.GetDirectoryName(FixturePlugin.StatePath)!, "../../server/system/ffmpeg.exe")));
         Set("PersonalYouTubeNodePath", "C:/Program Files/nodejs/node.exe");
         Set("PersonalYouTubeMaxVideos", 1); Set("PersonalYouTubeMaxVideoBytes", 64L * 1024 * 1024); Set("PersonalYouTubeMaxCollectionBytes", 64L * 1024 * 1024);
-        _jobHttp = new HttpClient(new CatalogHandler("UC" + new string('a', 22), "synthetic-alpha-personal-key", true));
+        _jobHttp = new HttpClient(new CatalogHandler("UC" + new string('a', 22), "synthetic-preview-personal-key", true));
         var runtime = Type("PersonalYouTubeJobRuntime");
-        _jobs = (IDisposable)runtime.GetMethod("Start", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new[] { directory, (object)library, files, configuration, _jobHttp, users })!;
+        _jobs = (IDisposable)runtime.GetMethod("StartLocalFixture", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new[] { directory, (object)library, files, configuration, _jobHttp, users })!;
         return new { Started = true, CatalogTransport = "Controlled synthetic key/channel; real media extraction" };
     }
     internal static async Task<object> StopJobs()
@@ -64,7 +66,7 @@ internal static class ProductionBufferedPublication
         using var http = new HttpClient(handler);
         var catalog = Create("PersonalYouTubeCatalog", Create("PersonalYouTubeStore", directory), http);
         var buffer = Create("PersonalYouTubeVideoBuffer", directory,
-            "C:/git/Emby-Youtube-Plugin/verification/PersonalChannels/bin/media-tools/yt-dlp.exe",
+            DownloaderPath,
             Path.GetFullPath(Path.Combine(Path.GetDirectoryName(FixturePlugin.StatePath)!, "../../server/system/ffmpeg.exe")),
             "C:/Program Files/nodejs/node.exe");
         var job = Create("PersonalYouTubeInitialRefresh", directory, catalog, buffer,
@@ -91,7 +93,7 @@ internal static class ProductionBufferedPublication
                 .ToDictionary(part => part[0], part => Uri.UnescapeDataString(part[1]));
             if (uri.Host != "www.googleapis.com")
                 throw new InvalidOperationException("Unexpected personal catalog host.");
-            if (_boundedSample && args["key"] == "synthetic-alpha-quota-key")
+            if (_boundedSample && args["key"] == "synthetic-preview-quota-key")
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden) {
                     Content = new StringContent(JsonSerializer.Serialize(new {
                         error = new { errors = new[] { new { reason = "quotaExceeded" } } }

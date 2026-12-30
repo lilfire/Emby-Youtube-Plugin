@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 if($LoadSeconds -lt 0 -or $LoadSeconds -gt 600){throw 'Bounded duration required'}
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $storage=$DStorage
-$destination=[IO.Path]::GetFullPath((Join-Path $storage ('d-closure-pressure-20261027-'+$Suffix)))
+$destination=[IO.Path]::GetFullPath((Join-Path $storage ('d-closure-pressure-preview-'+$Suffix)))
 if([IO.Path]::GetDirectoryName($destination) -ne [IO.Path]::GetFullPath($storage)){throw 'Owned local fixture required'}
 & python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline $DSharedBaseline --destination $destination --port 18180 --disable-hardware-detection
 if($LASTEXITCODE -ne 0){throw 'D Windows preparation failed'}

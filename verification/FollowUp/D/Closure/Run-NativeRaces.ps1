@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 $repo=$DRepository
 $linux=$Platform -eq 'Linux'
 if($linux -and $RestartChecks){throw 'Persistent Linux restart checks require Run-NativeRecovery.ps1'}
-$prefix=if($linux){'d-closure-linux-derived-20261027-'}else{'d-closure-verbs-20261027-'}
+$prefix=if($linux){'d-closure-linux-derived-preview-'}else{'d-closure-verbs-preview-'}
 $destination=Join-Path $DStorage ($prefix+$Suffix)
 $native=Join-Path $destination 'native-races.json'
 $probe=Join-Path $PSScriptRoot 'Probe-NativeRaces.py'

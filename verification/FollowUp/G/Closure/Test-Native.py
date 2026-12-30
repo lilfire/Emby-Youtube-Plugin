@@ -189,7 +189,7 @@ def setup():
         try: return any(p["Id"].replace("-", "") == PLUGIN_ID for p in call("Plugins"))
         except (OSError, RuntimeError, ValueError): return False
     wait(loaded, 60, "plugin load")
-    configure(PersonalYouTubeAlphaEnabled=True, PersonalYouTubeDownloaderPath=f"{TOOLS}/yt-dlp", PersonalYouTubeNodePath=f"{TOOLS}/node", PersonalYouTubeFfmpegPath=f"{TOOLS}/ffmpeg",
+    configure(PersonalYouTubeEnabled=True, PersonalYouTubeDownloaderPath=f"{TOOLS}/yt-dlp", PersonalYouTubeNodePath=f"{TOOLS}/node", PersonalYouTubeFfmpegPath=f"{TOOLS}/ffmpeg",
               PersonalYouTubeMaxVideos=5, PersonalYouTubeMaxVideoBytes=160 << 20, PersonalYouTubeMaxCollectionBytes=160 << 20, PersonalYouTubeMaxStorageBytes=2 << 30)
     restart()
     E["ServerVersion"] = call("System/Info")["Version"]

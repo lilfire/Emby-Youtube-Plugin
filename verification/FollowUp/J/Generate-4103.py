@@ -33,7 +33,7 @@ reviewed = {
     # WriteToAsync normalizes suffix ranges and disposes initial content.
     'Emby.Server.Implementations.dll|System.Threading.Tasks.Task Emby.Server.Implementations.HttpServer.FileWriter::WriteToAsync(MediaBrowser.Model.Services.IResponse,System.Threading.CancellationToken)':
         ('AD8B4F30283D79CB61BAD41F180E811A2A900BA97164F29E0252BEC69DF24B33', 'C727A5F81B37C15D6DFAB13492CCA85C01F8055AD7E4828C7FF0EDA9AE875F8C'),
-    # SendAsync still sends text through the same path. The socket adds upgrade authentication.
+    # SendAsync still sends text through the same path. The socket authenticates during the WebSocket handshake.
     'Emby.Server.Implementations.dll|System.Threading.Tasks.Task Emby.Server.Implementations.HttpServer.WebSocketConnection::SendAsync(System.ReadOnlyMemory`1<System.Char>,System.Threading.CancellationToken)':
         ('5462B775B362D6FBBF66701C4B31B4B02759FBFA7B7D90E0DC043763D6B9F097', 'EC3A812A4A9832C92295C9D22E766A9CAEB1E51764C43FF7ADF2ABE74985421F'),
     # GetState adds container validation and GetSubtitleJob validates outputFormat.

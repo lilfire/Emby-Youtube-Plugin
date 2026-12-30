@@ -193,7 +193,7 @@ namespace Emby.YouTubePlugin
                     || dto.PersonalYouTubeMaxVideos.HasValue || dto.PersonalYouTubeMaxVideoBytes.HasValue
                     || dto.PersonalYouTubeMaxCollectionBytes.HasValue || dto.PersonalYouTubeMaxStorageBytes.HasValue)
                     PersonalYouTubeConfigurationValidation.Validate(
-                        dto.PersonalYouTubeAlphaEnabled ?? config.PersonalYouTubeAlphaEnabled,
+                        dto.PersonalYouTubeEnabled ?? config.PersonalYouTubeEnabled,
                         dto.PersonalYouTubeDownloaderPath ?? config.PersonalYouTubeDownloaderPath,
                         dto.PersonalYouTubeFfmpegPath ?? config.PersonalYouTubeFfmpegPath,
                         dto.PersonalYouTubeNodePath ?? config.PersonalYouTubeNodePath,
@@ -220,7 +220,7 @@ namespace Emby.YouTubePlugin
                 if (dto.MaxChannelVideos.HasValue) config.MaxChannelVideos = dto.MaxChannelVideos.Value;
                 if (dto.MaxSearchVideos.HasValue) config.MaxSearchVideos = dto.MaxSearchVideos.Value;
                 if (dto.WatchLaterPollMinutes.HasValue) config.WatchLaterPollMinutes = dto.WatchLaterPollMinutes.Value;
-                if (dto.PersonalYouTubeAlphaEnabled.HasValue) config.PersonalYouTubeAlphaEnabled = dto.PersonalYouTubeAlphaEnabled.Value;
+                if (dto.PersonalYouTubeEnabled.HasValue) config.PersonalYouTubeEnabled = dto.PersonalYouTubeEnabled.Value;
                 if (dto.PersonalYouTubeDownloaderPath != null) config.PersonalYouTubeDownloaderPath = dto.PersonalYouTubeDownloaderPath;
                 if (dto.PersonalYouTubeFfmpegPath != null) config.PersonalYouTubeFfmpegPath = dto.PersonalYouTubeFfmpegPath;
                 if (dto.PersonalYouTubeNodePath != null) config.PersonalYouTubeNodePath = dto.PersonalYouTubeNodePath;
@@ -284,7 +284,7 @@ namespace Emby.YouTubePlugin
             public int? MaxChannelVideos { get; set; }
             public int? MaxSearchVideos { get; set; }
             public int? WatchLaterPollMinutes { get; set; }
-            public bool? PersonalYouTubeAlphaEnabled { get; set; }
+            public bool? PersonalYouTubeEnabled { get; set; }
             public string? PersonalYouTubeDownloaderPath { get; set; }
             public string? PersonalYouTubeFfmpegPath { get; set; }
             public string? PersonalYouTubeNodePath { get; set; }

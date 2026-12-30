@@ -6,8 +6,8 @@ produce a standard docker-load archive. No registry credentials are persisted.
 import argparse, gzip, hashlib, json, pathlib, shutil, tarfile, urllib.request
 
 p=argparse.ArgumentParser(); p.add_argument('--destination',type=pathlib.Path,required=True); a=p.parse_args()
-storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-dest=a.destination.resolve(); assert dest.parent==storage and dest.name.startswith('d-linux-image-20261027-') and not dest.exists()
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve(strict=True)
+dest=a.destination.resolve(); assert dest.parent==storage and dest.name.startswith('d-linux-image-preview-') and not dest.exists()
 for ancestor in dest.parents: assert not ancestor.is_symlink() and not (hasattr(ancestor,'is_junction') and ancestor.is_junction())
 dest.mkdir()
 registry='https://registry-1.docker.io/v2/emby/embyserver/'

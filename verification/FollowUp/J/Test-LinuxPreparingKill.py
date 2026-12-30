@@ -2,11 +2,12 @@
 
 Reuses the isolated native fixture (own container, internal network, port).
 Synthetic profiles/keys and local synthetic media; no Google, no production.
-After restart the production worker (alpha enabled, media tools deliberately
+After restart the production worker (Personal YouTube enabled, media tools deliberately
 absent) must run RepairInterrupted + CleanupAsync on the interrupted root.
 """
 import concurrent.futures
 import hashlib
+import uuid
 import importlib.util
 import json
 import pathlib
@@ -35,8 +36,8 @@ def exists(path):
     return n.docker("exec", n.NAME, "/bin/sh", "-c", f"test -e '{path}' && echo yes || echo no") == "yes"
 
 
-def journal():
-    return json.loads(n.docker("exec", n.NAME, "cat", ROOT + "publication-journal.json"))
+def journal(owner):
+    return json.loads(n.docker("exec", n.NAME, "cat", ROOT + "publication-owners/" + uuid.UUID(owner["Id"]).hex + ".json"))["Journal"]
 
 
 def folders():
@@ -70,12 +71,12 @@ def follow(subjects):
     # Enable the production worker for the next start; tools deliberately absent.
     url = f"Plugins/{PLUGIN}/Configuration"
     configuration = n.call(url)
-    configuration.update(PersonalYouTubeAlphaEnabled=True,
+    configuration.update(PersonalYouTubeEnabled=True,
                          PersonalYouTubeDownloaderPath="/config/personal-tools/absent-yt-dlp",
                          PersonalYouTubeNodePath="/config/personal-tools/absent-node",
                          PersonalYouTubeFfmpegPath="/config/personal-tools/absent-ffmpeg")
     n.call(url, configuration)
-    n.check("Alpha setting persisted for next start", n.call(url)["PersonalYouTubeAlphaEnabled"])
+    n.check("Preview setting persisted for next start", n.call(url)["PersonalYouTubeEnabled"])
     profile_before = n.call("YouTubePlugin/MyProfile", token=a["Token"])
     with concurrent.futures.ThreadPoolExecutor() as pool:
         pending = pool.submit(n.request, "PersonalChannelsFixture/RecoveryPublish", dict(OwnerUserId=a["Id"], PauseBeforePublish=True), n.ADMIN)
@@ -87,7 +88,7 @@ def follow(subjects):
                 n.docker("kill", "--signal", "KILL", n.NAME)
                 raise TimeoutError("Preparing pause not reached")
             time.sleep(.05)
-        entry = next(e for e in journal()["Entries"] if e["GenerationId"].replace("-", "") == pause["Generation"])
+        entry = next(e for e in journal(a)["Entries"] if e["GenerationId"].replace("-", "") == pause["Generation"])
         n.check("Journal entry is Preparing with reserved root at kill point", entry["State"] == "Preparing"
                 and entry.get("Root") is None and entry["ReservedRootId"].replace("-", "") == pause["RootGuid"])
         n.check("Native Preparing root, media directory and staged file exist", "RecoveryNative_a" in folders()
@@ -109,7 +110,7 @@ def follow(subjects):
     n.check("Gates and barrier installed after kill", gates["Installed"] and gates["SourceBarrierInstalled"])
     n.call("PersonalChannelsFixture/ProductionServiceGate", dict(DisableExperimentalGuard=True))
     status = n.call("YouTubePlugin/PersonalServerStatus")
-    n.check("Production worker started after kill", status["AlphaEnabled"] and status["WorkerRunning"] and not status["MediaToolsAvailable"])
+    n.check("Production worker started after kill", status["PersonalYouTubeEnabled"] and status["WorkerRunning"] and not status["MediaToolsAvailable"])
     deadline = time.monotonic() + 90
     while True:
         job = n.call("YouTubePlugin/MyJob", token=a["Token"])
@@ -127,7 +128,7 @@ def follow(subjects):
     profile_after = n.call("YouTubePlugin/MyProfile", token=a["Token"])
     n.check("RepairInterrupted retired the interrupted generation", profile_after["GenerationId"] != profile_before["GenerationId"]
             and profile_after["State"] == "Draft" and profile_after["HasApiKey"])
-    entries = journal()["Entries"]
+    entries = journal(a)["Entries"]
     old = [e for e in entries if e["GenerationId"].replace("-", "") == pause["Generation"]]
     n.EVIDENCE["InterruptedJournalEntry"] = old[0]["State"] if old else "Absent"
     for viewer, label in ((a, "owner"), (b, "foreign")):

@@ -1,8 +1,8 @@
-"""Recognize D's ignored worktree fixtures and the previous external store."""
+"""Recognize D's ignored worktree fixtures and dedicated external test storage."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-EXTERNAL = Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+EXTERNAL = Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve()
 LOCAL = ROOT/'bin/d'
 
 def owned(path, *prefixes):

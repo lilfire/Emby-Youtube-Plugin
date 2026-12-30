@@ -4,7 +4,7 @@ param([Parameter(Mandatory=$true)][ValidatePattern('\A[a-z0-9-]{3,20}\z')][strin
       [ValidateSet('clients','routes','providers','providerio')][string]$Matrix)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
-$destination=Join-Path $DStorage "d-closure-verbs-20261027-$Suffix"
+$destination=Join-Path $DStorage "d-closure-verbs-preview-$Suffix"
 & python (Join-Path $DRepository 'verification/FollowUp/B/Prepare-Isolated.py') --baseline $DSharedBaseline --destination $destination --port 18180 --disable-hardware-detection
 if($LASTEXITCODE -ne 0){throw 'Windows baseline preparation failed'}
 $arguments=@{Fixture=$destination}

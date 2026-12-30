@@ -8,7 +8,7 @@ for name in ('fixture', 'native', 'output'):
 p.add_argument('--container', required=True)
 a = p.parse_args()
 fixture = a.fixture.resolve(strict=True)
-assert fixture.is_relative_to(pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve())
+assert fixture.is_relative_to(pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve())
 assert a.container.startswith('codex-emby-b-linux-final-') and not a.output.exists()
 native = json.loads(a.native.read_text(encoding='utf-8-sig'))
 assert native['Completed'] and native['ArtifactMatched']

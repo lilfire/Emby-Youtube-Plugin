@@ -4,10 +4,7 @@ HERE=pathlib.Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('windows_playlist_contract',HERE/'Test-PlaylistContract.py')
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c);m=c.m;n=c.n
 worktree=m.options.worktree.resolve();native=worktree/'verification/WatchState/bin/emby-isolated'
-if worktree.name=='emby-A-latency-20261019':
-    assert (native/'.A-latency-owner').read_text(encoding='utf-8-sig').strip()=='Private native Windows A latency fixture 2026-10-19'
-else:
-    assert (native/'.A-closure-owner').read_text(encoding='utf-8-sig').strip()=='Private native Windows A closure fixture 2026-10-16'
+assert (native/'.A-closure-owner').read_text(encoding='utf-8-sig').strip()=='Private native Windows A closure fixture'
 n.BASE='http://127.0.0.1:18096/emby/';n.BIN.mkdir(parents=True,exist_ok=True)
 auth=json.loads((native/'test-auth.json').read_text(encoding='utf-8-sig'));n.ADMIN=auth['Token']
 setup=json.loads((worktree/'verification/PersonalChannels/bin/native-client-state.json').read_text(encoding='utf-8-sig'))
@@ -21,7 +18,7 @@ def docker(*args):
     if args!=('restart','--time','15',n.NAME):raise RuntimeError('Unexpected container operation in Windows replay')
     run_control(True);run_control();return ''
 n.docker=docker
-n.EVIDENCE.update(Platform='Windows x64',Worktree=str(worktree),Scope='Actual native Windows 4.10.1.0 playlist contract; task-owned server/data, real publisher/journal and native SQL/HTTP, synthetic media; no Google or Lilflix.')
+n.EVIDENCE.update(Platform='Windows x64',Worktree=str(worktree),Scope='Actual native Windows 4.10.1.0 playlist contract; task-owned server/data, real publisher/journal and native SQL/HTTP, synthetic media; no Google.')
 n.EVIDENCE.pop('Image',None)
 n.EVIDENCE['WindowsRunnerSHA256']=m.digest(pathlib.Path(__file__))
 n.EVIDENCE['WindowsFixtureEnvironment']=dict(TieredPGO=os.environ.get('DOTNET_TieredPGO','default'),TieredCompilation=os.environ.get('DOTNET_TieredCompilation','default'),ManagedHeapLimitMiB=256,Scope='Process-local portable fixture settings; no global or production configuration changed; default-runtime stability is not established')

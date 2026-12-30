@@ -10,10 +10,10 @@ p.add_argument('--private-volume')
 p.add_argument('--config-volume')
 p.add_argument('--provider-media', action='store_true')
 a = p.parse_args(); fixture = a.fixture.resolve(strict=True)
-external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+external=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve()
 from FixturePaths import owned
 assert (fixture.is_relative_to(root/'verification/FollowUp/D/Closure/bin')
-    or owned(fixture,'d-closure-linux-derived-20261027-')) and a.container.startswith('codex-emby-d-')
+    or owned(fixture,'d-closure-linux-derived-preview-')) and a.container.startswith('codex-emby-d-')
 inspection = json.loads(subprocess.check_output(docker_command(['inspect', a.container]), text=True,timeout=20))[0]
 expected_version = version_for_image(inspection['Config']['Image'])
 linuxserver = inspection['Config']['Image'] == LINUXSERVER_4103

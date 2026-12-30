@@ -3,10 +3,10 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
 $destination=if([IO.Path]::IsPathRooted($Fixture)){[IO.Path]::GetFullPath($Fixture)}else{[IO.Path]::GetFullPath((Join-Path $repo $Fixture))}
-$storage='D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019'
+$storage='D:/CodexFixtures/Emby-Youtube-Plugin-Preview'
 $external=[IO.Path]::GetFullPath($storage)
 if(-not $destination.StartsWith((Join-Path $PSScriptRoot 'bin')+[IO.Path]::DirectorySeparatorChar) -and
-    -not ((Split-Path $destination -Parent) -eq $external -and (Split-Path $destination -Leaf) -match '\Ad-closure-refresh-20261027-[a-z0-9-]+\z')){throw 'Owned D fixture required'}
+    -not ((Split-Path $destination -Parent) -eq $external -and (Split-Path $destination -Leaf) -match '\Ad-closure-refresh-preview-[a-z0-9-]+\z')){throw 'Owned D fixture required'}
 if(Test-Path (Join-Path $destination 'refresh-runtime.json')){throw 'Preserve previous evidence'}
 if(-not (Test-Path -LiteralPath $destination)){
     & python (Join-Path $repo 'verification/FollowUp/B/Prepare-Isolated.py') --baseline $DSharedBaseline --destination $destination --port 18180 --disable-hardware-detection

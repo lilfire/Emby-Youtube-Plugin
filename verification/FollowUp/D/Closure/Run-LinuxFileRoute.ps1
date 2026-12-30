@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][ValidatePattern('\A[a-z0-9-]{3,20}\z')][string]$Suffix,[switch]$Loopback)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Locations.ps1')
-$destination=Join-Path $DStorage "d-closure-linux-derived-20261027-$Suffix"
+$destination=Join-Path $DStorage "d-closure-linux-derived-preview-$Suffix"
 $container="codex-emby-d-file-$Suffix"
 $image='codex-emby-d-verified:4.10.1.0'
 & python (Join-Path $PSScriptRoot 'Prepare-Linux.py') --baseline $DSharedBaseline --destination $destination --image $image

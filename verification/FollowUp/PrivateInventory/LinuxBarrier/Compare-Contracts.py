@@ -37,9 +37,9 @@ evidence = {
     "Completed": True, "NativeVersion": linux["Version"], "LiveMcpHashReadback": True,
     "WindowsNativeSHA256": windows["AssemblySHA256"], "WindowsControllerSHA256": windows["ControllerSHA256"],
     "LinuxNativeSHA256": linux["AssemblySHA256"], "LinuxControllerSHA256": linux["ControllerSHA256"],
-    "LilflixImageId": remote["ImageId"], "LilflixRepoDigests": remote["RepoDigests"],
-    "Scope": "Read-only Lilflix hashes match local inspected binaries. Decoded opcodes, resolved operands, offsets, signatures, static flags, locals, stack limits and exception regions match for 25 audited entries. No native DB/HTTP test on Linux.",
+    "ServerImageId": remote["ImageId"], "ServerRepoDigests": remote["RepoDigests"],
+    "Scope": "Read-only test server hashes match local inspected binaries. Decoded opcodes, resolved operands, offsets, signatures, static flags, locals, stack limits and exception regions match for 25 audited entries. No native DB/HTTP test on Linux.",
     "Methods": rows,
 }
 (here / "CONTRACT-EVIDENCE.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
-print("25 native contracts equal after decoding; 7 raw repository IL hashes differ; both Linux DLL hashes match Lilflix.")
+print("25 native contracts equal after decoding; 7 raw repository IL hashes differ; both Linux DLL hashes match test server.")

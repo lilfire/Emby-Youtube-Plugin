@@ -1,70 +1,31 @@
-# Verification summary
+# Verification of 1.0.0-preview.1
 
-This page summarizes the checks that matter for the current plugin. See
-the [regression guide](../verification/README.md) to repeat them and the
-[open tasks](../TODO.md) for the remaining work.
+The Windows offline run passed all 20 steps, including the Release build,
+the Emby Server 4.10.1.0 assembly checks and 75 stress checks. See the
+[regression guide](../verification/README.md) for commands and coverage.
 
-## Latest offline checks
-
-On 30 December 2026 all 21 steps passed, including 75 stress checks.
-The runner confirmed cleanup of the temporary data and child processes.
-The 39 verification projects also built from a separate checkout at
-`b15ccbf`. Building every project does not run the optional integration
-scenarios.
-
-The Windows x64 run used the .NET 8 SDK, the .NET 6 plugin, Emby Server
-4.10.1.0 assemblies and Emby Web modules. The comparison build was
-`905c1a6`, which includes the text-only Setup Guide. The cleanup changes
-the test layout and documentation. Production source and resources are
-unchanged.
-
-The tested DLL's SHA-256 was
-`1C10140E468FD9CF78444E8D1F271E15831D176E63464667BEDB3BCBED851FF5`.
-
-| Area | What was checked |
+| Area | What the tests exercise |
 | --- | --- |
-| Compatibility | 522 public types and members, nine manifest names, non-DLL resource bytes and six dashboard transformations |
-| Emby integration | Native dispatcher wiring, missing hooks, 38 page names, owner access and denial for other or revoked sessions |
-| Profiles and listings | Per-user quotas, encrypted caches, pagination, key changes, expiry, retries and cancellation |
-| Home and playback | Folder state, personal marks, Home rows, device selection and resume after restart |
-| Storage and recovery | Publication journal, concurrent readers, interrupted writes, account cleanup and process termination |
-| Settings | Shared content validation, embedded Setup Guide links and absence of the retired guide images |
+| Initial setup | Two settings pages and their controllers, embedded resources, default preferences and a new quota ledger |
+| Personal profiles | Encrypted listings, per-user quotas, keys, cache reuse, restart and account removal |
+| Access | Owner, administrator, anonymous, revoked and other sessions, incomplete dispatcher setup and private media references |
+| Recovery | Per-account journals, missing markers, interrupted publication and restart |
+| Playback | Device selection, playback state, resume and dashboard item details |
+| Load | Concurrent saves, stuck jobs, process termination, timeouts and storage limits |
 
-The suites include expected denials, negative controls and overlapping
-checks. A successful run verifies the tested build and inputs. It does
-not grant release approval.
+The separate [Edge checks](../verification/FollowUp/I/Run-Browser.mjs) use
+the plugin's HTML and JavaScript with simulated server responses.
 
 ## Watched status
 
-Shared folder status follows the current viewer's accessible videos. The
-regression suite covers empty, incomplete and filtered listings, legacy
-folder ownership, refreshes, retries and independent users. Earlier isolated
-Emby checks also verified the unplayed filter after the last video was
-watched and after a new upload appeared. Repeat those checks on the client
-and server build being released.
+Shared folder status follows the videos visible to each viewer. Tests cover
+plugin-owned folders, incomplete scans, empty lists, filtering, refreshes,
+retries and independent users. On a live client, check the unplayed filter
+after watching the last video and again after a new upload.
 
-## Important findings from earlier work
+## Limits
 
-- The shutdown regression restores the last reported position at 53 seconds
-  even if the last scheduled write was at 45 seconds.
-- A two-page personal channel listing reuses channel metadata across pages.
-  The test needs five provider calls, down from six. Revocation stops later
-  requests. Reducing the display limit preserves the original cache capacity.
-- Earlier alpha builds published local media. Current personal listings use
-  remote playback. Existing local libraries still need access controls during
-  cleanup. Follow the [recovery instructions](../verification/PersonalChannels/alpha-package/INSTALL.md)
-  before upgrading or restoring an old installation.
-- Previous browser checks exercised the Setup Guide at 390 and 1,060 pixels
-  with a simulated key and channel. The README screenshots use sample data.
-
-## Limits and next checks
-
-The offline run uses simulated sessions and providers. It does not start
-an Emby server or exercise live Google accounts, physical TVs or Linux.
-Earlier integration tests apply to their specific binaries and environments.
-Client caches and previously downloaded copies require separate review.
-
-Large-library startup latency and **Show all** paging remain open.
-The [timing definitions](architecture.md#list-performance-and-paging)
-explain which measurements overlap. Use the [release checklist](../verification/RELEASE.md)
-for platform, access and recovery tests on the exact candidate.
+These checks use local assemblies and synthetic accounts. They do not
+establish playback or isolation on a running server, real clients or the
+live YouTube service. See the [open issues](../TODO.md) and the
+[release checklist](../verification/RELEASE.md) before distribution.

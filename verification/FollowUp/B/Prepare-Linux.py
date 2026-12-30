@@ -8,7 +8,7 @@ p.add_argument('--destination',type=pathlib.Path,required=True)
 a=p.parse_args()
 baseline=a.baseline.resolve(strict=True)
 destination=a.destination.resolve()
-storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve()
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve()
 assert destination.is_relative_to(storage) and not destination.exists()
 for ancestor in (destination,*destination.parents):
  assert not ancestor.is_symlink() and not (hasattr(ancestor,'is_junction') and ancestor.is_junction())

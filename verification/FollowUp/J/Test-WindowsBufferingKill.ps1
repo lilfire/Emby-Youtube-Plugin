@@ -1,6 +1,6 @@
 # J3: hard-kill the actual isolated Windows Emby while the production worker
 # is Buffering through the real yt-dlp. Controlled catalog transport, real
-# public upstream media, synthetic accounts. No Lilflix, no Google API.
+# public upstream media, synthetic accounts. No Google API.
 param([switch]$RequireStagedFile)
 $PSScriptRootJ=$PSScriptRoot
 . (Join-Path $PSScriptRootJ '../../PersonalChannels/NativeReadyHelpers.ps1')
@@ -55,7 +55,7 @@ try{
     $journal|ConvertTo-Json -Depth 12|Set-Content -LiteralPath (Join-Path $fixtureScripts 'bin/native-client-state.json') -Encoding UTF8
 
     $stage='kill during Buffering'
-    $saved=Call 'YouTubePlugin/MyProfile' $subjects.a.Headers Post @{ExpectedRevision=$draft.Revision;Channels=@('UC'+('a'*22));ApiKey='synthetic-alpha-personal-key'}
+    $saved=Call 'YouTubePlugin/MyProfile' $subjects.a.Headers Post @{ExpectedRevision=$draft.Revision;Channels=@('UC'+('a'*22));ApiKey='synthetic-preview-personal-key'}
     $serverPid=[int](Get-Content -LiteralPath (Join-Path $root 'server.pid'))
     $server=Get-Process -Id $serverPid
     if($server.Path -ne [IO.Path]::GetFullPath((Join-Path $root 'server/system/EmbyServer.exe'))){throw 'Refusing to interrupt an unrelated process'}

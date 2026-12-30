@@ -28,22 +28,10 @@ function setup() {
     controller.render(profile());
     if (controller.saveButton) controller.saveButton.disabled = false;
 }
-async function runBaseline() {
-    setup(); const switched = controller.loadJob(); api.owner = ownerB;
-    pending.shift().resolve({OwnerUserId:ownerB,State:'Ready',TotalVideos:777}); await switched;
-    assert('baseline-late-job-painted-after-account-switch', controller.jobStatus.textContent.includes('777') && !!controller.profile);
-    setup(); controller.jobStatus.textContent = 'private ready status'; controller.onPause({});
-    assert('baseline-pause-retains-private-job-status', controller.jobStatus.textContent === 'private ready status');
-    setup(); const stale = controller.loadJob(), fresh = controller.loadJob();
-    pending[1].resolve({OwnerUserId:ownerA,State:'Ready',TotalVideos:2}); await fresh;
-    pending[0].resolve({OwnerUserId:ownerA,State:'Ready',TotalVideos:888}); await stale;
-    assert('baseline-old-job-response-overwrites-new', controller.jobStatus.textContent.includes('888'));
-    controller.destroy({});
-}
 async function runTests() {
     setup();
     const quota = {Day:'2026-12-29',OtherUnitsToday:1520,OtherDailyLimit:10000,SearchCallsToday:5,SearchDailyLimit:100};
-    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings6'));
+    assert('personal-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs'));
     controller.el('PersonalSave').click();
     assert('unchanged-save-disabled', controller.el('PersonalSave').disabled && requests.length === 0);
     controller.el('PersonalRefresh').click();
@@ -130,7 +118,7 @@ async function runTests() {
     setup(); controller.render({...profile(), Limits:{VideosPerChannel:50}});
     assert('server-per-channel-limit', controller.el('PersonalLimits').textContent.includes('50 videoer per kanal') && !view.textContent.includes('MiB'));
     const shorts = controller.el('HideShorts');
-    assert('legacy-profile-shows-shorts', !shorts.checked && !shorts.disabled && !controller.dirty());
+    assert('new-profile-shows-shorts', !shorts.checked && !shorts.disabled && !controller.dirty());
     shorts.click();
     assert('shorts-only-change-needs-save', controller.dirty() && controller.job.hidden && controller.el('PersonalRefresh').disabled && !controller.el('PersonalSave').disabled);
     const hide = controller.save();
@@ -141,12 +129,12 @@ async function runTests() {
     const show = controller.save();
     assert('save-show-shorts', JSON.parse(pending.at(-1).options.data).HideShorts === false);
     pending.pop().resolve({...profile(ownerA,3), HideShorts:false}); await show;
-    controller.render({...profile(), Limits:{ShortsDisabled:true}});
-    assert('legacy-server-flag-ignored', !shorts.checked && !shorts.disabled && !controller.dirty()
+    controller.render(profile());
+    assert('shorts-preference-scope', !shorts.checked && !shorts.disabled && !controller.dirty()
         && !view.querySelector('.ytShortsDisabled') && controller.el('ShortsScope').innerText.includes('bare for deg'));
     shorts.click();
     const personalSave = controller.save();
-    assert('legacy-server-flag-allows-personal-choice', JSON.parse(pending.at(-1).options.data).HideShorts === true);
+    assert('shorts-preference-saved', JSON.parse(pending.at(-1).options.data).HideShorts === true);
     pending.pop().resolve({...profile(ownerA,4), HideShorts:true}); await personalSave;
     api.owner = ownerB;
     controller.valid();
@@ -252,7 +240,7 @@ async function runTests() {
     pending.shift().resolve({
         Settings: { ReserveUnits: 0, ReserveSearches: 0 }, Days: 0,
         Usage: { QuotaOtherUnitsToday: 2583, QuotaSearchCallsToday: 38 },
-        Server: { Units: 0, Searches: 0 }, Reserve: { Units: 0, Searches: 0 }, Unattributed: {}
+        Server: { Units: 0, Searches: 0 }, Reserve: { Units: 0, Searches: 0 }
     });
     await usage;
     assert('admin-expanded-usage-only', !admin('quotaSummary').checkVisibility() &&
@@ -262,18 +250,18 @@ async function runTests() {
         admin('summaryUnits').textContent.includes('25.8%') && admin('summarySearch').textContent.includes('38 / 100'));
     controller.loaded = false;
     const serverStatus = controller.checkServer();
-    pending.shift().resolve({AlphaEnabled:true, WorkerRunning:false, Creation:{Installed:false},References:{Installed:true},Lists:{Installed:true},MediaToolsAvailable:false,Details:'private-server-path'}); await serverStatus;
+    pending.shift().resolve({PersonalYouTubeEnabled:true, WorkerRunning:false, Creation:{Installed:false},References:{Installed:true},Lists:{Installed:true},MediaToolsAvailable:false,Details:'private-server-path'}); await serverStatus;
     assert('admin-disabled-worker-and-playback', view.textContent.includes('Worker: stopped') && view.textContent.includes('controls: unavailable') && view.textContent.includes('Direct YouTube playback: inactive') && !view.textContent.includes('private-server-path'));
-    const pausedAdmin = controller.checkServer(); controller.onPause({}); pending.shift().resolve({AlphaEnabled:true,WorkerRunning:true}); await pausedAdmin;
+    const pausedAdmin = controller.checkServer(); controller.onPause({}); pending.shift().resolve({PersonalYouTubeEnabled:true,WorkerRunning:true}); await pausedAdmin;
     assert('admin-late-status-after-navigation', view.querySelector('.ytPersonalServerStatus').textContent === '');
-    view.querySelector('#chkPersonalYouTubeAlphaEnabled').checked = true;
+    view.querySelector('#chkPersonalYouTubeEnabled').checked = true;
     controller.loaded = true; controller.auto = []; controller.regionsLoaded = true;
     view.querySelectorAll('input[type=number]').forEach(input => input.value = '3');
-    view.querySelector('#chkPersonalYouTubeAlphaEnabled').dispatchEvent(new Event('change'));
+    view.querySelector('#chkPersonalYouTubeEnabled').dispatchEvent(new Event('change'));
     await flush();
     controller.flush();
     const sent = JSON.parse(pending[0].options.data);
-    assert('admin-enable-without-tools', sent.PersonalYouTubeAlphaEnabled && !('PersonalYouTubeMaxVideos' in sent) && !('PersonalYouTubeDownloaderPath' in sent));
+    assert('admin-enable-without-tools', sent.PersonalYouTubeEnabled && !('PersonalYouTubeMaxVideos' in sent) && !('PersonalYouTubeDownloaderPath' in sent));
     pending.shift().resolve({Saved:true}); await flush();
     assert('admin-save-reminds-restart', view.querySelector('#personalSummary').textContent.includes('Restart Emby'));
 }

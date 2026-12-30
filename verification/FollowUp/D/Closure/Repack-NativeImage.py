@@ -1,8 +1,8 @@
 """Force a fresh snapshot chain using no-op tar padding, preserving all vendor files."""
 import argparse, hashlib, json, pathlib, shutil, tarfile
 p=argparse.ArgumentParser(); p.add_argument('--source',type=pathlib.Path,required=True); a=p.parse_args()
-storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-B-20261019').resolve(strict=True)
-folder=a.source.resolve(strict=True); assert folder.parent==storage and folder.name.startswith('d-linux-image-20261027-')
+storage=pathlib.Path('D:/CodexFixtures/Emby-Youtube-Plugin-Preview').resolve(strict=True)
+folder=a.source.resolve(strict=True); assert folder.parent==storage and folder.name.startswith('d-linux-image-preview-')
 def digest(path):
     value=hashlib.sha256()
     with path.open('rb') as stream:
