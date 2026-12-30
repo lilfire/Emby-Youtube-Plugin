@@ -363,5 +363,6 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             if(ReferenceEquals(Current, this)) Current = null;
         }
         _lifetime.Cancel();
+        Remote?.Tv?.Dispose();
     }
 }

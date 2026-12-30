@@ -82,6 +82,7 @@ internal sealed class PersonalYouTubeRemote
     internal int Limit => YouTubeChannel.ClampVideos(_options.MaxChannelVideos);
     internal Channel? Root { get; set; }
     internal HttpClient? ImageClient { get; init; }
+    internal PersonalYouTubeTv? Tv { get; init; }
 
     // Web thumbnails load without Emby headers. Bind them to a short-lived,
     // image-only cookie and recheck the original session before every read.
@@ -103,6 +104,39 @@ internal sealed class PersonalYouTubeRemote
             if (part.StartsWith(prefix, StringComparison.Ordinal) && _sessions.TryGetValue(part[prefix.Length..], out var session)
                 && session.Expires > DateTime.UtcNow) return (session.User, session.Token);
         return default;
+    }
+
+    // Android TV's image loader echoes ImageTags.Primary but does not share
+    // the API client's credentials. Keep the session lookup separate from
+    // web cookies: the visible prefix must never work as an EmbyYTThumb.
+    private sealed record TvImages(User User, string Token, long Revision, string Address, DateTime Expires);
+    private readonly ConcurrentDictionary<string, TvImages> _tvImages = new();
+    private string ImageMac(string value) => Convert.ToHexString(
+        HMACSHA256.HashData(_secret, Encoding.UTF8.GetBytes(value)), 0, 16);
+
+    internal Func<string, string> TvImageTags(User user, string token, Tree tree, string address)
+    {
+        var now = DateTime.UtcNow;
+        foreach (var pair in _tvImages)
+            if (pair.Value.Expires <= now) _tvImages.TryRemove(pair);
+        // Stable cache tags within a ten-minute window. New requests cannot
+        // extend an old tag's lifetime (20-30 minutes from issuance).
+        var window = now.Ticks / TimeSpan.TicksPerMinute / 10;
+        var expires = new DateTime((window + 3) * 10 * TimeSpan.TicksPerMinute, DateTimeKind.Utc);
+        var revision = tree.Identity.Revision;
+        var key = ImageMac(FormattableString.Invariant($"tv/{window}/{revision}/{user.Id:N}/{address}/{token}"));
+        _tvImages.TryAdd(key, new(user, token, revision, address, expires));
+        return id => key + ImageMac("primary/" + key + "/" + id);
+    }
+
+    internal (User? User, string? Token) TvImagePrincipal(string? tag, string id, string? address)
+    {
+        if (tag is not { Length: 64 } || !_tvImages.TryGetValue(tag[..32], out var session)
+            || session.Expires <= DateTime.UtcNow || session.Address != address
+            || For(session.User.Id)?.Identity.Revision != session.Revision
+            || !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(tag[32..]),
+                Encoding.ASCII.GetBytes(ImageMac("primary/" + tag[..32] + "/" + id)))) return default;
+        return (session.User, session.Token);
     }
 
     // Positive numeric identifiers, exactly representable by JS. Never
@@ -133,12 +167,25 @@ internal sealed class PersonalYouTubeRemote
         if (user.Id != tree.Identity.OwnerUserId || For(user.Id)?.Identity.Revision != tree.Identity.Revision
             || !ReferenceEquals(PersonalYouTubeJobs.Current?.Remote, this) || !_options.PersonalYouTubeAlphaEnabled
             || !_store.IsCurrent(tree.Identity)) return false;
+        return ChannelAllowed(user, root) != null;
+    }
+
+    internal bool SharedAllowed(string item, string video, User user)
+    {
+        if (!ReferenceEquals(PersonalYouTubeJobs.Current?.Remote, this)
+            || PersonalYouTubeItemListGate.SharedVideo(item, video) is not { } shared) return false;
+        var live = ChannelAllowed(user, shared.Root);
+        return live != null && shared.Item.IsVisible(live);
+    }
+
+    private User? ChannelAllowed(User user, Channel root)
+    {
         var live = _users.GetUserById(user.Id.ToString("N"));
         return live != null && live.InternalId == user.InternalId && !live.Policy.IsDisabled
             && live.Policy.EnableMediaPlayback
             && !live.Policy.BlockUnratedItems.Contains(MediaBrowser.Model.Configuration.UnratedItem.ChannelContent)
             && (live.Policy.EnableAllChannels || live.Policy.EnabledChannels.Any(c => Guid.TryParse(c, out var id) && id == root.Id))
-            && root.IsVisible(live);
+            && root.IsVisible(live) ? live : null;
     }
 
     internal IEnumerable<Tree> Subscriptions()
