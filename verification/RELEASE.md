@@ -5,6 +5,25 @@ for testomfang. [Installasjonsveiledningen](PersonalChannels/package/INSTALL.md)
 og [begrensningene](PersonalChannels/package/KNOWN-LIMITS.md)
 følger med i pakken.
 
+## Opprett utkast i GitHub Actions
+
+1. Kontroller `Version` og `AssemblyVersion` i [prosjektfilen](../Emby.YouTubePlugin.csproj).
+   Oppdater også versjonen i veiledningene som følger pakken.
+2. Åpne [Draft preview release](https://github.com/lilfire/Emby-Youtube-Plugin/actions/workflows/release.yml),
+   velg **Run workflow**, velg `main` og start kjøringen.
+3. Vent til begge CI-jobbene og utkastjobben er grønne. Arbeidsflyten
+   stopper hvis `main` har flyttet seg eller versjonen allerede har en
+   tagg, en utgivelse eller et utkast.
+4. Følg lenken i sammendraget til det upubliserte utkastet. Det har en
+   frittstående `Emby.YouTubePlugin.dll`, en ZIP med samme DLL og en
+   `.sha256` for hver fil. Jobben laster ned alle fire filer og sammenligner
+   dem med testresultatet. Ved feil må du kontrollere om et delvis utkast
+   ligger igjen før du kjører på nytt.
+
+Utkastet er merket som forhåndsutgave. ZIP-en har status
+`candidate-not-approved`. Behold utkastet upublisert mens pakken testes.
+Arbeidsflyten publiserer aldri og installerer ingenting på Emby.
+
 ## Bygg og kontroll
 
 Kjør i en egen arbeidsmappe med .NET SDK, PowerShell, Git og Python.
@@ -73,12 +92,11 @@ Arkivhash kan endre seg selv om DLL-en er identisk.
 
 ## Publisering
 
-Det finnes ingen automatisk utgivelsesjobb i `.github/workflows`.
-Publisering er et eget manuelt steg med eksplisitt godkjenning. Kontroller
-at versjonen og taggen er ledige. Opprett en annotert tag
-`v<Version>` på nøyaktig godkjent commit. Opprett en GitHub-utgivelse
-som utkast med `prerelease=true`, og legg ved den kontrollerte ZIP-filen
-og dens separate `.zip.sha256`. Oppgi serverbygg, plattformer, begrensninger
-og gjenopprettingsplan. Last ned utkastet igjen og kontroller tagg,
-commit, manifest, arkiv- og DLL-hash før publisering som forhåndsversjon.
-Ingen av bygg- eller testskriptene publiserer noe.
+Publisering er et eget manuelt steg med eksplisitt godkjenning. Bruk
+samme SDK, operativsystem og linjeskift som i Windows-jobben. Kontroller
+at godkjent DLL har samme SHA-256 som DLL-en i utkastet. Erstatt ZIP-en
+og dens kontrollsum med den kontrollerte pakken med status `preview-ready`.
+Oppdater utkastteksten med serverbygg, plattformer, begrensninger og
+gjenopprettingsplan. Knytt taggen `v<Version>` til den godkjente commiten.
+Last ned alle vedlegg igjen og kontroller tagg, commit, manifest, arkiv-
+og DLL-hash før manuell publisering som forhåndsversjon.
