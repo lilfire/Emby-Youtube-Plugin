@@ -188,26 +188,8 @@ namespace Emby.YouTubePlugin
                     : isReel ? $"▶ Short: {title}"
                     : title;
 
-                var info = new ChannelItemInfo
-                {
-                    Name = displayTitle,
-                    SeriesName = author,
-                    Studios = new List<string> { author },
-                    Overview = overview,
-                    ProductionYear = premiere?.Year,
-                    DateCreated = premiere,
-                    PremiereDate = premiere,
-                    RunTimeTicks = isLive ? null : ts?.Ticks,
-                    ContentType = MediaBrowser.Model.Channels.ChannelMediaContentType.Episode,
-                    Id = itemId,
-                    Type = ChannelItemType.Media,
-                    MediaType = MediaBrowser.Model.Channels.ChannelMediaType.Video,
-                    ImageUrl = thumb,
-                    // Use the YouTube video ID as the external ID so the same
-                    // video can be recognized across multiple folders.
-                    ProviderIds = new MediaBrowser.Model.Entities.ProviderIdDictionary { ["YouTube"] = videoId },
-                    MediaSources = MakeMediaSources(videoId, isLive, playerHints: personal)
-                };
+                var info = CreateListedVideo(videoId, itemId, displayTitle, author, overview, premiere,
+                    ts?.Ticks, thumb, isLive, personal);
 
                 var details = YouTubeVideoDetails.Read(el, statsLine);
                 if (!personal)
@@ -218,6 +200,29 @@ namespace Emby.YouTubePlugin
             }
             return list;
         }
+
+        internal static ChannelItemInfo CreateListedVideo(string videoId, string itemId, string displayTitle,
+            string author, string? overview, DateTimeOffset? premiere, long? ticks, string thumb, bool isLive, bool personal) =>
+            new ChannelItemInfo
+            {
+                Name = displayTitle,
+                SeriesName = author,
+                Studios = new List<string> { author },
+                Overview = overview,
+                ProductionYear = premiere?.Year,
+                DateCreated = premiere,
+                PremiereDate = premiere,
+                RunTimeTicks = isLive ? null : ticks,
+                ContentType = MediaBrowser.Model.Channels.ChannelMediaContentType.Episode,
+                Id = itemId,
+                Type = ChannelItemType.Media,
+                MediaType = MediaBrowser.Model.Channels.ChannelMediaType.Video,
+                ImageUrl = thumb,
+                // Use the YouTube video ID as the external ID so the same
+                // video can be recognized across multiple folders.
+                ProviderIds = new MediaBrowser.Model.Entities.ProviderIdDictionary { ["YouTube"] = videoId },
+                MediaSources = MakeMediaSources(videoId, isLive, playerHints: personal)
+            };
 
         // Turns search/channel/playlist API responses into Emby items.
         private static List<ChannelItemInfo> ExtractVideos(JsonDocument doc, bool isPlaylist = false)

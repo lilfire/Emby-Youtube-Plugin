@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace Emby.YouTubePlugin;
 
 // Server-owned profile storage. This does not publish or authorize native media.
-internal sealed class PersonalYouTubeStore
+internal sealed partial class PersonalYouTubeStore
 {
     internal sealed record View(Guid OwnerUserId, Guid CollectionId, Guid GenerationId,
         long Revision, long KeyRevision, string State, string[] Channels, bool HasApiKey)
@@ -248,7 +248,7 @@ internal sealed class PersonalYouTubeStore
         using var scope = _storage.Enter();
         var doc = Load(owner, scrub: true);
         if (doc == null) return false;
-        if (doc.Current.State == "Deleted") return true;
+        if (doc.Current.State == "Deleted") { PruneListings(doc); return true; }
         Revoke(doc);
         Persist(doc);
         return true;
@@ -256,7 +256,9 @@ internal sealed class PersonalYouTubeStore
     internal View Recover(Guid owner)
     {
         using var scope = _storage.Enter();
-        return PublicView(Load(owner, scrub: true) ?? throw new InvalidDataException("Missing profile during recovery."));
+        var doc = Load(owner, scrub: true) ?? throw new InvalidDataException("Missing profile during recovery.");
+        PruneListings(doc);
+        return PublicView(doc);
     }
     private static void Revoke(Document doc)
     {
@@ -375,6 +377,7 @@ internal sealed class PersonalYouTubeStore
         Replace(ProfilePath(doc.OwnerUserId), JsonSerializer.SerializeToUtf8Bytes(doc),
             () => PersonalYouTubeRecoveryHistory.For(_root)?.Record(PublicView(doc)));
         ShortsPreferences[(_storage, doc.OwnerUserId)] = doc.HideShorts;
+        PruneListings(doc);
     }
     private static void Replace(string path, byte[] bytes, Action? beforeCommit = null)
     {

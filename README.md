@@ -39,15 +39,20 @@ server's video limit per channel. The client receives the same official
 YouTube watch sources as shared content. No video downloads, media tools or
 local video library are required.
 
-**Lagre** reuses your in-memory lists and fetches only new or missing channels.
+**Lagre** reuses your cached lists and fetches only new or missing channels.
 Removing a channel or switching keys keeps the other loaded lists. Changing
 **Skjul Shorts** filters cached videos and can check short clips with YouTube
 without spending Data API units. Hiding Shorts can leave fewer videos until the
 next refresh. To fetch every channel immediately, use **Flere valg → Oppdater
 alle kanaler**. This uses API quota. Emby channel
 scans refresh personal lists in the background at most once per 30 minutes.
-Restarting Emby rebuilds the in-memory list. This view does not index personal videos for global
-search, offline Sync or native watch history.
+After the first fetch, the plugin stores encrypted metadata for each channel
+in the owner's private data directory. Restarts and compatible plugin updates
+reuse these lists for up to seven days from the last successful fetch. Only
+missing, expired, damaged or incompatible lists need a new request at startup.
+A failed background refresh leaves the current view available. Removing a
+channel or deleting the profile removes its cached lists. Personal videos
+are excluded from global search, offline Sync and native watch history.
 
 Use Emby's **Mark played** or **Mark unplayed** on a personal video or channel.
 Marking a channel applies to all videos in its current listing, including those

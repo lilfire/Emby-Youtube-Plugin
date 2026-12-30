@@ -148,7 +148,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         }
     }
 
-    private void Enqueue(Guid owner, HashSet<string>? onlyChannels, long? savedRevision = null, bool forceRefresh = false)
+    private void Enqueue(Guid owner, HashSet<string>? onlyChannels, long? savedRevision = null, bool forceRefresh = false, bool recover = false)
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
@@ -160,7 +160,11 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             var snapshot = terminal == null ? _profiles.Prepare(owner) : null;
             if (snapshot != null && snapshot.Revision != profile.Revision) return;
             if (savedRevision.HasValue && snapshot != null && !forceRefresh)
+            {
                 onlyChannels = Remote?.ReuseSaved(snapshot);
+                // A save can supersede recovery before it has published a tree.
+                recover = onlyChannels == null;
+            }
             _owners.TryGetValue(owner, out var state);
             // A waiting job has not run, so nothing observes its token yet.
             if(state != null) { Retire(state.Current); state.Waiting?.Cancellation.Cancel(); }
@@ -171,7 +175,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             };
             Func<Slot, Task> run;
             if(terminal != null) run = _cleanup == null ? _ => Task.CompletedTask : slot => CleanAsync(owner, slot, terminal);
-            else run = slot => ExecuteAsync(owner, slot, snapshot!, onlyChannels);
+            else run = slot => ExecuteAsync(owner, slot, snapshot!, onlyChannels, recover);
             var next = new Slot(CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token), view, run);
             Persist(view);
             if(state != null) { state.Waiting?.Cancellation.Dispose(); state.Waiting = next; return; }
@@ -246,7 +250,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         catch(OperationCanceledException) { Update(owner, slot, "Cancelled", 0, 0); }
         catch(Exception) { Update(owner, slot, "Failed", 0, 0, error: "CleanupFailed"); }
     }
-    private async Task ExecuteAsync(Guid owner, Slot slot, PersonalYouTubeStore.Prepared snapshot, HashSet<string>? onlyChannels)
+    private async Task ExecuteAsync(Guid owner, Slot slot, PersonalYouTubeStore.Prepared snapshot, HashSet<string>? onlyChannels, bool recover)
     {
         try
         {
@@ -255,6 +259,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             if (Remote != null)
             {
                 if (_cleanup != null && onlyChannels == null) await _cleanup(owner, slot.Cancellation.Token).ConfigureAwait(false);
+                if (recover) onlyChannels = Remote.Restore(snapshot, slot.Cancellation.Token);
                 var count = await Remote.RefreshAsync(snapshot, (done, total) => Update(owner, slot, "Fetching", done, total),
                     slot.Cancellation.Token, onlyChannels).ConfigureAwait(false);
                 if (!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
@@ -341,6 +346,9 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             }
             try
             {
+                // A Ready status alone cannot serve a new process. Rebuild the
+                // private tree from disk before requesting any missing channels.
+                if (Remote != null) { Enqueue(owner, null, recover: true); continue; }
                 // A fresh job overwrites an unreadable status file. Preparing
                 // that job still needs the same per-owner failure boundary.
                 PersonalYouTubeJobView status;

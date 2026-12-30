@@ -35,7 +35,7 @@ internal static class PersonalYouTubeJobRuntime
             ImageClient = catalogClient, Tv = PersonalYouTubeTv.Create(directory, configuration, catalogClient)
         };
         var jobs = new PersonalYouTubeJobs(directory, (_, _, _) => throw new InvalidOperationException(),
-            lifecycle.CleanupAsync, (_, _) => false) { Catalog = catalog, Remote = remote };
+            lifecycle.CleanupAsync) { Catalog = catalog, Remote = remote };
         PersonalYouTubeJobs.Current = jobs;
         try
         {

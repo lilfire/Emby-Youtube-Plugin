@@ -69,13 +69,16 @@ internal sealed partial class PersonalYouTubeCatalog
 // Emby indexes IChannel globally (including background calls without a
 // user). Keep the personal tree out of that index, its caches and searches.
 // Only authenticated browse requests can project nodes into the public root.
-internal sealed class PersonalYouTubeRemote
+internal sealed partial class PersonalYouTubeRemote
 {
     internal sealed record Node(string Id, string? Parent, string Name, string? Image, ChannelItemInfo? Video,
         string ChannelId, int? Children = null, YouTubeBrand? Brand = null, YouTubeVideoDetails? Details = null);
     // Retain at most one per-channel limit for each view. A null Regular list
     // has not been classified yet. An empty one has no visible videos.
-    internal sealed record Listing(Node Folder, Node[] All, Node[]? Regular);
+    internal sealed record Listing(Node Folder, Node[] All, Node[]? Regular)
+    {
+        internal DateTimeOffset FetchedAt { get; init; } = DateTimeOffset.UtcNow;
+    }
     internal sealed class Tree
     {
         internal PersonalYouTubeStore.Prepared Identity { get; }
@@ -286,6 +289,7 @@ internal sealed class PersonalYouTubeRemote
                 var allowed = regular.Select(video => video.Id).ToHashSet(StringComparer.Ordinal);
                 visible = listing.All.Where(n => allowed.Contains(n.Video!.Id)).ToArray();
                 listings[channel] = listing with { Regular = visible };
+                Cache(snapshot, listings[channel], limit, token);
                 filtered = true;
             }
             done += Math.Min(visible.Length, limit);
@@ -313,6 +317,7 @@ internal sealed class PersonalYouTubeRemote
                     or "PersonalUnitLimit" or "QuotaStartsTomorrow" or "QuotaUnavailable" }) throw;
                 continue; // Never publish a failed channel's first pages.
             }
+            Cache(snapshot, listing, limit, token);
             listings.Add(channel, listing);
             done += (listing.Regular ?? listing.All).Length;
             // A failure in a later addition must not lose earlier successes.
