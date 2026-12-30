@@ -14,9 +14,30 @@ try {
  var owner=new User{Id=Guid.NewGuid(),Policy=new()};var foreign=new User{Id=Guid.NewGuid(),Policy=new()};
  var store=new PersonalYouTubeStore(path);var ledger=new PersonalYouTubeNativeBindings(path);
  var rootA=new CollectionFolder{InternalId=1,Id=Guid.NewGuid()};var rootB=new CollectionFolder{InternalId=2,Id=Guid.NewGuid()};
- var a=new Video{InternalId=3,Id=Guid.NewGuid(),ParentId=1,Path=Path.Combine(path,"a.mp4")};var b=new Video{InternalId=4,Id=Guid.NewGuid(),ParentId=2,Path=Path.Combine(path,"b.mp4")};
+ var a=new Video{InternalId=3,Id=Guid.NewGuid(),ParentId=1};var b=new Video{InternalId=4,Id=Guid.NewGuid(),ParentId=2};
  var ga=new Genre{InternalId=5,Id=Guid.NewGuid(),Name="own-genre"};var gb=new Genre{InternalId=6,Id=Guid.NewGuid(),Name="foreign-genre"};
- foreach(var pair in new[]{(owner,rootA,a),(foreign,rootB,b)}){store.Save(pair.Item1.Id,0,new[]{"UC"+new string('a',22)},null,false);ledger.Register(store.Prepare(pair.Item1.Id),new[]{new NativeItem(pair.Item2.InternalId,pair.Item2.Id),new NativeItem(pair.Item3.InternalId,pair.Item3.Id)});}
+ // A binding classifies private media. It does not grant access without an
+ // active journal entry for the same revision and the native root as parent.
+ var journal = new PersonalYouTubePublicationJournal(path);
+ foreach (var (user, root, video) in new[] { (owner, rootA, a), (foreign, rootB, b) })
+ {
+     store.Save(user.Id, 0, new[] { "UC" + new string('a', 22) }, null, false);
+     var snapshot = store.Prepare(user.Id);
+     var publication = journal.Begin(snapshot);
+     root.Path = journal.MediaPath(publication);
+     Directory.CreateDirectory(root.Path);
+     video.Path = Path.Combine(root.Path, "video.mp4");
+     var nativeRoot = new NativeItem(root.InternalId, root.Id);
+     var nativeVideo = new NativeItem(video.InternalId, video.Id);
+     if (!journal.ReserveRootIdentity(snapshot, root.Id))
+         throw new InvalidOperationException("Fixture root reservation failed");
+     ledger.Register(snapshot, new[] { nativeRoot, nativeVideo });
+     Check($"Preparing source {video.InternalId} is private even to its owner",
+         journal.DecideItem(nativeVideo, new[] { nativeRoot }, user.Id, video.Path)
+             == PersonalYouTubeNativeBindings.Access.Denied);
+     if (!journal.Activate(snapshot, nativeRoot))
+         throw new InvalidOperationException("Fixture publication failed");
+ }
  var library=DispatchProxy.Create<ILibraryManager,MetadataLibrary>();var adapter=(MetadataLibrary)library;
  adapter.Items=new BaseItem[]{rootA,rootB,a,b,ga,gb}.ToDictionary(x=>x.InternalId);
  var access=new PersonalYouTubeNativeAccess(path,library);
@@ -28,6 +49,12 @@ try {
  var witnesses=new Dictionary<long,long>();var denied=context.DeniedMetadata(new BaseItem[]{ga,gb},CancellationToken.None,witnesses);
  Check("Visible owner metadata survives actual source/parent resolution",!denied.Contains(ga.InternalId)&&witnesses[ga.InternalId]==a.InternalId);
  Check("Foreign metadata is denied by production ownership",denied.SetEquals(new[]{gb.InternalId}));
+ var reverse=access.CreateListContext(foreign,new Dictionary<long,BaseItem>());
+ var reverseWitnesses = new Dictionary<long,long>();
+ var reverseDenied = reverse.DeniedMetadata(new BaseItem[]{ga,gb}, CancellationToken.None, reverseWitnesses);
+ Check("Reversing the authenticated owner reverses metadata and source visibility",
+     reverseDenied.SetEquals(new[] { ga.InternalId }) && reverseWitnesses.Count == 1
+     && reverseWitnesses[gb.InternalId] == b.InternalId);
  Check("No source/parent/link read nests inside a held pooled context",adapter.ReadsOutsideContext>0&&adapter.Nested==0&&!adapter.Held);
  Check("Repository filter still executes under its own live context",adapter.QueryReads>0);
  } catch(InvalidOperationException error) when(expectNested&&error.Message.StartsWith("Nested native reader")) {reproduced=true;}
