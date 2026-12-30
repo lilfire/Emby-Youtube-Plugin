@@ -13,7 +13,7 @@ concurrency:
 jobs:
   source:
     name: Check release source
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - name: Require main
         if: github.ref != 'refs/heads/main'
@@ -31,7 +31,7 @@ jobs:
     name: Create unpublished GitHub release
     needs: verify
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
