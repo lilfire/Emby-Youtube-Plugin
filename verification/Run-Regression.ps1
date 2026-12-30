@@ -1,8 +1,16 @@
 # Run from an isolated checkout. All providers use synthetic data.
 [CmdletBinding()]
-param([string]$DashboardPath, [switch]$Quick)
+param(
+    [string]$DashboardPath,
+    [string]$ServerSystem,
+    [string]$BaselinePlugin,
+    [switch]$Quick
+)
+
 $ErrorActionPreference = 'Stop'
 if ($DashboardPath) { $DashboardPath = (Resolve-Path -LiteralPath $DashboardPath).Path }
+if ($BaselinePlugin) { $BaselinePlugin = (Resolve-Path -LiteralPath $BaselinePlugin).Path }
+if ($ServerSystem) { $ServerSystem = (Resolve-Path -LiteralPath $ServerSystem).Path }
 Push-Location (Split-Path $PSScriptRoot)
 try {
     $out = Join-Path (Get-Location) ('verification/bin/regression-' + [guid]::NewGuid().ToString('N'))
@@ -42,6 +50,16 @@ try {
     if ($DashboardPath) {
         Invoke-RegressionStep WebDetails ($watch + @('--','--details',$DashboardPath,"$out/item.js"))
     } else { Write-Host 'Skipped Emby Web module check (supply -DashboardPath).' }
+    if ($BaselinePlugin) {
+        $compare = $watch + @('--','--compare',$BaselinePlugin)
+        if ($DashboardPath) { $compare += $DashboardPath }
+        Invoke-RegressionStep Compatibility $compare
+    }
+    if ($ServerSystem) {
+        & "$PSScriptRoot/Regression/Invoke-EmbySmoke.ps1" -PluginPath $dll -ServerSystem $ServerSystem |
+            Set-Content "$out/emby.json" -Encoding UTF8
+        $passed += 'EmbyAssemblies'
+    }
     if (!$Quick) {
         Invoke-RegressionStep TransferLeases ($store + @('--','--transfer-leases'))
         Copy-Item verification/PersonalYouTubeStore/bin/results.json "$out/leases.json"
@@ -60,7 +78,7 @@ try {
         Invoke-ComponentSuite NextFive2/ScopeChecks/ScopeChecks @("$out/scopes.json")
     }
     if ((Get-FileHash $dll).Hash -ne $hash) { throw 'Plugin changed during regression.' }
-    [pscustomobject]@{PluginSHA256=$hash; Passed=$passed; Failed=$failed; Quick=$Quick.IsPresent; Dashboard=[bool]$DashboardPath} |
+    [pscustomobject]@{PluginSHA256=$hash; Passed=$passed; Failed=$failed; Quick=$Quick.IsPresent; Dashboard=[bool]$DashboardPath; ServerAssemblies=[bool]$ServerSystem; Baseline=[bool]$BaselinePlugin} |
         ConvertTo-Json | Set-Content (Join-Path $out 'summary.json') -Encoding UTF8
     if ($failed) { throw "Regression failed ($($failed -join ', '))" }
     Write-Host "Passed $($passed.Count) steps including build. Plugin SHA256 $hash"

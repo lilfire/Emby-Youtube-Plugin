@@ -77,6 +77,7 @@ internal static partial class PersonalYouTubeItemListGate
     {
         internal string Route = "";
         internal long Started;
+        internal PersonalYouTubeNativeAccess.InventoryTiming Inventory = null!;
         internal double ScanMs, PlaylistMs, MetadataMs;
         internal PersonalYouTubeNativeAccess.PlaylistScan Playlists;
         internal long Prepared, Returned, Writing, QueryGateTicks;
@@ -88,6 +89,7 @@ internal static partial class PersonalYouTubeItemListGate
             {
                 Timings.Write("List", new {
                     Route, PrepareMs = Ms(Prepared - Started), ScanMs = Math.Round(ScanMs, 2),
+                    Inventory.OwnerLeaseMs, Inventory.SourceLeaseMs, Inventory.CaptureWaitMs, Inventory.BuildMs,
                     PlaylistMs = Math.Round(PlaylistMs, 2), Playlists.Total, Playlists.Detailed, Playlists.Unstable,
                     MetadataMs = Math.Round(MetadataMs, 2), Excluded, QueryGateMs = Ms(QueryGateTicks),
                     NativeMs = Ms(Returned - Prepared), FinalMs = Ms(Writing - Returned),
@@ -449,9 +451,10 @@ internal static partial class PersonalYouTubeItemListGate
                 ? PersonalYouTubeTransferLease.TryEnterListRead(_directory!, owner, leaseTimeout, __2.CancellationToken)
                 : PersonalYouTubeTransferLease.TryEnterCancellable(_directory!, owner, leaseTimeout, __2.CancellationToken))
                 ?? throw new ResourceNotFoundException("Items not found.");
+            var inventoryTiming = new PersonalYouTubeNativeAccess.InventoryTiming();
             var (sourceInventory, sourceReader, sourceVersion, sourceExclusions) = _access!.AcquireSourceInventory(
                 __2.CancellationToken, EnterOwner, allowExclusions: homeTiles, homeFoldersOnly: homeFoldersOnly,
-                requirePersonGraph: requirePersonGraph);
+                requirePersonGraph: requirePersonGraph, timing: inventoryTiming);
             preparationOwner = sourceReader;
             preparationRead = new PendingRead(preparationOwner!, __2.CancellationToken);
             preparationOwner = null;
@@ -663,9 +666,9 @@ internal static partial class PersonalYouTubeItemListGate
             else if(scope.Libraries) subject?.SetValue(__1, "");
             var elapsed = ElapsedMs(started);
             if(elapsed > 1000) Diagnose(dto, "slow-prefix", auth, null, elapsed, scanned, deniedCount,
-                FormattableString.Invariant($" scanMs={scanMs:0} playlistMs={playlistMs:0} playlists={playlists.Total} detailed={playlists.Detailed} unstable={playlists.Unstable} ordinaryMs={ordinaryMs:0} metadataMs={metadataMs:0} metadataItems={metadata.Count} metadataQueryMs={context.MetadataQueryMs:0} metadataLinkMs={context.MetadataLinkMs:0} metadataSources={context.MetadataSources} metadataLinkReads={context.MetadataLinkReads}"));
+                FormattableString.Invariant($" scanMs={scanMs:0} ownerLeaseMs={inventoryTiming.OwnerLeaseMs:0} sourceLeaseMs={inventoryTiming.SourceLeaseMs:0} captureWaitMs={inventoryTiming.CaptureWaitMs:0} inventoryBuildMs={inventoryTiming.BuildMs:0} playlistMs={playlistMs:0} playlists={playlists.Total} detailed={playlists.Detailed} unstable={playlists.Unstable} ordinaryMs={ordinaryMs:0} metadataMs={metadataMs:0} metadataItems={metadata.Count} metadataQueryMs={context.MetadataQueryMs:0} metadataLinkMs={context.MetadataLinkMs:0} metadataSources={context.MetadataSources} metadataLinkReads={context.MetadataLinkReads}"));
             if (Timings.IsEnabled())
-                scope.Timing = new ListTiming { Route = dto, Started = started, ScanMs = scanMs, PlaylistMs = playlistMs, Playlists = playlists,
+                scope.Timing = new ListTiming { Inventory = inventoryTiming, Route = dto, Started = started, ScanMs = scanMs, PlaylistMs = playlistMs, Playlists = playlists,
                     MetadataMs = metadataMs, Prepared = Stopwatch.GetTimestamp() };
             preparationRead=null;
             return true;

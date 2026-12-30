@@ -176,12 +176,15 @@ static void CheckSharedCapture(string directory, Action<string, bool> check)
     using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
     using var disconnect = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
     ((LibraryAdapter)library).BeforeList = () => resume.Wait(stop.Token);
+    var timings = new System.Collections.Concurrent.ConcurrentBag<PersonalYouTubeNativeAccess.InventoryTiming>();
     Task<PersonalYouTubeNativeAccess.SourceInventory?> Read(CancellationToken token) =>
         Task.Factory.StartNew(() =>
         {
             try
             {
-                var snapshot = access.AcquireSourceInventory(token);
+                var timing = new PersonalYouTubeNativeAccess.InventoryTiming();
+                var snapshot = access.AcquireSourceInventory(token, timing: timing);
+                timings.Add(timing);
                 using var lease = snapshot.Reader;
                 return snapshot.Inventory;
             }
@@ -212,6 +215,9 @@ static void CheckSharedCapture(string directory, Action<string, bool> check)
         check("Remaining clients share one verified revision",
             Task.WaitAll(new Task[] { first, second }, 4000) && first.Result?.Version == version
             && ReferenceEquals(first.Result, second.Result));
+        check("Both successful requests measure their own wait and the same background capture",
+            timings.Count == 2 && timings.All(t => t.CaptureWaitMs > 0 && t.BuildMs > 0)
+            && timings.Select(t => t.BuildMs).Distinct().Count() == 1);
         check("Writer proceeds and invalidates that revision after both readers finish",
             writer.Wait(2000) && Barrier.Snapshot() is { Readers: 0, Writers: 0, Waiting: 0 } && !Barrier.IsCurrent(version));
     }

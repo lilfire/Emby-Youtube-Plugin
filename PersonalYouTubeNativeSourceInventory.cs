@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using Access = Emby.YouTubePlugin.PersonalYouTubeNativeBindings.Access;
@@ -11,6 +12,8 @@ internal sealed partial class PersonalYouTubeNativeAccess
     // copied, canonical identities/sources, never mutable cached authorization.
     internal sealed class SourceInventory
     {
+        // Time spent in the worker for this revision, not additional request latency.
+        internal double BuildMs { get; set; }
         private sealed record Fingerprint(BaseItem Item, long Number, Guid Guid, long Parent, string? Path, string? Name)
         {
             internal bool Current => Item.InternalId == Number && Item.Id == Guid && Item.ParentId == Parent && Item.Path == Path && Item.Name == Name;
@@ -303,6 +306,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                     {
                         if (candidate?.Current(this, true) != true)
                         {
+                            var buildStarted = Stopwatch.GetTimestamp();
                             var changed = candidate != null && candidate.Version != state.Version
                                 ? PersonalYouTubeNativeSourceBarrier.ChangesSince(candidate.Version) : null;
                             previous = candidate;
@@ -321,6 +325,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
                                 previous = null;
                             }
                             changedPeopleSources = previous == null ? null : changed!.ToHashSet();
+                            next.BuildMs = ElapsedMs(buildStarted);
                             candidate = next;
                         }
                         if (candidate.Current(this, true))
@@ -427,10 +432,26 @@ internal sealed partial class PersonalYouTubeNativeAccess
         finally { Interlocked.Decrement(ref _waitingForCapture); }
     }
 
+    // Request-local measurements. The worker may build while callers wait.
+    internal sealed class InventoryTiming
+    {
+        internal double OwnerLeaseMs, SourceLeaseMs, CaptureWaitMs, BuildMs;
+    }
+
+    private static double ElapsedMs(long started) =>
+        (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;
+
     internal (SourceInventory? Inventory, IDisposable? Reader, long Version, HashSet<long>? Excluded) AcquireSourceInventory(
         CancellationToken cancellationToken, Func<IDisposable>? enterOwner = null, bool allowExclusions = false,
-        bool homeFoldersOnly = false, bool requirePersonGraph = false)
+        bool homeFoldersOnly = false, bool requirePersonGraph = false, InventoryTiming? timing = null)
     {
+        IDisposable? AcquireOwner()
+        {
+            var start = Stopwatch.GetTimestamp();
+            var owner = enterOwner?.Invoke();
+            if (timing != null) timing.OwnerLeaseMs += ElapsedMs(start);
+            return owner;
+        }
         var started = Environment.TickCount64;
         var deadline = started + (long)PersonalYouTubeTransferLease.MaximumWait.TotalMilliseconds;
         do
@@ -441,7 +462,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
             {
                 if (_library.GetType().FullName == "Emby.Server.Implementations.Library.LibraryManager")
                     throw new InvalidDataException("Native source barrier unavailable.");
-                return (null, enterOwner?.Invoke(), 0, null);
+                return (null, AcquireOwner(), 0, null);
             }
             var inventory = Volatile.Read(ref _inventory);
             var joinNext = !homeFoldersOnly && !requirePersonGraph && Environment.TickCount64 - started >= 500;
@@ -460,7 +481,8 @@ internal sealed partial class PersonalYouTubeNativeAccess
                     : !requirePersonGraph || inventory?.PersonGraphPending == false;
                 if (canRead)
                 {
-                    var owner = enterOwner?.Invoke();
+                    var owner = AcquireOwner();
+                    var leaseStart = Stopwatch.GetTimestamp();
                     IDisposable? reader = null;
                     try
                     {
@@ -481,16 +503,22 @@ internal sealed partial class PersonalYouTubeNativeAccess
                             else reader = PersonalYouTubeNativeSourceBarrier.EnterRead(state.Version);
                         }
                         catch (IOException) { }
+                        if (timing != null) timing.SourceLeaseMs += ElapsedMs(leaseStart);
                         if (reader != null && homeFoldersOnly)
                             (inventory, excluded) = ReadHomeFolders(state.Version, cancellationToken);
                         else if (reader != null && needsCapture)
+                        {
+                            var waitStarted = Stopwatch.GetTimestamp();
                             inventory = WaitForCapture(state.Version, deadline, cancellationToken);
+                            if (timing != null) timing.CaptureWaitMs += ElapsedMs(waitStarted);
+                        }
                         if (reader != null && inventory != null && (!requirePersonGraph || !inventory.PersonGraphPending)
                             && (excluded == null ? inventory.Current(this, true)
                                 : inventory.CurrentExcept(this, state.Version, excluded, readFolders: true, checkObjects: true)))
                         {
                             var lease = owner == null ? reader : PersonalYouTubeNativeSourceBarrier.Combine(owner, reader);
                             owner = reader = null;
+                            if (timing != null) timing.BuildMs = inventory.BuildMs;
                             Interlocked.Increment(ref InventoryHits);
                             return (inventory, lease, state.Version, excluded);
                         }

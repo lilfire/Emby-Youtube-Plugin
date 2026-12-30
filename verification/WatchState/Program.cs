@@ -18,6 +18,12 @@ if (args.Length == 4 && args[0] == "--load-state-check")
     return;
 }
 
+if (args is ["--compare", var baseline, ..])
+{
+    CompatibilityChecks.Compare(baseline, args.ElementAtOrDefault(2));
+    return;
+}
+
 if (args.Contains("--sdk"))
 {
     foreach (var t in new[] { typeof(MediaBrowser.Model.Tasks.ITaskManager), typeof(MediaBrowser.Model.Tasks.IScheduledTaskWorker), typeof(MediaBrowser.Model.Tasks.TaskCompletionEventArgs), typeof(MediaBrowser.Model.Tasks.IScheduledTask) })
