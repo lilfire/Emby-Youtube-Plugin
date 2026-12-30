@@ -18,9 +18,11 @@ internal static class CompatibilityChecks
                 assembly.GetExportedTypes().SelectMany(type => type.GetMembers(
                     BindingFlags.Public | BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Static)
                     .Select(member => type.FullName + "." + member).Prepend(type.FullName!));
-            var removed = Surface(original).Except(Surface(current)).ToArray();
-            if (removed.Length != 0) throw new Exception("Removed public members " + string.Join(", ", removed));
-            Console.WriteLine($"PASS {Surface(original).Count()} public types and members retained");
+            if (original.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion != Plugin.BuildVersion)
+                throw new InvalidDataException("Expected a build of the same preview and source revision.");
+            if (!Surface(original).Order().SequenceEqual(Surface(current).Order()))
+                throw new Exception("Public API differs between builds");
+            Console.WriteLine($"PASS {Surface(current).Count()} matching public types and members");
 
             var resources = original.GetManifestResourceNames();
             if (!resources.Order().SequenceEqual(current.GetManifestResourceNames().Order()))

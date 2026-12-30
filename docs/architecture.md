@@ -15,7 +15,7 @@ project and is embedded alongside Harmony. The server-facing target is .NET 6.
 | [YouTube](../src/YouTube) | API requests, retries, shared responses, video metadata and quota accounting |
 | [Personal](../src/Personal) | Profiles, background jobs, virtual catalogs, private caches and recovery |
 | [Emby](../src/Emby) | Native access decisions, Harmony hooks, source inventory, events, Sync and transport |
-| [Home](../src/Home) | Row layout, backup and restoration, synchronization and folder watch state |
+| [Home](../src/Home) | Row layout, exclusion tracking, synchronization and folder watch state |
 | [Playback](../src/Playback) | Playback intent, device classification, source selection and resume |
 | [Web](../src/Web) | Emby dashboard interception and JavaScript module transformations |
 | [Infrastructure](../src/Infrastructure) | Logging, HTTP client creation and embedded dependency loading |
@@ -31,7 +31,8 @@ consistent with [EmbeddedDependencyLoader](../src/Infrastructure/EmbeddedDepende
 1. [PluginEntryPoint](../src/Plugin/PluginEntryPoint.cs) coordinates the lifetime
    of the poller, resume coordinator, image repairs, playback hooks and Home sync.
 2. [PersonalYouTubeBootstrap](../src/Personal/PersonalYouTubeBootstrap.cs) installs
-   access checks before starting the catalog worker. Account cleanup can run when personal browsing is disabled.
+   access checks before starting the catalog worker. Account cleanup can run
+   when personal browsing is disabled.
 3. Emby indexes the shared channel globally. Personal items are projected into
    authorized responses by [Discovery](../src/Emby/Discovery). The session and
    the current profile determine access. A virtual item ID alone grants no access.
@@ -43,8 +44,8 @@ consistent with [EmbeddedDependencyLoader](../src/Infrastructure/EmbeddedDepende
    have separate lifetimes and ownership. Personal listings retain their original
    fetch capacity and display flags, including after a Shorts preference change.
 6. [HomeSectionLayout](../src/Home/HomeSectionLayout.cs) defines managed rows.
-   [HomeSectionStore](../src/Home/HomeSectionStore.cs) records the original layout
-   and exclusions before the manager modifies user settings.
+   [HomeSectionStore](../src/Home/HomeSectionStore.cs) records the exclusions added
+   by the plugin so disabling a row preserves the user's own settings.
 
 ## Storage and runtime boundaries
 

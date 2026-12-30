@@ -46,7 +46,7 @@ try{
     $journal=Get-Content $statePath -Raw|ConvertFrom-Json
     foreach($actor in @('a','b')){
         $user=@($journal.Users|Where-Object Owner -eq $actor)[0]
-        $login=Call 'Users/AuthenticateByName' @{Authorization="MediaBrowser Client=`"Closed preview job verification`", Device=`"Isolated`", DeviceId=`"preview-job-$actor`", Version=`"1`""} Post @{Username=$user.Name;Pw=''}
+        $login=Call 'Users/AuthenticateByName' @{Authorization="MediaBrowser Client=`"Personal job verification`", Device=`"Isolated`", DeviceId=`"preview-job-$actor`", Version=`"1`""} Post @{Username=$user.Name;Pw=''}
         if($login.User.Id -ne $user.UserId -or $login.User.Policy.IsAdministrator){throw 'Wrong preview test identity'}
         $subjects[$actor]=@{UserId=$user.UserId;Headers=@{'X-Emby-Token'=$login.AccessToken}}
     }

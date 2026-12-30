@@ -36,6 +36,12 @@ def exercise(fixture, users, call, request, read, restart, backup):
         return call(control, body=dict(Action=action))
 
     def controls(label, video, original):
+        if not args.windows:
+            run("docker", "exec", "--user", "1001:1001", s.NAME, "test", "-s", "/config/data/library.db")
+            run("docker", "exec", "--user", "2000:2000", s.NAME, "sh", "-ec",
+                "test ! -x /config && test ! -r /config/data/library.db && test ! -x /history && "
+                "test ! -r /config/data/youtube-personal/encryption.key && test ! -x /config/data/youtube-personal/media")
+            check(label + " service account can access DB and foreign UID is denied private data", True)
         path = "Videos/" + video + "/stream.mp4?Static=true"
         check(label + " owner", request(path, "a") == (200, original))
         for key in ("b", None):

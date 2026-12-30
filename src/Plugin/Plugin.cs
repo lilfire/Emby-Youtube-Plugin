@@ -16,12 +16,12 @@ namespace Emby.YouTubePlugin
 {
     public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages, IHasThumbImage
     {
-        private static readonly string PluginVersion = typeof(Plugin).Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
+        internal static readonly string BuildVersion = typeof(Plugin).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? typeof(Plugin).Assembly.GetName().Version?.ToString(3) ?? "";
 
         public override string Name => "YouTube";
-        public override string Description => $"YouTube channel integration for Emby using the YouTube Data API v3. (v{PluginVersion})";
+        public override string Description => $"YouTube channel integration for Emby using the YouTube Data API v3. (v{BuildVersion.Split('+')[0]})";
         public override Guid Id => Guid.Parse("B2C3D4E5-F6A7-4B5C-9D0E-1F2A3B4C5D6E");
 
         public static Plugin? Instance { get; private set; }

@@ -31,13 +31,13 @@ preview and the system directory of Emby Server 4.10.1.0 for Windows.
 
 The paths are optional and resolved from the caller's current directory.
 The baseline check loads code from the specified DLL. Use a trusted build
-with the same embedded resources and line endings.
+from the same commit with the same embedded resources and line endings.
 
 - `-BaselinePlugin` compares exported types and members, manifest names and
   non-DLL resource bytes. With `-DashboardPath` it also compares the output of
   six dashboard transformations.
-- `-DashboardPath` runs the item details patch, including repeated application
-  and an unsupported module shape.
+- `-DashboardPath` checks the build identifier in module URLs, applies all six
+  dashboard patches twice and checks an unsupported item module.
 - `-ServerSystem` runs [the native assembly check](Regression/Invoke-EmbySmoke.ps1)
   in a separate process. It copies just the selected Emby assemblies to a
   unique temporary directory. It tests dispatcher wiring, missing hooks,

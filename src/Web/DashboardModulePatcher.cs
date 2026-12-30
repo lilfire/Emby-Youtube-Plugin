@@ -11,10 +11,10 @@ namespace Emby.YouTubePlugin
     // Pure module transformations are separate from Emby request interception.
     internal static class DashboardModulePatcher
     {
-        private const string PatchMarker = "ytPluginPatch20260606";
-        private const string AppJsPatchMarker = "ytPluginAppJs20260608";
-        private const string VideoOsdPatchMarker = "ytPluginOsdBackStop20260908";
-        private const string PlaybackManagerPatchMarker = "ytPluginCaptionCommand20260919";
+        private const string PatchMarker = "ytPluginPatch";
+        private const string AppJsPatchMarker = "ytPluginAppJs";
+        private const string VideoOsdPatchMarker = "ytPluginOsdBackStop";
+        private const string PlaybackManagerPatchMarker = "ytPluginCaptionCommand";
         private static int _optionalPatchLogsRemaining = 12;
 
         internal static string PatchResource(string normalizedResourceName, string source)
@@ -69,19 +69,19 @@ namespace Emby.YouTubePlugin
             if (source.Contains(VideoOsdPatchMarker, StringComparison.Ordinal))
                 return source;
 
-            // Treat only a navigation away from the OSD as an exit; dialogs and OSD-to-OSD transitions stay untouched.
-            const string pauseStartBefore =
-                "VideoOsd.prototype.onPause=function(options){_baseview.default.prototype.onPause.apply(this,arguments),";
-            const string pauseStartAfter =
-                "VideoOsd.prototype.onPause=function(options){var ytPluginCapturedPlayer=this.currentPlayer,ytPluginIsYoutube=null!=ytPluginCapturedPlayer&&\"youtubeplayer\"===ytPluginCapturedPlayer.id,ytPluginGeneration=null==ytPluginCapturedPlayer?void 0:ytPluginCapturedPlayer.ytGeneration20260908,ytPluginNext=null==options?null:options.newViewInfo,ytPluginPath=(null==ytPluginNext?\"\":ytPluginNext.path||ytPluginNext.contextPath||\"\").split(\"?\")[0].toLowerCase().replace(/^\\/+|\\/+$/g,\"\"),ytPluginGenuineExit=!!ytPluginPath&&!(null!=ytPluginNext.params&&\"true\"===ytPluginNext.params.asDialog)&&\"videoosd/videoosd.html\"!==ytPluginPath;_baseview.default.prototype.onPause.apply(this,arguments),";
+            // Capture the player before Emby runs its own pause logic, including
+            // the new-view condition. Dialogs and OSD-to-OSD transitions stay open.
+            const string pauseStartBefore = "VideoOsd.prototype.onPause=function(options){";
+            const string pauseStartAfter = pauseStartBefore +
+                "var ytPluginCapturedPlayer=this.currentPlayer,ytPluginIsYoutube=null!=ytPluginCapturedPlayer&&\"youtubeplayer\"===ytPluginCapturedPlayer.id,ytPluginGeneration=null==ytPluginCapturedPlayer?void 0:ytPluginCapturedPlayer.ytGeneration,ytPluginNext=null==options?null:options.newViewInfo,ytPluginPath=(null==ytPluginNext?\"\":ytPluginNext.path||ytPluginNext.contextPath||\"\").split(\"?\")[0].toLowerCase().replace(/^\\/+|\\/+$/g,\"\"),ytPluginGenuineExit=!!ytPluginPath&&!(null!=ytPluginNext.params&&\"true\"===ytPluginNext.params.asDialog)&&\"videoosd/videoosd.html\"!==ytPluginPath;";
             const string exitGateBefore =
                 "this.enableBackOnStop=!1,this.enableStopOnBack&&\"true\"!==(null==options||null==(statsOverlay=options.newViewInfo)||null==(statsOverlay=statsOverlay.params)?void 0:statsOverlay.asDialog)?";
             const string exitGateAfter =
-                "this.enableBackOnStop=!1,(ytPluginIsYoutube?ytPluginGenuineExit&&_playbackmanager.default.getCurrentPlayer()===ytPluginCapturedPlayer&&ytPluginCapturedPlayer.ytGeneration20260908===ytPluginGeneration:this.enableStopOnBack)&&\"true\"!==(null==options||null==(statsOverlay=options.newViewInfo)||null==(statsOverlay=statsOverlay.params)?void 0:statsOverlay.asDialog)?";
+                "this.enableBackOnStop=!1,(ytPluginIsYoutube?ytPluginGenuineExit&&_playbackmanager.default.getCurrentPlayer()===ytPluginCapturedPlayer&&ytPluginCapturedPlayer.ytGeneration===ytPluginGeneration:this.enableStopOnBack)&&\"true\"!==(null==options||null==(statsOverlay=options.newViewInfo)||null==(statsOverlay=statsOverlay.params)?void 0:statsOverlay.asDialog)?";
             const string stopBefore =
                 "statsOverlay=this.currentPlayer,this.releaseCurrentPlayer(),null!=statsOverlay&&statsOverlay.isLocalPlayer&&_appsettings.default.enableVideoUnderUI()?_approuter.default.setTransparency(\"backdrop\"):statsOverlay&&_playbackmanager.default.stop(statsOverlay)";
             const string stopAfter =
-                "statsOverlay=this.currentPlayer,this.releaseCurrentPlayer(),ytPluginIsYoutube?statsOverlay===ytPluginCapturedPlayer&&_playbackmanager.default.getCurrentPlayer()===ytPluginCapturedPlayer&&ytPluginCapturedPlayer.ytGeneration20260908===ytPluginGeneration?/*ytPluginOsdBackStop20260908*/_playbackmanager.default.stop(ytPluginCapturedPlayer):void 0:null!=statsOverlay&&statsOverlay.isLocalPlayer&&_appsettings.default.enableVideoUnderUI()?_approuter.default.setTransparency(\"backdrop\"):statsOverlay&&_playbackmanager.default.stop(statsOverlay)";
+                "statsOverlay=this.currentPlayer,this.releaseCurrentPlayer(),ytPluginIsYoutube?statsOverlay===ytPluginCapturedPlayer&&_playbackmanager.default.getCurrentPlayer()===ytPluginCapturedPlayer&&ytPluginCapturedPlayer.ytGeneration===ytPluginGeneration?/*ytPluginOsdBackStop*/_playbackmanager.default.stop(ytPluginCapturedPlayer):void 0:null!=statsOverlay&&statsOverlay.isLocalPlayer&&_appsettings.default.enableVideoUnderUI()?_approuter.default.setTransparency(\"backdrop\"):statsOverlay&&_playbackmanager.default.stop(statsOverlay)";
 
             var patched = source;
             return ReplaceRequired(ref patched, pauseStartBefore, pauseStartAfter, "videoosd YouTube Back exit state")
@@ -164,10 +164,7 @@ namespace Emby.YouTubePlugin
                     StringComparison.Ordinal);
             }
 
-            // The playback manager normally stops before it calls a local
-            // player's subtitle setter when no Emby MediaStream exists. Route
-            // only this server-served YouTube player module through a new URL
-            // so a fresh web session cannot reuse the pre-fix module cache.
+            // Load the playback manager and player from the same build.
             if (!patched.Contains($"playbackmanager.js{token}", StringComparison.Ordinal))
             {
                 if (!ReplaceRequired(
@@ -191,7 +188,7 @@ namespace Emby.YouTubePlugin
             const string before =
                 "self.setSubtitleStreamIndex=function(index,player,refreshMediaSource){if((player=player||self._currentPlayer)&&!player.isLocalPlayer)return player.setSubtitleStreamIndex(index,refreshMediaSource);";
             const string after =
-                "self.setSubtitleStreamIndex=function(index,player,refreshMediaSource){if((player=player||self._currentPlayer)&&\"youtubeplayer\"===player.id&&-1===index&&\"function\"==typeof player.setSubtitleStreamIndex)return/*ytPluginCaptionCommand20260919*/player.setSubtitleStreamIndex(-1,!1);if(player&&!player.isLocalPlayer)return player.setSubtitleStreamIndex(index,refreshMediaSource);";
+                "self.setSubtitleStreamIndex=function(index,player,refreshMediaSource){if((player=player||self._currentPlayer)&&\"youtubeplayer\"===player.id&&-1===index&&\"function\"==typeof player.setSubtitleStreamIndex)return/*ytPluginCaptionCommand*/player.setSubtitleStreamIndex(-1,!1);if(player&&!player.isLocalPlayer)return player.setSubtitleStreamIndex(index,refreshMediaSource);";
 
             var patched = source;
             return ReplaceRequired(
@@ -219,7 +216,7 @@ namespace Emby.YouTubePlugin
             {
                 if (!ReplaceRequired(ref patched,
                         currentStart,
-                        "var tag,firstScriptTag,params=new URLSearchParams(options.url.split(\"?\")[1]),startSeconds=ytPluginStartSeconds20260606(params);",
+                        "var tag,firstScriptTag,params=new URLSearchParams(options.url.split(\"?\")[1]),startSeconds=ytPluginStartSeconds(params);",
                         "iframe 4.10 parse start"))
                 {
                     return source;
@@ -237,7 +234,7 @@ namespace Emby.YouTubePlugin
 
                 if (!ReplaceRequired(ref patched,
                         "params=new URLSearchParams(options.url.split(\"?\")[1]),window.onYouTubeIframeAPIReady=function(){",
-                        "params=new URLSearchParams(options.url.split(\"?\")[1]),startSeconds=ytPluginStartSeconds20260606(params),window.onYouTubeIframeAPIReady=function(){",
+                        "params=new URLSearchParams(options.url.split(\"?\")[1]),startSeconds=ytPluginStartSeconds(params),window.onYouTubeIframeAPIReady=function(){",
                         "iframe conditional parse start"))
                 {
                     return source;
@@ -249,7 +246,7 @@ namespace Emby.YouTubePlugin
             {
                 if (!ReplaceRequired(ref patched,
                         currentReady,
-                        "}else{ytPluginDiag20260606(\"if-ready\");ytPluginStartCaptionGuard20260822(instance,event.target);event.target.playVideo()}},onStateChange:function(event){",
+                        "}else{ytPluginDiag(\"if-ready\");ytPluginStartCaptionGuard(instance,event.target);event.target.playVideo()}},onStateChange:function(event){",
                         "iframe 4.10 play on ready"))
                 {
                     return source;
@@ -257,7 +254,7 @@ namespace Emby.YouTubePlugin
             }
             else if (!ReplaceRequired(ref patched,
                          "):event.target.playVideo()},onStateChange:function(event){",
-                         "):(ytPluginDiag20260606(\"if-ready\"),ytPluginStartCaptionGuard20260822(instance,event.target),event.target.playVideo())},onStateChange:function(event){",
+                         "):(ytPluginDiag(\"if-ready\"),ytPluginStartCaptionGuard(instance,event.target),event.target.playVideo())},onStateChange:function(event){",
                          "iframe conditional play on ready"))
             {
                 return source;
@@ -265,7 +262,7 @@ namespace Emby.YouTubePlugin
 
             if (!ReplaceRequired(ref patched,
                     "},onStateChange:function(event){",
-                    "},onApiChange:function(event){ytPluginForceCaptionsOff20260822(event.target)},onStateChange:function(event){ytPluginForceCaptionsOff20260822(event.target);",
+                    "},onApiChange:function(event){ytPluginForceCaptionsOff(event.target)},onStateChange:function(event){ytPluginForceCaptionsOff(event.target);",
                     "iframe permanent caption-off events"))
             {
                 return source;
@@ -273,7 +270,7 @@ namespace Emby.YouTubePlugin
 
             if (!ReplaceRequired(ref patched,
                     "playerVars:Object.assign({},playerVars)}",
-                    "playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)}",
+                    "playerVars:ytPluginPlayerVars(playerVars,startSeconds)}",
                     "iframe playerVars start/inline/jsapi/controls"))
             {
                 return source;
@@ -281,7 +278,7 @@ namespace Emby.YouTubePlugin
 
             if (!ReplaceRequired(ref patched,
                     "YoutubePlayer.prototype.setSubtitleStreamIndex=function(index){},",
-                    "YoutubePlayer.prototype.setSubtitleStreamIndex=function(index){ytPluginStartCaptionGuard20260822(this,this.currentYoutubePlayer);return Promise.resolve()},",
+                    "YoutubePlayer.prototype.setSubtitleStreamIndex=function(index){ytPluginStartCaptionGuard(this,this.currentYoutubePlayer);return Promise.resolve()},",
                     "iframe permanent caption-off selection"))
             {
                 return source;
@@ -289,7 +286,7 @@ namespace Emby.YouTubePlugin
 
             if (!ReplaceRequired(ref patched,
                     "function onEndedInternal(instance,triggerStopped){",
-                    "function onEndedInternal(instance,triggerStopped){ytPluginStopCaptionGuard20260822(instance);",
+                    "function onEndedInternal(instance,triggerStopped){ytPluginStopCaptionGuard(instance);",
                     "iframe caption guard cleanup on end"))
             {
                 return source;
@@ -297,7 +294,7 @@ namespace Emby.YouTubePlugin
 
             if (!ReplaceRequired(ref patched,
                     "function stopInternal(instance,destroyPlayer,triggerStopped){",
-                    "function stopInternal(instance,destroyPlayer,triggerStopped){ytPluginStopCaptionGuard20260822(instance);",
+                    "function stopInternal(instance,destroyPlayer,triggerStopped){ytPluginStopCaptionGuard(instance);",
                     "iframe caption guard cleanup on stop"))
             {
                 return source;
@@ -305,7 +302,7 @@ namespace Emby.YouTubePlugin
 
             if (!ReplaceRequired(ref patched,
                     "YoutubePlayer.prototype.destroy=function(){var dlg=this.videoDialog;",
-                    "YoutubePlayer.prototype.destroy=function(){ytPluginStopCaptionGuard20260822(this);var dlg=this.videoDialog;",
+                    "YoutubePlayer.prototype.destroy=function(){ytPluginStopCaptionGuard(this);var dlg=this.videoDialog;",
                     "iframe caption guard cleanup on destroy"))
             {
                 return source;
@@ -313,7 +310,7 @@ namespace Emby.YouTubePlugin
 
             if (!ReplaceRequired(ref patched,
                     "onError:function(event){console.log(\"youtubeplayer, received error code during playback : \"+event.data);",
-                    "onError:function(event){ytPluginStopCaptionGuard20260822(instance);console.log(\"youtubeplayer, received error code during playback : \"+event.data);",
+                    "onError:function(event){ytPluginStopCaptionGuard(instance);console.log(\"youtubeplayer, received error code during playback : \"+event.data);",
                     "iframe caption guard cleanup on error"))
             {
                 return source;
@@ -338,15 +335,15 @@ namespace Emby.YouTubePlugin
 
             ReplaceOptional(ref patched,
                 "if(event.data===YT.PlayerState.PLAYING){var rejectFn=reject;",
-                "if(event.data===YT.PlayerState.PLAYING){ytPluginDiag20260606(\"if-playing\");var rejectFn=reject;");
+                "if(event.data===YT.PlayerState.PLAYING){ytPluginDiag(\"if-playing\");var rejectFn=reject;");
 
             // Diagnostic beacons at the iframe player's own console.log points.
             ReplaceOptional(ref patched,
                 "console.log(\"youtube playing: \"+options.url)",
-                "(ytPluginDiag20260606(\"if-play\"),console.log(\"youtube playing: \"+options.url))");
+                "(ytPluginDiag(\"if-play\"),console.log(\"youtube playing: \"+options.url))");
             ReplaceOptional(ref patched,
                 "console.log(\"youtubeplayer, received error code during playback : \"+event.data)",
-                "(ytPluginDiag20260606(\"if-err-\"+event.data),console.log(\"youtubeplayer, received error code during playback : \"+event.data))");
+                "(ytPluginDiag(\"if-err-\"+event.data),console.log(\"youtubeplayer, received error code during playback : \"+event.data))");
 
             PatchLocalPlayerFlag(ref patched, "iframe");
             if (!PatchCanPlayItem(ref patched, "iframe"))
@@ -362,48 +359,48 @@ namespace Emby.YouTubePlugin
             var patched = source;
             var replacements = new (string Before, string After)[]
             {
-                ("function onEndedInternal(instance,triggerStopped){ytPluginStopCaptionGuard20260822(instance);!function(instance){instance.timeUpdateInterval&&instance.timeUpdateInterval.destroy(),instance.timeUpdateInterval=null}(instance);var resizeListener=instance.resizeListener;resizeListener&&(window.removeEventListener(\"resize\",resizeListener),window.removeEventListener(\"orientationChange\",resizeListener),instance.resizeListener=null),triggerStopped&&_events.default.trigger(instance,\"stopped\",[{}]),instance.currentYoutubePlayer&&instance.currentYoutubePlayer.destroy(),instance.currentYoutubePlayer=null}",
-                 "function onEndedInternal(instance,triggerStopped){ytPluginDisposePlayback20260908(instance,triggerStopped)}"),
-                ("function stopInternal(instance,destroyPlayer,triggerStopped){ytPluginStopCaptionGuard20260822(instance);var currentYoutubePlayer=instance.currentYoutubePlayer;currentYoutubePlayer&&(currentYoutubePlayer.stopVideo&&currentYoutubePlayer.stopVideo(),onEndedInternal(instance,triggerStopped)),destroyPlayer&&instance.destroy()}",
-                 "function stopInternal(instance,destroyPlayer,triggerStopped){ytPluginDisposePlayback20260908(instance,triggerStopped)}"),
-                ("YoutubePlayer.prototype.destroy=function(){ytPluginStopCaptionGuard20260822(this);var dlg=this.videoDialog;dlg&&(this.videoDialog=null,dlg.parentNode.removeChild(dlg))}",
-                 "YoutubePlayer.prototype.destroy=function(){ytPluginDisposePlayback20260908(this,!1)}"),
+                ("function onEndedInternal(instance,triggerStopped){ytPluginStopCaptionGuard(instance);!function(instance){instance.timeUpdateInterval&&instance.timeUpdateInterval.destroy(),instance.timeUpdateInterval=null}(instance);var resizeListener=instance.resizeListener;resizeListener&&(window.removeEventListener(\"resize\",resizeListener),window.removeEventListener(\"orientationChange\",resizeListener),instance.resizeListener=null),triggerStopped&&_events.default.trigger(instance,\"stopped\",[{}]),instance.currentYoutubePlayer&&instance.currentYoutubePlayer.destroy(),instance.currentYoutubePlayer=null}",
+                 "function onEndedInternal(instance,triggerStopped){ytPluginDisposePlayback(instance,triggerStopped)}"),
+                ("function stopInternal(instance,destroyPlayer,triggerStopped){ytPluginStopCaptionGuard(instance);var currentYoutubePlayer=instance.currentYoutubePlayer;currentYoutubePlayer&&(currentYoutubePlayer.stopVideo&&currentYoutubePlayer.stopVideo(),onEndedInternal(instance,triggerStopped)),destroyPlayer&&instance.destroy()}",
+                 "function stopInternal(instance,destroyPlayer,triggerStopped){ytPluginDisposePlayback(instance,triggerStopped)}"),
+                ("YoutubePlayer.prototype.destroy=function(){ytPluginStopCaptionGuard(this);var dlg=this.videoDialog;dlg&&(this.videoDialog=null,dlg.parentNode.removeChild(dlg))}",
+                 "YoutubePlayer.prototype.destroy=function(){ytPluginDisposePlayback(this,!1)}"),
                 ("function setCurrentSrc(instance,elem,options,signal){return",
-                 "function setCurrentSrc(instance,elem,options,signal){var ytGeneration=(instance.ytGeneration20260908||0)+1;instance.ytGeneration20260908=ytGeneration;instance.ytApiCreated20260908=0;instance.ytReadyHandled20260908=0;return"),
+                 "function setCurrentSrc(instance,elem,options,signal){var ytGeneration=(instance.ytGeneration||0)+1;instance.ytGeneration=ytGeneration;instance.ytApiCreated=0;instance.ytReadyHandled=0;return"),
                 ("new Promise(function(resolve,reject){try{null!=signal&&signal.throwIfAborted()}",
-                 "new Promise(function(resolve,reject){instance.ytStartReject20260908=function(){if(reject){var fn=reject;reject=null;resolve=null;var err=new Error(\"YouTube playback stopped\");err.name=\"AbortError\";fn(err)}};instance.ytAbortSignal20260908=signal;instance.ytAbortHandler20260908=function(){instance.ytGeneration20260908===ytGeneration&&ytPluginDisposePlayback20260908(instance,!1)};signal&&signal.addEventListener&&signal.addEventListener(\"abort\",instance.ytAbortHandler20260908,{once:!0});try{null!=signal&&signal.throwIfAborted()}"),
+                 "new Promise(function(resolve,reject){instance.ytStartReject=function(){if(reject){var fn=reject;reject=null;resolve=null;var err=new Error(\"YouTube playback stopped\");err.name=\"AbortError\";fn(err)}};instance.ytAbortSignal=signal;instance.ytAbortHandler=function(){instance.ytGeneration===ytGeneration&&ytPluginDisposePlayback(instance,!1)};signal&&signal.addEventListener&&signal.addEventListener(\"abort\",instance.ytAbortHandler,{once:!0});try{null!=signal&&signal.throwIfAborted()}"),
                 ("window.onYouTubeIframeAPIReady=function(){try{",
-                 "window.onYouTubeIframeAPIReady=function(){if(instance.ytGeneration20260908!==ytGeneration||!instance.videoDialog||instance.ytApiCreated20260908===ytGeneration)return;instance.ytApiCreated20260908=ytGeneration;try{"),
+                 "window.onYouTubeIframeAPIReady=function(){if(instance.ytGeneration!==ytGeneration||!instance.videoDialog||instance.ytApiCreated===ytGeneration)return;instance.ytApiCreated=ytGeneration;try{"),
                 ("onReady:function(event){if(signal.aborted)",
-                 "onReady:function(event){if(instance.ytGeneration20260908!==ytGeneration||!instance.videoDialog||instance.ytReadyHandled20260908===ytGeneration)return;instance.ytReadyHandled20260908=ytGeneration;if(signal.aborted)"),
-                ("onStateChange:function(event){ytPluginForceCaptionsOff20260822(event.target);",
-                 "onStateChange:function(event){if(instance.ytGeneration20260908!==ytGeneration)return;ytPluginForceCaptionsOff20260822(event.target);"),
-                ("onApiChange:function(event){ytPluginForceCaptionsOff20260822(event.target)}",
-                 "onApiChange:function(event){instance.ytGeneration20260908===ytGeneration&&ytPluginForceCaptionsOff20260822(event.target)}"),
-                ("onError:function(event){ytPluginStopCaptionGuard20260822(instance);",
-                 "onError:function(event){if(instance.ytGeneration20260908!==ytGeneration)return;ytPluginStopCaptionGuard20260822(instance);")
+                 "onReady:function(event){if(instance.ytGeneration!==ytGeneration||!instance.videoDialog||instance.ytReadyHandled===ytGeneration)return;instance.ytReadyHandled=ytGeneration;if(signal.aborted)"),
+                ("onStateChange:function(event){ytPluginForceCaptionsOff(event.target);",
+                 "onStateChange:function(event){if(instance.ytGeneration!==ytGeneration)return;ytPluginForceCaptionsOff(event.target);"),
+                ("onApiChange:function(event){ytPluginForceCaptionsOff(event.target)}",
+                 "onApiChange:function(event){instance.ytGeneration===ytGeneration&&ytPluginForceCaptionsOff(event.target)}"),
+                ("onError:function(event){ytPluginStopCaptionGuard(instance);",
+                 "onError:function(event){if(instance.ytGeneration!==ytGeneration)return;ytPluginStopCaptionGuard(instance);")
             };
             foreach (var replacement in replacements)
             {
                 if (!ReplaceRequired(ref patched, replacement.Before, replacement.After, "iframe playback teardown"))
                     return source;
             }
-            return patched.Replace("function ytPluginPatch20260606(){return 1}",
-                "function ytPluginPatch20260606(){return 1}" + IframeTeardownHelper, StringComparison.Ordinal);
+            return patched.Replace("function ytPluginPatch(){return 1}",
+                "function ytPluginPatch(){return 1}" + IframeTeardownHelper, StringComparison.Ordinal);
         }
 
         private const string IframeTeardownHelper = @"
-function ytPluginDisposePlayback20260908(instance,triggerStopped){
+function ytPluginDisposePlayback(instance,triggerStopped){
     var player=instance.currentYoutubePlayer,dlg=instance.videoDialog,
         timer=instance.timeUpdateInterval,resize=instance.resizeListener,
-        signal=instance.ytAbortSignal20260908,abort=instance.ytAbortHandler20260908,
-        reject=instance.ytStartReject20260908,active=!!(player||dlg||reject);
-    instance.ytGeneration20260908=(instance.ytGeneration20260908||0)+1;
+        signal=instance.ytAbortSignal,abort=instance.ytAbortHandler,
+        reject=instance.ytStartReject,active=!!(player||dlg||reject);
+    instance.ytGeneration=(instance.ytGeneration||0)+1;
     instance.currentYoutubePlayer=null;instance.videoDialog=null;
     instance.timeUpdateInterval=null;instance.resizeListener=null;
-    instance.ytAbortSignal20260908=null;instance.ytAbortHandler20260908=null;
-    instance.ytStartReject20260908=null;
-    ytPluginStopCaptionGuard20260822(instance);
+    instance.ytAbortSignal=null;instance.ytAbortHandler=null;
+    instance.ytStartReject=null;
+    ytPluginStopCaptionGuard(instance);
     try{signal&&abort&&signal.removeEventListener('abort',abort)}catch(e){}
     try{timer&&timer.destroy()}catch(e){}
     try{resize&&(window.removeEventListener('resize',resize),window.removeEventListener('orientationChange',resize))}catch(e){}
@@ -447,10 +444,10 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
 
             ReplaceOptional(ref patched,
                 "switch(event){case\"youtubePlayerReady\":",
-                "switch(event){case\"youtubeAutoplayBlocked\":ytPluginDiag20260606(\"wv-autoplay-blocked\");break;"
-                    + "case\"youtubeAutoplayRetryMuted\":ytPluginDiag20260606(\"wv-autoplay-retry-muted\");break;"
-                    + "case\"youtubeAutoplayRetryFailed\":ytPluginDiag20260606(\"wv-autoplay-retry-failed\");break;"
-                    + "case\"youtubeAutoplayRecoveredMuted\":ytPluginDiag20260606(\"wv-autoplay-recovered-muted\");break;"
+                "switch(event){case\"youtubeAutoplayBlocked\":ytPluginDiag(\"wv-autoplay-blocked\");break;"
+                    + "case\"youtubeAutoplayRetryMuted\":ytPluginDiag(\"wv-autoplay-retry-muted\");break;"
+                    + "case\"youtubeAutoplayRetryFailed\":ytPluginDiag(\"wv-autoplay-retry-failed\");break;"
+                    + "case\"youtubeAutoplayRecoveredMuted\":ytPluginDiag(\"wv-autoplay-recovered-muted\");break;"
                     + "case\"youtubePlayerReady\":");
 
             if (!ReplaceRequired(ref patched,
@@ -487,7 +484,7 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
 
             if (!ReplaceRequired(ref patched,
                     "var _instance$videoDialog=null==(_instance$videoDialog=this.videoDialog)?void 0:_instance$videoDialog.querySelector(\"iframe\");_instance$videoDialog&&sendMessage(_instance$videoDialog,\"playVideo\");break;",
-                    "var startSeconds=null==lastPlayerData?void 0:lastPlayerData.startTime,_instance$videoDialog=null==(_instance$videoDialog=this.videoDialog)?void 0:_instance$videoDialog.querySelector(\"iframe\");ytPluginDiag20260606(\"wv-ready\"),_instance$videoDialog&&!lastPlayerData.ytReadyHandled20260908&&(lastPlayerData.ytReadyHandled20260908=!0,lastPlayerData.startTime=0,startSeconds>0&&sendMessage(_instance$videoDialog,\"seekTo\",[startSeconds,!0]),sendMessage(_instance$videoDialog,\"playVideo\"));break;",
+                    "var startSeconds=null==lastPlayerData?void 0:lastPlayerData.startTime,_instance$videoDialog=null==(_instance$videoDialog=this.videoDialog)?void 0:_instance$videoDialog.querySelector(\"iframe\");ytPluginDiag(\"wv-ready\"),_instance$videoDialog&&!lastPlayerData.ytReadyHandled&&(lastPlayerData.ytReadyHandled=!0,lastPlayerData.startTime=0,startSeconds>0&&sendMessage(_instance$videoDialog,\"seekTo\",[startSeconds,!0]),sendMessage(_instance$videoDialog,\"playVideo\"));break;",
                     "webview seek on ready"))
             {
                 return source;
@@ -522,7 +519,7 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
 
                 if (!ReplaceRequired(ref patched,
                         "else instance.playerData={resolve:resolve,reject:reject,signal:signal},function(instance,options){",
-                        "else params=new URLSearchParams(options.url.split(\"?\")[1]),instance.playerData={resolve:resolve,reject:reject,signal:signal,startTime:ytPluginStartSeconds20260606(params)},function(instance,options,params){",
+                        "else params=new URLSearchParams(options.url.split(\"?\")[1]),instance.playerData={resolve:resolve,reject:reject,signal:signal,startTime:ytPluginStartSeconds(params)},function(instance,options,params){",
                         "webview 4.10 parse start"))
                 {
                     return source;
@@ -548,7 +545,7 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
 
                 if (!ReplaceRequired(ref patched,
                         "signal.aborted?reject(getSignalRejectReason(signal)):(instance.playerData={resolve:resolve,reject:reject,signal:signal},function(instance,options){var dlg=document.querySelector(\".youtubePlayerContainer\"),instance=(dlg||((dlg=document.createElement(\"div\")).classList.add(\"youtubePlayerContainer\"),document.body.insertBefore(dlg,document.body.firstChild),instance.videoDialog=dlg),window.removeEventListener(\"message\",instance.boundOnWindowMessage),window.addEventListener(\"message\",instance.boundOnWindowMessage),new URLSearchParams(options.url.split(\"?\")[1]).get(\"v\"));",
-                        "signal.aborted?reject(getSignalRejectReason(signal)):(params=new URLSearchParams(options.url.split(\"?\")[1]),instance.playerData={resolve:resolve,reject:reject,signal:signal,startTime:ytPluginStartSeconds20260606(params)},function(instance,options,params){var dlg=document.querySelector(\".youtubePlayerContainer\"),instance=(dlg||((dlg=document.createElement(\"div\")).classList.add(\"youtubePlayerContainer\"),document.body.insertBefore(dlg,document.body.firstChild),instance.videoDialog=dlg),window.removeEventListener(\"message\",instance.boundOnWindowMessage),window.addEventListener(\"message\",instance.boundOnWindowMessage),params.get(\"v\"));",
+                        "signal.aborted?reject(getSignalRejectReason(signal)):(params=new URLSearchParams(options.url.split(\"?\")[1]),instance.playerData={resolve:resolve,reject:reject,signal:signal,startTime:ytPluginStartSeconds(params)},function(instance,options,params){var dlg=document.querySelector(\".youtubePlayerContainer\"),instance=(dlg||((dlg=document.createElement(\"div\")).classList.add(\"youtubePlayerContainer\"),document.body.insertBefore(dlg,document.body.firstChild),instance.videoDialog=dlg),window.removeEventListener(\"message\",instance.boundOnWindowMessage),window.addEventListener(\"message\",instance.boundOnWindowMessage),params.get(\"v\"));",
                         "webview conditional parse start"))
                 {
                     return source;
@@ -570,13 +567,13 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
             // Diagnostic beacons at the webview player's own console.log points.
             ReplaceOptional(ref patched,
                 "console.log(\"youtube playing: \"+options.url)",
-                "(ytPluginDiag20260606(\"wv-play\"),console.log(\"youtube playing: \"+options.url))");
+                "(ytPluginDiag(\"wv-play\"),console.log(\"youtube playing: \"+options.url))");
             ReplaceOptional(ref patched,
                 "console.log(\"youtubeData: \"+youtubeData)",
-                "(ytPluginDiag20260606(\"wv-state-\"+youtubeData),console.log(\"youtubeData: \"+youtubeData))");
+                "(ytPluginDiag(\"wv-state-\"+youtubeData),console.log(\"youtubeData: \"+youtubeData))");
             ReplaceOptional(ref patched,
                 "console.log(\"youtubeplayer, received error code during playback : \"+youtubeData)",
-                "(ytPluginDiag20260606(\"wv-err-\"+youtubeData),console.log(\"youtubeplayer, received error code during playback : \"+youtubeData))");
+                "(ytPluginDiag(\"wv-err-\"+youtubeData),console.log(\"youtubeplayer, received error code during playback : \"+youtubeData))");
 
             PatchLocalPlayerFlag(ref patched, "webview");
             if (!PatchCanPlayItem(ref patched, "webview"))
@@ -643,28 +640,28 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
 
         private static bool PatchCanPlayItem(ref string source, string moduleName)
         {
-            if (source.Contains("return ytPluginCanPlayItem20260606(item)", StringComparison.Ordinal))
+            if (source.Contains("return ytPluginCanPlayItem(item)", StringComparison.Ordinal))
                 return true;
 
             var patched = false;
             patched |= ReplaceOptional(ref source,
                 "canPlayItem:function(item){return!1}",
-                "canPlayItem:function(item){return ytPluginCanPlayItem20260606(item)}");
+                "canPlayItem:function(item){return ytPluginCanPlayItem(item)}");
             patched |= ReplaceOptional(ref source,
                 "canPlayItem:function(){return!1}",
-                "canPlayItem:function(item){return ytPluginCanPlayItem20260606(item)}");
+                "canPlayItem:function(item){return ytPluginCanPlayItem(item)}");
             patched |= ReplaceOptional(ref source,
                 "canPlayItem(item){return!1}",
-                "canPlayItem(item){return ytPluginCanPlayItem20260606(item)}");
+                "canPlayItem(item){return ytPluginCanPlayItem(item)}");
             patched |= ReplaceOptional(ref source,
                 "canPlayItem(){return!1}",
-                "canPlayItem(item){return ytPluginCanPlayItem20260606(item)}");
+                "canPlayItem(item){return ytPluginCanPlayItem(item)}");
             patched |= ReplaceOptional(ref source,
                 "YoutubePlayer.prototype.canPlayItem=function(item){return!1}",
-                "YoutubePlayer.prototype.canPlayItem=function(item){return ytPluginCanPlayItem20260606(item)}");
+                "YoutubePlayer.prototype.canPlayItem=function(item){return ytPluginCanPlayItem(item)}");
             patched |= ReplaceOptional(ref source,
                 "YoutubePlayer.prototype.canPlayItem=function(){return!1}",
-                "YoutubePlayer.prototype.canPlayItem=function(item){return ytPluginCanPlayItem20260606(item)}");
+                "YoutubePlayer.prototype.canPlayItem=function(item){return ytPluginCanPlayItem(item)}");
 
             if (!patched && _optionalPatchLogsRemaining > 0)
             {
@@ -678,11 +675,11 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
         private static void ApplyIframeHostOptionsWrap(ref string source)
         {
             const string startOld = "new YT.Player(\"player\",{height:";
-            const string startNew = "new YT.Player(\"player\",Object.assign({},ytPluginHostOptions20260617(),{height:";
-            const string resizeEndOld = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)}),(resizeListener=";
-            const string resizeEndNew = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)})),(resizeListener=";
-            const string currentEndOld = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)}),instance.resizeListener);";
-            const string currentEndNew = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)})),instance.resizeListener);";
+            const string startNew = "new YT.Player(\"player\",Object.assign({},ytPluginHostOptions(),{height:";
+            const string resizeEndOld = "},playerVars:ytPluginPlayerVars(playerVars,startSeconds)}),(resizeListener=";
+            const string resizeEndNew = "},playerVars:ytPluginPlayerVars(playerVars,startSeconds)})),(resizeListener=";
+            const string currentEndOld = "},playerVars:ytPluginPlayerVars(playerVars,startSeconds)}),instance.resizeListener);";
+            const string currentEndNew = "},playerVars:ytPluginPlayerVars(playerVars,startSeconds)})),instance.resizeListener);";
 
             // Both edits balance each other (opening wrap + its closing paren),
             // so commit only when BOTH anchors are present. A partial apply can
@@ -783,28 +780,21 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
             return queryStart >= 0 ? normalized.Substring(0, queryStart) : normalized;
         }
 
-        // Full four-part version plus a dashboard patch revision: hotfix deploys can keep
-        // the same assembly version, but browsers must still refetch patched modules.
-        private static string PluginVersion =>
-            typeof(DashboardModulePatcher).Assembly.GetName().Version?.ToString() ?? "0.0.0.0";
-
-        private const string DashboardPatchRevision = "20261230-youtube-details-v16";
-
-        private static string PluginCacheQueryPart =>
-            $"ytplugin={PluginVersion}&ytpatch={DashboardPatchRevision}";
+        // Bind module URLs to the same preview and source revision as the DLL.
+        private static readonly string PluginCacheQueryPart = "ytplugin=" + Uri.EscapeDataString(Plugin.BuildVersion);
 
         private const string PlayerPatchHelpers =
-            "function ytPluginPatch20260606(){return 1}"
-            + "function ytPluginStartSeconds20260606(params){var raw=params.get(\"start\")||params.get(\"t\");if(!raw)return 0;if(/^\\d+$/.test(raw))return parseInt(raw,10);var match=/^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s?)?$/.exec(raw);return match?3600*parseInt(match[1]||\"0\",10)+60*parseInt(match[2]||\"0\",10)+parseInt(match[3]||\"0\",10):0}"
-            + "function ytPluginCanPlayItem20260606(item){try{var yt=/^(https?:\\/\\/)?([^\\/]+\\.)?(youtube\\.com|youtu\\.be)\\//i,sources=item&&(item.MediaSources||item.mediaSources)||[];for(var i=0;i<sources.length;i++){var source=sources[i]||{},path=source.Path||source.path||source.DirectStreamUrl||source.directStreamUrl;if(path&&yt.test(path))return!0}var path=item&&(item.Path||item.path);return!!(path&&yt.test(path))}catch(e){return!1}}"
-            + "function ytPluginPlayerVars20260822(playerVars,startSeconds){var result=Object.assign({},playerVars,{enablejsapi:1,playsinline:1,controls:1,disablekb:0,cc_load_policy:0,origin:window.location.origin,widget_referrer:window.location.href});delete result.cc_lang_pref;startSeconds>0&&(result.start=startSeconds);return result}"
-            + "function ytPluginForceCaptionsOff20260822(player){if(!player||player.ytPluginCaptionForceBusy20260822)return!1;var applied=!1;player.ytPluginCaptionForceBusy20260822=!0;try{try{typeof player.setOption===\"function\"&&(player.setOption(\"captions\",\"track\",{}),applied=!0)}catch(e){}try{typeof player.unloadModule===\"function\"&&(player.unloadModule(\"captions\"),applied=!0)}catch(e){}}finally{player.ytPluginCaptionForceBusy20260822=!1}return applied}"
-            + "function ytPluginStopCaptionGuard20260822(instance){try{if(!instance)return;var timers=instance.ytCaptionOffTimers||[];for(var i=0;i<timers.length;i++)clearTimeout(timers[i]);instance.ytCaptionOffTimers=[];instance.ytCaptionOffInterval&&(clearInterval(instance.ytCaptionOffInterval),instance.ytCaptionOffInterval=0);instance.ytCaptionOffPlayer=null}catch(e){}}"
-            + "function ytPluginStartCaptionGuard20260822(instance,player){try{if(!instance||!instance.videoDialog||!player)return;ytPluginStopCaptionGuard20260822(instance);instance.ytCaptionOffPlayer=player;var keep=function(){instance.videoDialog&&instance.ytCaptionOffPlayer===player&&instance.currentYoutubePlayer===player&&ytPluginForceCaptionsOff20260822(player)};keep();instance.ytCaptionOffTimers=[100,500,1500,4000].map(function(delay){return setTimeout(keep,delay)});instance.ytCaptionOffInterval=setInterval(keep,2000)}catch(e){}}"
+            "function ytPluginPatch(){return 1}"
+            + "function ytPluginStartSeconds(params){var raw=params.get(\"start\")||params.get(\"t\");if(!raw)return 0;if(/^\\d+$/.test(raw))return parseInt(raw,10);var match=/^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s?)?$/.exec(raw);return match?3600*parseInt(match[1]||\"0\",10)+60*parseInt(match[2]||\"0\",10)+parseInt(match[3]||\"0\",10):0}"
+            + "function ytPluginCanPlayItem(item){try{var yt=/^(https?:\\/\\/)?([^\\/]+\\.)?(youtube\\.com|youtu\\.be)\\//i,sources=item&&(item.MediaSources||item.mediaSources)||[];for(var i=0;i<sources.length;i++){var source=sources[i]||{},path=source.Path||source.path||source.DirectStreamUrl||source.directStreamUrl;if(path&&yt.test(path))return!0}var path=item&&(item.Path||item.path);return!!(path&&yt.test(path))}catch(e){return!1}}"
+            + "function ytPluginPlayerVars(playerVars,startSeconds){var result=Object.assign({},playerVars,{enablejsapi:1,playsinline:1,controls:1,disablekb:0,cc_load_policy:0,origin:window.location.origin,widget_referrer:window.location.href});delete result.cc_lang_pref;startSeconds>0&&(result.start=startSeconds);return result}"
+            + "function ytPluginForceCaptionsOff(player){if(!player||player.ytPluginCaptionForceBusy)return!1;var applied=!1;player.ytPluginCaptionForceBusy=!0;try{try{typeof player.setOption===\"function\"&&(player.setOption(\"captions\",\"track\",{}),applied=!0)}catch(e){}try{typeof player.unloadModule===\"function\"&&(player.unloadModule(\"captions\"),applied=!0)}catch(e){}}finally{player.ytPluginCaptionForceBusy=!1}return applied}"
+            + "function ytPluginStopCaptionGuard(instance){try{if(!instance)return;var timers=instance.ytCaptionOffTimers||[];for(var i=0;i<timers.length;i++)clearTimeout(timers[i]);instance.ytCaptionOffTimers=[];instance.ytCaptionOffInterval&&(clearInterval(instance.ytCaptionOffInterval),instance.ytCaptionOffInterval=0);instance.ytCaptionOffPlayer=null}catch(e){}}"
+            + "function ytPluginStartCaptionGuard(instance,player){try{if(!instance||!instance.videoDialog||!player)return;ytPluginStopCaptionGuard(instance);instance.ytCaptionOffPlayer=player;var keep=function(){instance.videoDialog&&instance.ytCaptionOffPlayer===player&&instance.currentYoutubePlayer===player&&ytPluginForceCaptionsOff(player)};keep();instance.ytCaptionOffTimers=[100,500,1500,4000].map(function(delay){return setTimeout(keep,delay)});instance.ytCaptionOffInterval=setInterval(keep,2000)}catch(e){}}"
             // Diagnostic beacon: pings the server so the in-webview playback flow is
             // visible in the plugin log as [YT][DIAG] lines (client console is unreachable).
-            + "function ytPluginDiag20260606(m){try{new Image().src=\"modules/youtubeplayer/ytdiag.js?m=\"+encodeURIComponent(m)+\"&t=\"+Date.now()}catch(e){}}"
-            + "function ytPluginHostOptions20260617(){try{var ua=(globalThis.navigator&&navigator.userAgent)||\"\";if(!/AFT|Fire[ \\/-]?TV|Android[ \\/-]?TV/i.test(ua)&&/Android|SamsungBrowser/i.test(ua)){ytPluginDiag20260606(\"if-host-nocookie\");return{host:\"https://www.youtube-nocookie.com\"}}}catch(e){}return{}}";
+            + "function ytPluginDiag(m){try{new Image().src=\"modules/youtubeplayer/ytdiag.js?m=\"+encodeURIComponent(m)+\"&t=\"+Date.now()}catch(e){}}"
+            + "function ytPluginHostOptions(){try{var ua=(globalThis.navigator&&navigator.userAgent)||\"\";if(!/AFT|Fire[ \\/-]?TV|Android[ \\/-]?TV/i.test(ua)&&/Android|SamsungBrowser/i.test(ua)){ytPluginDiag(\"if-host-nocookie\");return{host:\"https://www.youtube-nocookie.com\"}}}catch(e){}return{}}";
 
     }
 }

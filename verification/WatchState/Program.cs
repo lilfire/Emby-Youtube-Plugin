@@ -43,8 +43,23 @@ if (args is ["--details", var web, var output])
         || DashboardModulePatcher.PatchItemDetails(original.Replace("getSpecialFeatures", "unsupported"))
             != original.Replace("getSpecialFeatures", "unsupported"))
         throw new Exception("Missing or partial item page patch");
+    var token = "?ytplugin=" + Uri.EscapeDataString(Plugin.BuildVersion) + "&ext=.js";
+    var app = File.ReadAllText(Path.Combine(web, "app.js"));
+    var shell = DashboardModulePatcher.PatchResource("app.js", app);
+    foreach (var module in new[] { "item/item.js", "modules/common/playback/playbackmanager.js",
+        "modules/youtubeplayer/plugin.js", "modules/youtubeplayer/plugin_webview.js", "videoosd/videoosd.js" })
+    {
+        if (!shell.Contains(module + token, StringComparison.Ordinal))
+            throw new Exception("Missing versioned module URL for " + module);
+        var source = File.ReadAllText(Path.Combine(web, module));
+        var once = DashboardModulePatcher.PatchResource(module, source);
+        if (once == source || DashboardModulePatcher.PatchResource(module, once) != once)
+            throw new Exception("Missing or repeated dashboard patch for " + module);
+    }
+    if (DashboardModulePatcher.PatchResource("app.js", shell) != shell)
+        throw new Exception("Repeated shell patch changed module URLs");
     File.WriteAllText(output, patched);
-    Console.WriteLine("PASS item module, repeated patch and unsupported client");
+    Console.WriteLine("PASS versioned module URLs, six repeatable patches and unsupported item client");
     return;
 }
 
