@@ -26,7 +26,7 @@ Enable **Personal YouTube** in the plugin settings and restart Emby. Users
 save channel IDs under **YouTube** in their Emby user menu. A saved personal
 API key takes priority over the server key. Keys remain on the server.
 
-Select **Skjul Shorts** and **Lagre og oppdater** in your YouTube user settings
+Select **Skjul Shorts** and **Lagre** in your YouTube user settings
 to hide Shorts in shared and personal channels for your account. You can use
 this without adding personal channels or an API key. Shorts are visible by
 default. Each account keeps its own choice, and older server-wide settings
@@ -37,7 +37,14 @@ Personal channels appear alongside shared channels in the owner's YouTube
 view. Each refresh reads YouTube metadata one channel at a time, up to the
 server's video limit per channel. The client receives the same official
 YouTube watch sources as shared content. No video downloads, media tools or
-local video library are required. Save to refresh immediately. Emby channel
+local video library are required.
+
+**Lagre** reuses your in-memory lists and fetches only new or missing channels.
+Removing a channel or switching keys keeps the other loaded lists. Changing
+**Skjul Shorts** filters cached videos and can check short clips with YouTube
+without spending Data API units. Hiding Shorts can leave fewer videos until the
+next refresh. To fetch every channel immediately, use **Flere valg → Oppdater
+alle kanaler**. This uses API quota. Emby channel
 scans refresh personal lists in the background at most once per 30 minutes.
 Restarting Emby rebuilds the in-memory list. This view does not index personal videos for global
 search, offline Sync or native watch history.

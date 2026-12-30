@@ -222,6 +222,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         public string? ApiKey { get; set; }
         public bool ClearApiKey { get; set; }
         public bool? HideShorts { get; set; }
+        public bool ForceRefresh { get; set; }
     }
     private static async Task<Input> ReadInput(Stream stream, bool deletion, CancellationToken cancellationToken)
     {
@@ -240,7 +241,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         {
             using var doc = JsonDocument.Parse(buffer.ToArray());
             if (doc.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException();
-            var allowed = deletion ? new[] { "ExpectedRevision" } : new[] { "ExpectedRevision", "Channels", "ApiKey", "ClearApiKey", "HideShorts" };
+            var allowed = deletion ? new[] { "ExpectedRevision" } : new[] { "ExpectedRevision", "Channels", "ApiKey", "ClearApiKey", "HideShorts", "ForceRefresh" };
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var property in doc.RootElement.EnumerateObject())
                 if (!allowed.Contains(property.Name, StringComparer.OrdinalIgnoreCase) || !seen.Add(property.Name))
@@ -258,10 +259,15 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         if (Owner() != owner) throw Error(HttpStatusCode.Unauthorized, "AuthenticationRequired", "Authentication required.");
         var view = Execute(() => _store.SaveCancellable(owner, input.ExpectedRevision!.Value, input.Channels!,
             input.ApiKey, input.ClearApiKey, PersonalYouTubeJobs.Current != null, Request.CancellationToken, input.HideShorts));
-        if (input.HideShorts.HasValue) PluginEntryPoint.RequestFolderWatchStateSync();
-        QuotaTracker.RefreshMembers();
-        PersonalYouTubeJobs.Current?.Notify(owner);
-        SyncPersonalHome();
+        var changed = view.Revision != input.ExpectedRevision;
+        if (changed)
+        {
+            if (input.HideShorts.HasValue) PluginEntryPoint.RequestFolderWatchStateSync();
+            QuotaTracker.RefreshMembers();
+            SyncPersonalHome();
+        }
+        if (changed || input.ForceRefresh)
+            PersonalYouTubeJobs.Current?.NotifySaved(owner, view.Revision, input.ForceRefresh);
         return view;
     });
     public Task<object> Post(DeletePersonalYouTubeProfile request) => Respond(async () => {

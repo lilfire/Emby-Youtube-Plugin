@@ -80,7 +80,7 @@ internal sealed partial class PersonalYouTubeCatalog
             // Resolve only IDs from this owner's persisted revision, never IDs supplied by a client.
             var tree = remote.For(owner);
             if (tree != null && tree.Identity.GenerationId == profile.GenerationId && tree.Identity.Revision == revision)
-                foreach (var node in tree.Items.Values)
+                foreach (var node in tree.Listings.Values.Select(listing => listing.Folder))
                     if (node.Parent == null && node.Name != node.ChannelId && !string.IsNullOrWhiteSpace(node.Name))
                         found[node.ChannelId] = new(node.ChannelId, node.Name, null, null, ChannelMatch.Thumbnail(node.Image));
             foreach (var batch in profile.Channels.Where(id => !found.ContainsKey(id)).Chunk(50))

@@ -178,6 +178,7 @@ internal static class CatalogChecks
                 snapshot.Revision, snapshot.KeyRevision, channels[0],
                 ids.Select(id => new PersonalYouTubeCatalog.Video(id, id, "")).ToArray(), null);
             var videos = await catalog.DetailsAsync(snapshot, page, default);
+            if (snapshot.HideShorts) videos = await catalog.WithoutShortsAsync(videos, default);
             return videos.Select(v => v.ProviderIds["YouTube"]).ToArray();
         }
         check("Default listing keeps Shorts without probes", (await Videos(other)).SequenceEqual(ids) && probes.IsEmpty);

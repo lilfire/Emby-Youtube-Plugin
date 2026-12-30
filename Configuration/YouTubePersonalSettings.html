@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs-settings5"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs-settings6"
      class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false"
      data-forcescrollbar="true" data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -123,7 +123,7 @@
                     <p class="ytPersonalStatus" role="status" aria-live="polite">Laster inn kanalene … Hvis siden ikke svarer, oppdater den i nettleseren.</p>
                     <p class="ytPersonalAvailability" role="status" aria-live="polite"></p>
                 </div>
-                <button is="emby-button" type="button" class="raised button-submit ytPersonalSave" disabled>Lagre og oppdater</button>
+                <button is="emby-button" type="button" class="raised button-submit ytPersonalSave" disabled>Lagre</button>
             </div>
             <h2>Mine kanaler <span class="ytCount"></span></h2>
             <p class="ytEmpty" hidden>Søk etter en kanal og velg Legg til.</p>
@@ -133,7 +133,9 @@
                 <summary>Flere valg</summary>
                 <p class="ytPersonalLimits"></p>
                 <p>Kanalene vises under YouTube i Emby. Videoene spilles av direkte fra YouTube.</p>
+                <p>En full oppdatering henter videolister for alle dine kanaler og bruker API-kvote.</p>
                 <div class="ytActions">
+                    <button is="emby-button" type="button" class="raised ytPersonalRefresh" disabled>Oppdater alle kanaler</button>
                     <button is="emby-button" type="button" class="raised ytPersonalReload">Last inn på nytt</button>
                     <button is="emby-button" type="button" class="raised ytPersonalDelete" disabled>Slett samlingen</button>
                     <button type="button" class="ytAction ytPersonalCancelDelete" hidden>Avbryt sletting</button>

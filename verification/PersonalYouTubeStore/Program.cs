@@ -50,6 +50,12 @@ try
         completed = true;
         return;
     }
+    if (args.Contains("--incremental"))
+    {
+        await IncrementalChecks.Run(Path.Combine(root, "incremental"), Check);
+        completed = true;
+        return;
+    }
     if (args.Contains("--quota"))
     {
         QuotaChecks.Run(Path.Combine(root, "quota"), Check);
@@ -231,6 +237,7 @@ try
     Check("Concurrent coverage preserves intersection instead of union", concurrentCoverage.Covers(new long[] { 1 }) && !concurrentCoverage.Covers(new long[] { 2 }));
     QuotaChecks.Run(Path.Combine(root, "quota"), Check);
     await CatalogChecks.Run(Path.Combine(root, "catalog"), Check);
+    await IncrementalChecks.Run(Path.Combine(root, "incremental"), Check);
     await JobChecks.Run(Path.Combine(root, "jobs"), Check);
     if (args.Contains("--buffer-youtube")) await VideoBufferChecks.Run(Path.Combine(root, "video-buffer"), Check);
     completed = true;

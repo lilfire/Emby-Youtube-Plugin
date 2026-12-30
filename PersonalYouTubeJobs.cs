@@ -134,6 +134,8 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         catch (AggregateException) { YouTubeChannel.LogPublic("[YT] Refresh cancellation callback failed."); }
     });
     internal void Notify(Guid owner) => Enqueue(owner, null);
+    internal void NotifySaved(Guid owner, long revision, bool forceRefresh = false)
+        => Enqueue(owner, null, revision, forceRefresh);
 
     internal void NotifyUpload(PersonalYouTubeRemote.Tree tree, HashSet<string> channels)
     {
@@ -146,26 +148,30 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         }
     }
 
-    private void Enqueue(Guid owner, HashSet<string>? onlyChannels)
+    private void Enqueue(Guid owner, HashSet<string>? onlyChannels, long? savedRevision = null, bool forceRefresh = false)
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             if(_disposed) return;
+            var profile = _profiles.Read(owner);
+            if(profile.Revision == 0 || savedRevision.HasValue && savedRevision != profile.Revision) return;
+            var needsSettings = profile.Channels.Length == 0 || (!profile.HasApiKey && !HasServerApiKey);
+            var terminal = profile.State == "Deleted" ? "Deleted" : needsSettings ? "WaitingForSettings" : null;
+            var snapshot = terminal == null ? _profiles.Prepare(owner) : null;
+            if (snapshot != null && snapshot.Revision != profile.Revision) return;
+            if (savedRevision.HasValue && snapshot != null && !forceRefresh)
+                onlyChannels = Remote?.ReuseSaved(snapshot);
             _owners.TryGetValue(owner, out var state);
             // A waiting job has not run, so nothing observes its token yet.
             if(state != null) { Retire(state.Current); state.Waiting?.Cancellation.Cancel(); }
-            var profile = _profiles.Read(owner);
-            if(profile.Revision == 0) return;
             Remote?.Invalidate(owner, profile.Revision);
-            var needsSettings = profile.Channels.Length == 0 || (!profile.HasApiKey && !HasServerApiKey);
-            var terminal = profile.State == "Deleted" ? "Deleted" : needsSettings ? "WaitingForSettings" : null;
             var view = new PersonalYouTubeJobView {
                 OwnerUserId = owner, JobId = Guid.NewGuid(), ProfileRevision = profile.Revision,
                 State = terminal == null ? "Queued" : _cleanup == null ? terminal : "Cleaning"
             };
             Func<Slot, Task> run;
             if(terminal != null) run = _cleanup == null ? _ => Task.CompletedTask : slot => CleanAsync(owner, slot, terminal);
-            else { var snapshot = _profiles.Prepare(owner); run = slot => ExecuteAsync(owner, slot, snapshot, onlyChannels); }
+            else run = slot => ExecuteAsync(owner, slot, snapshot!, onlyChannels);
             var next = new Slot(CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token), view, run);
             Persist(view);
             if(state != null) { state.Waiting?.Cancellation.Dispose(); state.Waiting = next; return; }

@@ -101,7 +101,7 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubePersonalSettings-settings5",
+                    Name = "YouTubePersonalSettings-settings6",
                     DisplayName = "YouTube",
                     EnableInUserMenu = true,
                     MenuIcon = "ondemand_video",
@@ -109,7 +109,7 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubePersonalSettingsjs-settings5",
+                    Name = "YouTubePersonalSettingsjs-settings6",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js"
                 },
                 // Keep existing bookmarks resolvable. Menu links use the
@@ -123,6 +123,8 @@ namespace Emby.YouTubePlugin
                 new PluginPageInfo { Name = "YouTubeConfigurationjs-latest1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
                 new PluginPageInfo { Name = "YouTubeConfigurationjs-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
+                new PluginPageInfo { Name = "YouTubePersonalSettings-settings5", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
+                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings5", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
                 new PluginPageInfo { Name = "YouTubePersonalSettings-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
                 new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration-settings3", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },

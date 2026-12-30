@@ -43,8 +43,24 @@ async function runBaseline() {
 async function runTests() {
     setup();
     const quota = {Day:'2026-12-29',OtherUnitsToday:1520,OtherDailyLimit:10000,SearchCallsToday:5,SearchDailyLimit:100};
+    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings6'));
+    controller.el('PersonalSave').click();
+    assert('unchanged-save-disabled', controller.el('PersonalSave').disabled && requests.length === 0);
+    controller.el('PersonalRefresh').click();
+    assert('explicit-full-refresh', JSON.parse(pending[0].options.data).ForceRefresh === true && controller.el('PersonalRefresh').disabled);
+    pending.shift().resolve(profile()); await flush();
+    pending.shift().resolve({OwnerUserId:ownerA,ProfileRevision:1,State:'Fetching'}); await flush();
+    assert('no-repeat-during-full-refresh', controller.el('PersonalRefresh').disabled && controller.job.textContent.includes('Henter videoer'));
+    setup();
+    controller.el('Mine').querySelector('button').click();
+    controller.el('PersonalSave').click();
+    const removal = JSON.parse(pending[0].options.data);
+    assert('remove-without-refresh', !removal.ForceRefresh && !removal.Channels.length);
+    pending.shift().resolve({...profile(ownerA,2), Channels:[]}); await flush();
+    assert('last-removal-no-channel-lookup', pending.length === 1 && pending[0].options.url.endsWith('MyJob') &&
+        controller.el('PersonalRefresh').disabled && !controller.job.textContent.includes('Henter videoer'));
+    setup();
     const badge = controller.el('Quota');
-    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings5'));
     assert('hide-quota-without-usage', badge.hidden);
     controller.render({...profile(),Quota:quota});
     assert('personal-quota', !badge.hidden && badge.textContent.includes('15,2 %') && badge.textContent.includes('Søk 5 / 100'));
@@ -116,11 +132,11 @@ async function runTests() {
     const shorts = controller.el('HideShorts');
     assert('legacy-profile-shows-shorts', !shorts.checked && !shorts.disabled && !controller.dirty());
     shorts.click();
-    assert('shorts-only-change-needs-save', controller.dirty() && controller.job.hidden);
+    assert('shorts-only-change-needs-save', controller.dirty() && controller.job.hidden && controller.el('PersonalRefresh').disabled && !controller.el('PersonalSave').disabled);
     const hide = controller.save();
-    assert('save-hide-shorts', shorts.disabled && JSON.parse(pending[0].options.data).HideShorts === true);
+    assert('save-hide-shorts', shorts.disabled && JSON.parse(pending[0].options.data).HideShorts === true && !JSON.parse(pending[0].options.data).ForceRefresh);
     pending.shift().resolve({...profile(ownerA,2), HideShorts:true}); await hide;
-    assert('hide-shorts-readback', shorts.checked && !controller.dirty());
+    assert('hide-shorts-readback', shorts.checked && !controller.dirty() && !controller.job.textContent.includes('Henter videoer'));
     shorts.click();
     const show = controller.save();
     assert('save-show-shorts', JSON.parse(pending.at(-1).options.data).HideShorts === false);

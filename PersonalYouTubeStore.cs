@@ -162,9 +162,9 @@ internal sealed class PersonalYouTubeStore
         => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, true);
     internal View SaveCancellable(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey,
         bool replacePublished, CancellationToken cancellationToken, bool? hideShorts = null)
-        => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, replacePublished, cancellationToken, hideShorts);
+        => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, replacePublished, cancellationToken, hideShorts, skipUnchanged: true);
     private View SaveCore(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey, bool replacePublished,
-        CancellationToken cancellationToken = default, bool? hideShorts = null)
+        CancellationToken cancellationToken = default, bool? hideShorts = null, bool skipUnchanged = false)
     {
         if (channels == null || channels.Length > 100 || channels.Any(value => value == null
             || !Regex.IsMatch(value, @"\AUC[A-Za-z0-9_-]{22}\z")))
@@ -179,6 +179,11 @@ internal sealed class PersonalYouTubeStore
             var doc = Load(owner);
             if ((doc?.Revision ?? 0) != expectedRevision) throw new InvalidOperationException("Profile revision changed.");
             var retainedKey = doc?.Current.EncryptedApiKey != null ? Decrypt(doc) : null;
+            channels = channels.Distinct(StringComparer.Ordinal).ToArray();
+            if (skipUnchanged && doc?.Current.State == "Draft" && channels.SequenceEqual(doc.Current.Channels)
+                && (!hideShorts.HasValue || hideShorts.Value == doc.HideShorts)
+                && (clearApiKey ? retainedKey == null : apiKey == null || apiKey == retainedKey))
+                return PublicView(doc);
             doc ??= new Document { OwnerUserId = owner, Current = new() { CollectionId = Guid.NewGuid(), GenerationId = Guid.NewGuid() } };
             if (doc.Current.State == "Deleted")
             {
@@ -193,7 +198,7 @@ internal sealed class PersonalYouTubeStore
                 doc.Current = new Generation { CollectionId = old.CollectionId, GenerationId = Guid.NewGuid(), KeyRevision = old.KeyRevision, Usage = old.Usage };
                 if(key != null) doc.Current.EncryptedApiKey = Encrypt(doc, key);
             }
-            doc.Current.Channels = channels.Distinct(StringComparer.Ordinal).ToArray();
+            doc.Current.Channels = channels;
             // Older settings pages omit this field when editing channels or keys.
             if (hideShorts.HasValue) doc.HideShorts = hideShorts.Value;
             if (doc.Current.PlayedVideos is { } played)

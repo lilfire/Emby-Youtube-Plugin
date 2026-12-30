@@ -71,6 +71,8 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.el('More').onclick = () => this.search(this.next);
             this.el('Close').onclick = () => { this.closeResults(); this.query.focus(); };
             this.el('PersonalSave').onclick = () => this.save();
+            this.refreshButton = this.el('PersonalRefresh');
+            if (this.refreshButton) this.refreshButton.onclick = () => this.save(false, true);
             this.el('SaveKey').onclick = () => this.save();
             this.el('PersonalReload').onclick = () => {
                 if (!this.dirty() || window.confirm('Forkast ulagrede endringer og last inn på nytt?')) this.load();
@@ -107,6 +109,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.api = this.profile = this.owner = null;
             this.denied = this.busy = this.conflict = this.removeKey = this.enabled = this.resolving = false;
             this.lookupTask = null;
+            this.refreshing = this.resolveAfterSave = false;
             this.channels = [];
             this.removed = new Set();
             this.info = new Map();
@@ -277,7 +280,8 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.el('PersonalForm').classList.toggle('ytDirty', !!this.dirty());
             this.el('KeyAdvice').hidden = !this.enabled || this.conflict || !this.profile?.HasServerApiKey || this.profile.HasApiKey;
             this.job.hidden = this.enabled && !!this.dirtyChannels() && !this.busy;
-            this.el('PersonalSave').disabled = locked;
+            this.el('PersonalSave').disabled = locked || !this.dirty();
+            if (this.refreshButton) this.refreshButton.disabled = !canSearch || this.refreshing || this.dirty() || !this.profile.Channels.length;
             this.hideShorts.disabled = locked;
             this.el('PersonalReload').disabled = this.busy;
             this.el('PersonalDelete').disabled = locked || !this.profile.Revision || this.profile.State === 'Deleted';
@@ -304,14 +308,16 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
                 if (this.profile.HasApiKey && job.Quota) this.renderQuota(job.Quota);
                 const wasEnabled = this.enabled;
                 this.enabled = job.State !== 'Disabled' && !this.denied;
+                this.refreshing = ['Queued', 'Cleaning', 'Fetching'].includes(job.State);
                 if (!this.profile.HasApiKey) this.renderQuota(this.enabled ? job.ServerQuota : null);
+                const refreshHint = this.profile.Channels.length ? 'Velg «Oppdater alle kanaler» under «Flere valg» for å hente videoer.' : '';
                 const messages = {
                     Disabled: disabled,
-                    Idle: this.profile.Channels.length ? 'Velg «Lagre og oppdater» for å hente videoer.' : '',
-                    WaitingForSettings: !this.hasKey() ? missingKey : this.profile.Channels.length ? 'Velg «Lagre og oppdater» for å hente videoer.' : '',
-                    Queued: 'Henter videoer …', Cleaning: 'Rydder den tidligere samlingen …', Fetching: 'Henter videoer …',
+                    Idle: refreshHint,
+                    WaitingForSettings: !this.hasKey() ? missingKey : refreshHint,
+                    Queued: 'Oppdaterer samlingen …', Cleaning: 'Rydder den tidligere samlingen …', Fetching: 'Henter videoer …',
                     Ready: job.TotalVideos + (job.TotalVideos === 1 ? ' video' : ' videoer') + ' tilgjengelig under YouTube i Emby',
-                    Cancelled: 'Oppdateringen ble avbrutt. Lagre for å prøve igjen.',
+                    Cancelled: 'Oppdateringen ble avbrutt. Velg «Oppdater alle kanaler» under «Flere valg» for å prøve igjen.',
                     Deleted: 'Den personlige samlingen er slettet.',
                     Failed: 'Oppdateringen mislyktes. Kontroller innstillingene og prøv igjen.'
                 };
@@ -325,6 +331,10 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
                 } else if (!wasEnabled) {
                     if (!this.hasKey()) this.el('Key').open = true;
                     if (this.profile.Channels.length) this.resolveSaved();
+                } else if (this.resolveAfterSave && job.State === 'Ready') {
+                    // Resolve names from the completed listing, avoiding extra API calls while it loads.
+                    this.resolveAfterSave = false;
+                    this.resolveSaved();
                 }
                 this.controls();
             } catch (error) {
@@ -498,9 +508,13 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.el('Confirm').textContent = pending ? 'Både kanalene og den personlige nøkkelen blir slettet.' : '';
         }
 
-        async save(deleting = false) {
+        async save(deleting = false, forceRefresh = false) {
             if (this.busy || this.conflict || !this.valid() || !this.profile) return;
             const body = { ExpectedRevision: this.profile.Revision };
+            if (forceRefresh) {
+                if (deleting || this.dirty() || this.refreshing || !this.enabled || !this.hasKey() || !this.profile.Channels.length) return;
+                body.ForceRefresh = true;
+            }
             if (!deleting) {
                 body.Channels = this.selected();
                 if (this.hideShorts.checked !== !!this.profile.HideShorts)
@@ -519,23 +533,26 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.jobTimer = null;
             this.controls();
             this.job.textContent = this.searchStatus.textContent = '';
-            this.status.textContent = deleting ? 'Sletter …' : 'Lagrer …';
+            this.status.textContent = deleting ? 'Sletter …' : forceRefresh ? 'Starter oppdatering …' : 'Lagrer …';
             try {
                 const profile = await this.call(profilePath + (deleting ? '/Delete' : ''), body);
                 if (!this.valid(generation, profile)) return;
                 if (deleting) { this.closeResults(); this.info.clear(); this.query.value = ''; }
                 this.render(profile);
-                this.status.textContent = deleting ? 'Kanalene og den personlige nøkkelen er slettet.' :
+                this.resolveAfterSave = profile.Channels.some(channel => !this.info.has(channel));
+                this.status.textContent = forceRefresh ? '' : deleting ? 'Kanalene og den personlige nøkkelen er slettet.' :
                     body.ApiKey && !body.Channels.length ? 'Nøkkelen er lagret.' : 'Innstillingene er lagret.';
-                if (this.hasKey() && profile.Channels.length) this.job.textContent = 'Henter videoer …';
+                if (forceRefresh) {
+                    this.refreshing = true;
+                    this.job.textContent = 'Oppdaterer alle kanaler …';
+                }
             } catch (error) {
-                if (!this.failure(error, generation)) this.status.textContent = deleting ?
+                if (!this.failure(error, generation)) this.status.textContent = forceRefresh ? 'Kunne ikke starte oppdateringen. Prøv igjen.' : deleting ?
                     'Kunne ikke slette samlingen. Prøv igjen.' : body.ApiKey ? 'Kunne ikke lagre. Skriv inn nøkkelen på nytt og prøv igjen.' : 'Kunne ikke lagre. Prøv igjen.';
             } finally {
                 if (this.valid(generation)) {
                     this.busy = false;
                     this.controls();
-                    if (!this.conflict && this.enabled && this.profile.Channels.some(channel => !this.info.has(channel))) this.resolveSaved();
                     this.loadJob();
                 }
             }

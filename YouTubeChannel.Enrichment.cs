@@ -39,7 +39,7 @@ namespace Emby.YouTubePlugin
         internal static async Task ApplyShortsProbeUpgradeAsync(
             List<ChannelItemInfo> batch,
             CancellationToken ct,
-            bool removeUnknown = false,
+            bool filterShorts = false,
             HttpClient? personalProbeClient = null)
         {
             if (batch == null || batch.Count == 0) return;
@@ -88,6 +88,15 @@ namespace Emby.YouTubePlugin
                 finally { sem.Release(); }
             })).ConfigureAwait(false);
 
+            // Personal listings also retain the original items for the unfiltered view.
+            // Do not rewrite their identifiers or titles during classification.
+            if (filterShorts)
+            {
+                batch.RemoveAll(item => classifications.TryGetValue(item.Id, out var classification)
+                    && classification != ShortsClassification.Regular);
+                return;
+            }
+
             foreach (var candidate in candidates)
             {
                 if (!classifications.TryGetValue(candidate.id, out var classification))
@@ -101,17 +110,6 @@ namespace Emby.YouTubePlugin
                     if (!candidate.item.Name.StartsWith("▶ Short:", StringComparison.Ordinal))
                         candidate.item.Name = $"▶ Short: {candidate.item.Name}";
                 }
-            }
-
-            if (removeUnknown)
-            {
-                batch.RemoveAll(item =>
-                {
-                    if (item == null || string.IsNullOrEmpty(item.Id)) return false;
-                    var rawId = StripPrefix(item.Id);
-                    return classifications.TryGetValue(rawId, out var classification)
-                           && classification == ShortsClassification.Unknown;
-                });
             }
         }
 
