@@ -5,6 +5,25 @@ Run these commands from the repository root in a dedicated checkout. Use the
 NuGet dependencies. Provider tests use synthetic inputs and do not need API
 keys, accounts, a running server or downloaded videos.
 
+## GitHub Actions
+
+[CI](../.github/workflows/ci.yml) runs for pull requests targeting `main`,
+pushes to `main` and manual runs. The [draft workflow](../.github/workflows/release.yml)
+calls the same jobs on the selected commit.
+
+- Ubuntu builds the solution and runs WatchState.
+- Windows checks the pinned native contracts and runs the settings tests
+  in headless Edge. It builds a candidate in a separate checkout, exercises
+  the package verifier, and runs the full offline suite with `-IncludeStress`
+  and `-BaselinePlugin`. The packaged and tested DLL hashes must match.
+- Download `test-results-*` from a run for logs and test results (7 days).
+  The Windows job also retains `preview-*` for 14 days on success.
+  Check both jobs before using an artifact.
+
+The hosted jobs do not install Emby, contact YouTube or need deployment
+credentials. Use the optional local server and dashboard paths below to
+exercise the native assemblies and Web transformations.
+
 ## Commands
 
 | Scope | Command |

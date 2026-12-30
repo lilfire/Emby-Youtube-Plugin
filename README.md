@@ -235,6 +235,14 @@ at midnight Pacific time.
 
 ## Development
 
+[![CI](https://github.com/lilfire/Emby-Youtube-Plugin/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lilfire/Emby-Youtube-Plugin/actions/workflows/ci.yml)
+
+Pull requests to `main` and pushes to `main` run Linux and Windows checks.
+The Windows job saves the tested DLL, ZIP and SHA-256 files as a workflow
+artifact. These are test candidates. Maintainers can create an unpublished
+preview from `main` using [Draft preview release](https://github.com/lilfire/Emby-Youtube-Plugin/actions/workflows/release.yml).
+See the [release checklist](verification/RELEASE.md) before publishing.
+
 Build from the repository root with the .NET 8 SDK and the .NET 6 targeting
 pack. The solution builds the event adapter and embeds it in the plugin.
 

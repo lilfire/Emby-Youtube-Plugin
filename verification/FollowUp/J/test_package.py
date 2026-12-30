@@ -60,7 +60,8 @@ with tempfile.TemporaryDirectory(prefix="youtube-j-package-") as work:
             manifest["InformationalVersion"] = manifest["Version"] + "+" + "0" * 40
         if scenario == "dll-version-mismatch":
             # Manifest stays self-consistent; the DLL resource no longer matches it.
-            manifest["Version"] = manifest["Version"][:-1] + "9"
+            prefix, number = manifest["Version"].rsplit(".", 1)
+            manifest["Version"] = f"{prefix}.{int(number) + 1}"
             manifest["InformationalVersion"] = manifest["Version"] + "+" + manifest["Commit"]
         if scenario.startswith("ready-"):
             manifest["Status"] = "preview-ready"
