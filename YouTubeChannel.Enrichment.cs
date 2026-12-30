@@ -286,41 +286,11 @@ namespace Emby.YouTubePlugin
                                 continue;
                             }
 
-                            // Region checks only kick in if the user actually picked
-                            // a region — otherwise we'd be guessing.
-                            if (!string.IsNullOrEmpty(serverRegion)
-                                && cdEl.ValueKind == JsonValueKind.Object
-                                && cdEl.TryGetProperty("regionRestriction", out var rrEl)
-                                && rrEl.ValueKind == JsonValueKind.Object)
+                            if (VideoMetadataReader.BlockedInRegion(detail, serverRegion))
                             {
-                                bool blocked = false;
-                                if (rrEl.TryGetProperty("blocked", out var blockedEl)
-                                    && blockedEl.ValueKind == JsonValueKind.Array)
-                                {
-                                    foreach (var b in blockedEl.EnumerateArray())
-                                    {
-                                        if (string.Equals(b.GetString(), serverRegion, StringComparison.OrdinalIgnoreCase))
-                                        { blocked = true; break; }
-                                    }
-                                }
-                                if (!blocked
-                                    && rrEl.TryGetProperty("allowed", out var allowedEl)
-                                    && allowedEl.ValueKind == JsonValueKind.Array)
-                                {
-                                    bool inAllowed = false;
-                                    foreach (var a in allowedEl.EnumerateArray())
-                                    {
-                                        if (string.Equals(a.GetString(), serverRegion, StringComparison.OrdinalIgnoreCase))
-                                        { inAllowed = true; break; }
-                                    }
-                                    if (!inAllowed) blocked = true;
-                                }
-                                if (blocked)
-                                {
-                                    unplayableIds.Add(rawId);
-                                    Log($"[YT] Dropping region-blocked video {rawId} (region={serverRegion})");
-                                    continue;
-                                }
+                                unplayableIds.Add(rawId);
+                                Log($"[YT] Dropping region-blocked video {rawId} (region={serverRegion})");
+                                continue;
                             }
 
                             // Runtime.
@@ -385,37 +355,11 @@ namespace Emby.YouTubePlugin
                                 batchItem.Name = $"▶ Short: {batchItem.Name}";
                             }
 
-                            // Description and optional engagement stats.
-                            var desc = YouTubeApi.GetNestedString(detail, "snippet", "description");
-                            long? viewCount = null;
-                            long? likeCount = null;
-                            long? commentCount = null;
-                            if (detail.TryGetProperty("statistics", out var stats))
-                            {
-                                if (long.TryParse(YouTubeApi.GetString(stats, "viewCount"), out var v)) viewCount = v;
-                                if (long.TryParse(YouTubeApi.GetString(stats, "likeCount"), out var l)) likeCount = l;
-                                if (long.TryParse(YouTubeApi.GetString(stats, "commentCount"), out var c)) commentCount = c;
-                            }
-
-                            string statsLine = BuildEngagementStatsLine(
-                                viewCount,
-                                likeCount,
-                                commentCount,
-                                Plugin.Instance?.Options.ShowLikeCount == true,
-                                Plugin.Instance?.Options.ShowCommentCount == true);
-
-                            string? overview = null;
-                            if (!string.IsNullOrWhiteSpace(desc))
-                                overview = (statsLine.Length > 0 ? statsLine + "\n\n" : "") + desc;
-                            else if (statsLine.Length > 0)
-                                overview = statsLine;
-
+                            var (overview, premiere, display) = VideoMetadataReader.Read(detail,
+                                VideoMetadataReader.DisplayOptions(Plugin.Instance?.Options));
                             if (!string.IsNullOrEmpty(overview))
                                 batchItem.Overview = overview;
 
-                            // Premiere date.
-                            var pubStr = YouTubeApi.GetNestedString(detail, "snippet", "publishedAt");
-                            var premiere = YouTubeApi.ParsePublishedAt(pubStr);
                             if (premiere.HasValue)
                             {
                                 batchItem.PremiereDate = premiere;
@@ -445,7 +389,6 @@ namespace Emby.YouTubePlugin
                             }
 
                             // The playlist owner can differ from the uploader.
-                            var display = YouTubeVideoDetails.Read(detail, statsLine);
                             if (!string.IsNullOrWhiteSpace(display.Author))
                             {
                                 batchItem.SeriesName = display.Author;

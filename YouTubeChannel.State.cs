@@ -20,7 +20,6 @@ namespace Emby.YouTubePlugin
         private static readonly TimeSpan MetaCacheTtl = TimeSpan.FromDays(365);
         private static readonly TimeSpan ShortsPageCacheTtl = TimeSpan.FromHours(6);
         private static readonly TimeSpan ShortsPageEmptyCacheTtl = TimeSpan.FromMinutes(30);
-        private static readonly TimeSpan NegativeCacheTtl = TimeSpan.FromHours(1);
 
         private sealed record ShortsPageCacheEntry(System.Collections.Generic.HashSet<string> VideoIds, DateTime CachedAt);
         private sealed record ChannelPageProbeResult(

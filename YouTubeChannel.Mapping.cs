@@ -8,7 +8,6 @@ using MediaBrowser.Model.MediaInfo;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -28,25 +27,6 @@ namespace Emby.YouTubePlugin
             string.Equals(client, "AndroidTv", StringComparison.OrdinalIgnoreCase)
             || string.Equals(client, "Emby for Android TV", StringComparison.OrdinalIgnoreCase)
             || string.Equals(client, "Emby Android TV", StringComparison.OrdinalIgnoreCase);
-
-        // Native TV clients do not always have fonts for emoji.
-        internal static string BuildEngagementStatsLine(
-            long? viewCount,
-            long? likeCount,
-            long? commentCount,
-            bool includeLikes,
-            bool includeComments)
-        {
-            var parts = new List<string>();
-            if (viewCount is >= 0)
-                parts.Add($"{viewCount.Value.ToString("N0", CultureInfo.InvariantCulture)} views");
-            if (includeLikes && likeCount is >= 0)
-                parts.Add($"{likeCount.Value.ToString("N0", CultureInfo.InvariantCulture)} likes");
-            if (includeComments && commentCount is >= 0)
-                parts.Add($"{commentCount.Value.ToString("N0", CultureInfo.InvariantCulture)} comments");
-
-            return string.Join(" | ", parts);
-        }
 
         private static List<MediaSourceInfo> MakeMediaSources(string videoId, bool isLive = false, bool playerHints = false)
             => new() { MakeWatchSource(videoId, isLive, playerHints) };
@@ -87,7 +67,8 @@ namespace Emby.YouTubePlugin
         private static List<ChannelItemInfo> ExtractTrendingVideos(
             JsonDocument doc,
             string? effectiveRegion = null, bool personal = false,
-            Dictionary<string, YouTubeVideoDetails>? privateDetails = null)
+            Dictionary<string, YouTubeVideoDetails>? privateDetails = null,
+            (bool Likes, bool Comments)? display = null)
         {
             var list = new List<ChannelItemInfo>();
             if (!doc.RootElement.TryGetProperty("items", out var items)
@@ -98,45 +79,18 @@ namespace Emby.YouTubePlugin
             // effective value explicit prevents an unsupported saved code from
             // disagreeing with the API's default/US fallback.
             var serverRegion = (effectiveRegion ?? string.Empty).Trim();
+            var settings = display ?? VideoMetadataReader.DisplayOptions(Plugin.Instance?.Options);
 
             foreach (var el in items.EnumerateArray())
             {
                 var videoId = YouTubeApi.GetString(el, "id");
                 if (string.IsNullOrWhiteSpace(videoId)) continue;
 
-                // Toss anything that's blocked in the selected region.
-                if (!string.IsNullOrEmpty(serverRegion)
-                    && el.TryGetProperty("contentDetails", out var cdRR)
-                    && cdRR.ValueKind == JsonValueKind.Object
-                    && cdRR.TryGetProperty("regionRestriction", out var rrEl)
-                    && rrEl.ValueKind == JsonValueKind.Object)
-                {
-                    bool blocked = false;
-                    if (rrEl.TryGetProperty("blocked", out var bl)
-                        && bl.ValueKind == JsonValueKind.Array)
-                    {
-                        foreach (var b in bl.EnumerateArray())
-                            if (string.Equals(b.GetString(), serverRegion, StringComparison.OrdinalIgnoreCase))
-                            { blocked = true; break; }
-                    }
-                    if (!blocked
-                        && rrEl.TryGetProperty("allowed", out var al)
-                        && al.ValueKind == JsonValueKind.Array)
-                    {
-                        bool inAllowed = false;
-                        foreach (var a in al.EnumerateArray())
-                            if (string.Equals(a.GetString(), serverRegion, StringComparison.OrdinalIgnoreCase))
-                            { inAllowed = true; break; }
-                        if (!inAllowed) blocked = true;
-                    }
-                    if (blocked) continue;
-                }
+                if (VideoMetadataReader.BlockedInRegion(el, serverRegion)) continue;
 
                 var title = YouTubeApi.GetNestedString(el, "snippet", "title") ?? "Untitled";
                 var author = YouTubeApi.GetNestedString(el, "snippet", "channelTitle") ?? "Unknown";
-                var desc = YouTubeApi.GetNestedString(el, "snippet", "description");
-                var pubStr = YouTubeApi.GetNestedString(el, "snippet", "publishedAt");
-                var premiere = YouTubeApi.ParsePublishedAt(pubStr);
+                var (overview, premiere, details) = VideoMetadataReader.Read(el, settings);
                 var thumb = YouTubeApi.GetStableVideoThumbnailUrl(
                     videoId,
                     YouTubeApi.GetBestThumbnail(el));
@@ -144,30 +98,6 @@ namespace Emby.YouTubePlugin
                 // Runtime.
                 var duration = YouTubeApi.GetNestedString(el, "contentDetails", "duration");
                 var ts = YouTubeApi.ParseDuration(duration);
-
-                // Optional engagement stats for the overview line.
-                long? viewCount = null;
-                long? likeCount = null;
-                long? commentCount = null;
-                if (el.TryGetProperty("statistics", out var stats))
-                {
-                    if (long.TryParse(YouTubeApi.GetString(stats, "viewCount"), out var v)) viewCount = v;
-                    if (long.TryParse(YouTubeApi.GetString(stats, "likeCount"), out var l)) likeCount = l;
-                    if (long.TryParse(YouTubeApi.GetString(stats, "commentCount"), out var c)) commentCount = c;
-                }
-
-                string statsLine = BuildEngagementStatsLine(
-                    viewCount,
-                    likeCount,
-                    commentCount,
-                    Plugin.Instance?.Options.ShowLikeCount == true,
-                    Plugin.Instance?.Options.ShowCommentCount == true);
-
-                string? overview = null;
-                if (!string.IsNullOrWhiteSpace(desc))
-                    overview = (statsLine.Length > 0 ? statsLine + "\n\n" : "") + desc;
-                else if (statsLine.Length > 0)
-                    overview = statsLine;
 
                 // Flag currently-live videos early so folder filters see them.
                 bool isLive = false;
@@ -191,7 +121,6 @@ namespace Emby.YouTubePlugin
                 var info = CreateListedVideo(videoId, itemId, displayTitle, author, overview, premiere,
                     ts?.Ticks, thumb, isLive, personal);
 
-                var details = YouTubeVideoDetails.Read(el, statsLine);
                 if (!personal)
                     MetaCache[itemId] = new VideoMeta(overview, premiere, premiere?.Year, ts?.Ticks, thumb, DateTime.UtcNow, details);
                 else if (privateDetails != null)
