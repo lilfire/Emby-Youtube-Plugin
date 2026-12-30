@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -39,6 +40,14 @@ internal sealed partial class PersonalYouTubeCatalog
     internal async Task<Page> ReadPageAsync(PersonalYouTubeStore.Prepared snapshot,
         string channelId, string? pageToken, CancellationToken cancellationToken)
     {
+        // Local-library verification reads one page at a time.
+        await foreach (var page in ReadPagesAsync(snapshot, channelId, cancellationToken, pageToken).ConfigureAwait(false))
+            return page;
+        throw new InvalidDataException("Missing YouTube playlist response.");
+    }
+
+    private PersonalYouTubeStore.Prepared ValidateSnapshot(PersonalYouTubeStore.Prepared snapshot, string channelId)
+    {
         // A copied snapshot cannot introduce a different key or channel list.
         var current = _store.Prepare(snapshot.OwnerUserId);
         if (!_store.IsCurrent(snapshot) || current.ApiKey != snapshot.ApiKey
@@ -47,6 +56,14 @@ internal sealed partial class PersonalYouTubeCatalog
             throw new InvalidOperationException("Personal YouTube profile changed or channel unavailable.");
         if (current.ApiKey == null && !HasServerApiKey)
             throw new InvalidOperationException("YouTube API key required.");
+        return current;
+    }
+
+    // Keep channel metadata scoped to one refresh of one owner's channel.
+    internal async IAsyncEnumerable<Page> ReadPagesAsync(PersonalYouTubeStore.Prepared snapshot,
+        string channelId, [EnumeratorCancellation] CancellationToken cancellationToken, string? pageToken = null)
+    {
+        var current = ValidateSnapshot(snapshot, channelId);
         if (pageToken != null && !ValidToken(pageToken))
             throw new ArgumentException("Invalid YouTube page token.");
 
@@ -60,9 +77,29 @@ internal sealed partial class PersonalYouTubeCatalog
             .GetProperty("uploads").GetString();
         if (uploads == null || !Regex.IsMatch(uploads, @"\AUU[A-Za-z0-9_-]{22}\z"))
             throw new InvalidDataException("Invalid YouTube uploads playlist.");
-        var query = "playlistItems?part=snippet,contentDetails,status&maxResults=50&playlistId="
+        var name = YouTubeApi.GetNestedString(items[0], "snippet", "title");
+        var thumbnail = YouTubeApi.GetBestThumbnail(items[0]);
+        var brand = YouTubeBrand.Read(items[0]);
+        var playlist = "playlistItems?part=snippet,contentDetails,status&maxResults=50&playlistId="
             + Uri.EscapeDataString(uploads);
-        if (pageToken != null) query += "&pageToken=" + Uri.EscapeDataString(pageToken);
+        var tokens = new HashSet<string>(StringComparer.Ordinal);
+        do
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (tokens.Count > 0) current = ValidateSnapshot(snapshot, channelId);
+            var query = pageToken == null ? playlist : playlist + "&pageToken=" + Uri.EscapeDataString(pageToken);
+            // ReadAsync rechecks the revision and charges each attempt, including retries.
+            var page = await ReadPlaylistPageAsync(current, channelId, query, cancellationToken).ConfigureAwait(false);
+            yield return page with { Name = name, Thumbnail = thumbnail, Brand = brand };
+            pageToken = page.NextPageToken;
+            if (pageToken != null && !tokens.Add(pageToken))
+                throw new InvalidDataException("Repeated YouTube page token.");
+        } while (pageToken != null && tokens.Count < 10);
+    }
+
+    private async Task<Page> ReadPlaylistPageAsync(PersonalYouTubeStore.Prepared current, string channelId,
+        string query, CancellationToken cancellationToken)
+    {
         using var videos = await ReadAsync(query, current, cancellationToken).ConfigureAwait(false);
         var result = new List<Video>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -86,11 +123,7 @@ internal sealed partial class PersonalYouTubeCatalog
         if (!_store.IsCurrent(current))
             throw new InvalidOperationException("Personal YouTube profile changed during retrieval.");
         return new(current.OwnerUserId, current.CollectionId, current.GenerationId, current.Revision,
-            current.KeyRevision, channelId, result.ToArray(), next) {
-            Name = YouTubeApi.GetNestedString(items[0], "snippet", "title"),
-            Thumbnail = YouTubeApi.GetBestThumbnail(items[0]),
-            Brand = YouTubeBrand.Read(items[0])
-        };
+            current.KeyRevision, channelId, result.ToArray(), next);
     }
 
     private static bool ValidToken(string token) => token.Length is > 0 and <= 2048 && !token.Any(char.IsControl);

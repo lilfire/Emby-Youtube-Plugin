@@ -14,9 +14,9 @@ public partial class YouTubeChannel
     // Use the same video DTO mapper and official watch sources as public
     // content. Personal responses must never populate the shared meta cache.
     internal static List<ChannelItemInfo> MapPersonalVideos(JsonDocument details, HashSet<string> playable,
-        Dictionary<string, YouTubeVideoDetails>? detailsById = null)
+        Dictionary<string, YouTubeVideoDetails>? detailsById = null, (bool Likes, bool Comments)? display = null)
     {
-        var videos = ExtractTrendingVideos(details, personal: true, privateDetails: detailsById);
+        var videos = ExtractTrendingVideos(details, personal: true, privateDetails: detailsById, display: display);
         videos.RemoveAll(item => !playable.Contains(item.ProviderIds["YouTube"])
             || item.Id.StartsWith(LivePrefix, StringComparison.Ordinal));
         return videos;
@@ -42,7 +42,8 @@ internal sealed partial class PersonalYouTubeCatalog
         => YouTubeChannel.WithoutShortsAsync(videos, ReferenceEquals(_client, Client) ? null : _client, token);
 
     internal async Task<ChannelItemInfo[]> DetailsAsync(PersonalYouTubeStore.Prepared snapshot,
-        Page page, CancellationToken token, Dictionary<string, YouTubeVideoDetails>? detailsById = null)
+        Page page, CancellationToken token, Dictionary<string, YouTubeVideoDetails>? detailsById = null,
+        (bool Likes, bool Comments)? display = null)
     {
         if (page.Videos.Length == 0) return Array.Empty<ChannelItemInfo>();
         var ids = page.Videos.Select(v => v.Id).ToArray();
@@ -60,7 +61,7 @@ internal sealed partial class PersonalYouTubeCatalog
                 || (status.TryGetProperty("embeddable", out var embed) && embed.ValueKind == JsonValueKind.False)) continue;
             playable.Add(id);
         }
-        var videos = YouTubeChannel.MapPersonalVideos(details, playable, detailsById);
+        var videos = YouTubeChannel.MapPersonalVideos(details, playable, detailsById, display);
         var mapped = videos.ToDictionary(item => item.ProviderIds["YouTube"], StringComparer.Ordinal);
         return ids.Where(mapped.ContainsKey).Select(id => mapped[id]).ToArray();
     }
@@ -73,9 +74,17 @@ internal sealed partial class PersonalYouTubeRemote
 {
     internal sealed record Node(string Id, string? Parent, string Name, string? Image, ChannelItemInfo? Video,
         string ChannelId, int? Children = null, YouTubeBrand? Brand = null, YouTubeVideoDetails? Details = null);
+    // A smaller display limit should not truncate the original cached views.
+    internal readonly record struct ListingOptions(int Limit, (bool Likes, bool Comments) Display)
+    {
+        internal bool CanReuse(ListingOptions fetched, DateTimeOffset fetchedAt) =>
+            fetched.Limit >= Limit && fetched.Display == Display && PersonalYouTubeStore.FreshListing(fetchedAt);
+    }
+    private ListingOptions Options => new(Limit, VideoMetadataReader.DisplayOptions(_options));
+
     // Retain at most one per-channel limit for each view. A null Regular list
     // has not been classified yet. An empty one has no visible videos.
-    internal sealed record Listing(Node Folder, Node[] All, Node[]? Regular)
+    internal sealed record Listing(Node Folder, Node[] All, Node[]? Regular, ListingOptions FetchedWith)
     {
         internal DateTimeOffset FetchedAt { get; init; } = DateTimeOffset.UtcNow;
     }
@@ -213,7 +222,10 @@ internal sealed partial class PersonalYouTubeRemote
         if (previous == null || previous.Identity.GenerationId != snapshot.GenerationId
             || previous.Identity.CollectionId != snapshot.CollectionId
             || previous.Identity.Revision != snapshot.Revision - 1) return null;
-        var retained = new Tree(snapshot, previous.Listings, Limit);
+        var options = Options;
+        var compatible = previous.Listings.Where(pair => options.CanReuse(pair.Value.FetchedWith, pair.Value.FetchedAt))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        var retained = new Tree(snapshot, compatible, options.Limit);
         if (!_store.PublishIfCurrent(snapshot, () => _trees[owner] = retained)) return null;
         return snapshot.Channels.Except(retained.Listings.Keys, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
     }
@@ -263,7 +275,8 @@ internal sealed partial class PersonalYouTubeRemote
         var previous = For(owner);
         var replacing = previous?.Identity.GenerationId == snapshot.GenerationId
             && previous.Identity.Revision == snapshot.Revision;
-        var limit = Limit;
+        var options = Options;
+        var limit = options.Limit;
         void Publish()
         {
             token.ThrowIfCancellationRequested();
@@ -274,8 +287,13 @@ internal sealed partial class PersonalYouTubeRemote
         {
             if (!replacing || !onlyChannels.IsSubsetOf(snapshot.Channels))
                 throw new OperationCanceledException();
+            // Settings can change between queuing and running a partial refresh.
+            onlyChannels = new HashSet<string>(onlyChannels, StringComparer.Ordinal);
             foreach (var (channel, listing) in previous!.Listings)
+            {
+                if (!options.CanReuse(listing.FetchedWith, listing.FetchedAt)) onlyChannels.Add(channel);
                 if (!onlyChannels.Contains(channel)) listings.Add(channel, listing);
+            }
         }
         var done = 0;
         var filtered = false;
@@ -289,7 +307,7 @@ internal sealed partial class PersonalYouTubeRemote
                 var allowed = regular.Select(video => video.Id).ToHashSet(StringComparer.Ordinal);
                 visible = listing.All.Where(n => allowed.Contains(n.Video!.Id)).ToArray();
                 listings[channel] = listing with { Regular = visible };
-                Cache(snapshot, listings[channel], limit, token);
+                Cache(snapshot, listings[channel], token);
                 filtered = true;
             }
             done += Math.Min(visible.Length, limit);
@@ -308,7 +326,7 @@ internal sealed partial class PersonalYouTubeRemote
             Listing listing;
             try
             {
-                listing = await FetchListingAsync(snapshot, channel, limit, token).ConfigureAwait(false);
+                listing = await FetchListingAsync(snapshot, channel, options, token).ConfigureAwait(false);
             }
             catch (Exception error) when (error is InvalidDataException or JsonException or PersonalYouTubeJobFailure)
             {
@@ -317,7 +335,7 @@ internal sealed partial class PersonalYouTubeRemote
                     or "PersonalUnitLimit" or "QuotaStartsTomorrow" or "QuotaUnavailable" }) throw;
                 continue; // Never publish a failed channel's first pages.
             }
-            Cache(snapshot, listing, limit, token);
+            Cache(snapshot, listing, token);
             listings.Add(channel, listing);
             done += (listing.Regular ?? listing.All).Length;
             // A failure in a later addition must not lose earlier successes.
@@ -330,8 +348,9 @@ internal sealed partial class PersonalYouTubeRemote
     }
 
     private async Task<Listing> FetchListingAsync(PersonalYouTubeStore.Prepared snapshot, string channel,
-        int limit, CancellationToken token)
+        ListingOptions options, CancellationToken token)
     {
+        var limit = options.Limit;
         var folder = Id(snapshot.GenerationId, channel);
         var all = new Dictionary<string, Node>(StringComparer.Ordinal);
         var visible = snapshot.HideShorts ? new Dictionary<string, Node>(StringComparer.Ordinal) : all;
@@ -350,24 +369,20 @@ internal sealed partial class PersonalYouTubeRemote
             }
         }
 
-        var tokens = new HashSet<string>(StringComparer.Ordinal);
-        string? next = null, name = null, thumbnail = null;
-        do
+        string? name = null, thumbnail = null;
+        await foreach (var page in _catalog.ReadPagesAsync(snapshot, channel, token).ConfigureAwait(false))
         {
-            var page = await _catalog.ReadPageAsync(snapshot, channel, next, token).ConfigureAwait(false);
             name ??= page.Name;
             thumbnail ??= page.Thumbnail;
             brand ??= page.Brand;
             details.Clear();
-            var batch = await _catalog.DetailsAsync(snapshot, page, token, details).ConfigureAwait(false);
+            var batch = await _catalog.DetailsAsync(snapshot, page, token, details, options.Display).ConfigureAwait(false);
             Append(all, batch);
             if (snapshot.HideShorts)
                 Append(visible, await _catalog.WithoutShortsAsync(batch, token).ConfigureAwait(false));
-            next = page.NextPageToken;
-            if (visible.Count < limit && next != null && !tokens.Add(next))
-                throw new InvalidDataException("Repeated YouTube page token.");
-        } while (visible.Count < limit && next != null && tokens.Count < 10);
+            if (visible.Count >= limit) break;
+        }
         return new(new(folder, null, name ?? channel, thumbnail, null, channel),
-            all.Values.ToArray(), snapshot.HideShorts ? visible.Values.ToArray() : null);
+            all.Values.ToArray(), snapshot.HideShorts ? visible.Values.ToArray() : null, options);
     }
 }

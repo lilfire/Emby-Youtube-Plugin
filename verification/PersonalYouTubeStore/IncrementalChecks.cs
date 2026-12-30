@@ -16,8 +16,11 @@ internal static class IncrementalChecks
     private sealed class Provider : HttpMessageHandler
     {
         internal readonly List<string> Calls = new();
+        internal readonly List<string> Endpoints = new();
         internal bool Fail;
         internal bool ExtraPage;
+        internal bool RepeatToken;
+        internal Action? OnDetails;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             var uri = request.RequestUri!;
@@ -30,15 +33,18 @@ internal static class IncrementalChecks
             };
             var channel = "UC" + new string(letter, 22);
             Calls.Add(channel);
+            Endpoints.Add(endpoint);
+            if (endpoint == "videos") OnDetails?.Invoke();
             var secondPage = query.ContainsKey("pageToken") || query.GetValueOrDefault("id") == letter + "regular002";
             var ids = secondPage ? new[] { letter + "regular002" } : new[] { letter + "regular001", letter + "short00001" };
             object body = endpoint switch {
                 "channels" when Fail => new { items = Array.Empty<object>() },
                 "channels" => new { items = new[] { new { id = channel, snippet = new { title = "Channel " + letter },
                     contentDetails = new { relatedPlaylists = new { uploads = "UU" + channel[2..] } } } } },
-                "playlistItems" => new { nextPageToken = ExtraPage && !secondPage ? "more" : null, items = ids.Select(id => new { contentDetails = new { videoId = id },
+                "playlistItems" => new { nextPageToken = ExtraPage && (!secondPage || RepeatToken) ? "more" : null, items = ids.Select(id => new { contentDetails = new { videoId = id },
                     snippet = new { channelId = channel, title = id, description = "" } }) },
                 _ => new { items = ids.Select(id => new { id, status = new { privacyStatus = "public" },
+                    statistics = new { viewCount = "32", likeCount = "11", commentCount = "7" },
                     snippet = new { channelId = channel, title = id == ids[0] ? id : "#Shorts" },
                     contentDetails = new { duration = id == ids[0] ? "PT10M" : "PT30S" } }) }
             };
@@ -90,6 +96,7 @@ internal static class IncrementalChecks
         async Task Save(string[] channels, string? key = null, bool? hide = null, bool force = false, bool clear = false)
         {
             calls.Clear();
+            provider.Endpoints.Clear();
             var revision = store.Read(owner).Revision;
             var saved = store.SaveCancellable(owner, revision, channels, key, clear, true, default, hide);
             if (revision != saved.Revision || force) jobs.NotifySaved(owner, saved.Revision, force);
@@ -194,15 +201,86 @@ internal static class IncrementalChecks
         check("Deleting the profile discards all listings", remote.For(owner) == null && calls.Count == 0);
         await Save(new[] { a }, "fixture-fresh");
         check("Recreated profile cannot reuse prior listings", calls.Count == 3 && Tree().Identity.GenerationId != prior.Identity.GenerationId);
+        var fetched = Tree().Listings[a].FetchedAt;
+        options.MaxChannelVideos = 1;
+        await Save(new[] { a }, hide: true);
+        check("Smaller display limit reclassifies cached Shorts without fetching", calls.Count == 0
+            && Tree().Videos[a].Count() == 1 && Tree().Listings[a].All.Length == 2);
+        var reduced = await Restart(1);
+        check("Filtering under a smaller limit preserves the original capacity and timestamp", calls.Count == 0
+            && reduced.Listings[a].All.Length == 2 && reduced.Listings[a].FetchedAt == fetched);
         options.MaxChannelVideos = 2;
+        await Save(new[] { a }, hide: false);
+        check("Increasing back within the original capacity reuses both views", calls.Count == 0
+            && Tree().Videos[a].Count() == 2 && Tree().Listings[a].Regular!.Length == 1);
         provider.ExtraPage = true;
         await Save(new[] { a }, hide: true, force: true);
+        var twice = new[] { "channels", "playlistItems", "videos", "playlistItems", "videos" };
+        check("Two pages share one channel lookup and retrieve both video batches", provider.Endpoints.SequenceEqual(twice));
         var expanded = await Restart(2);
         check("Regular videos from additional pages retain their own order after restart", calls.Count == 0
             && expanded.Listings[a].Regular!.Select(n => n.Name).SequenceEqual(new[] { "aregular001", "aregular002" })
             && expanded.Listings[a].All[1].Name.Contains("#Shorts"));
         options.MaxChannelVideos = 3;
         await Restart(2);
-        check("Raising the channel limit refreshes undersized cache entries", calls.Count == 6);
+        check("Raising the channel limit refreshes undersized cache entries on disk", calls.Count == 5);
+        await Save(new[] { a }, hide: false);
+        check("Raising the channel limit refreshes undersized in-memory entries", provider.Endpoints.SequenceEqual(twice)
+            && Tree().Videos[a].Count() == 3);
+        options.ShowLikeCount = false;
+        await Save(new[] { a }, hide: true);
+        check("Like preference invalidates in-memory entries", provider.Endpoints.SequenceEqual(twice)
+            && Tree().Listings[a].All.All(n => n.Details!.Stats == "32 views"));
+        options.ShowCommentCount = true;
+        var comments = await Restart(2);
+        check("Comment preference invalidates disk entries", calls.Count == 5
+            && comments.Listings[a].All.All(n => n.Details!.Stats == "32 views | 7 comments"));
+        provider.OnDetails = () => options.ShowLikeCount = true;
+        await Save(new[] { a }, hide: false);
+        provider.OnDetails = null;
+        check("Changing settings during a fetch does not mix formats across pages", provider.Endpoints.SequenceEqual(twice)
+            && Tree().Listings[a].All.All(n => n.Details!.Stats == "32 views | 7 comments"));
+        var updated = await Restart(3);
+        check("Stored flags describe the format used during fetch", calls.Count == 5
+            && updated.Listings[a].All.All(n => n.Details!.Stats == "32 views | 11 likes | 7 comments"));
+        await Save(new[] { a }, hide: true);
+        var beforeFailure = Tree();
+        provider.RepeatToken = true;
+        await Save(new[] { a }, force: true);
+        check("Repeated page tokens stop retrieval without replacing the prior tree", provider.Endpoints.SequenceEqual(twice)
+            && jobs.Read(owner).State == "Failed" && ReferenceEquals(beforeFailure, Tree()));
+        provider.RepeatToken = false;
+
+        // Suspend the real iterator between pages. A revision change must be
+        // caught before the next request, even with a known uploads playlist.
+        await Save(new[] { a }, clear: true);
+        var charged = new List<string>();
+        var metered = new PersonalYouTubeCatalog(store, client, (path, _) => charged.Add(path))
+            { ServerApiKey = () => "fixture-server" };
+        var snapshot = store.Prepare(owner);
+        await foreach (var page in metered.ReadPagesAsync(snapshot, a, default))
+            await metered.DetailsAsync(snapshot, page, default);
+        check("Two successful pages charge only five requests", charged.SequenceEqual(twice.Select(path => "/" + path + "?"))
+            && provider.Endpoints.SequenceEqual(twice));
+        calls.Clear();
+        charged.Clear();
+        using var cancellation = new CancellationTokenSource();
+        await using var cancelled = metered.ReadPagesAsync(snapshot, a, cancellation.Token).GetAsyncEnumerator();
+        await cancelled.MoveNextAsync();
+        cancellation.Cancel();
+        var stopped = false;
+        try { await cancelled.MoveNextAsync(); }
+        catch (OperationCanceledException) { stopped = true; }
+        check("Cancellation stops before any next-page request", stopped && charged.Count == 2 && calls.Count == 2);
+        calls.Clear();
+        charged.Clear();
+        await using var pages = metered.ReadPagesAsync(snapshot, a, default).GetAsyncEnumerator();
+        check("First page meters both actual calls", await pages.MoveNextAsync()
+            && charged.SequenceEqual(new[] { "/channels?", "/playlistItems?" }));
+        store.Delete(owner, snapshot.Revision);
+        var rejected = false;
+        try { await pages.MoveNextAsync(); }
+        catch (InvalidOperationException) { rejected = true; }
+        check("Revoked profile cannot read or charge a subsequent page", rejected && charged.Count == 2 && calls.Count == 2);
     }
 }

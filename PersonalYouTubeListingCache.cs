@@ -13,7 +13,7 @@ internal sealed partial class PersonalYouTubeRemote
     internal sealed record CachedListing(DateTimeOffset FetchedAt, int Limit, bool Likes, bool Comments,
         string Name, string? Image, YouTubeBrand? Brand, CachedVideo[] Videos, int AllCount, int[]? Regular);
 
-    private void Cache(PersonalYouTubeStore.Prepared snapshot, Listing listing, int limit, CancellationToken token)
+    private void Cache(PersonalYouTubeStore.Prepared snapshot, Listing listing, CancellationToken token)
     {
         // Filtering can fetch extra pages to fill the regular list. Preserve
         // both orders but store each description only once.
@@ -24,7 +24,8 @@ internal sealed partial class PersonalYouTubeRemote
             return new CachedVideo(video.ProviderIds["YouTube"], video.Id, n.Name, video.SeriesName,
                 video.Overview, video.PremiereDate, video.RunTimeTicks, n.Details);
         }).ToArray();
-        var data = new CachedListing(listing.FetchedAt, limit, _options.ShowLikeCount, _options.ShowCommentCount,
+        var fetched = listing.FetchedWith;
+        var data = new CachedListing(listing.FetchedAt, fetched.Limit, fetched.Display.Likes, fetched.Display.Comments,
             listing.Folder.Name, listing.Folder.Image, nodes.FirstOrDefault()?.Brand, videos, listing.All.Length,
             listing.Regular?.Select(n => indices[n.Id]).ToArray());
         _store.WriteListing(snapshot, listing.Folder.ChannelId, data, token);
@@ -37,13 +38,14 @@ internal sealed partial class PersonalYouTubeRemote
             || !current.Channels.SequenceEqual(snapshot.Channels, StringComparer.Ordinal))
             throw new OperationCanceledException();
         var listings = new Dictionary<string, Listing>(StringComparer.Ordinal);
-        var limit = Limit;
+        var options = Options;
         foreach (var channel in snapshot.Channels)
         {
             token.ThrowIfCancellationRequested();
             var data = _store.ReadListing(snapshot, channel, token);
-            if (data == null || data.Limit < limit || data.Likes != _options.ShowLikeCount
-                || data.Comments != _options.ShowCommentCount) continue;
+            if (data == null) continue;
+            var fetched = new ListingOptions(data.Limit, (data.Likes, data.Comments));
+            if (!options.CanReuse(fetched, data.FetchedAt)) continue;
 
             var folder = Id(snapshot.GenerationId, channel);
             var nodes = data.Videos.Select(v => {
@@ -54,12 +56,12 @@ internal sealed partial class PersonalYouTubeRemote
                     v.Title, video.ImageUrl, video, channel, Brand: data.Brand, Details: v.Details);
             }).ToArray();
             listings[channel] = new Listing(new(folder, null, data.Name, data.Image, null, channel),
-                nodes.Take(data.AllCount).ToArray(), data.Regular?.Select(i => nodes[i]).ToArray())
+                nodes.Take(data.AllCount).ToArray(), data.Regular?.Select(i => nodes[i]).ToArray(), fetched)
                 { FetchedAt = data.FetchedAt };
         }
         if (listings.Count == 0) return null;
         token.ThrowIfCancellationRequested();
-        var tree = new Tree(snapshot, listings, limit);
+        var tree = new Tree(snapshot, listings, options.Limit);
         if (!_store.PublishIfCurrent(snapshot, () => _trees[snapshot.OwnerUserId] = tree))
             throw new OperationCanceledException();
         return snapshot.Channels.Except(listings.Keys, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
@@ -70,6 +72,11 @@ internal sealed partial class PersonalYouTubeStore
 {
     private const int MaxListingBytes = 8 * 1024 * 1024;
     private static readonly TimeSpan ListingLifetime = TimeSpan.FromDays(7);
+    internal static bool FreshListing(DateTimeOffset fetchedAt)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return fetchedAt <= now && now - fetchedAt < ListingLifetime;
+    }
     private string ListingDirectory(Guid owner) => Path.Combine(_root, "listings", owner.ToString("N"));
     private static string ListingFile(Guid generation, string channel) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{generation:N}/{channel}"))) + ".bin";
@@ -88,7 +95,7 @@ internal sealed partial class PersonalYouTubeStore
         try
         {
             var plain = JsonSerializer.SerializeToUtf8Bytes(data);
-            if (plain.Length > MaxListingBytes || DateTimeOffset.UtcNow - data.FetchedAt >= ListingLifetime) return;
+            if (plain.Length > MaxListingBytes || !FreshListing(data.FetchedAt)) return;
             using var scope = _storage.Enter(token);
             if (CurrentDocument(snapshot)?.Current.Channels.Contains(channel) != true) return;
             var directory = ListingDirectory(snapshot.OwnerUserId);
@@ -138,8 +145,7 @@ internal sealed partial class PersonalYouTubeStore
                 finally { CryptographicOperations.ZeroMemory(key); }
             }
             var data = JsonSerializer.Deserialize<PersonalYouTubeRemote.CachedListing>(plain);
-            if (data == null || data.FetchedAt > DateTimeOffset.UtcNow
-                || DateTimeOffset.UtcNow - data.FetchedAt >= ListingLifetime
+            if (data == null || !FreshListing(data.FetchedAt)
                 || data.Limit != YouTubeChannel.ClampVideos(data.Limit) || data.Videos == null
                 || data.AllCount < 0 || data.AllCount > data.Limit || data.AllCount > data.Videos.Length
                 || data.Videos.Length > 2 * data.Limit || data.Regular?.Length > data.Limit
