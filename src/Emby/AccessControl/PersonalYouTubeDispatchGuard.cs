@@ -6,7 +6,7 @@ using MediaBrowser.Model.Services;
 
 namespace Emby.YouTubePlugin;
 
-// A separate prefix on the audited dispatcher protects existing native
+// A separate prefix on the audited dispatcher protects private native
 // libraries even when installation of a sibling gate fails. Harmony runs
 // void prefixes without ref/out arguments even if a prefix skips the body.
 internal static class PersonalYouTubeDispatchGuard
@@ -14,14 +14,13 @@ internal static class PersonalYouTubeDispatchGuard
     private const string Owner = "emby.youtubeplugin.personal-dispatch";
     private const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
     private static Func<bool>? _verify;
-    private static volatile bool _legacy;
+    private static volatile bool _publicationProtectionRequired;
     private static volatile bool _ready;
 
     internal static void Install(IHttpServer server, string directory)
     {
         _ready = false;
-        _legacy = File.Exists(Path.Combine(directory, "publication-journal.required"))
-            || File.Exists(Path.Combine(directory, "publication-journal.json"))
+        _publicationProtectionRequired = File.Exists(Path.Combine(directory, "publication-journal.required"))
             || Directory.Exists(Path.Combine(directory, "publication-owners"))
             || Directory.Exists(Path.Combine(directory, "media"));
         try
@@ -78,7 +77,7 @@ internal static class PersonalYouTubeDispatchGuard
         catch (Exception) { return false; }
     }
 
-    internal static void RequireLegacyProtection() => _legacy = true;
+    internal static void RequirePublicationProtection() => _publicationProtectionRequired = true;
 
     private static void BeforeDispatch(object __1)
     {
@@ -86,8 +85,8 @@ internal static class PersonalYouTubeDispatchGuard
         // Other plugins are trusted and do not implement Emby's native DTOs.
         if (__1 is GetPersonalYouTubeServerStatus or GetPersonalYouTubeJob
             || __1.GetType().Assembly.GetName().Name?.StartsWith("Emby.", StringComparison.Ordinal) != true) return;
-        if (!_legacy && PersonalYouTubeJobs.Current?.Remote == null) return;
-        if (!Verified() || _legacy && (!PersonalYouTubeNativeCreationHook.Snapshot().Installed
+        if (!_publicationProtectionRequired && PersonalYouTubeJobs.Current?.Remote == null) return;
+        if (!Verified() || _publicationProtectionRequired && (!PersonalYouTubeNativeCreationHook.Snapshot().Installed
             || !PersonalYouTubeItemListGate.Snapshot().Installed || !PersonalYouTubeServiceReferenceGate.Snapshot().Installed))
             throw new ResourceNotFoundException("Personal library controls unavailable.");
     }

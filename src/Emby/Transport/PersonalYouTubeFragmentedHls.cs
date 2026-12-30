@@ -34,7 +34,7 @@ internal static partial class PersonalYouTubeLiveGate
     // before the encoder starts. Stream-copying a long GOP can leave several
     // declared segments without any file. Let the native video encoder place
     // independently decodable keyframes on those boundaries. Leave the
-    // legacy playlist (derived from actual output), audio and public jobs alone.
+    // playlist derived from encoded output, audio and public jobs alone.
     private static void PrepareAdaptiveVideo(object __0)
     {
         var frame = Current.Value;

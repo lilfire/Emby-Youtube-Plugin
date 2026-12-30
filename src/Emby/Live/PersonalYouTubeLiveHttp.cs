@@ -87,7 +87,7 @@ internal static partial class PersonalYouTubeLiveGate
             var name = dto.GetType().Name;
             var mode = name is "GetPlaybackInfo" or "GetPostedPlaybackInfo" ? "Discovery"
                 : name == "OpenMediaSource" ? "Open" : name == "CloseMediaSource" ? "Close"
-                : name == "GetLiveStreamMediaInfo" ? "Info" : HlsLive(dto) ? "HlsLive" : HlsLegacy(dto) ? "HlsCachedBytes"
+                : name == "GetLiveStreamMediaInfo" ? "Info" : HlsLive(dto) ? "HlsLive" : HlsCachedSegment(dto) ? "HlsCachedBytes"
                 : HlsManifest(dto) ? "HlsManifest" : HlsSegment(dto) ? "HlsBytes"
                 : FileTransport(dto) ? "FileBytes" : "Bytes";
             var itemId = mode is "Discovery" or "Bytes" or "FileBytes" or "HlsManifest" or "HlsBytes" or "HlsLive" or "HlsCachedBytes" ? _access!.ResolveInternalId(Get(dto, "Id") as string ?? "") : Number(Get(dto, "ItemId"));

@@ -31,9 +31,9 @@ internal static partial class PersonalYouTubeLiveGate
         or "Emby.Server.MediaEncoding.Api.Hls.GetSubtitlePlaylist"
         or "Emby.Server.MediaEncoding.Api.Hls.GetLiveSubtitlePlaylist";
     private static bool HlsLive(object dto) => dto.GetType().FullName == "Emby.Server.MediaEncoding.Api.Hls.GetLiveHlsStream";
-    private static bool HlsLegacy(object dto) => dto.GetType().FullName == "Emby.Server.MediaEncoding.Api.Hls.GetHlsVideoSegmentLegacy";
-    private static bool HlsSegment(object dto) => dto.GetType().FullName is
-        "Emby.Server.MediaEncoding.Api.Hls.GetHlsSegment" or "Emby.Server.MediaEncoding.Api.Hls.GetHlsVideoSegmentLegacy";
+    private static bool HlsCachedSegment(object dto) => dto.GetType().FullName == "Emby.Server.MediaEncoding.Api.Hls.GetHlsVideoSegmentLegacy";
+    private static bool HlsSegment(object dto) => HlsCachedSegment(dto)
+        || dto.GetType().FullName == "Emby.Server.MediaEncoding.Api.Hls.GetHlsSegment";
     private static bool HlsTransport(object dto) => HlsManifest(dto) || HlsSegment(dto) || HlsLive(dto);
     private static readonly Uri HlsOrigin = new("http://personal.invalid");
     private static Uri HlsUri(string value, string? basis = null)
@@ -81,7 +81,7 @@ internal static partial class PersonalYouTubeLiveGate
             frame.Lease = reference.Session.Lease;
         }
         if (reference.Fragments != null) BindFragmentRequest(frame, reference.Fragments);
-        if (HlsLegacy(frame.Dto))
+        if (HlsCachedSegment(frame.Dto))
         {
             if (reference.OutputOwner?.Current() != true || reference.OutputPath == null) throw Missing();
             frame.Converted = reference.OutputOwner; frame.NativeOutput = reference.OutputPath;

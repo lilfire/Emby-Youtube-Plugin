@@ -165,7 +165,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
     private Access DecideItemCore(BaseItem item, User? authenticatedUser)
     {
         RememberCacheReference(item);
-        ClassifyLegacyReference(item,authenticatedUser);
+        ClassifyPlaylistReference(item,authenticatedUser);
         if(item is MediaBrowser.Controller.Playlists.Playlist || PlaylistDirectory(item))
             return CreateListContext(authenticatedUser,new Dictionary<long,BaseItem>()).DecideOrdinary(item);
         if (item is Person) return DecidePerson(item, authenticatedUser);
@@ -311,8 +311,8 @@ internal sealed partial class PersonalYouTubeNativeAccess
             SourceInventory? sources = null, HashSet<long>? excluded = null)
         {
             _access = access; _user = user; _inventory = inventory;
-            // Migration may append the independent scope document once. Retry
-            // that change, but never bless a snapshot read across changing files.
+            // Reading a snapshot may record new private source aliases. Retry
+            // once and require stable authority across the entire read.
             var before = PersonalYouTubeSourceAuthorityStamp.Read(access._directory, user?.Id);
             _snapshot = access._journal.ReadSnapshot();
             _authorityStamp = PersonalYouTubeSourceAuthorityStamp.Read(access._directory, user?.Id);

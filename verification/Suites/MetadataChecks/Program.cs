@@ -11,6 +11,22 @@ var path=Directory.CreateTempSubdirectory("metadata-reader-check-").FullName;
 var expectNested=args.Length>1&&args[1]=="--expect-nested-reader";
 var rows=new List<object>();void Check(string label,bool pass){rows.Add(new{Label=label,Pass=pass});if(!pass)throw new Exception(label);}
 try {
+ var journals = Path.Combine(path, "publication-owners");
+ var emptyStamp = PersonalYouTubeSourceAuthorityStamp.Read(path, null);
+ Directory.CreateDirectory(journals);
+ var initializedStamp = PersonalYouTubeSourceAuthorityStamp.Read(path, null);
+ Check("Publication journal directory changes source authority", emptyStamp != initializedStamp);
+ var probe = Path.Combine(journals, Guid.NewGuid().ToString("N") + ".json");
+ var renamed = Path.Combine(journals, Guid.NewGuid().ToString("N") + ".json");
+ File.WriteAllText(probe, "{}");
+ var originalStamp = PersonalYouTubeSourceAuthorityStamp.Read(path, null);
+ File.Move(probe, renamed);
+ Check("Reassigning a journal filename invalidates authority even with identical contents",
+     originalStamp != PersonalYouTubeSourceAuthorityStamp.Read(path, null));
+ File.Delete(renamed);
+ Directory.Delete(journals);
+ Check("Removing synthetic journals restores empty authority", emptyStamp == PersonalYouTubeSourceAuthorityStamp.Read(path, null));
+
  var owner=new User{Id=Guid.NewGuid(),Policy=new()};var foreign=new User{Id=Guid.NewGuid(),Policy=new()};
  var store=new PersonalYouTubeStore(path);var ledger=new PersonalYouTubeNativeBindings(path);
  var rootA=new CollectionFolder{InternalId=1,Id=Guid.NewGuid()};var rootB=new CollectionFolder{InternalId=2,Id=Guid.NewGuid()};

@@ -244,11 +244,11 @@ internal static partial class PersonalYouTubeServiceReferenceGate
             var decision = _access!.DecideReference(reference, user);
             if (decision == Access.Unknown) return true;
             if(decision==Access.Denied && __1.GetType().FullName=="Emby.Api.RemoveFromPlaylist"
-                && _access.CanRemoveQuarantinedLegacyPlaylist(reference,user))
+                && _access.CanRemoveQuarantinedPlaylist(reference,user))
             {
                 lease=PersonalYouTubeTransferLease.TryEnterCancellable(_directory!,user!.Id,LeaseTimeout,__2.CancellationToken)??throw new ResourceNotFoundException("Item not found.");
-                if(!_access.CanRemoveQuarantinedLegacyPlaylist(reference,user)) throw new ResourceNotFoundException("Item not found.");
-                __state=new RequestContext(user,reference,lease,false,__2,()=>_access.CanRemoveQuarantinedLegacyPlaylist(reference,user),null,null);
+                if(!_access.CanRemoveQuarantinedPlaylist(reference,user)) throw new ResourceNotFoundException("Item not found.");
+                __state=new RequestContext(user,reference,lease,false,__2,()=>_access.CanRemoveQuarantinedPlaylist(reference,user),null,null);
                 return true;
             }
             if (decision == Access.Denied) throw new ResourceNotFoundException("Item not found.");

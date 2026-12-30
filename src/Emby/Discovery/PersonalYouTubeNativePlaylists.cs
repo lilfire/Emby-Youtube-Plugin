@@ -8,6 +8,8 @@ using NativeItem = Emby.YouTubePlugin.PersonalYouTubeNativeBindings.NativeItem;
 
 namespace Emby.YouTubePlugin;
 
+// Emby playlists can acquire private members through native library updates.
+// Classify both playlist and container aliases before resolving listing access.
 internal sealed partial class PersonalYouTubeNativeAccess
 {
     internal bool IsNativePlaylistOwner(BaseItem playlist,User user)
@@ -53,10 +55,10 @@ internal sealed partial class PersonalYouTubeNativeAccess
     internal readonly record struct PlaylistScan(int Total, int Detailed, int Unstable);
     private enum BatchStatus { Ordinary, Mixed, Unstable }
 
-    internal PlaylistScan ClassifyLegacyPlaylists(User? user, CancellationToken token)
-        => PersonalYouTubeItemListGate.NativeRead(() => ClassifyLegacyPlaylistsCore(user, token));
+    internal PlaylistScan ClassifyNativePlaylists(User? user, CancellationToken token)
+        => PersonalYouTubeItemListGate.NativeRead(() => ClassifyNativePlaylistsCore(user, token));
 
-    private PlaylistScan ClassifyLegacyPlaylistsCore(User? user, CancellationToken token)
+    private PlaylistScan ClassifyNativePlaylistsCore(User? user, CancellationToken token)
     {
         var detailed = 0;
         var unstable = 0;
@@ -85,7 +87,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
             foreach (var playlist in batch)
             {
                 token.ThrowIfCancellationRequested();
-                ClassifyLegacyPlaylist(playlist, user, new HashSet<long>());
+                ClassifyNativePlaylist(playlist, user, new HashSet<long>());
             }
         }
     }
@@ -99,7 +101,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         var snapshot = _journal.ReadSnapshot();
 
         // Join a completed revision between writes. Never hold this lease
-        // while reading the journal, acquiring an owner or migrating a list.
+        // while reading the journal, acquiring an owner or registering playlist aliases.
         // Queued writers have priority between batches.
         IDisposable? reader;
         long revision;
@@ -147,7 +149,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
             ? BatchStatus.Ordinary : BatchStatus.Unstable;
     }
 
-    private void ClassifyLegacyPlaylist(BaseItem playlist, User? user, HashSet<long> visiting)
+    private void ClassifyNativePlaylist(BaseItem playlist, User? user, HashSet<long> visiting)
     {
         if(!visiting.Add(playlist.InternalId) || visiting.Count>512) throw new InvalidDataException("Cyclic playlist sources.");
         try
@@ -155,7 +157,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
             var aliases=PlaylistAliases(playlist);
             var ledger=new PersonalYouTubeNativeBindings(_directory);
             var members=PlaylistSources(playlist);
-            foreach(var nested in members.OfType<Playlist>()) ClassifyLegacyPlaylist(nested,user,visiting);
+            foreach(var nested in members.OfType<Playlist>()) ClassifyNativePlaylist(nested,user,visiting);
             var snapshot=_journal.ReadSnapshot();
             var origins=snapshot.Classifications.Origins(aliases).ToDictionary(scope=>scope.Generation);
             foreach(var source in members)
@@ -184,16 +186,16 @@ internal sealed partial class PersonalYouTubeNativeAccess
                 if(!IsNativePlaylistOwner(playlist,user)) return;
             }
             catch(Exception) { return; }
-            if(missing.Length>0 && !ledger.RegisterDerived(prepared,missing)) throw new InvalidDataException("Legacy playlist generation changed.");
+            if(missing.Length>0 && !ledger.RegisterDerived(prepared,missing)) throw new InvalidDataException("Playlist generation changed.");
         }
         finally { visiting.Remove(playlist.InternalId); }
     }
-    private void ClassifyLegacyReference(BaseItem item,User? user)
+    private void ClassifyPlaylistReference(BaseItem item,User? user)
     {
-        if(item is Playlist) ClassifyLegacyPlaylist(item,user,new HashSet<long>());
-        else if(PlaylistDirectory(item)) foreach(var playlist in ChildPlaylists(item)) ClassifyLegacyPlaylist(playlist,user,new HashSet<long>());
+        if(item is Playlist) ClassifyNativePlaylist(item,user,new HashSet<long>());
+        else if(PlaylistDirectory(item)) foreach(var playlist in ChildPlaylists(item)) ClassifyNativePlaylist(playlist,user,new HashSet<long>());
     }
-    internal bool CanRemoveQuarantinedLegacyPlaylist(string reference,User? user)
+    internal bool CanRemoveQuarantinedPlaylist(string reference,User? user)
     {
         if(user==null || user.Policy.IsDisabled || Resolve(reference) is not Playlist playlist) return false;
         // An existing generation binding always retains its normal revocation

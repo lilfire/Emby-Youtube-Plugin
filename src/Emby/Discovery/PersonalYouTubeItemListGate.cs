@@ -433,9 +433,9 @@ internal static partial class PersonalYouTubeItemListGate
             if (__1.GetType().FullName == "Emby.Api.UserLibrary.GetYears"
                 && string.IsNullOrEmpty(__1.GetType().GetProperty("ParentId")?.GetValue(__1) as string))
                 __1.GetType().GetProperty("Recursive")!.SetValue(__1, true);
-            phase = "legacy-playlists";
+            phase = "native-playlists";
             var playlistStart = Stopwatch.GetTimestamp();
-            var playlists = _access!.ClassifyLegacyPlaylists(user, __2.CancellationToken);
+            var playlists = _access!.ClassifyNativePlaylists(user, __2.CancellationToken);
             var playlistMs = ElapsedMs(playlistStart);
             phase = "scan";
             var homeFoldersOnly = dto is "GetHomeSections" or "GetUserViews";

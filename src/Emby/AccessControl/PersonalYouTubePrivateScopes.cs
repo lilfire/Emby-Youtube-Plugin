@@ -114,8 +114,8 @@ internal sealed class PersonalYouTubePrivateScopes
         var next = new Document(1, complete, scopes.OrderBy(scope => scope.Generation).ToArray());
         if (!JsonSerializer.SerializeToUtf8Bytes(old).AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(next))) Persist(next);
     }
-    // Only a successful read of BOTH old authorities may complete migration.
-    // An incomplete/new authority cannot recover a corrupt legacy journal.
+    // The scope index is complete only after checking the binding ledger and
+    // publication journals together. Partial writes cannot authorize a fallback.
     internal Snapshot Reconcile(PersonalYouTubeNativeBindings.Binding[] bindings, PersonalYouTubePublicationJournal.Entry[] entries)
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
@@ -150,7 +150,7 @@ internal sealed class PersonalYouTubePrivateScopes
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
             var doc = Load();
-            if (!doc.Complete) throw new InvalidDataException("Private scope migration incomplete.");
+            if (!doc.Complete) throw new InvalidDataException("Private source classification incomplete.");
             return new(doc.Scopes);
         }
     }
