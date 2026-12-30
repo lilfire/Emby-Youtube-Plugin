@@ -90,6 +90,11 @@ namespace Emby.YouTubePlugin
                 _lastResumeCheckpointFlushByKey[key] = DateTime.UtcNow;
                 MarkResumeCheckpointsDirty();
             }
+            else
+            {
+                // Keep the write throttle, but include the newest progress in the final flush.
+                Interlocked.Exchange(ref _resumeCheckpointsDirty, 1);
+            }
         }
 
         internal bool TryGet(string? userId, string videoId, out ResumeCheckpoint checkpoint)

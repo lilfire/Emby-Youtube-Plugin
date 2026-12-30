@@ -87,15 +87,20 @@ internal static class PlaybackChecks
                 store.Track("owner", "video", 45 * Second, 120 * Second);
                 store.Track("guest", "video", 37 * Second, 120 * Second);
                 store.Save();
-                store.Track("owner", "video", 53 * Second, 120 * Second, forceSave: true);
+                store.Track("owner", "video", 53 * Second, 120 * Second);
             }
             using (var restored = new ResumeCheckpointStore(file))
             {
                 restored.Load();
-                Check("shutdown flush and per-user restore",
-                    restored.TryGet(" owner ", "video", out var saved) && saved.PositionTicks == 53 * Second
+                Check("shutdown flush restores progress inside the ten-second throttle",
+                    restored.TryGet("owner", "video", out var last) && last.PositionTicks == 53 * Second);
+                Check("per-user restore",
+                    restored.TryGet(" owner ", "video", out var saved) && saved == last
                     && restored.TryGet("guest", "video", out var guest) && guest.PositionTicks == 37 * Second
                     && !restored.TryGet("unrelated", "video", out _));
+                restored.Track("owner", "video", 54 * Second, 120 * Second, forceSave: true);
+                Check("forced stop bypasses the minimum progress delta",
+                    restored.TryGet("owner", "video", out var forced) && forced.PositionTicks == 54 * Second);
                 restored.Track("owner", "video", 111 * Second, 120 * Second);
                 Check("end guard clears only the matching user's checkpoint",
                     !restored.TryGet("owner", "video", out _) && restored.TryGet("guest", "video", out _));

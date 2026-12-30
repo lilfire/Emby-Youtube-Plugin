@@ -320,8 +320,8 @@ namespace Emby.YouTubePlugin
                 return;
 
             _personalJobs?.Dispose();
-            _resume.Dispose();
             _lifetimeCts.Cancel();
+            _resume.Dispose();
             _captionOffGuard.Dispose();
             if (ReferenceEquals(_current, this))
                 _current = null;
