@@ -101,7 +101,7 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubePersonalSettings-settings3",
+                    Name = "YouTubePersonalSettings-settings4",
                     DisplayName = "YouTube",
                     EnableInUserMenu = true,
                     MenuIcon = "ondemand_video",
@@ -109,7 +109,7 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubePersonalSettingsjs-settings3",
+                    Name = "YouTubePersonalSettingsjs-settings4",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js"
                 },
                 // Keep existing bookmarks resolvable. Menu links use the
@@ -117,6 +117,8 @@ namespace Emby.YouTubePlugin
                 // cannot hide the alpha controls after an upgrade.
                 new PluginPageInfo { Name = "YouTubeConfiguration-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
                 new PluginPageInfo { Name = "YouTubeConfigurationjs-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
+                new PluginPageInfo { Name = "YouTubePersonalSettings-settings3", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
+                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings3", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
                 new PluginPageInfo { Name = "YouTubePersonalSettings-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
                 new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration-remote1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },

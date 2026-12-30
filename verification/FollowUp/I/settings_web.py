@@ -31,7 +31,7 @@ def open_view(browser, who, mobile=False, dark=False, suffix=None):
     page.wait_for_function("() => window.ApiClient && ApiClient.getCurrentUserId() && !location.hash.includes('login')")
     admin = who == 'admin'
     if suffix is None:
-        suffix = '-settings2' if admin else '-settings3'
+        suffix = '-settings2' if admin else '-settings4'
     page.goto(web+'configurationpage?name=YouTube'+('Configuration' if admin else 'PersonalSettings')+suffix)
     page.locator('#youtubeConfigurationRoot' if admin else '.ytPersonalForm').wait_for()
     page.wait_for_timeout(500)
@@ -225,7 +225,12 @@ def personal(browser,mobile,dark):
     expect(q).to_be_enabled()
     initial = request(PROFILE,actor='alice')
     assert initial.get('Quota') is None
-    expect(el('.ytQuota')).to_be_hidden()
+    expect(el('.ytKeyAdvice')).to_be_visible()
+    expect(el('.ytKey')).not_to_have_attribute('open','')
+    if request(JOB,actor='alice').get('ServerQuota'):
+        expect(el('.ytQuotaTitle')).to_contain_text('serverkvoten')
+    else:
+        expect(el('.ytQuota')).to_be_hidden()
     calls = []
     p.on('request',lambda req:calls.append(1) if SEARCH in req.url else None)
     def search(text, count):
@@ -270,6 +275,8 @@ def personal(browser,mobile,dark):
     press(el('.ytPersonalSave'))
     expect(el('.ytPersonalStatus')).to_have_text('Innstillingene er lagret.')
     expect(el('.ytPersonalAvailability')).to_contain_text('2 videoer tilgjengelig',timeout=12000)
+    expect(el('.ytQuotaTitle')).to_contain_text('serverkvoten')
+    expect(el('.ytQuotaMeters')).to_be_visible()
     assert request(PROFILE,actor='alice')['Channels']==[channel(2),channel(1)]
     root = next(x for x in request('Channels',actor='alice')['Items'] if x['Name']=='YouTube')['Id']
     path='Users/'+data['alice']['id']+'/Items?ParentId='
@@ -405,6 +412,7 @@ def profile_checks(browser):
     el=p.locator
     expect(el('#ytChannelQuery')).to_be_disabled()
     expect(el('#ytPersonalApiKey')).to_be_visible()
+    expect(el('.ytKeyAdvice')).to_be_hidden()
     assert lookup('any')['ErrorCode']=='MissingKey'
     request(CONFIG,dict(ApiKey='bad-test'))
     assert lookup('abc')['ErrorCode']=='ServerKeyRejected'
@@ -421,6 +429,7 @@ def profile_checks(browser):
     el('#ytPersonalApiKey').fill('personal-test')
     el('.ytSaveKey').click()
     expect(el('.ytPersonalStatus')).to_have_text('Nøkkelen er lagret.')
+    expect(el('.ytKeyAdvice')).to_be_hidden()
     expect(el('.ytQuotaSearch')).to_have_text('Søk 0 / 100')
     el('#ytChannelQuery').press('Enter')
     expect(el('.ytMatches .ytChannel')).to_have_count(5)
@@ -433,7 +442,7 @@ def profile_checks(browser):
     assert quota['OtherUnitsToday']==3 and request(JOB,actor='alice')['Quota']==quota
     bookmark = open_view(browser,'alice',suffix='-remote1')
     expect(bookmark.locator('[data-title="YouTube"][data-controller*="YouTubePersonalSettingsjs-"]')).to_have_attribute(
-        'data-controller','configurationpage?name=YouTubePersonalSettingsjs-settings3')
+        'data-controller','configurationpage?name=YouTubePersonalSettingsjs-settings4')
     expect(bookmark.locator('.ytCount')).to_have_text('(1)')
     expect(bookmark.locator('#ytChannelQuery')).to_be_enabled()
     expect(bookmark.locator('.ytQuotaSearch')).to_have_text('Søk 1 / 100')
@@ -452,9 +461,11 @@ def profile_checks(browser):
     el('.ytPersonalDelete').click()
     expect(el('.ytPersonalStatus')).to_contain_text('slettet')
     assert not request(PROFILE,actor='alice')['HasApiKey']
-    expect(el('.ytQuota')).to_be_hidden()
+    expect(el('.ytQuotaMeters')).to_be_hidden()
+    expect(el('.ytQuotaDeferred')).to_contain_text('neste nullstilling')
     assert not request(PROFILE,actor='alice').get('Quota')
-    save_as('alice',[channel(99),channel(2)])
+    # The server share is deferred until reset after deleting a personal key.
+    save_as('alice',[channel(99),channel(2)],ApiKey='personal-test')
     wait(lambda:request(JOB,actor='alice')['State'] in ['Failed','Ready'])
     p.reload()
     expect(el('.ytMine a').first).to_have_text('Kanal utilgjengelig')
@@ -481,9 +492,12 @@ def profile_checks(browser):
     el=p.locator
     expect(el('.ytMax')).to_be_visible()
     assert el('.ytMine .ytChannel').count()==100
+    assert inside(el('.ytPersonalSave')) and inside(el('.ytKey summary'))
     el('#ytChannelQuery').fill('@tur2')
     el('#ytChannelQuery').press('Enter')
     expect(el('.ytMatches button')).to_be_disabled()
+    el('.ytMine .ytChannel').last.get_by_role('button',name='Fjern Kanal 109 @tur109').click()
+    assert inside(el('.ytPersonalSave'))
     fresh('alice')
     p.close()
     print('Missing and rejected key, add key, retain last key, confirm delete, unavailable channel, 100 limit',flush=True)

@@ -115,8 +115,8 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.el('ShortsScope').hidden = false;
             this.el('ShortsDisabled').hidden = true;
             this.status.textContent = this.job.textContent = '';
-            this.showQuota(null);
             this.el('Key').open = this.el('Options').open = false;
+            this.el('KeyAction').textContent = 'API-nøkkel';
             this.el('PersonalKeyStatus').textContent = this.el('PersonalLimits').textContent = this.el('KeyHelp').textContent = '';
             this.el('Mine').replaceChildren();
             this.el('Count').textContent = '';
@@ -157,7 +157,6 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
 
         changed() {
             this.conflict = true;
-            this.showQuota(null);
             this.renderQuota(null);
             this.jobNumber++;
             this.searchNumber++;
@@ -195,7 +194,6 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
 
         render(profile) {
             this.quota = null;
-            this.showQuota(null);
             this.profile = profile;
             this.renderQuota(profile.HasApiKey ? profile.Quota : null);
             this.channels = [...profile.Channels];
@@ -210,31 +208,61 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
                 'Viser opptil ' + profile.Limits.VideosPerChannel + ' videoer per kanal, som for serverens kanaler.' : '';
             this.el('PersonalKeyStatus').textContent = profile.HasApiKey ? 'Personlig nøkkel' :
                 profile.HasServerApiKey ? 'Serverens nøkkel' : 'Ingen nøkkel';
+            this.el('KeyAction').textContent = profile.HasApiKey ? 'Endre API-nøkkel' : 'Legg til egen API-nøkkel';
             this.el('KeyHelp').textContent = profile.HasApiKey ? 'La feltet stå tomt for å beholde nøkkelen.' :
-                profile.HasServerApiKey ? 'Du kan la feltet stå tomt.' : missingKey;
+                profile.HasServerApiKey ? 'En egen nøkkel er valgfri. Lar du feltet stå tomt, bruker du fortsatt serverens nøkkel.' : missingKey;
             this.el('Key').open = !this.hasKey() && this.enabled;
             this.renderLists();
         }
 
         renderQuota(quota) {
             const summary = this.el('Quota');
-            if (!quota) {
-                this.quota = null;
-                summary.hidden = true;
-                this.el('QuotaUnits').textContent = this.el('QuotaSearch').textContent = '';
-                return;
-            }
+            const personal = this.profile?.HasApiKey;
             // A job poll may finish after a more recent channel lookup.
             const last = this.quota;
-            if (last && (quota.Day < last.Day || quota.Day === last.Day &&
+            if (personal && quota && last && (quota.Day < last.Day || quota.Day === last.Day &&
                 (quota.SearchCallsToday < last.SearchCallsToday || quota.OtherUnitsToday < last.OtherUnitsToday))) return;
-            this.quota = quota;
-            const warning = pct => pct >= 100 ? ' · Grensen er nådd' : pct >= 70 ? ' · Nær grensen' : '';
-            const used = 100 * quota.OtherUnitsToday / quota.OtherDailyLimit;
-            this.el('QuotaUnits').textContent = 'Estimert kvotebruk ' + used.toFixed(1).replace('.', ',') + ' %' + warning(used);
-            this.el('QuotaSearch').textContent = 'Søk ' + quota.SearchCallsToday + ' / ' + quota.SearchDailyLimit +
-                warning(100 * quota.SearchCallsToday / quota.SearchDailyLimit);
-            summary.hidden = false;
+            this.quota = personal ? quota : null;
+            summary.hidden = !quota;
+            const deferred = !personal && quota?.Deferred;
+            this.el('QuotaMeters').hidden = !quota || !!deferred;
+            this.el('QuotaDeferred').textContent = deferred ? quotaErrors.QuotaStartsTomorrow : '';
+            if (!quota || deferred) {
+                this.el('QuotaUnits').textContent = this.el('QuotaSearch').textContent = '';
+                this.el('QuotaUnitsFill').style.width = this.el('QuotaSearchFill').style.width = '0%';
+                if (!quota) {
+                    this.el('QuotaTitle').textContent = this.el('QuotaNote').textContent = '';
+                    return;
+                }
+            }
+            if (personal) {
+                this.el('QuotaTitle').textContent = 'Din personlige kvote i dag';
+                this.el('QuotaNote').textContent = 'Estimert forbruk i Emby';
+                this.renderMeter('QuotaUnits', 'API-enheter', quota.OtherUnitsToday, quota.OtherDailyLimit);
+                this.renderMeter('QuotaSearch', 'Søk', quota.SearchCallsToday, quota.SearchDailyLimit);
+            } else {
+                this.el('QuotaTitle').textContent = 'Din andel av serverkvoten i dag';
+                // ResetSeconds is truncated to whole seconds. Round to the nearest minute.
+                const reset = new Date(Math.round((Date.now() + quota.ResetSeconds * 1000) / 60000) * 60000);
+                this.el('QuotaNote').textContent = 'Nullstilles kl. ' +
+                    reset.toLocaleTimeString('nb-NO', {hour: '2-digit', minute: '2-digit'});
+                if (deferred) return;
+                this.renderMeter('QuotaUnits', 'API-enheter', quota.UsedUnits, quota.UnitLimit);
+                this.renderMeter('QuotaSearch', 'Søk', quota.UsedSearches, quota.SearchLimit);
+            }
+        }
+
+        renderMeter(name, label, used, limit) {
+            const line = this.el(name);
+            const bar = this.el(name + 'Fill');
+            const percent = limit > 0 ? 100 * used / limit : 0;
+            bar.style.width = Math.min(100, percent) + '%';
+            bar.classList.toggle('danger', percent >= 100);
+            bar.classList.toggle('warn', percent >= 70 && percent < 100);
+            const warning = percent >= 100 ? ' · Grensen er nådd' : percent >= 70 ? ' · Nær grensen' : '';
+            const fraction = name === 'QuotaUnits' && limit ? ' (' + percent.toFixed(1).replace('.', ',') + ' %)' : '';
+            const value = limit ? used + ' / ' + limit + fraction : 'Ingen kvote';
+            line.replaceChildren(element('span', label + warning), ' ', element('strong', value));
         }
 
         hasKey() { return this.profile && (this.profile.HasApiKey || this.profile.HasServerApiKey); }
@@ -252,6 +280,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.el('Search').disabled = !canSearch || !this.query.value.trim() || this.searching;
             this.el('More').disabled = !canSearch || this.searching;
             this.el('PersonalForm').classList.toggle('ytDirty', !!this.dirty());
+            this.el('KeyAdvice').hidden = !this.enabled || this.conflict || !this.profile?.HasServerApiKey || this.profile.HasApiKey;
             this.job.hidden = this.enabled && !!this.dirtyChannels() && !this.busy;
             this.el('PersonalSave').disabled = locked;
             this.hideShorts.disabled = locked || !!this.profile.Limits?.ShortsDisabled;
@@ -268,18 +297,6 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             });
         }
 
-        showQuota(quota) {
-            const el = this.el('PersonalQuota');
-            el.hidden = !quota;
-            el.textContent = '';
-            if (!quota) return;
-            const reset = new Date(Date.now() + quota.ResetSeconds * 1000)
-                .toLocaleTimeString('nb-NO', {hour: '2-digit', minute: '2-digit'});
-            el.textContent = (quota.Deferred ? quotaErrors.QuotaStartsTomorrow :
-                'Din serverkvote i dag · API-enheter ' + quota.UsedUnits + ' / ' + quota.UnitLimit +
-                ' · Søk ' + quota.UsedSearches + ' / ' + quota.SearchLimit) + ' · Nullstilles kl. ' + reset;
-        }
-
         async loadJob() {
             clearTimeout(this.jobTimer);
             this.jobTimer = null;
@@ -292,7 +309,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
                 if (this.profile.HasApiKey && job.Quota) this.renderQuota(job.Quota);
                 const wasEnabled = this.enabled;
                 this.enabled = job.State !== 'Disabled' && !this.denied;
-                this.showQuota(this.enabled && !this.profile.HasApiKey ? job.ServerQuota : null);
+                if (!this.profile.HasApiKey) this.renderQuota(this.enabled ? job.ServerQuota : null);
                 const messages = {
                     Disabled: disabled,
                     Idle: this.profile.Channels.length ? 'Velg «Lagre og oppdater» for å hente videoer.' : '',

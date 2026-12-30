@@ -44,7 +44,7 @@ async function runTests() {
     setup();
     const quota = {Day:'2026-12-29',OtherUnitsToday:1520,OtherDailyLimit:10000,SearchCallsToday:5,SearchDailyLimit:100};
     const badge = controller.el('Quota');
-    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings3'));
+    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings4'));
     assert('hide-quota-without-usage', badge.hidden);
     controller.render({...profile(),Quota:quota});
     assert('personal-quota', !badge.hidden && badge.textContent.includes('15,2 %') && badge.textContent.includes('Søk 5 / 100'));
@@ -61,8 +61,38 @@ async function runTests() {
     controller.renderQuota({...quota,Day:'2026-12-30',OtherUnitsToday:0,SearchCallsToday:0});
     assert('daily-reset', badge.textContent.includes('0,0 %') && badge.textContent.includes('Søk 0 / 100'));
     controller.render({...profile(),HasApiKey:false,HasServerApiKey:true,Quota:quota});
-    assert('server-key-never-shows-usage', badge.hidden && !badge.textContent.includes('Søk'));
+    assert('server-key-never-shows-personal-usage', badge.hidden && !badge.textContent.includes('Søk'));
+    const advice = controller.el('KeyAdvice');
+    assert('recommend-key-before-first-server-allocation', !advice.hidden && !controller.el('Key').open &&
+        advice.innerText.includes('større dagskvote') && advice.innerText.includes('Google Cloud-prosjekt'));
+    const serverQuota = {UsedUnits:720,UnitLimit:3235,UsedSearches:35,SearchLimit:49,ResetSeconds:3600};
+    const serverJob = async data => {
+        const job = controller.loadJob();
+        pending.pop().resolve({OwnerUserId:ownerA,State:'Ready',TotalVideos:1311,ServerQuota:data});
+        await job;
+    };
+    const now = Date.now;
+    try {
+        Date.now = () => new Date(2026, 11, 30, 8, 0, 0, 500).getTime();
+        await serverJob({...serverQuota,ResetSeconds:3599});
+        assert('reset-rounds-truncated-seconds-to-minute', controller.el('QuotaNote').textContent.endsWith('09:00'));
+    } finally {
+        Date.now = now;
+    }
+    assert('server-share-shows-both-budgets', !badge.hidden && badge.innerText.includes('720 / 3235') &&
+        badge.innerText.includes('35 / 49') && badge.innerText.includes('Nær grensen') && badge.innerText.includes('Nullstilles kl.'));
+    const heading = controller.el('Count').parentElement;
+    assert('settings-before-channel-list', ['Quota','KeyAdvice','Key','PersonalAvailability','PersonalSave'].every(name =>
+        controller.el(name).compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING));
+    await serverJob({...serverQuota, UsedUnits:0, UnitLimit:0, UsedSearches:49});
+    assert('zero-allocation-and-exhausted-search', badge.innerText.includes('Ingen kvote') &&
+        badge.innerText.includes('Grensen er nådd') && !badge.innerText.includes('NaN'));
+    await serverJob({...serverQuota, Deferred:true});
+    assert('deferred-share-hides-meters', controller.el('QuotaMeters').hidden &&
+        badge.innerText.includes('neste nullstilling') && !badge.textContent.includes('720'));
     controller.render({...profile(),Quota:quota});
+    assert('personal-key-hides-advice-and-server-reset', advice.hidden && !controller.el('QuotaMeters').hidden &&
+        !badge.textContent.includes('Nullstilles') && !badge.textContent.includes('neste nullstilling'));
     api.owner=ownerB;
     controller.valid();
     assert('clear-quota-on-switch', badge.hidden && !badge.textContent.includes('15,2'));
