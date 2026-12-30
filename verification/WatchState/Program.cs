@@ -104,21 +104,20 @@ Test("recursive Videos, Shorts, Live", f =>
     f.Data(1, 31).Played = false; f.Sync(); f.Sync(1, 30); Check(!f.Data(1, 10).Played && !f.Data(1, 30).Played);
     f.Sync(1, 20); Check(f.Data(1, 20).Played);
 });
-Test("legacy server settings cannot hide Shorts or persist a server override", _ =>
+Test("shared channel settings round-trip without a server-wide Shorts preference", _ =>
 {
+    var config = new PluginConfiguration { MaxChannelVideos = 26 };
     var serializer = new System.Xml.Serialization.XmlSerializer(typeof(PluginConfiguration));
-    using var xml = new StringReader("<PluginConfiguration><ShowShorts>false</ShowShorts><HideShorts>true</HideShorts>"
-        + "<MaxChannelVideos>26</MaxChannelVideos></PluginConfiguration>");
-    var config = (PluginConfiguration)serializer.Deserialize(xml)!;
-    Check(config.MaxChannelVideos == 26);
     using var saved = new StringWriter();
     serializer.Serialize(saved, config);
     Check(!saved.ToString().Contains("Shorts"));
-    // The former shared index hash included the server's Shorts flag after ShowCategories.
-    string LegacyHash(int enabled) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
-        System.Text.Encoding.UTF8.GetBytes($"|||0|1|1|{enabled}|||1|0|date|26|50")));
+    using var xml = new StringReader(saved.ToString());
+    var restored = (PluginConfiguration)serializer.Deserialize(xml)!;
+    Check(restored.MaxChannelVideos == 26);
     var hash = PluginEntryPoint.ComputeConfigHash(config);
-    Check(hash == LegacyHash(1) && hash != LegacyHash(0));
+    Check(PluginEntryPoint.ComputeConfigHash(restored) == hash);
+    restored.MaxChannelVideos++;
+    Check(PluginEntryPoint.ComputeConfigHash(restored) != hash);
 });
 Test("shared Shorts filter hides branches, mixed-list reels and newly empty channels only", f =>
 {
@@ -208,6 +207,24 @@ Test("Embedded adapter loads once across concurrent hook installations", f =>
     foreach (var field in new[] { "Redirect", "GlobalRedirect", "SessionRedirect", "LiveRedirect" })
         Check(adapter.GetField(field) != null, "Missing hook " + field);
 });
+Test("new roots and every branch carry a watch-state ownership marker", f =>
+{
+    foreach (var type in new[] { "channel", "channelvideos", "channelshorts", "channellive" })
+    {
+        var id = type + "_x_UCfixture";
+        var info = YouTubeChannel.Folder("fixture", id, null);
+        Check(info.Id == id && info.ProviderIds[YouTubeFolderWatchStateSynchronizer.ProviderKey]
+            == YouTubeFolderWatchStateSynchronizer.ProviderValue);
+        var folder = new Folder { ExternalId = info.Id, ProviderIds = info.ProviderIds };
+        Check(YouTubeFolderWatchStateSynchronizer.IsManagedFolder(folder));
+    }
+});
+Test("WebView maps the local player resource, including query strings", _ =>
+{
+    Check(DashboardModulePatcher.IsEmbedResource("/modules/youtubeplayer/youtube-embed.html?videoId=shared00001"));
+    Check(!DashboardModulePatcher.IsEmbedResource("/modules/youtubeplayer/other.html"));
+    Check(!DashboardModulePatcher.IsEmbedResource("/modules/youtubeplayer/youtube-embed.html.js"));
+});
 Test("Home exclusions preserve ordering, case and unrelated folders", f =>
 {
     var folders = new[] { "One", "Two" };
@@ -216,12 +233,19 @@ Test("Home exclusions preserve ordering, case and unrelated folders", f =>
     Check(HomeSectionLayout.AppendFolderId(same, "Three").SequenceEqual(new[] { "One", "Two", "Three" }));
     Check(folders.Length == 2);
 });
-Test("A user-named row is not a managed or legacy row", f =>
+Test("Home row ownership depends only on plugin IDs", f =>
 {
-    var userRow = new ContentSection { Name = HomeSectionLayout.LegacyAggregateName, Id = "my-id", SectionType = "items" };
-    Check(!HomeSectionLayout.IsManaged(userRow) && !HomeSectionLayout.HasLegacyAggregateShape(userRow));
-    userRow.Id = HomeSectionLayout.CombinedId;
-    Check(HomeSectionLayout.IsManaged(userRow) && !HomeSectionLayout.HasLegacyAggregateShape(userRow));
+    var (channels, _) = Proxy.Create<IChannelManager>();
+    var provider = new Channel { InternalId = 100 };
+    var combined = new ContentSection { Name = "My custom title", Id = HomeSectionLayout.CombinedId, SectionType = "latestmedia" };
+    var manual = new ContentSection { Name = "Latest YouTube", Id = "manual", SectionType = "latestmedia" };
+    var automatic = new ContentSection { Id = "latestmedia_" + provider.GetClientId(), SectionType = "latestmedia" };
+    var rows = new List<Tuple<ContentSection, BaseItem>>
+        { new(manual, provider), new(automatic, provider), new(combined, provider) };
+    Check(!HomeSectionLayout.IsManaged(manual) && HomeSectionLayout.IsManaged(combined));
+    HomeSectionLayout.UseAutomaticRow(rows, channels);
+    Check(rows.Count == 2 && rows[0].Item1 == manual && rows[1].Item1 == combined);
+    Check(manual.Id == "manual" && combined.Name == "My custom title");
 });
 Test("Latest YouTube reuses only its automatic row and preserves My Media", f =>
 {
@@ -398,33 +422,30 @@ foreach (var (name, queried, found, unavailable, expectedIncomplete) in new[]
     Check(YouTubeWatchStateScan.IsIncomplete(folderId) == expectedIncomplete, name);
 }
 passed++; Console.WriteLine("PASS excluded unavailable videos complete the load; failed lookups and unknown playable videos still defer");
-using (var f = new Fixture(migrateLegacy: true))
+using (var f = new Fixture())
 {
-    f.Root.ParentId = 100;
-    f.Root.ProviderIds.Remove(YouTubeFolderWatchStateSynchronizer.ProviderKey);
-    f.Items.Add(new Channel { InternalId = 100, Name = "renamed YouTube" });
-    f.Items.Add(new Channel { InternalId = 200, Name = "YouTube" });
-    var foreign = new Folder { InternalId = 201, ParentId = 200, ExternalId = f.Root.ExternalId };
-    var playlist = new Folder { InternalId = 202, ParentId = 100, ExternalId = "playlist_x_fixture" };
-    var conflict = new Folder { InternalId = 203, ParentId = 100, ExternalId = f.Root.ExternalId };
-    conflict.SetProviderId(YouTubeFolderWatchStateSynchronizer.ProviderKey, "other-provider");
-    var branch = new Folder { InternalId = 20, ParentId = 10, ExternalId = "channelvideos_x_UCfixture" };
-    f.Items.AddRange(new BaseItem[] { foreign, playlist, conflict, branch, f.Video(21, 20) });
-    Check(f.Synchronizer.IsOwnedLegacyFolder(f.Root) && f.Synchronizer.IsOwnedLegacyFolder(branch));
-    Check(!f.Synchronizer.IsOwnedLegacyFolder(foreign) && !f.Synchronizer.IsOwnedLegacyFolder(playlist)
-        && !f.Synchronizer.IsOwnedLegacyFolder(conflict));
-    f.WatchAll(); f.ScanActive = true; f.MarkerSaveFailuresRemaining = 1;
-    f.Synchronizer.Start(); await Task.Delay(30);
-    Check(f.MetadataSaves == 0 && f.Saves == 0);
+    var branch = f.Folder(20, 10, "channelvideos_x_UCfixture");
+    var unmarked = new Folder { InternalId = 30, ExternalId = f.Root.ExternalId };
+    var unrelated = f.Folder(40, 0, f.Root.ExternalId);
+    unrelated.SetProviderId(YouTubeFolderWatchStateSynchronizer.ProviderKey, "other-provider");
+    f.Items.AddRange(new BaseItem[] { branch, f.Video(21, 20), unmarked, f.Video(31, 30), unrelated, f.Video(41, 40) });
+    f.WatchAll();
+    f.ScanActive = true;
+    f.Synchronizer.Start();
+    await Task.Delay(30);
+    Check(f.Saves == 0);
     f.ScanActive = false;
-    await f.WaitFor(() => f.MetadataSaves == 2 && f.Data(1, 10).Played && f.Data(1, 20).Played);
+    await f.WaitFor(() => f.Data(1, 10).Played && f.Data(1, 20).Played);
     Check(!f.Data(2, 10).Played && !f.Data(2, 20).Played);
-    Check(string.IsNullOrEmpty(foreign.GetProviderId(YouTubeFolderWatchStateSynchronizer.ProviderKey)));
-    Check(conflict.GetProviderId(YouTubeFolderWatchStateSynchronizer.ProviderKey) == "other-provider");
-    f.Synchronizer.RequestAll(); await Task.Delay(30); Check(f.MetadataSaves == 2);
-    f.Data(1, 21).Played = false; f.RaiseVideo(21);
+    Check(!f.Data(1, 30).Played && !f.Data(1, 40).Played);
+    Check(string.IsNullOrEmpty(unmarked.GetProviderId(YouTubeFolderWatchStateSynchronizer.ProviderKey)));
+    Check(unrelated.GetProviderId(YouTubeFolderWatchStateSynchronizer.ProviderKey) == "other-provider");
+    f.Data(1, 21).Played = false;
+    f.RaiseVideo(21);
     await f.WaitFor(() => !f.Data(1, 10).Played && !f.Data(1, 20).Played);
-    passed++; Console.WriteLine("PASS legacy migration: actual owner, branches, scan gate, save retry, idempotency and video events");
+    Check(f.MetadataWrites == 0 && f.UnscopedFolderScans == 0);
+    passed++;
+    Console.WriteLine("PASS scoped discovery, scan gate and video events only update marked folders");
 }
 passed += PlaybackChecks.Run();
 Console.WriteLine($"{passed} checks passed. Actual Emby REST/client filtering requires integration validation.");
@@ -472,13 +493,13 @@ sealed class Fixture : IDisposable
     public readonly Proxy LibraryProxy, DataProxy, UserProxy, TaskProxy;
     public readonly YouTubeFolderWatchStateSynchronizer Synchronizer;
     public readonly Folder Root;
-    public int Saves, MetadataSaves, MarkerSaveFailuresRemaining;
+    public int Saves, MetadataWrites, UnscopedFolderScans;
     public bool ScanActive, FailRead, FailSave;
     public bool IncludeRootInDescendants;
     public int SaveFailuresRemaining;
     private int _reads;
     public Action<int>? BeforeRead;
-    public Fixture(bool migrateLegacy = false)
+    public Fixture()
     {
         (Library, LibraryProxy) = Proxy.Create<ILibraryManager>();
         var (data, dp) = Proxy.Create<IUserDataManager>(); DataProxy = dp;
@@ -489,8 +510,7 @@ sealed class Fixture : IDisposable
             "GetItemList" => Query((InternalItemsQuery)args[0]!),
             "GetItemById" => Items.FirstOrDefault(i => i.InternalId == (long)args[0]!),
             "get_IsScanRunning" => ScanActive,
-            "GetProviderIds" => Items.Single(i => i.InternalId == (long)args[0]!).ProviderIds,
-            "UpdateItem" => SaveMarker(),
+            "UpdateItem" => ++MetadataWrites,
             _ => throw new NotImplementedException(m.Name)
         };
         UserProxy.Handler = (m, args) => m.Name switch
@@ -510,14 +530,7 @@ sealed class Fixture : IDisposable
         };
         Root = Folder(10, 0, "channel_x_UCfixture"); Items.AddRange(new BaseItem[] { Root, Video(11, 10), Video(12, 10) });
         Synchronizer = new YouTubeFolderWatchStateSynchronizer(Library, data, users, () => ScanActive, TimeSpan.FromMilliseconds(5), tasks,
-            ownsChannel: migrateLegacy ? channel => channel.InternalId == 100 : null,
             hidesShorts: user => HideShorts.Contains(user.InternalId));
-    }
-    private object? SaveMarker()
-    {
-        if (MarkerSaveFailuresRemaining-- > 0) throw new IOException("database is locked");
-        MetadataSaves++;
-        return null;
     }
     public Folder Folder(long id, long parent, string external)
     {
@@ -538,6 +551,7 @@ sealed class Fixture : IDisposable
     public bool Sync(long user = 1, long folder = 10) => Synchronizer.TrySynchronize(user, folder, CancellationToken.None);
     private BaseItem[] Query(InternalItemsQuery q)
     {
+        if (q.User == null && q.Recursive && q.IsFolder == true && q.HasAnyProviderId.Length == 0) UnscopedFolderScans++;
         if (q.AncestorIds.Length != 0) { if (FailRead) throw new IOException("read failed"); BeforeRead?.Invoke(++_reads); }
         IEnumerable<BaseItem> result = Items.ToArray();
         if (q.User != null)

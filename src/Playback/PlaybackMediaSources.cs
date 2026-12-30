@@ -11,7 +11,7 @@ namespace Emby.YouTubePlugin
         private static readonly Regex YouTubeVideoIdRegex = new(
             @"(?:youtube\.com/watch\?v=|youtu\.be/|/vi/|[?&]v=)([A-Za-z0-9_-]{6,})",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
-        private static int _legacyTabletSourceLogsRemaining = 12;
+        private static int _tabletSourceLogsRemaining = 12;
 
         internal static void StampYouTubeStartTime(
             object? response,
@@ -56,12 +56,12 @@ namespace Emby.YouTubePlugin
                 PluginLog.Write($"[YT] PlaybackInfo media source stamped with YouTube start={seconds}s.");
         }
 
-        private static void LogNativeAndroidTabletLegacySource(PlaybackInfoPatchContext context, string videoId)
+        private static void LogNativeAndroidTabletSource(PlaybackInfoPatchContext context, string videoId)
         {
-            if (_legacyTabletSourceLogsRemaining <= 0)
+            if (_tabletSourceLogsRemaining <= 0)
                 return;
 
-            _legacyTabletSourceLogsRemaining--;
+            _tabletSourceLogsRemaining--;
             PluginLog.Write(
                 $"[YT] PlaybackInfo using official YouTube watch source for native Android tablet. Video={videoId}, Item={context.ItemId}, Client={context.Client}, Device={context.DeviceName}, UA={Shorten(context.UserAgent, 160)}.");
         }
@@ -118,7 +118,7 @@ namespace Emby.YouTubePlugin
                     {
                         pathProp.SetValue(mediaSource, normalizedPath);
                         if (androidTablet)
-                            LogNativeAndroidTabletLegacySource(context, videoId);
+                            LogNativeAndroidTabletSource(context, videoId);
                         mediaSourceChanged = true;
                     }
                 }

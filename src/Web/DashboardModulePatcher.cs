@@ -230,7 +230,7 @@ namespace Emby.YouTubePlugin
                 if (!ReplaceRequired(ref patched,
                         "var params,tag,firstScriptTag;",
                         "var params,startSeconds,tag,firstScriptTag;",
-                        "iframe legacy start var"))
+                        "iframe conditional start var"))
                 {
                     return source;
                 }
@@ -238,7 +238,7 @@ namespace Emby.YouTubePlugin
                 if (!ReplaceRequired(ref patched,
                         "params=new URLSearchParams(options.url.split(\"?\")[1]),window.onYouTubeIframeAPIReady=function(){",
                         "params=new URLSearchParams(options.url.split(\"?\")[1]),startSeconds=ytPluginStartSeconds20260606(params),window.onYouTubeIframeAPIReady=function(){",
-                        "iframe legacy parse start"))
+                        "iframe conditional parse start"))
                 {
                     return source;
                 }
@@ -258,7 +258,7 @@ namespace Emby.YouTubePlugin
             else if (!ReplaceRequired(ref patched,
                          "):event.target.playVideo()},onStateChange:function(event){",
                          "):(ytPluginDiag20260606(\"if-ready\"),ytPluginStartCaptionGuard20260822(instance,event.target),event.target.playVideo())},onStateChange:function(event){",
-                         "iframe legacy play on ready"))
+                         "iframe conditional play on ready"))
             {
                 return source;
             }
@@ -541,7 +541,7 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
                 if (!ReplaceRequired(ref patched,
                         "YoutubePlayer.prototype.play=function(options,signal){var instance;return",
                         "YoutubePlayer.prototype.play=function(options,signal){var instance,params;return",
-                        "webview legacy params var"))
+                        "webview conditional params var"))
                 {
                     return source;
                 }
@@ -549,7 +549,7 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
                 if (!ReplaceRequired(ref patched,
                         "signal.aborted?reject(getSignalRejectReason(signal)):(instance.playerData={resolve:resolve,reject:reject,signal:signal},function(instance,options){var dlg=document.querySelector(\".youtubePlayerContainer\"),instance=(dlg||((dlg=document.createElement(\"div\")).classList.add(\"youtubePlayerContainer\"),document.body.insertBefore(dlg,document.body.firstChild),instance.videoDialog=dlg),window.removeEventListener(\"message\",instance.boundOnWindowMessage),window.addEventListener(\"message\",instance.boundOnWindowMessage),new URLSearchParams(options.url.split(\"?\")[1]).get(\"v\"));",
                         "signal.aborted?reject(getSignalRejectReason(signal)):(params=new URLSearchParams(options.url.split(\"?\")[1]),instance.playerData={resolve:resolve,reject:reject,signal:signal,startTime:ytPluginStartSeconds20260606(params)},function(instance,options,params){var dlg=document.querySelector(\".youtubePlayerContainer\"),instance=(dlg||((dlg=document.createElement(\"div\")).classList.add(\"youtubePlayerContainer\"),document.body.insertBefore(dlg,document.body.firstChild),instance.videoDialog=dlg),window.removeEventListener(\"message\",instance.boundOnWindowMessage),window.addEventListener(\"message\",instance.boundOnWindowMessage),params.get(\"v\"));",
-                        "webview legacy parse start"))
+                        "webview conditional parse start"))
                 {
                     return source;
                 }
@@ -600,13 +600,13 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
                 return true;
             }
 
-            const string legacyAbortHelper =
+            const string signalAbortHelper =
                 "function getSignalRejectReason(signal){signal=signal.reason;return signal||((signal=new Error(\"Aborted\")).name=\"AbortError\"),signal}";
-            if (source.Contains(legacyAbortHelper, StringComparison.Ordinal))
+            if (source.Contains(signalAbortHelper, StringComparison.Ordinal))
             {
                 source = source.Replace(
-                    legacyAbortHelper,
-                    legacyAbortHelper + PlayerPatchHelpers,
+                    signalAbortHelper,
+                    signalAbortHelper + PlayerPatchHelpers,
                     StringComparison.Ordinal);
                 return true;
             }
@@ -679,8 +679,8 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
         {
             const string startOld = "new YT.Player(\"player\",{height:";
             const string startNew = "new YT.Player(\"player\",Object.assign({},ytPluginHostOptions20260617(),{height:";
-            const string legacyEndOld = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)}),(resizeListener=";
-            const string legacyEndNew = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)})),(resizeListener=";
+            const string resizeEndOld = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)}),(resizeListener=";
+            const string resizeEndNew = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)})),(resizeListener=";
             const string currentEndOld = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)}),instance.resizeListener);";
             const string currentEndNew = "},playerVars:ytPluginPlayerVars20260822(playerVars,startSeconds)})),instance.resizeListener);";
 
@@ -700,12 +700,12 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
 
             var endOld = source.Contains(currentEndOld, StringComparison.Ordinal)
                 ? currentEndOld
-                : source.Contains(legacyEndOld, StringComparison.Ordinal)
-                    ? legacyEndOld
+                : source.Contains(resizeEndOld, StringComparison.Ordinal)
+                    ? resizeEndOld
                     : null;
             var endNew = string.Equals(endOld, currentEndOld, StringComparison.Ordinal)
                 ? currentEndNew
-                : legacyEndNew;
+                : resizeEndNew;
             if (endOld == null)
             {
                 if (_optionalPatchLogsRemaining > 0)
@@ -768,17 +768,9 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
             NormalizeResourceName(resourceName)
                 .EndsWith("modules/common/playback/playbackmanager.js", StringComparison.OrdinalIgnoreCase);
 
-        internal static bool IsEmbedResource(string? resourceName)
-        {
-            var normalized = NormalizeResourceName(resourceName);
-            return normalized.EndsWith("modules/youtubeplayer/youtube-embed.html", StringComparison.OrdinalIgnoreCase)
-                   // Older WebView bundles requested the embedded page by its
-                   // original resource filename. On Linux, letting that legacy
-                   // alias reach Emby's static-file handler produces a 404 and
-                   // FileNotFoundException because it is not a dashboard file.
-                   // Serve the same embedded page before filesystem routing.
-                   || normalized.EndsWith("modules/youtubeplayer/youtubeembed.html", StringComparison.OrdinalIgnoreCase);
-        }
+        internal static bool IsEmbedResource(string? resourceName) =>
+            NormalizeResourceName(resourceName)
+                .EndsWith("modules/youtubeplayer/youtube-embed.html", StringComparison.OrdinalIgnoreCase);
 
         internal static string NormalizeResourceName(string? resourceName)
         {

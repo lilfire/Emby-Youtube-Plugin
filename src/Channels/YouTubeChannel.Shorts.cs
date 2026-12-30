@@ -102,7 +102,7 @@ namespace Emby.YouTubePlugin
                 "shorts-probe-cache-v3.json");
 
         // Loaded once per process. Persisting it across restarts means a user's
-        // first refresh after an upgrade doesn't have to re-probe every Short.
+        // first refresh after startup doesn't have to re-probe every Short.
         internal static void LoadShortsProbeCache()
         {
             if (Interlocked.CompareExchange(ref _probeCacheLoaded, 1, 0) != 0) return;

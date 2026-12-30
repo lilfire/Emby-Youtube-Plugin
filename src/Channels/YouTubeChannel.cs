@@ -19,17 +19,14 @@ namespace Emby.YouTubePlugin
     public partial class YouTubeChannel : IChannel, IHasChannelFeatures
     {
         private static void Log(string msg) => PluginLog.Write(msg);
-        // Kept for callers compiled against earlier plugin builds.
-        public static void LogPublic(string msg) => PluginLog.Write(msg);
 
         public string Name => "YouTube";
         public string Description => "YouTube integration via official YouTube Data API v3.";
         public string Id => "youtube_channel_10";
-        private const string ChannelDataRevision = "20261010-folder-watch-state";
 
         // Emby caches the channel's folders/items keyed by DataVersion and only
         // re-queries GetChannelItems when it changes. A constant version means a
-        // saved setting (shorts/trending/categories/sort/saved-channels/API key…)
+        // saved setting (trending/categories/sort/saved-channels/API key…)
         // is not applied until the cache otherwise expires. Deriving the version
         // from the same content hash that gates the save-refresh makes any real
         // settings change invalidate the cache so it takes effect on next browse.
@@ -41,8 +38,8 @@ namespace Emby.YouTubePlugin
                 {
                     var config = Plugin.Instance?.Options;
                     return config == null
-                        ? "1.0.0." + ChannelDataRevision
-                        : "1.0.0." + ChannelDataRevision + "." + PluginEntryPoint.ComputeConfigHash(config);
+                        ? "1.0.0"
+                        : "1.0.0." + PluginEntryPoint.ComputeConfigHash(config);
                 }
                 catch
                 {

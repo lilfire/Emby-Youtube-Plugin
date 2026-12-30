@@ -29,7 +29,6 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
     private readonly Func<bool> _scanActive;
     private readonly ITaskManager? _tasks;
     private readonly TimeSpan _settle;
-    private readonly Func<Channel, bool>? _ownsChannel;
     private readonly Func<User, bool> _hidesShorts;
     private Task? _worker;
     private long _revision;
@@ -38,7 +37,7 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
 
     internal YouTubeFolderWatchStateSynchronizer(ILibraryManager library, IUserDataManager data,
         IUserManager users, Func<bool>? scanActive = null, TimeSpan? settle = null, ITaskManager? tasks = null,
-        IChannelManager? channels = null, Func<Channel, bool>? ownsChannel = null, Func<User, bool>? hidesShorts = null)
+        Func<User, bool>? hidesShorts = null)
     {
         _library = library;
         _data = data;
@@ -48,7 +47,6 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
             || tasks?.ScheduledTasks.Any(task => IsChannelScan(task)
                 && task.State != TaskState.Idle) == true);
         _settle = settle ?? TimeSpan.FromSeconds(2);
-        _ownsChannel = ownsChannel ?? (channels == null ? null : channel => OwnsChannel(channels, channel));
         _hidesShorts = hidesShorts ?? PersonalYouTubeItemListGate.HidesShorts;
     }
 
@@ -61,53 +59,6 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
             null, new[] { typeof(Channel) }, null);
         return method?.Invoke(manager, new object[] { channel }) is YouTubeChannel provider
             && provider.Id == ProviderValue;
-    }
-
-    internal bool IsOwnedLegacyFolder(BaseItem item)
-    {
-        if (_ownsChannel == null || item is not Folder || !IsManagedExternalId(item.ExternalId)
-            || !string.IsNullOrEmpty(item.GetProviderId(ProviderKey))) return false;
-        var visited = new HashSet<long>();
-        BaseItem current = item;
-        while (visited.Add(current.InternalId))
-        {
-            var parent = _library.GetItemById(current.ParentId);
-            if (parent is Channel channel)
-                return YouTubeChannel.IsSavedChannelRootExternalId(current.ExternalId) && _ownsChannel(channel);
-            if (parent is not Folder || !YouTubeChannel.IsSavedChannelRootExternalId(parent.ExternalId)
-                || YouTubeChannel.IsSavedChannelRootExternalId(current.ExternalId)) return false;
-            current = parent;
-        }
-        return false;
-    }
-
-    private bool MigrateLegacyFolders(CancellationToken ct)
-    {
-        if (_ownsChannel == null) return true;
-        var migrated = 0;
-        foreach (var folder in _library.GetItemList(new InternalItemsQuery
-            { IsFolder = true, Recursive = true }, ct).OfType<Folder>())
-        {
-            ct.ThrowIfCancellationRequested();
-            if (_scanActive()) return false;
-            if (!IsOwnedLegacyFolder(folder)) continue;
-            if (_scanActive()) return false;
-            folder.SetProviderId(ProviderKey, ProviderValue);
-            try
-            {
-                _library.UpdateItem(folder, null, ItemUpdateType.MetadataEdit);
-                if (_library.GetProviderIds(folder.InternalId, ct)?.GetValueOrDefault(ProviderKey) != ProviderValue)
-                    throw new InvalidOperationException("Folder ownership marker was not retained.");
-                migrated++;
-            }
-            catch
-            {
-                folder.ProviderIds.Remove(ProviderKey);
-                throw;
-            }
-        }
-        if (migrated > 0) PluginLog.Write($"[YT] Migrated {migrated} legacy channel folders for watched-state synchronization.");
-        return true;
     }
 
     internal static bool IsManagedFolder(BaseItem item) => item is Folder
@@ -199,23 +150,18 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
         Wake();
     }
 
-    private BaseItem[] ManagedFolders(User? user, CancellationToken ct) => _library.GetItemList(
+    private BaseItem[] ManagedFolders(User user, CancellationToken ct) => _library.GetItemList(
         new InternalItemsQuery(user)
         {
             IsFolder = true,
             HasAnyProviderId = new[] { ProviderKey },
             Recursive = true,
-            EnforceShareLevel = user != null,
-            EnforceContentRestriction = user != null
+            EnforceShareLevel = true,
+            EnforceContentRestriction = true
         }, ct).Where(IsManagedFolder).ToArray();
 
     private void Discover(CancellationToken ct)
     {
-        if (Volatile.Read(ref _all) != 0 && !MigrateLegacyFolders(ct))
-        {
-            Wake();
-            return;
-        }
         if (Interlocked.Exchange(ref _all, 0) != 0)
         {
             foreach (var user in _users.GetUserList(new UserQuery()))

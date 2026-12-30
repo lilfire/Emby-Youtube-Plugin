@@ -13,7 +13,6 @@ namespace Emby.YouTubePlugin
         private static IChannelManager? _channelMgr;
         private static IChannel? _registeredChannel;
         private static int _refreshAgainRequested;
-        private static int _nonSkippableRefreshRequested;
         private static int _nextRefreshDepth = RootRefreshDepth;
 
         // Serializes channel refreshes. Save-triggered refreshes, watch-later
@@ -102,11 +101,9 @@ namespace Emby.YouTubePlugin
             }
         }
 
-        public static async Task TriggerRefreshAsync(int requestedDepth = RootRefreshDepth, bool skipIfScanActive = false)
+        public static async Task TriggerRefreshAsync(int requestedDepth = RootRefreshDepth)
         {
             RaiseNextRefreshDepth(requestedDepth);
-            if (!skipIfScanActive)
-                Interlocked.Exchange(ref _nonSkippableRefreshRequested, 1);
 
             if (!await RefreshGate.WaitAsync(TimeSpan.FromMilliseconds(50)).ConfigureAwait(false))
             {
@@ -122,10 +119,7 @@ namespace Emby.YouTubePlugin
                 while (true)
                 {
                     var refreshDepth = ConsumeNextRefreshDepth();
-                    var maySkipIfScanActive = Interlocked.Exchange(
-                        ref _nonSkippableRefreshRequested,
-                        0) == 0;
-                    await TriggerRefreshCoreAsync(refreshDepth, maySkipIfScanActive).ConfigureAwait(false);
+                    await TriggerRefreshCoreAsync(refreshDepth).ConfigureAwait(false);
 
                     if (Interlocked.Exchange(ref _refreshAgainRequested, 0) != 1)
                         break;
@@ -139,13 +133,12 @@ namespace Emby.YouTubePlugin
 
                 if (Interlocked.Exchange(ref _refreshAgainRequested, 0) == 1)
                 {
-                    var maySkipIfScanActive = Volatile.Read(ref _nonSkippableRefreshRequested) == 0;
-                    _ = Task.Run(() => TriggerRefreshAsync(RootRefreshDepth, maySkipIfScanActive));
+                    _ = Task.Run(() => TriggerRefreshAsync(RootRefreshDepth));
                 }
             }
         }
 
-        private static async Task TriggerRefreshCoreAsync(int refreshDepth, bool skipIfScanActive = false)
+        private static async Task TriggerRefreshCoreAsync(int refreshDepth)
         {
             try
             {
@@ -160,20 +153,8 @@ namespace Emby.YouTubePlugin
                 // walking the YouTube channel, launching our RefreshChannelContent
                 // now makes it block behind that scan and trip the 120 s timeout
                 // below — and re-run the whole YouTube API scan a second time.
-                // This is exactly what happened on 2026-06-01 19:46: the
-                // post-upgrade refresh fired 33 s into Emby's scheduled scan and
-                // timed out at 120 s while Emby's scan finished fine on its own.
                 if (IsRefreshInProgress)
                 {
-                    if (skipIfScanActive)
-                    {
-                        // Pure repopulation (post-upgrade): Emby's scan already
-                        // does exactly this, so there is nothing to add — yield
-                        // entirely rather than duplicate the scan.
-                        PluginLog.Write("[YT] TriggerRefresh: skipped; a channel scan is already in progress (it will populate the channel)");
-                        return;
-                    }
-
                     // Change-driven refresh (config save / watch-later): the
                     // user's change must be applied, so don't skip. Wait for the
                     // in-progress scan to go quiet, then refresh alone — never

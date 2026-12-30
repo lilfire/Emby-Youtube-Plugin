@@ -250,7 +250,7 @@ namespace Emby.YouTubePlugin
             return hidden.ToArray();
         }
 
-        private static ChannelItemInfo Folder(string name, string id, string? imageUrl) =>
+        internal static ChannelItemInfo Folder(string name, string id, string? imageUrl) =>
             new()
             {
                 Name = name,

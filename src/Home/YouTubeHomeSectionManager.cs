@@ -30,14 +30,8 @@ namespace Emby.YouTubePlugin
         private readonly MethodInfo? _addHomeSection;
         private readonly MethodInfo? _updateHomeSection;
         private readonly MethodInfo? _deleteHomeSections;
-        private readonly MethodInfo? _moveHomeSections;
         private readonly SemaphoreSlim _syncGate = new(1, 1);
         private int _unsupportedLogged;
-
-        private sealed record AggregateFolderContext(
-            HashSet<string> AllViewIds,
-            HashSet<string> YouTubeRootIds,
-            string YouTubeViewId);
 
         public YouTubeHomeSectionManager(
             IUserManager userManager,
@@ -50,7 +44,6 @@ namespace Emby.YouTubePlugin
             _addHomeSection = FindSectionMutation("AddHomeSection", typeof(ContentSection));
             _updateHomeSection = FindSectionMutation("UpdateHomeSection", typeof(ContentSection));
             _deleteHomeSections = FindSectionMutation("DeleteHomeSections", typeof(string[]));
-            _moveHomeSections = FindMoveHomeSections();
         }
 
         private bool SupportsHomeSectionWrites =>
@@ -129,7 +122,7 @@ namespace Emby.YouTubePlugin
             // On 4.10 the REST save path first materializes Emby's implicit
             // default sections. Calling AddHomeSection directly while this list
             // is empty would instead turn the first plugin row into the user's
-            // complete saved layout and make the legacy defaults disappear.
+            // complete saved layout and make the implicit defaults disappear.
             if (current == null || current.Length == 0)
             {
                 PluginLog.Write(
@@ -138,13 +131,13 @@ namespace Emby.YouTubePlugin
             }
 
             IReadOnlyList<Folder>? roots = Array.Empty<Folder>();
-            AggregateFolderContext? aggregateContext = null;
+            string? youtubeViewId = null;
             if (perChannel || combined)
             {
                 roots = GetSavedChannelRoots(
                     user,
                     perChannel,
-                    out aggregateContext);
+                    out youtubeViewId);
                 if (roots == null)
                 {
                     // A configured channel can temporarily be absent while Emby
@@ -162,8 +155,8 @@ namespace Emby.YouTubePlugin
                 .GroupBy(section => section.Id, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.First())
                 .ToDictionary(section => section.Id, StringComparer.OrdinalIgnoreCase);
-            if (combined && aggregateContext != null)
-                desired.Add(CombinedId, BuildCombinedSection(aggregateContext.YouTubeViewId));
+            if (combined && youtubeViewId != null)
+                desired.Add(CombinedId, BuildCombinedSection(youtubeViewId));
 
             var managedGroups = current
                 .Where(IsManaged)
@@ -247,31 +240,19 @@ namespace Emby.YouTubePlugin
                     .Sum(group => group.Count());
             }
 
-            var aggregateSuppressed = 0;
-            var aggregateRestored = 0;
             var latestMediaBlockFiltered = 0;
             var latestMediaBlockRestored = 0;
-            if (desired.Count > 0 && aggregateContext != null)
+            if (desired.Count > 0 && youtubeViewId != null)
             {
-                aggregateSuppressed = await SuppressLegacyAggregateAsync(
-                        user,
-                        aggregateContext,
-                        desired,
-                        cancellationToken)
-                    .ConfigureAwait(false);
                 latestMediaBlockFiltered = await FilterLatestMediaBlocksAsync(
                         user,
-                        aggregateContext,
+                        youtubeViewId,
                         desired,
                         cancellationToken)
                     .ConfigureAwait(false);
             }
             else if (!perChannel && !combined)
             {
-                aggregateRestored = await RestoreLegacyAggregateAsync(
-                        user,
-                        cancellationToken)
-                    .ConfigureAwait(false);
                 latestMediaBlockRestored = await RestoreLatestMediaBlockAsync(
                         user,
                         cancellationToken)
@@ -281,16 +262,12 @@ namespace Emby.YouTubePlugin
             if (added > 0
                 || updated > 0
                 || removed > 0
-                || aggregateSuppressed > 0
-                || aggregateRestored > 0
                 || latestMediaBlockFiltered > 0
                 || latestMediaBlockRestored > 0)
             {
                 PluginLog.Write(
                     $"[YT] Home rows synchronized for user {user.Name}: "
                     + $"added={added}, updated={updated}, removed={removed}, "
-                    + $"aggregateSuppressed={aggregateSuppressed}, "
-                    + $"aggregateRestored={aggregateRestored}, "
                     + $"latestMediaBlockFiltered={latestMediaBlockFiltered}, "
                     + $"latestMediaBlockRestored={latestMediaBlockRestored}.");
             }
@@ -304,9 +281,9 @@ namespace Emby.YouTubePlugin
         private IReadOnlyList<Folder>? GetSavedChannelRoots(
             User user,
             bool perChannel,
-            out AggregateFolderContext? aggregateContext)
+            out string? youtubeViewId)
         {
-            aggregateContext = null;
+            youtubeViewId = null;
             // With dynamic children disabled Emby returns the YouTube Channel
             // object itself. With them enabled, it replaces that Channel with
             // its root folders. We need both calls: the first gives us the
@@ -329,27 +306,7 @@ namespace Emby.YouTubePlugin
                         && YouTubeChannel.IsSavedChannelRootExternalId(view.ExternalId)))
                 ?? youtubeCandidates[0];
 
-            // The legacy aggregate was created from the REST /Views surface,
-            // whose UserViewQuery includes Live TV by default. Build its exact
-            // comparison domain separately; excluding Live TV here makes an
-            // otherwise exact ExcludedFolders set fail the strict matcher.
-            var aggregateViews = GetUserViews(
-                user.InternalId,
-                allowDynamicChildren: true,
-                includeLiveTvView: true);
-            var allViewIds = aggregateViews
-                .Select(view => view.GetClientId())
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var youtubeRootIds = aggregateViews
-                .Where(view => view.ParentId == youtubeView.InternalId || view.InternalId == youtubeView.InternalId)
-                .Select(view => view.GetClientId())
-                .Where(id => !string.IsNullOrWhiteSpace(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            aggregateContext = new AggregateFolderContext(
-                allViewIds,
-                youtubeRootIds,
-                youtubeView.GetClientId());
+            youtubeViewId = youtubeView.GetClientId();
 
             // With only Latest enabled, the provider is the My Media tile.
             // Its channel folders are not top-level views in this mode.
@@ -382,117 +339,15 @@ namespace Emby.YouTubePlugin
 
         private Folder[] GetUserViews(
             long userId,
-            bool allowDynamicChildren,
-            bool includeLiveTvView = false) =>
+            bool allowDynamicChildren) =>
             _userViewManager.GetUserViews(new UserViewQuery
             {
                 UserId = userId,
                 IncludeExternalContent = true,
                 AllowDynamicChildren = allowDynamicChildren,
-                IncludeLiveTVView = includeLiveTvView,
+                IncludeLiveTVView = false,
                 IncludeHidden = false
             }) ?? Array.Empty<Folder>();
-
-        private async Task<int> SuppressLegacyAggregateAsync(
-            User user,
-            AggregateFolderContext context,
-            IReadOnlyDictionary<string, ContentSection> desired,
-            CancellationToken cancellationToken)
-        {
-            // Re-read after all managed creates/updates. A section that was
-            // renamed or otherwise changed concurrently must not be deleted
-            // based on the stale snapshot taken at the start of this sync.
-            var current = GetCurrentSections(user, cancellationToken);
-            if (!AreDesiredRowsReady(current, desired))
-            {
-                PluginLog.Write(
-                    $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
-                    + "not all managed rows are present in the HomeSections readback.");
-                return 0;
-            }
-
-            var matches = current
-                .Select((section, index) => (Section: section, Index: index))
-                .Where(match => IsStrictLegacyAggregate(match.Section, context))
-                .ToArray();
-            if (matches.Length == 0)
-            {
-                LogLegacyAggregateNoMatch(user, current, context);
-                return 0;
-            }
-            if (matches.Length > 1)
-            {
-                PluginLog.Write(
-                    $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
-                    + $"{matches.Length} strict matches are ambiguous.");
-                return 0;
-            }
-
-            var candidate = matches[0];
-            var duplicateIdCount = current.Count(section => string.Equals(
-                section.Id,
-                candidate.Section.Id,
-                StringComparison.OrdinalIgnoreCase));
-            if (duplicateIdCount != 1)
-            {
-                PluginLog.Write(
-                    $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
-                    + $"id {candidate.Section.Id} occurs {duplicateIdCount} times.");
-                return 0;
-            }
-
-            if (!TryLoadAggregateBackup(user, out var existingBackup, out _))
-                return 0;
-            if (existingBackup != null)
-            {
-                if (!string.Equals(
-                        existingBackup.SectionId,
-                        candidate.Section.Id,
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    PluginLog.Write(
-                        $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
-                        + "a different aggregate id is already backed up.");
-                    return 0;
-                }
-                if (!MatchesAggregateSnapshot(candidate.Section, existingBackup))
-                {
-                    PluginLog.Write(
-                        $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
-                        + "the live section differs from its existing backup.");
-                    return 0;
-                }
-            }
-            else if (!TryStoreAggregateBackup(user, candidate.Section, candidate.Index))
-            {
-                // Never delete a row unless its complete runtime ContentSection
-                // was durably saved first.
-                return 0;
-            }
-
-            await InvokeMutationAsync(
-                    _deleteHomeSections!,
-                    user.InternalId,
-                    new[] { candidate.Section.Id },
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            if (GetCurrentSections(user, cancellationToken).Any(section => string.Equals(
-                    section.Id,
-                    candidate.Section.Id,
-                    StringComparison.OrdinalIgnoreCase)))
-            {
-                PluginLog.Write(
-                    $"[YT] Legacy aggregate row remained present for user {user.Name}; "
-                    + "the durable backup was retained and no suppression was reported.");
-                return 0;
-            }
-
-            PluginLog.Write(
-                $"[YT] Suppressed legacy aggregate latest row for user {user.Name}: "
-                + $"{candidate.Section.Id} (original index {candidate.Index}).");
-            return 1;
-        }
 
         private static bool AreDesiredRowsReady(
             IEnumerable<ContentSection> current,
@@ -511,111 +366,13 @@ namespace Emby.YouTubePlugin
             });
         }
 
-        private async Task<int> RestoreLegacyAggregateAsync(
-            User user,
-            CancellationToken cancellationToken)
-        {
-            if (!TryLoadAggregateBackup(user, out var backup, out var section)
-                || backup == null
-                || section == null)
-                return 0;
-
-            var current = GetCurrentSections(user, cancellationToken);
-            var sameId = current.Where(section => string.Equals(
-                    section.Id,
-                    backup.SectionId,
-                    StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-            if (sameId.Length == 1)
-            {
-                // The delete may have failed after the durable backup, or the
-                // user may have reused/edited that id. In either case the live
-                // row wins and must never be overwritten.
-                TryRemoveAggregateBackup(user);
-                return 0;
-            }
-            if (sameId.Length > 1)
-            {
-                PluginLog.Write(
-                    $"[YT] Aggregate restore deferred for user {user.Name}: "
-                    + $"original id {backup.SectionId} occurs {sameId.Length} times.");
-                return 0;
-            }
-
-            if (current.Any(HasLegacyAggregateShape))
-            {
-                // Another tool or the user already restored an equivalent
-                // aggregate under a new id. Avoid creating a duplicate, but
-                // retain our original snapshot instead of discarding it based
-                // on a row we do not own.
-                PluginLog.Write(
-                    $"[YT] Aggregate restore deferred for user {user.Name}: "
-                    + "a similar row with another id already exists.");
-                return 0;
-            }
-
-            await InvokeMutationAsync(
-                    _addHomeSection!,
-                    user.InternalId,
-                    section,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            var restoredSections = GetCurrentSections(user, cancellationToken);
-            var restored = restoredSections
-                .Select((candidate, index) => (Section: candidate, Index: index))
-                .Where(candidate => string.Equals(
-                    candidate.Section.Id,
-                    backup.SectionId,
-                    StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-            if (restored.Length != 1 || !MatchesAggregateSnapshot(restored[0].Section, backup))
-            {
-                throw new InvalidOperationException(
-                    "Emby did not retain exactly one unchanged aggregate HomeSection after restore.");
-            }
-
-            var restoredIndex = restored[0].Index;
-            var targetIndex = Math.Min(backup.OriginalIndex, restoredSections.Length - 1);
-            if (_moveHomeSections != null && restoredIndex != targetIndex)
-            {
-                await InvokeMoveAsync(
-                        user.InternalId,
-                        backup.SectionId,
-                        targetIndex,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                var moved = GetCurrentSections(user, cancellationToken)
-                    .Select((candidate, index) => (Section: candidate, Index: index))
-                    .Where(candidate => string.Equals(
-                        candidate.Section.Id,
-                        backup.SectionId,
-                        StringComparison.OrdinalIgnoreCase))
-                    .ToArray();
-                if (moved.Length != 1
-                    || moved[0].Index != targetIndex
-                    || !MatchesAggregateSnapshot(moved[0].Section, backup))
-                {
-                    throw new InvalidOperationException(
-                        "Emby did not retain the aggregate section at its restored position.");
-                }
-                restoredIndex = moved[0].Index;
-            }
-
-            TryRemoveAggregateBackup(user);
-            PluginLog.Write(
-                $"[YT] Restored legacy aggregate latest row for user {user.Name}: "
-                + $"{backup.SectionId} (original index {backup.OriginalIndex}, restored index {restoredIndex}).");
-            return 1;
-        }
-
         private async Task<int> FilterLatestMediaBlocksAsync(
             User user,
-            AggregateFolderContext context,
+            string youtubeViewId,
             IReadOnlyDictionary<string, ContentSection> desired,
             CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(context.YouTubeViewId)
+            if (string.IsNullOrWhiteSpace(youtubeViewId)
                 || !TryLoadLatestMediaBlockFilterState(user, out var state))
             {
                 return 0;
@@ -668,11 +425,11 @@ namespace Emby.YouTubePlugin
                     ?? Array.Empty<string>();
                 var providerAlreadyExcluded = ContainsFolderId(
                     excluded,
-                    context.YouTubeViewId);
+                    youtubeViewId);
                 var providerOwnedByPlugin = entry != null
                     && ContainsFolderId(
                         entry.AddedExcludedFolderIds,
-                        context.YouTubeViewId);
+                        youtubeViewId);
 
                 // A pre-existing exclusion belongs to the user or another
                 // layout tool. Do not journal it and therefore never undo it.
@@ -692,7 +449,7 @@ namespace Emby.YouTubePlugin
                 }
                 if (!providerOwnedByPlugin)
                 {
-                    entry.AddedExcludedFolderIds.Add(context.YouTubeViewId);
+                    entry.AddedExcludedFolderIds.Add(youtubeViewId);
                     stateChanged = true;
                 }
 
@@ -702,7 +459,7 @@ namespace Emby.YouTubePlugin
                 if (stateChanged && !TrySaveLatestMediaBlockFilterState(user, state))
                     return filtered;
 
-                var updatedExcluded = AppendFolderId(excluded, context.YouTubeViewId);
+                var updatedExcluded = AppendFolderId(excluded, youtubeViewId);
                 SetRequiredRuntimeProperty(section, "ExcludedFolders", updatedExcluded);
                 await InvokeMutationAsync(
                         _updateHomeSection!,
@@ -722,7 +479,7 @@ namespace Emby.YouTubePlugin
                     || !ContainsFolderId(
                         GetRuntimeStringArray(readback[0], "ExcludedFolders")
                             ?? Array.Empty<string>(),
-                        context.YouTubeViewId))
+                        youtubeViewId))
                 {
                     throw new InvalidOperationException(
                         "Emby did not retain the YouTube exclusion on exactly one latest-media block.");
@@ -730,7 +487,7 @@ namespace Emby.YouTubePlugin
 
                 PluginLog.Write(
                     $"[YT] Filtered automatic mixed YouTube latest row for user {user.Name}: "
-                    + $"block={section.Id}, provider={context.YouTubeViewId}.");
+                    + $"block={section.Id}, provider={youtubeViewId}.");
                 filtered++;
             }
 
@@ -841,78 +598,6 @@ namespace Emby.YouTubePlugin
             _userManager.GetHomeSections(user.InternalId, cancellationToken)?.Sections
             ?? Array.Empty<ContentSection>();
 
-        private static bool IsStrictLegacyAggregate(
-            ContentSection section,
-            AggregateFolderContext context)
-        {
-            if (!HasLegacyAggregateShape(section)
-                || context.AllViewIds.Count == 0
-                || context.YouTubeRootIds.Count == 0)
-            {
-                return false;
-            }
-
-            var excluded = GetRuntimeStringArray(section, "ExcludedFolders");
-            if (excluded == null || excluded.Length == 0)
-                return false;
-
-            var excludedSet = excluded.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (excludedSet.Overlaps(context.YouTubeRootIds))
-                return false;
-
-            var nonYouTubeViewIds = context.AllViewIds
-                .Where(id => !context.YouTubeRootIds.Contains(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            // Extra ids can be stale, hidden, or no longer materialized. They
-            // only narrow the row and are safe to tolerate. Every current
-            // non-YouTube view must still be excluded, and the overlap guard
-            // above still rejects every current YouTube channel root.
-            return nonYouTubeViewIds.Count > 0
-                   && nonYouTubeViewIds.IsSubsetOf(excludedSet);
-        }
-
-        private static void LogLegacyAggregateNoMatch(
-            User user,
-            IEnumerable<ContentSection> sections,
-            AggregateFolderContext context)
-        {
-            var candidates = sections
-                .Where(section =>
-                    string.Equals(section.Name, LegacyAggregateName, StringComparison.Ordinal)
-                    || string.Equals(
-                        GetRuntimeString(section, "CustomName"),
-                        LegacyAggregateName,
-                        StringComparison.Ordinal))
-                .ToArray();
-            if (candidates.Length == 0)
-                return;
-
-            var expectedExcluded = context.AllViewIds
-                .Where(id => !context.YouTubeRootIds.Contains(id))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            foreach (var candidate in candidates)
-            {
-                var excluded = (GetRuntimeStringArray(candidate, "ExcludedFolders")
-                        ?? Array.Empty<string>())
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
-                var customName = GetRuntimeString(candidate, "CustomName");
-                var customNameState = string.IsNullOrWhiteSpace(customName)
-                    ? "missing"
-                    : string.Equals(customName, LegacyAggregateName, StringComparison.Ordinal)
-                        ? "match"
-                        : "different";
-
-                PluginLog.Write(
-                    $"[YT] Legacy aggregate candidate did not match for user {user.Name}: "
-                    + $"id={candidate.Id}, shapeMatch={HasLegacyAggregateShape(candidate)}, "
-                    + $"customName={customNameState}, excluded={excluded.Count}, "
-                    + $"expectedExcluded={expectedExcluded.Count}, "
-                    + $"missingExpected={expectedExcluded.Except(excluded).Count()}, "
-                    + $"unexpectedExcluded={excluded.Except(expectedExcluded).Count()}, "
-                    + $"excludedYouTubeRoots={excluded.Intersect(context.YouTubeRootIds).Count()}.");
-            }
-        }
-
         private static MethodInfo? FindSectionMutation(string name, Type payloadType)
         {
             return typeof(IUserManager)
@@ -928,44 +613,6 @@ namespace Emby.YouTubePlugin
                            && parameters[1].ParameterType == payloadType
                            && parameters[2].ParameterType == typeof(CancellationToken);
                 });
-        }
-
-        private static MethodInfo? FindMoveHomeSections() =>
-            typeof(IUserManager).GetMethod(
-                "MoveHomeSections",
-                BindingFlags.Public | BindingFlags.Instance,
-                binder: null,
-                types: new[]
-                {
-                    typeof(long),
-                    typeof(string[]),
-                    typeof(int),
-                    typeof(CancellationToken)
-                },
-                modifiers: null);
-
-        private async Task InvokeMoveAsync(
-            long userId,
-            string sectionId,
-            int newIndex,
-            CancellationToken cancellationToken)
-        {
-            object? result;
-            try
-            {
-                result = _moveHomeSections!.Invoke(
-                    _userManager,
-                    new object[] { userId, new[] { sectionId }, newIndex, cancellationToken });
-            }
-            catch (TargetInvocationException ex) when (ex.InnerException != null)
-            {
-                throw new InvalidOperationException(
-                    $"Emby MoveHomeSections failed: {ex.InnerException.Message}",
-                    ex.InnerException);
-            }
-
-            if (result is Task task)
-                await task.ConfigureAwait(false);
         }
 
         private async Task InvokeMutationAsync(

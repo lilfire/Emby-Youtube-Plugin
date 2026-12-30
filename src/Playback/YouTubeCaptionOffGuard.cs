@@ -232,7 +232,7 @@ namespace Emby.YouTubePlugin
             if (nowPlaying == null || nowPlaying.InternalId != identity.ItemId || !IsYouTubeItem(nowPlaying))
                 return false;
 
-            // Older session DTOs may not expose PlaySessionId. When available,
+            // Some session DTOs omit PlaySessionId. When available,
             // include it in the recheck so a player restart cannot receive an
             // old delayed command.
             var currentPlaySessionId = GetStringProperty(session, "PlaySessionId");

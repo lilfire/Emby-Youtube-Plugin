@@ -35,8 +35,7 @@ internal static class CompatibilityChecks
             }
             Console.WriteLine($"PASS {resources.Length} manifest names and non-DLL resource contents");
             if (web == null) return;
-            var patch = (original.GetType("Emby.YouTubePlugin.DashboardModulePatcher")
-                ?? original.GetType("Emby.YouTubePlugin.DashboardYouTubePlayerInterceptor", true)!)
+            var patch = original.GetType("Emby.YouTubePlugin.DashboardModulePatcher", true)!
                 .GetMethod("PatchResource", BindingFlags.Static | BindingFlags.NonPublic)!;
             foreach (var module in new[] { "app.js", "item/item.js", "modules/common/playback/playbackmanager.js",
                          "modules/youtubeplayer/plugin.js", "modules/youtubeplayer/plugin_webview.js", "videoosd/videoosd.js" })

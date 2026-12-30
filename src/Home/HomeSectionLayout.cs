@@ -17,7 +17,6 @@ internal static class HomeSectionLayout
     private const string ManagedIdPrefix =
         "emby-youtube-b2c3d4e5f6a74b5c9d0e1f2a3b4c5d6e-latest-";
     internal const string CombinedId = ManagedIdPrefix + "combined";
-    internal const string LegacyAggregateName = "Neueste YouTube-Videos";
     private const string LatestMediaBlockSectionType = "latestmediablock";
     internal static bool IsLatestMediaBlock(ContentSection section) =>
         string.Equals(
@@ -40,40 +39,10 @@ internal static class HomeSectionLayout
             : values.Append(folderId).ToArray();
     }
 
-    internal static bool HasLegacyAggregateShape(ContentSection section)
-    {
-        if (string.IsNullOrWhiteSpace(section.Id)
-            || IsManaged(section)
-            || !string.Equals(
-                section.Name,
-                LegacyAggregateName,
-                StringComparison.Ordinal)
-            || !string.Equals(section.SectionType, "items", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        var itemTypes = GetRuntimeStringArray(section, "ItemTypes");
-        var customName = GetRuntimeString(section, "CustomName");
-        return itemTypes?.Length == 1
-               && string.Equals(itemTypes[0], "Episode", StringComparison.OrdinalIgnoreCase)
-               && (string.IsNullOrWhiteSpace(customName)
-                   || string.Equals(
-                       customName,
-                       LegacyAggregateName,
-                       StringComparison.Ordinal))
-               && string.IsNullOrWhiteSpace(GetRuntimeString(section, "ParentId"))
-               && string.Equals(GetRuntimeString(section, "SortBy"), "DateCreated", StringComparison.OrdinalIgnoreCase)
-               && string.Equals(GetRuntimeString(section, "SortOrder"), "Descending", StringComparison.OrdinalIgnoreCase);
-    }
-
     private static object? GetRuntimeProperty(ContentSection section, string propertyName) =>
         section.GetType()
             .GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance)
             ?.GetValue(section);
-
-    internal static string? GetRuntimeString(ContentSection section, string propertyName) =>
-        GetRuntimeProperty(section, propertyName) as string;
 
     internal static string[]? GetRuntimeStringArray(ContentSection section, string propertyName) =>
         GetRuntimeProperty(section, propertyName) is IEnumerable<string> values
@@ -89,12 +58,6 @@ internal static class HomeSectionLayout
         for (var i = 0; i < sections.Count; i++)
         {
             var (section, item) = sections[i];
-            if (string.Equals(section.Id, CombinedId, StringComparison.OrdinalIgnoreCase))
-            {
-                // Older saved layouts have no playstate on the combined row.
-                DefaultToUnplayed(section);
-                continue;
-            }
             if (item is not Channel provider || section.SectionType != "latestmedia"
                 || section.Id != "latestmedia_" + provider.GetClientId()
                 || !YouTubeFolderWatchStateSynchronizer.OwnsChannel(channels, provider)) continue;

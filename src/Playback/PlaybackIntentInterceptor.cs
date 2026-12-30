@@ -189,7 +189,7 @@ namespace Emby.YouTubePlugin
             var requestType = serviceType.Assembly.GetType(requestTypeName, throwOnError: false);
             if (requestType == null)
             {
-                // Expected on unsupported older/newer Emby builds.
+                // Expected on Emby builds without the requested API.
                 PluginLog.Write($"[YT] Playback intent patch target missing: {requestTypeName}");
                 return false;
             }
@@ -246,9 +246,8 @@ namespace Emby.YouTubePlugin
             patchMethod.Invoke(harmony, args);
         }
 
-        // AndroidTv opens YTPlayerActivity with the item's Path. For older
-        // shared rows this still includes the Web player options, even when
-        // PlaybackInfo and newly indexed items have a clean watch URL.
+        // AndroidTv opens YTPlayerActivity with the item's Path. Strip web
+        // player options from any shared row before delivery.
         private static void InstallAndroidTvItems(object harmony, Type harmonyMethod)
         {
             object Hook(string name) => Activator.CreateInstance(harmonyMethod,
@@ -800,8 +799,7 @@ namespace Emby.YouTubePlugin
             if (request == null)
                 return null;
 
-            // Header/query names vary between Emby clients and older
-            // MediaBrowser-compatible callers.
+            // Header/query names vary between Emby clients and MediaBrowser callers.
             return request.QueryString["X-Emby-Device-Id"]
                    ?? request.Headers["X-Emby-Device-Id"]
                    ?? request.QueryString["X-MediaBrowser-DeviceId"]

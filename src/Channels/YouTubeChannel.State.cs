@@ -26,13 +26,6 @@ namespace Emby.YouTubePlugin
             System.Collections.Generic.HashSet<string> VideoIds,
             bool LookupSucceeded);
 
-        // Backwards-compatible no-op kept for callers that still invoke it.
-        // Cross-folder dedup used to live here, but the seen set was never
-        // consulted while building aggregator views — so it just spent quota
-        // and held memory. Keeping the public method around so we don't break
-        // existing callers while the rest of the plugin gets rewired.
-        public static void ResetCrossFolderSeen() { }
-
         private static string StripPrefix(string id)
         {
             if (id.StartsWith(LivePrefix, StringComparison.Ordinal)) return id.Substring(LivePrefix.Length);
