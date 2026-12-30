@@ -164,7 +164,14 @@ namespace Emby.YouTubePlugin
                 var state = State();
                 var members = Members(state);
                 var allocation = new QuotaAllocation(config, state, members.Values);
+                var today = state.Today;
                 return new {
+                    Usage = new {
+                        QuotaOtherUnitsToday = today.Units, QuotaOtherDailyLimit = OtherDailyLimit,
+                        QuotaSearchCallsToday = today.Searches, QuotaSearchDailyLimit = SearchDailyLimit,
+                        QuotaTotalOtherUnits = state.TotalOtherUnits, QuotaTotalSearchCalls = state.TotalSearchCalls,
+                        QuotaResetSeconds = Math.Max(0, (long)(NextResetUtc() - DateTimeOffset.UtcNow).TotalSeconds)
+                    },
                     Server = state.Shared, allocation.Reserve, state.Unattributed,
                     Days = state.History.Count, Settings = config.Quota,
                     Members = members.Values.OrderBy(m => m.Name).Select(m => new {

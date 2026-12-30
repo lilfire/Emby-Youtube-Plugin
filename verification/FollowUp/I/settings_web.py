@@ -31,7 +31,7 @@ def open_view(browser, who, mobile=False, dark=False, suffix=None):
     page.wait_for_function("() => window.ApiClient && ApiClient.getCurrentUserId() && !location.hash.includes('login')")
     admin = who == 'admin'
     if suffix is None:
-        suffix = '-settings5'
+        suffix = '-settings6' if admin else '-settings5'
     page.goto(web+'configurationpage?name=YouTube'+('Configuration' if admin else 'PersonalSettings')+suffix)
     page.locator('#youtubeConfigurationRoot' if admin else '.ytPersonalForm').wait_for()
     page.wait_for_timeout(500)
@@ -84,8 +84,12 @@ def first(browser, mobile, dark):
     expect(el('#quotaSummary')).to_be_hidden()
     el('#saveKey').click()
     expect(el('#quotaSummary')).to_be_visible()
-    el('#quotaSummary').click()
-    expect(el('#usage > summary')).to_be_focused()
+    el('#quotaPolicy > summary').click()
+    expect(el('#quotaSummary')).to_be_hidden()
+    expect(el('#usageMeters')).to_be_visible()
+    el('#quotaPolicy > summary').click()
+    expect(el('#quotaSummary')).to_be_visible()
+    expect(el('#usageMeters')).to_be_hidden()
     el('#changeKey').click()
     el('#txtApiKey').fill('ignore-change')
     el('#cancelKey').click()

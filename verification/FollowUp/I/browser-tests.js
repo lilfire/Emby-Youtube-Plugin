@@ -223,6 +223,28 @@ async function runTests() {
     assert('admin-no-shorts-setting', !view.querySelector('[data-setting="ShowShorts"], [data-setting="HideShorts"]'));
     assert('admin-no-local-media-controls', !view.querySelector('#numPersonalYouTubeMaxVideos') && !view.querySelector('#txtPersonalYouTubeDownloaderPath'));
     controller.api = api; controller.owner = ownerA;
+    const admin = controller.el;
+    controller.hasKey = true;
+    controller.showKeyEditor(false);
+    admin('changeKey').click();
+    assert('admin-edit-key-at-top', document.activeElement === admin('txtApiKey') && admin('keyStatus').hidden);
+    admin('cancelKey').click();
+    assert('admin-cancel-key', document.activeElement === admin('changeKey') && admin('keyEditor').hidden);
+    controller.loaded = true;
+    admin('quotaPolicy').open = true;
+    const usage = controller.loadQuota();
+    pending.shift().resolve({
+        Settings: { ReserveUnits: 0, ReserveSearches: 0 }, Days: 0,
+        Usage: { QuotaOtherUnitsToday: 2583, QuotaSearchCallsToday: 38 },
+        Server: { Units: 0, Searches: 0 }, Reserve: { Units: 0, Searches: 0 }, Unattributed: {}
+    });
+    await usage;
+    assert('admin-expanded-usage-only', !admin('quotaSummary').checkVisibility() &&
+        admin('usageMeters').checkVisibility() && admin('quotaRows').checkVisibility() && admin('quotaSearchNumber').textContent === '38');
+    admin('quotaPolicy').open = false;
+    assert('admin-collapsed-usage-only', !admin('usageMeters').checkVisibility() && admin('quotaSummary').checkVisibility() &&
+        admin('summaryUnits').textContent.includes('25.8%') && admin('summarySearch').textContent.includes('38 / 100'));
+    controller.loaded = false;
     const serverStatus = controller.checkServer();
     pending.shift().resolve({AlphaEnabled:true, WorkerRunning:false, Creation:{Installed:false},References:{Installed:true},Lists:{Installed:true},MediaToolsAvailable:false,Details:'private-server-path'}); await serverStatus;
     assert('admin-disabled-worker-and-playback', view.textContent.includes('Worker: stopped') && view.textContent.includes('controls: unavailable') && view.textContent.includes('Direct YouTube playback: inactive') && !view.textContent.includes('private-server-path'));

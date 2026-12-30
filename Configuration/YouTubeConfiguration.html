@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-settings5"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-settings6"
     class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false" data-forcescrollbar="true"
     data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -20,7 +20,7 @@
         #youtubeConfigurationRoot .ytShares { display: grid; grid-template-columns: minmax(6em,1.3fr) minmax(6em,1fr) minmax(5em,1fr) 5em; gap: .5em; align-items: center; font-variant-numeric: tabular-nums; padding: .55em 0; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
         #youtubeConfigurationRoot .ytShares input { box-sizing: border-box; width: 100%; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: .3em; padding: .45em; font: inherit; }
         #youtubeConfigurationRoot #quotaPolicy p { margin: .65em 0; }
-        #youtubeConfigurationRoot #quotaPolicy select { max-width: 55%; }
+        #youtubeConfigurationRoot .ytQuotaSelect { align-items: center; row-gap: .25em; margin-bottom: .5em; }
         @media (max-width: 500px) {
             #youtubeConfigurationRoot .ytShares { grid-template-columns: minmax(3em,1fr) 5em 4em 4em; gap: .3em; font-size: .87em; }
         }
@@ -41,7 +41,9 @@
         #youtubeConfigurationRoot textarea { box-sizing: border-box; width: 100%; resize: vertical; min-height: 2.8em; padding: .65em; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .3em; }
         #youtubeConfigurationRoot :is(.ytLine input,.ytLine textarea) { flex: 1; min-width: 0; }
         #youtubeConfigurationRoot select { width: 100%; max-width: 100%; }
-        #youtubeConfigurationRoot #quotaSummary { width: 100%; flex-wrap: wrap; padding: .8em; background: color-mix(in srgb, currentColor 7%, transparent); color: inherit; border: none; border-radius: .5em; text-align: start; cursor: pointer; font: inherit; }
+        #youtubeConfigurationRoot #keyStatus { padding: .5em .8em; background: color-mix(in srgb, currentColor 7%, transparent); border-radius: .5em; }
+        #youtubeConfigurationRoot #quotaPolicy[open] #quotaSummary { display: none; }
+        #youtubeConfigurationRoot #usageMeters { margin-bottom: 1em; }
         #youtubeConfigurationRoot .quotaBar { height: .45em; background: color-mix(in srgb, currentColor 15%, transparent); border-radius: 1em; overflow: hidden; margin: .5em 0; }
         #youtubeConfigurationRoot .quotaBar div { height: 100%; background: #52a83b; }
         #youtubeConfigurationRoot .warn div { background: #d89112; }
@@ -56,7 +58,6 @@
             #youtubeConfigurationRoot .ytRow input { width: 100%; min-width: 0; }
             #youtubeConfigurationRoot .ytGrid > div { margin-bottom: .6em; }
             #youtubeConfigurationRoot .ytLine { gap: .4em; }
-            #youtubeConfigurationRoot #quotaSummary { font-size: .9em; }
             #youtubeConfigurationRoot .ytRow small { max-width: 38%; }
             #youtubeConfigurationRoot summary small { display: block; }
         }
@@ -68,20 +69,19 @@
             <div id="loadError" role="alert" hidden>Could not load settings. <button type="button" class="ytAction" id="reloadSettings">Retry</button></div>
             <div id="settingsPage">
               <form class="youtubeConfigurationForm" novalidate>
-                <div id="keySetup">
-                    <div id="keyEditor" hidden>
-                        <label for="txtApiKey">YouTube Data API key</label>
-                        <input is="emby-input" id="txtApiKey" type="password" autocomplete="off" maxlength="256" />
-                        <div class="ytActions">
-                            <button is="emby-button" type="button" class="raised button-submit" id="saveKey">Save key</button>
-                            <button type="button" class="ytAction" id="cancelKey">Cancel</button>
-                            <span role="status" id="keyMessage"></span>
-                        </div>
+                <div id="keyStatus" class="ytLine" hidden>
+                    <strong>API key saved</strong>
+                    <button type="button" id="changeKey" class="ytAction">Change API key</button>
+                </div>
+                <div id="keyEditor" hidden>
+                    <label for="txtApiKey">YouTube Data API key</label>
+                    <input is="emby-input" id="txtApiKey" type="password" autocomplete="off" maxlength="256" />
+                    <div class="ytActions">
+                        <button is="emby-button" type="button" class="raised button-submit" id="saveKey">Save key</button>
+                        <button type="button" class="ytAction" id="cancelKey">Cancel</button>
+                        <span role="status" id="keyMessage"></span>
                     </div>
                 </div>
-                <button type="button" class="ytLine" id="quotaSummary" aria-controls="usage" hidden>
-                    <strong>API key saved</strong><span id="summaryUnits"></span><span id="summarySearch"></span><span aria-hidden="true">&rsaquo;</span>
-                </button>
                 <section id="contentSettings">
                     <h2>Shared Content</h2>
                     <div class="ytLine">
@@ -156,20 +156,42 @@
                     </details>
                 </details>
                 <details id="quotaPolicy">
-                    <summary>Server quota distribution</summary>
+                    <summary>Server quota distribution
+                        <span id="quotaSummary" hidden><small id="summaryUnits"></small><small id="summarySearch"></small></span>
+                    </summary>
+                    <div id="usageMeters" hidden>
+                        <div class="ytGrid">
+                            <div>
+                                <strong>Other API units today</strong>
+                                <p><span id="quotaOtherNumber"></span> / <span id="quotaOtherTotal"></span> · <span id="quotaOtherPercent"></span></p>
+                                <div class="quotaBar" id="quotaOtherBar"><div id="quotaOtherBarFill"></div></div>
+                                <small id="quotaOtherLifetime"></small>
+                            </div>
+                            <div>
+                                <strong>Searches today</strong>
+                                <p><span id="quotaSearchNumber"></span> / <span id="quotaSearchTotal"></span> · <span id="quotaSearchPercent"></span></p>
+                                <div class="quotaBar" id="quotaSearchBar"><div id="quotaSearchBarFill"></div></div>
+                                <small id="quotaSearchLifetime"></small>
+                            </div>
+                        </div>
+                        <p id="quotaReset"></p>
+                        <small>Local estimates. Google Cloud Console shows total usage across your project. YouTube may still reject a saved key.</small>
+                    </div>
                     <div id="quotaControls" hidden>
-                        <label class="ytNumber">Distribution
+                        <div class="ytGrid ytQuotaSelect">
+                            <label for="quotaMode">Distribution</label>
                             <select id="quotaMode" is="emby-select">
                                 <option value="equal">Equal</option>
                                 <option value="weighted">Weighted</option>
                             </select>
-                        </label>
-                        <label class="ytNumber">Server reserve
+                        </div>
+                        <div class="ytGrid ytQuotaSelect">
+                            <label for="quotaReserve">Server reserve</label>
                             <select id="quotaReserve" is="emby-select">
                                 <option value="auto">Automatic</option>
                                 <option value="manual">Manual</option>
                             </select>
-                        </label>
+                        </div>
                         <div id="manualQuota" class="ytGrid">
                             <label class="ytNumber">API units<input id="reserveUnits" is="emby-input" type="number" min="0" max="10000" required /></label>
                             <label class="ytNumber">Searches<input id="reserveSearches" is="emby-input" type="number" min="0" max="100" required /></label>
@@ -192,30 +214,6 @@
                     <div id="pollRow">
                         <label class="ytNumber">Playlist poll interval in minutes (1–60)<input is="emby-input" id="numWatchLaterPollMinutes" data-setting="WatchLaterPollMinutes" type="number" required min="1" max="60" step="1" /></label>
                         <small>Default 3 minutes.</small>
-                    </div>
-                </details>
-                <details id="usage">
-                    <summary>API Usage &amp; Configuration</summary>
-                    <div id="keyControls">
-                        <button type="button" id="changeKey" class="ytAction">Change</button>
-                    </div>
-                    <div id="usageMeters">
-                        <div class="ytGrid">
-                            <div>
-                                <strong>Other API units today</strong>
-                                <p><span id="quotaOtherNumber"></span> / <span id="quotaOtherTotal"></span> · <span id="quotaOtherPercent"></span></p>
-                                <div class="quotaBar" id="quotaOtherBar"><div id="quotaOtherBarFill"></div></div>
-                                <small id="quotaOtherLifetime"></small>
-                            </div>
-                            <div>
-                                <strong>Searches today</strong>
-                                <p><span id="quotaSearchNumber"></span> / <span id="quotaSearchTotal"></span> · <span id="quotaSearchPercent"></span></p>
-                                <div class="quotaBar" id="quotaSearchBar"><div id="quotaSearchBarFill"></div></div>
-                                <small id="quotaSearchLifetime"></small>
-                            </div>
-                        </div>
-                        <p id="quotaReset"></p>
-                        <small>Local estimates. Google Cloud Console shows total usage across your project. YouTube may still reject a saved key.</small>
                     </div>
                 </details>
                 <div id="youtubeConfigurationStatus" role="status" hidden>

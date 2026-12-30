@@ -83,7 +83,7 @@ define([
     function renderQuota(view, config) {
         const units = 100 * (config.QuotaOtherUnitsToday || 0) / (config.QuotaOtherDailyLimit || 10000);
         const searches = config.QuotaSearchCallsToday || 0, limit = config.QuotaSearchDailyLimit || 100;
-        setText(view, 'summaryUnits', 'Estimated quota used ' + units.toFixed(1) + '%' + warning(units));
+        setText(view, 'summaryUnits', 'API units ' + units.toFixed(1) + '%' + warning(units));
         setText(view, 'summarySearch', 'Searches ' + searches + ' / ' + limit + warning(100 * searches / limit));
         renderQuotaBucket(
             view,
@@ -278,16 +278,14 @@ define([
             };
             this.form.onsubmit = event => event.preventDefault();
             el('reloadSettings').onclick = () => this.load();
-            el('quotaSummary').onclick = () => {
-                el('usage').open = true;
-                el('usage').querySelector('summary').focus();
-                el('usage').scrollIntoView({ block: 'center' });
-            };
             el('changeKey').onclick = () => {
                 this.showKeyEditor(true);
                 this.key.focus();
             };
-            el('cancelKey').onclick = () => this.showKeyEditor(!this.hasKey);
+            el('cancelKey').onclick = () => {
+                this.showKeyEditor(!this.hasKey);
+                if (this.hasKey) el('changeKey').focus();
+            };
             el('saveKey').onclick = () => this.saveKey();
             this.key.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); this.saveKey(); } };
             this.entry.oninput = () => {
@@ -442,8 +440,7 @@ define([
             this.key.value = '';
             el('keyMessage').textContent = '';
             el('quotaSummary').hidden = el('usageMeters').hidden = !this.hasKey;
-            el('changeKey').hidden = open;
-            (this.hasKey ? el('keyControls') : el('keySetup')).appendChild(el('keyEditor'));
+            el('keyStatus').hidden = open;
             el('keyEditor').hidden = !open;
         }
 
@@ -466,7 +463,7 @@ define([
                 this.showKeyEditor(false);
                 this.regionsLoaded = false;
                 this.visibleSettings();
-                el('quotaSummary').focus();
+                el('changeKey').focus();
             } catch (_) {
                 if (generation === this.generation) el('keyMessage').textContent = 'Could not save. Try Save key again.';
             } finally {
@@ -514,6 +511,7 @@ define([
             try {
                 const data = await api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/Quota'), dataType: 'json' });
                 if (!current()) return;
+                if (data.Usage) renderQuota(this.view, data.Usage);
                 if (el('quotaControls').contains(document.activeElement) && document.activeElement.type === 'number') {
                     el('quotaMessage').textContent = '';
                     return;
