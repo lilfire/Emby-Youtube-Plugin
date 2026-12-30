@@ -62,6 +62,12 @@ try
         completed = true;
         return;
     }
+    if (args.Contains("--mapping"))
+    {
+        await MappingChecks.Run(Path.Combine(root, "mapping"), Check);
+        completed = true;
+        return;
+    }
     var store = new PersonalYouTubeStore(root);
     var a = Guid.NewGuid(); var b = Guid.NewGuid();
     var channel = "UC" + new string('a', 22);
@@ -247,6 +253,7 @@ try
     await CatalogChecks.Run(Path.Combine(root, "catalog"), Check);
     await IncrementalChecks.Run(Path.Combine(root, "incremental"), Check);
     await JobChecks.Run(Path.Combine(root, "jobs"), Check);
+    await MappingChecks.Run(Path.Combine(root, "mapping"), Check);
     if (args.Contains("--buffer-youtube")) await VideoBufferChecks.Run(Path.Combine(root, "video-buffer"), Check);
     completed = true;
 }

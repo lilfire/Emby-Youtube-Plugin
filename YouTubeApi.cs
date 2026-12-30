@@ -1,13 +1,9 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,24 +14,10 @@ namespace Emby.YouTubePlugin
     {
         private const string ApiBase = "https://www.googleapis.com/youtube/v3";
 
-        // Hold onto recent API responses so we don't ask YouTube for the same
-        // data more often than needed.
-        private record CachedResponse(
-            string Json,
-            long CachedAtMs,
-            long ExpiresAtMs,
-            string? CacheTag);
-        private record DiskCacheHit(string Json, long AgeMs);
-        private static readonly ConcurrentDictionary<string, CachedResponse> ResponseCache = new();
-        private static readonly ConcurrentDictionary<string, SharedInFlightRequest> InFlightRequests = new();
-        private static readonly object CacheMutationLock = new();
         private static HashSet<string>? _supportedContentRegions;
-        private static long _cacheGeneration;
-        private const int MaxCacheEntries = 200;
+        private static readonly YouTubeResponseCache Cache = new(() => Plugin.CachePath, TryGetJsonAsync);
 
-        // Memory cache lifetimes. Disk uses the same value per request,
-        // capped by the global limit below.
-        private const long CacheTtlMs = 15 * 60 * 1000;            // Default: 15 minutes.
+        // The response cache caps disk lifetimes separately.
         private const long FreshListTtlMs = 6 * 60 * 60 * 1000;       // Trending and ordinary playlists: 6 hours.
         private const long ChannelUploadsTtlMs = 55 * 60 * 1000;    // Expires before an hourly channel refresh.
         private const long ChannelDetailsCacheTtlMs = 6 * 60 * 60 * 1000;       // Channel names and thumbnails: 6 hours.
@@ -44,14 +26,6 @@ namespace Emby.YouTubePlugin
         // This response also contains status, live state, and statistics, so it
         // must not be kept for months like immutable metadata.
         private const long VideoDetailTtlMs = 15 * 60 * 1000;
-
-        // YouTube's API terms cap persisted API data at 30 days. Each call
-        // gets the smaller of its own TTL and this disk limit.
-        private const long DiskCacheTtlMs = 30L * 24 * 60 * 60 * 1000;
-        private const string CacheKeySchemaPrefix = "youtube-api-cache-v2|";
-        private const string PlaylistCacheTagPrefix = "playlist:";
-        private static long _lastDiskCleanupUtcTicks;
-        private static int _diskCleanupRunning;
 
         private static readonly HttpClient Http = new HttpClient(
             YouTubeHttpClientFactory.CreateHandler(
@@ -112,84 +86,6 @@ namespace Emby.YouTubePlugin
             {
                 if (Interlocked.Exchange(ref _disposed, 1) == 0)
                     ApiGate.Release();
-            }
-        }
-
-        // One cancellable fetch can serve several callers. A caller may stop
-        // waiting without affecting the others; the HTTP work is cancelled only
-        // after the final waiter leaves. Abandoning the entry is synchronized so
-        // a new waiter can never attach between the zero-waiter check and cancel.
-        private sealed class SharedInFlightRequest
-        {
-            private readonly object _sync = new();
-            private readonly CancellationTokenSource _cancellation = new();
-            private readonly Lazy<Task<string?>> _work;
-            private int _waiters;
-            private bool _abandoned;
-            private bool _completed;
-
-            public SharedInFlightRequest(
-                Func<CancellationToken, Task<string?>> factory,
-                Action<SharedInFlightRequest> onCompleted)
-            {
-                _work = new Lazy<Task<string?>>(
-                    async () =>
-                    {
-                        try
-                        {
-                            return await factory(_cancellation.Token).ConfigureAwait(false);
-                        }
-                        finally
-                        {
-                            lock (_sync)
-                                _completed = true;
-                            try
-                            {
-                                onCompleted(this);
-                            }
-                            finally
-                            {
-                                _cancellation.Dispose();
-                            }
-                        }
-                    },
-                    LazyThreadSafetyMode.ExecutionAndPublication);
-            }
-
-            public Task<string?> Work => _work.Value;
-
-            public bool TryAddWaiter()
-            {
-                lock (_sync)
-                {
-                    if (_abandoned)
-                        return false;
-
-                    _waiters++;
-                    return true;
-                }
-            }
-
-            public bool ReleaseWaiterAndAbandonIfUnused()
-            {
-                lock (_sync)
-                {
-                    if (_waiters <= 0)
-                        return false;
-
-                    _waiters--;
-                    if (_waiters != 0 || _completed || _abandoned)
-                        return false;
-
-                    _abandoned = true;
-                    return true;
-                }
-            }
-
-            public void Cancel()
-            {
-                try { _cancellation.Cancel(); }
-                catch (ObjectDisposedException) { }
             }
         }
 
@@ -262,417 +158,9 @@ namespace Emby.YouTubePlugin
             }
         }
 
-        private static async Task<JsonDocument?> TryGetCachedJsonAsync(
-            string url,
-            CancellationToken ct,
-            long? customTtlMs = null,
-            string? cacheTag = null)
-        {
-            ct.ThrowIfCancellationRequested();
-            var memTtl = customTtlMs ?? CacheTtlMs;
-            var diskTtl = Math.Min(memTtl, DiskCacheTtlMs);
-            var now = Environment.TickCount64;
+        public static void InvalidateCacheContaining(string substring) => Cache.InvalidateCacheContaining(substring);
 
-            // First stop: in-memory cache.
-            if (ResponseCache.TryGetValue(url, out var cached))
-            {
-                if (now < cached.ExpiresAtMs)
-                {
-                    try { return JsonDocument.Parse(cached.Json); }
-                    catch (JsonException ex)
-                    {
-                        Debug.WriteLine($"[YouTubeApi] Dropping invalid memory cache entry: {ex.Message}");
-                        ResponseCache.TryRemove(url, out _);
-                    }
-                }
-                else
-                {
-                    ResponseCache.TryRemove(url, out _);
-                }
-            }
-
-            // Next stop: on-disk cache.
-            var diskReadGeneration = Interlocked.Read(ref _cacheGeneration);
-            var diskHit = TryReadDiskCache(url, diskTtl, cacheTag);
-            if (diskHit != null)
-            {
-                // Preserve the original age. Promoting a nearly expired disk
-                // entry must not grant it a brand-new full memory lifetime.
-                var remainingMs = Math.Max(1, memTtl - diskHit.AgeMs);
-                var promoted = false;
-                lock (CacheMutationLock)
-                {
-                    if (Interlocked.Read(ref _cacheGeneration) == diskReadGeneration)
-                    {
-                        ResponseCache[url] = new CachedResponse(
-                            diskHit.Json,
-                            now - diskHit.AgeMs,
-                            now + remainingMs,
-                            cacheTag);
-                        EvictCacheIfNeeded();
-                        promoted = true;
-                    }
-                }
-                if (promoted)
-                    return JsonDocument.Parse(diskHit.Json);
-            }
-
-            // Coalesce identical cache misses. A cancelled caller stops waiting
-            // without affecting peers, while the final departing waiter cancels
-            // the shared HTTP work so abandoned misses cannot occupy the gate.
-            var cacheGeneration = Interlocked.Read(ref _cacheGeneration);
-            var inFlightKey = GetInFlightKey(url, memTtl, cacheTag, cacheGeneration);
-            SharedInFlightRequest pending;
-            while (true)
-            {
-                pending = InFlightRequests.GetOrAdd(
-                    inFlightKey,
-                    _ => new SharedInFlightRequest(
-                        cancellationToken => FetchAndCacheJsonAsync(
-                            url,
-                            memTtl,
-                            cacheTag,
-                            cacheGeneration,
-                            cancellationToken),
-                        completed => RemoveInFlightRequest(inFlightKey, completed)));
-                if (pending.TryAddWaiter())
-                    break;
-
-                RemoveInFlightRequest(inFlightKey, pending);
-            }
-
-            string? freshJson;
-            try
-            {
-                freshJson = await pending.Work.WaitAsync(ct).ConfigureAwait(false);
-            }
-            finally
-            {
-                if (pending.ReleaseWaiterAndAbandonIfUnused())
-                {
-                    RemoveInFlightRequest(inFlightKey, pending);
-                    pending.Cancel();
-                }
-            }
-            if (freshJson != null)
-                return JsonDocument.Parse(freshJson);
-
-            // Never mix an old page with new pages during an Emby scan.
-            // Every waiter has its own scan context, even for a coalesced miss.
-            if (YouTubeWatchStateScan.RejectListing()) return null;
-
-            // If YouTube is unreachable, fall back to the freshest disk copy
-            // we have. Stale content beats an empty channel during an outage
-            // or after quota is blown.
-            var staleReadGeneration = Interlocked.Read(ref _cacheGeneration);
-            var staleHit = TryReadDiskCache(url, DiskCacheTtlMs, cacheTag);
-            if (staleHit != null)
-            {
-                Debug.WriteLine("[YouTubeApi] API unavailable, serving stale cache");
-                // A stale preview must never become a cache hit for a scan.
-                if (Interlocked.Read(ref _cacheGeneration) == staleReadGeneration)
-                    return JsonDocument.Parse(staleHit.Json);
-            }
-
-            return null;
-        }
-
-        private static string GetInFlightKey(
-            string url,
-            long ttlMs,
-            string? cacheTag,
-            long cacheGeneration) =>
-            $"{cacheGeneration}|{ttlMs}|{cacheTag ?? string.Empty}|{url}";
-
-        private static bool RemoveInFlightRequest(
-            string inFlightKey,
-            SharedInFlightRequest request) =>
-            ((ICollection<KeyValuePair<string, SharedInFlightRequest>>)InFlightRequests)
-            .Remove(new KeyValuePair<string, SharedInFlightRequest>(inFlightKey, request));
-
-        private static async Task<string?> FetchAndCacheJsonAsync(
-            string url,
-            long memTtl,
-            string? cacheTag,
-            long cacheGeneration,
-            CancellationToken cancellationToken)
-        {
-            using var doc = await TryGetJsonAsync(url, cancellationToken).ConfigureAwait(false);
-            if (doc == null)
-                return null;
-
-            var json = doc.RootElement.GetRawText();
-            lock (CacheMutationLock)
-            {
-                if (Interlocked.Read(ref _cacheGeneration) == cacheGeneration)
-                {
-                    var cachedAt = Environment.TickCount64;
-                    ResponseCache[url] = new CachedResponse(
-                        json,
-                        cachedAt,
-                        cachedAt + memTtl,
-                        cacheTag);
-                    EvictCacheIfNeeded();
-                    WriteDiskCache(url, json, cacheTag);
-                }
-            }
-            return json;
-        }
-
-        // ---- disk cache helpers ----
-
-        private static string GetDiskCacheKey(string url)
-        {
-            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(CacheKeySchemaPrefix + url));
-            return Convert.ToHexString(bytes).ToLowerInvariant();
-        }
-
-        private static string GetDiskCacheTagKey(string? cacheTag)
-        {
-            if (string.IsNullOrEmpty(cacheTag))
-                return "general";
-
-            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(CacheKeySchemaPrefix + "tag|" + cacheTag));
-            return Convert.ToHexString(bytes).ToLowerInvariant().Substring(0, 24);
-        }
-
-        private static string GetDiskCacheFile(string cacheDir, string url, string? cacheTag) =>
-            Path.Combine(
-                cacheDir,
-                $"{GetDiskCacheTagKey(cacheTag)}-{GetDiskCacheKey(url)}.json");
-
-        private static string GetPlaylistCacheTag(string playlistId) =>
-            PlaylistCacheTagPrefix + (playlistId ?? string.Empty).Trim();
-
-        private static DiskCacheHit? TryReadDiskCache(string url, long ttlMs, string? cacheTag)
-        {
-            string? file = null;
-            try
-            {
-                var cacheDir = Plugin.CachePath;
-                if (string.IsNullOrEmpty(cacheDir)) return null;
-
-                MaybeRunDiskCleanup(cacheDir);
-                file = GetDiskCacheFile(cacheDir, url, cacheTag);
-                if (!File.Exists(file)) return null;
-
-                var lastWrite = File.GetLastWriteTimeUtc(file);
-                var ageMs = Math.Max(0, (long)(DateTime.UtcNow - lastWrite).TotalMilliseconds);
-                if (ageMs > ttlMs) return null;
-
-                var json = File.ReadAllText(file, Encoding.UTF8);
-                // Validate before returning or promoting the entry. A power loss
-                // must not leave a permanently unreadable cache file in the path.
-                using (var parsed = JsonDocument.Parse(json))
-                {
-                    if (parsed.RootElement.ValueKind != JsonValueKind.Object ||
-                        !parsed.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
-                        throw new JsonException("Cached YouTube response lacks an items array.");
-                }
-                return new DiskCacheHit(json, ageMs);
-            }
-            catch (JsonException ex)
-            {
-                Debug.WriteLine($"[YouTubeApi] Dropping corrupt disk cache entry: {ex.Message}");
-                TryDeleteCacheFile(file);
-                return null;
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[YouTubeApi] ReadDiskCache failed: {ex.Message}");
-                return null;
-            }
-        }
-
-        private static void WriteDiskCache(string url, string json, string? cacheTag)
-        {
-            string? tempFile = null;
-            try
-            {
-                var cacheDir = Plugin.CachePath;
-                if (string.IsNullOrEmpty(cacheDir)) return;
-
-                Directory.CreateDirectory(cacheDir);
-                var file = GetDiskCacheFile(cacheDir, url, cacheTag);
-                tempFile = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                File.WriteAllText(tempFile, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-                File.Move(tempFile, file, overwrite: true);
-                tempFile = null;
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[YouTubeApi] WriteDiskCache failed: {ex.Message}");
-            }
-            finally
-            {
-                TryDeleteCacheFile(tempFile);
-            }
-        }
-
-        private static void MaybeRunDiskCleanup(string cacheDir)
-        {
-            var nowTicks = DateTime.UtcNow.Ticks;
-            var lastTicks = Interlocked.Read(ref _lastDiskCleanupUtcTicks);
-            if (lastTicks != 0 && nowTicks - lastTicks < TimeSpan.TicksPerDay)
-                return;
-            if (Interlocked.CompareExchange(ref _diskCleanupRunning, 1, 0) != 0)
-                return;
-
-            Interlocked.Exchange(ref _lastDiskCleanupUtcTicks, nowTicks);
-            Task.Run(() =>
-            {
-                try
-                {
-                    var cutoff = DateTime.UtcNow.AddMilliseconds(-DiskCacheTtlMs);
-                    foreach (var file in Directory.EnumerateFiles(cacheDir, "*.json"))
-                    {
-                        try
-                        {
-                            if (File.GetLastWriteTimeUtc(file) < cutoff)
-                                File.Delete(file);
-                        }
-                        catch (Exception ex)
-                        {
-                            Debug.WriteLine($"[YouTubeApi] Disk cache cleanup skipped {Path.GetFileName(file)}: {ex.Message}");
-                        }
-                    }
-                    var tempCutoff = DateTime.UtcNow.AddDays(-1);
-                    foreach (var file in Directory.EnumerateFiles(cacheDir, "*.tmp"))
-                    {
-                        try
-                        {
-                            if (File.GetLastWriteTimeUtc(file) < tempCutoff)
-                                File.Delete(file);
-                        }
-                        catch (Exception ex)
-                        {
-                            Debug.WriteLine($"[YouTubeApi] Temp cache cleanup skipped {Path.GetFileName(file)}: {ex.Message}");
-                        }
-                    }
-                    Debug.WriteLine("[YouTubeApi] Disk cache cleanup done.");
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"[YouTubeApi] Disk cache cleanup failed: {ex.Message}");
-                }
-                finally
-                {
-                    Interlocked.Exchange(ref _diskCleanupRunning, 0);
-                }
-            });
-        }
-
-        private static void TryDeleteCacheFile(string? file)
-        {
-            if (string.IsNullOrEmpty(file)) return;
-            try
-            {
-                if (File.Exists(file))
-                    File.Delete(file);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[YouTubeApi] Cache file delete failed: {ex.Message}");
-            }
-        }
-
-        private static void EvictCacheIfNeeded()
-        {
-            if (ResponseCache.Count <= MaxCacheEntries) return;
-            var now = Environment.TickCount64;
-
-            // First pass: drop expired entries.
-            foreach (var kvp in ResponseCache)
-            {
-                if (now >= kvp.Value.ExpiresAtMs)
-                    ResponseCache.TryRemove(kvp.Key, out _);
-            }
-
-            // Still over the cap (everything fresh): drop the oldest by
-            // CachedAtMs so memory doesn't grow forever.
-            if (ResponseCache.Count > MaxCacheEntries)
-            {
-                var overflow = ResponseCache.Count - MaxCacheEntries;
-                var oldest = ResponseCache
-                    .OrderBy(kvp => kvp.Value.CachedAtMs)
-                    .Take(overflow)
-                    .Select(kvp => kvp.Key)
-                    .ToList();
-                foreach (var key in oldest)
-                    ResponseCache.TryRemove(key, out _);
-            }
-        }
-
-        /// <summary>
-        /// Clears cached responses associated with a playlist. Only a hash of
-        /// the safe playlist tag is persisted in filenames; request URLs and API
-        /// keys are never written as cache metadata.
-        /// </summary>
-        public static void InvalidateCacheContaining(string substring)
-        {
-            if (string.IsNullOrEmpty(substring)) return;
-            try
-            {
-                lock (CacheMutationLock)
-                {
-                    try
-                    {
-                        var playlistTag = GetPlaylistCacheTag(substring);
-                        foreach (var kvp in ResponseCache.ToList())
-                        {
-                            if (string.Equals(kvp.Value.CacheTag, playlistTag, StringComparison.Ordinal)
-                                || kvp.Key.IndexOf(substring, StringComparison.OrdinalIgnoreCase) >= 0)
-                            {
-                                ResponseCache.TryRemove(kvp.Key, out _);
-                                var cacheDir = Plugin.CachePath;
-                                if (!string.IsNullOrEmpty(cacheDir))
-                                    TryDeleteCacheFile(GetDiskCacheFile(cacheDir, kvp.Key, kvp.Value.CacheTag));
-                            }
-                        }
-
-                        var diskCacheDir = Plugin.CachePath;
-                        if (!string.IsNullOrEmpty(diskCacheDir) && Directory.Exists(diskCacheDir))
-                        {
-                            var prefix = GetDiskCacheTagKey(playlistTag) + "-";
-                            foreach (var file in Directory.EnumerateFiles(diskCacheDir, "*.json"))
-                            {
-                                if (Path.GetFileName(file).StartsWith(prefix, StringComparison.Ordinal))
-                                    TryDeleteCacheFile(file);
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        // Advance only after deletion. A disk reader that starts
-                        // while this lock is held must retain the old generation
-                        // and fail its promotion check after invalidation ends.
-                        Interlocked.Increment(ref _cacheGeneration);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[YouTubeApi] InvalidateCacheContaining failed: {ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// Drops the in-memory response cache after settings change.
-        /// Disk cache remains available for normal TTL-based reuse and stale
-        /// fallback behavior.
-        /// </summary>
-        public static void InvalidateAllCache()
-        {
-            try
-            {
-                lock (CacheMutationLock)
-                {
-                    Interlocked.Increment(ref _cacheGeneration);
-                    ResponseCache.Clear();
-                }
-            }
-            catch (Exception ex) { Debug.WriteLine($"[YouTubeApi] InvalidateAllCache failed: {ex.Message}"); }
-        }
+        public static void InvalidateAllCache() => Cache.InvalidateAllCache();
 
         // Channel details.
 
@@ -681,39 +169,12 @@ namespace Emby.YouTubePlugin
         {
             try
             {
-                if (isHandle)
-                {
-                    // Resolve handles via channels?forHandle instead of
-                    // search.list — cheaper and more exact.
-                    var handle = query.TrimStart('@');
-                    var url = $"{ApiBase}/channels?part=snippet,contentDetails,brandingSettings,statistics&forHandle={Uri.EscapeDataString(handle)}&key={Uri.EscapeDataString(apiKey)}";
-                    using var doc = await TryGetCachedJsonAsync(url, ct, ChannelDetailsCacheTtlMs).ConfigureAwait(false);
-                    if (doc == null) return (null, null, null, null);
-
-                    var root = doc.RootElement;
-                    if (root.TryGetProperty("items", out var items2)
-                        && items2.ValueKind == JsonValueKind.Array
-                        && items2.GetArrayLength() > 0)
-                    {
-                        var ch = items2[0];
-                        YouTubeChannel.RememberSharedBrand(ch);
-                        var channelId = GetString(ch, "id");
-                        var name = GetNestedString(ch, "snippet", "title");
-                        var thumb = GetBestThumbnail(ch);
-                        string? uploadsId = null;
-                        if (ch.TryGetProperty("contentDetails", out var cd)
-                            && cd.TryGetProperty("relatedPlaylists", out var rp))
-                        {
-                            uploadsId = GetString(rp, "uploads");
-                        }
-                        return (channelId, name, thumb, uploadsId);
-                    }
-                    return (null, null, null, null);
-                }
-                else
-                {
-                    return await GetChannelByIdAsync(apiKey, query, ct).ConfigureAwait(false);
-                }
+                // Resolving handles directly avoids a costly search.list request.
+                var selector = isHandle ? "forHandle" : "id";
+                var value = isHandle ? query.TrimStart('@') : query;
+                var url = $"{ApiBase}/channels?part=snippet,contentDetails,brandingSettings,statistics&{selector}={Uri.EscapeDataString(value)}&key={Uri.EscapeDataString(apiKey)}";
+                using var doc = await Cache.ReadAsync(url, ct, ChannelDetailsCacheTtlMs).ConfigureAwait(false);
+                return ReadChannelDetails(doc, isHandle ? null : query);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -726,31 +187,22 @@ namespace Emby.YouTubePlugin
             return (null, null, null, null);
         }
 
-        private static async Task<(string? id, string? name, string? thumb, string? uploadsPlaylistId)>
-            GetChannelByIdAsync(string apiKey, string channelId, CancellationToken ct)
+        internal static (string? id, string? name, string? thumb, string? uploadsPlaylistId)
+            ReadChannelDetails(JsonDocument? doc, string? requestedId)
         {
-            var url = $"{ApiBase}/channels?part=snippet,contentDetails,brandingSettings,statistics&id={Uri.EscapeDataString(channelId)}&key={Uri.EscapeDataString(apiKey)}";
-            using var doc = await TryGetCachedJsonAsync(url, ct, ChannelDetailsCacheTtlMs).ConfigureAwait(false);
-            if (doc == null) return (channelId, null, null, null);
+            if (doc == null || !doc.RootElement.TryGetProperty("items", out var items)
+                || items.ValueKind != JsonValueKind.Array || items.GetArrayLength() == 0)
+                return (requestedId, null, null, null);
 
-            var root = doc.RootElement;
-            if (root.TryGetProperty("items", out var items)
-                && items.ValueKind == JsonValueKind.Array
-                && items.GetArrayLength() > 0)
-            {
-                var ch = items[0];
-                YouTubeChannel.RememberSharedBrand(ch);
-                var name = GetNestedString(ch, "snippet", "title");
-                var thumb = GetBestThumbnail(ch);
-                string? uploadsId = null;
-                if (ch.TryGetProperty("contentDetails", out var cd)
-                    && cd.TryGetProperty("relatedPlaylists", out var rp))
-                {
-                    uploadsId = GetString(rp, "uploads");
-                }
-                return (channelId, name, thumb, uploadsId);
-            }
-            return (channelId, null, null, null);
+            var channel = items[0];
+            YouTubeChannel.RememberSharedBrand(channel);
+            string? uploads = null;
+            if (channel.TryGetProperty("contentDetails", out var content)
+                && content.TryGetProperty("relatedPlaylists", out var playlists))
+                uploads = GetString(playlists, "uploads");
+
+            return (requestedId ?? GetString(channel, "id"), GetNestedString(channel, "snippet", "title"),
+                GetBestThumbnail(channel), uploads);
         }
 
         // Playlist details.
@@ -761,11 +213,11 @@ namespace Emby.YouTubePlugin
             try
             {
                 var url = $"{ApiBase}/playlists?part=snippet,contentDetails&id={Uri.EscapeDataString(playlistId)}&key={Uri.EscapeDataString(apiKey)}";
-                using var doc = await TryGetCachedJsonAsync(
+                using var doc = await Cache.ReadAsync(
                         url,
                         ct,
                         ChannelDetailsCacheTtlMs,
-                        GetPlaylistCacheTag(playlistId))
+                        YouTubeResponseCache.GetPlaylistCacheTag(playlistId))
                     .ConfigureAwait(false);
                 if (doc == null) return (null, null, 0, false);
 
@@ -807,7 +259,7 @@ namespace Emby.YouTubePlugin
             var url = $"{ApiBase}/search?part=snippet&q={q}&type=video&maxResults=50&key={Uri.EscapeDataString(apiKey)}";
             if (!string.IsNullOrEmpty(pageToken))
                 url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
-            return await TryGetCachedJsonAsync(url, ct, SearchTtlMs).ConfigureAwait(false);
+            return await Cache.ReadAsync(url, ct, SearchTtlMs).ConfigureAwait(false);
         }
 
         // Channel uploads come from the uploads playlist (1 quota unit) instead
@@ -838,7 +290,7 @@ namespace Emby.YouTubePlugin
                       $"&key={Uri.EscapeDataString(apiKey)}";
             if (!string.IsNullOrEmpty(pageToken))
                 url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
-            return await TryGetCachedJsonAsync(url, ct, SearchTtlMs, GetPlaylistCacheTag(channelId)).ConfigureAwait(false);
+            return await Cache.ReadAsync(url, ct, SearchTtlMs, YouTubeResponseCache.GetPlaylistCacheTag(channelId)).ConfigureAwait(false);
         }
 
         // Playlist videos.
@@ -852,11 +304,11 @@ namespace Emby.YouTubePlugin
                 url += $"&pageToken={Uri.EscapeDataString(pageToken)}";
             // Channel uploads must expire before an hourly refresh; ordinary
             // saved playlists retain their existing six-hour lifetime.
-            return await TryGetCachedJsonAsync(
+            return await Cache.ReadAsync(
                     url,
                     ct,
                     playlistId.StartsWith("UU", StringComparison.Ordinal) ? ChannelUploadsTtlMs : FreshListTtlMs,
-                    GetPlaylistCacheTag(playlistId))
+                    YouTubeResponseCache.GetPlaylistCacheTag(playlistId))
                 .ConfigureAwait(false);
         }
 
@@ -961,7 +413,7 @@ namespace Emby.YouTubePlugin
             if (!string.IsNullOrEmpty(categoryId) && categoryId != "0")
                 url += $"&videoCategoryId={Uri.EscapeDataString(categoryId)}";
             // Trending shifts often, but a 6h cache keeps quota usage calm.
-            return await TryGetCachedJsonAsync(url, ct, FreshListTtlMs).ConfigureAwait(false);
+            return await Cache.ReadAsync(url, ct, FreshListTtlMs).ConfigureAwait(false);
         }
 
         // Video categories for the Categories browser.
@@ -975,7 +427,7 @@ namespace Emby.YouTubePlugin
                       $"&key={Uri.EscapeDataString(apiKey)}";
             // Categories almost never change, so we keep them for the full
             // disk window.
-            return await TryGetCachedJsonAsync(url, ct, CategoriesTtlMs).ConfigureAwait(false);
+            return await Cache.ReadAsync(url, ct, CategoriesTtlMs).ConfigureAwait(false);
         }
 
         public static async Task<JsonDocument?> GetI18nRegionsAsync(
@@ -983,7 +435,7 @@ namespace Emby.YouTubePlugin
             CancellationToken ct)
         {
             var url = $"{ApiBase}/i18nRegions?part=snippet&hl=en_US&key={Uri.EscapeDataString(apiKey)}";
-            var doc = await TryGetCachedJsonAsync(url, ct, CategoriesTtlMs).ConfigureAwait(false);
+            var doc = await Cache.ReadAsync(url, ct, CategoriesTtlMs).ConfigureAwait(false);
             if (doc == null)
                 return null;
 
@@ -1046,7 +498,7 @@ namespace Emby.YouTubePlugin
             var url = $"{ApiBase}/videos?part=snippet,contentDetails,statistics,liveStreamingDetails,status" +
                       $"&id={Uri.EscapeDataString(ids)}&key={Uri.EscapeDataString(apiKey)}";
             // Availability, live state, and statistics can change quickly.
-            return await TryGetCachedJsonAsync(url, ct, VideoDetailTtlMs).ConfigureAwait(false);
+            return await Cache.ReadAsync(url, ct, VideoDetailTtlMs).ConfigureAwait(false);
         }
 
         // Helper methods.

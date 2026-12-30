@@ -82,72 +82,58 @@ namespace Emby.YouTubePlugin
 
         public ImageFormat ThumbImageFormat => ImageFormat.Png;
 
-        public IEnumerable<PluginPageInfo> GetPages()
+        public IEnumerable<PluginPageInfo> GetPages() => ConfigurationPages();
+
+        internal static IEnumerable<PluginPageInfo> ConfigurationPages()
         {
-            return new[]
+            const string admin = "YouTubeConfiguration";
+            const string personal = "YouTubePersonalSettings";
+            const string resources = "Emby.YouTubePlugin.Configuration.";
+
+            // Keep previous page names and ordering for cached Emby Web links.
+            // Only the current templates should appear in the main and user menus.
+            var pages = new List<PluginPageInfo>();
+            void Register(string page, string suffix, bool current = false)
             {
-                new PluginPageInfo
+                var template = new PluginPageInfo
                 {
-                    Name = "YouTubeConfiguration-settings7",
-                    DisplayName = "YouTube",
-                    EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html",
-                    EnableInMainMenu = true,
-                    MenuIcon = "ondemand_video"
-                },
-                new PluginPageInfo
+                    Name = page + suffix,
+                    EmbeddedResourcePath = resources + page + ".html"
+                };
+                if (current)
                 {
-                    Name = "YouTubeConfigurationjs-settings7",
-                    EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js"
-                },
-                new PluginPageInfo
+                    template.DisplayName = "YouTube";
+                    template.MenuIcon = "ondemand_video";
+                    template.EnableInMainMenu = page == admin;
+                    template.EnableInUserMenu = page == personal;
+                }
+                pages.Add(template);
+                pages.Add(new PluginPageInfo
                 {
-                    Name = "YouTubePersonalSettings-settings6",
-                    DisplayName = "YouTube",
-                    EnableInUserMenu = true,
-                    MenuIcon = "ondemand_video",
-                    EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html"
-                },
-                new PluginPageInfo
-                {
-                    Name = "YouTubePersonalSettingsjs-settings6",
-                    EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js"
-                },
-                // Keep existing bookmarks resolvable. Menu links use the
-                // candidate-specific names so cached older templates/scripts
-                // cannot hide the alpha controls after an upgrade.
-                new PluginPageInfo { Name = "YouTubeConfiguration-settings6", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
-                new PluginPageInfo { Name = "YouTubeConfigurationjs-settings6", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
-                new PluginPageInfo { Name = "YouTubeConfiguration-settings5", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
-                new PluginPageInfo { Name = "YouTubeConfigurationjs-settings5", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
-                new PluginPageInfo { Name = "YouTubeConfiguration-latest1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
-                new PluginPageInfo { Name = "YouTubeConfigurationjs-latest1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
-                new PluginPageInfo { Name = "YouTubeConfiguration-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
-                new PluginPageInfo { Name = "YouTubeConfigurationjs-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
-                new PluginPageInfo { Name = "YouTubePersonalSettings-settings5", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
-                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings5", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
-                new PluginPageInfo { Name = "YouTubePersonalSettings-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
-                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
-                new PluginPageInfo { Name = "YouTubeConfiguration-settings3", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
-                new PluginPageInfo { Name = "YouTubeConfigurationjs-settings3", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
-                new PluginPageInfo { Name = "YouTubeConfiguration-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
-                new PluginPageInfo { Name = "YouTubeConfigurationjs-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
-                new PluginPageInfo { Name = "YouTubePersonalSettings-settings3", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
-                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings3", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
-                new PluginPageInfo { Name = "YouTubePersonalSettings-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
-                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
-                new PluginPageInfo { Name = "YouTubeConfiguration-remote1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
-                new PluginPageInfo { Name = "YouTubeConfigurationjs-remote1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
-                new PluginPageInfo { Name = "YouTubePersonalSettings-remote1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
-                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-remote1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
-                new PluginPageInfo { Name = "YouTubeConfiguration-alpha1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
-                new PluginPageInfo { Name = "YouTubeConfigurationjs-alpha1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
-                new PluginPageInfo { Name = "YouTubePersonalSettings-alpha1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
-                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-alpha1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
-                new PluginPageInfo { Name = "YouTubeConfiguration", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
-                new PluginPageInfo { Name = "YouTubeConfigurationjs", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
-                new PluginPageInfo { Name = "YouTubePersonalSettings", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
-                new PluginPageInfo { Name = "YouTubePersonalSettingsjs", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" }
-            };
+                    Name = page + "js" + suffix,
+                    EmbeddedResourcePath = resources + page + ".js"
+                });
+            }
+
+            Register(admin, "-settings7", current: true);
+            Register(personal, "-settings6", current: true);
+            Register(admin, "-settings6");
+            Register(admin, "-settings5");
+            Register(admin, "-latest1");
+            Register(admin, "-settings4");
+            Register(personal, "-settings5");
+            Register(personal, "-settings4");
+            foreach (var page in new[] { admin, personal })
+            {
+                Register(page, "-settings3");
+                Register(page, "-settings2");
+            }
+            foreach (var suffix in new[] { "-remote1", "-alpha1", "" })
+            {
+                Register(admin, suffix);
+                Register(personal, suffix);
+            }
+            return pages;
         }
 
         private bool? _lastLatestOnHome;
@@ -186,9 +172,6 @@ namespace Emby.YouTubePlugin
 
             try { YouTubeApi.InvalidateAllCache(); }
             catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] Cache invalidation after settings save failed: {ex.Message}"); }
-
-            try { YouTubeChannel.ResetCrossFolderSeen(); }
-            catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] Seen reset after settings save failed: {ex.Message}"); }
 
             // Kick off a channel refresh right away so users see their changes
             // immediately. Serialized via ChannelRefreshInvoker so a flurry of
