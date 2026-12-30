@@ -74,10 +74,13 @@ jobs:
       - name: Run offline regressions and stress checks
         shell: powershell
         run: |
-          ./verification/Run-Regression.ps1 -IncludeStress -BaselinePlugin bin/release/Emby.YouTubePlugin.dll
+          ./verification/Run-Regression.ps1 -IncludeStress -BaselinePlugin bin/preview-assets/Emby.YouTubePlugin.dll
           $built = (Get-FileHash bin/Release/net6.0/Emby.YouTubePlugin.dll).Hash
-          if ($built -ne (Get-FileHash bin/release/Emby.YouTubePlugin.dll).Hash) {
+          if ($built -ne (Get-FileHash bin/preview-assets/Emby.YouTubePlugin.dll).Hash) {
             throw 'Regression binary differs from the packaged DLL'
+          }
+          if (@(Get-ChildItem bin/preview-assets -Recurse -File -Force).Count -ne 4) {
+            throw 'Expected only the DLL, ZIP and their checksums'
           }
       - name: Save test results
         if: always()
@@ -95,6 +98,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.package.outputs.artifact }}
-          path: bin/release/
+          path: bin/preview-assets/
           if-no-files-found: error
           retention-days: 14

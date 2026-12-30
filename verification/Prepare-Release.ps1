@@ -5,7 +5,7 @@ param([string]$Commit = 'HEAD')
 $ErrorActionPreference = 'Stop'
 $tools = Join-Path $PSScriptRoot 'FollowUp/J'
 $report = Join-Path $tools 'bin/build.json'
-$dest = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../bin/release'))
+$dest = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../bin/preview-assets'))
 if (Test-Path -LiteralPath $dest) {
     throw "Release output already exists. Choose a clean checkout or move $dest before running again."
 }
