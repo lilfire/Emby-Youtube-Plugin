@@ -122,6 +122,10 @@ internal static partial class PersonalYouTubeItemListGate
             if(!permitted)continue;
             filtered.Add(Tuple.Create(section,tuple.Item2!));
         }
+        var config = Plugin.Instance?.Options;
+        if (config?.ShowLatestYouTubeOnHome == true && _channels != null
+            && YouTubeChannel.HasConfiguredSavedChannels(config.SavedItems))
+            YouTubeHomeSectionManager.UseAutomaticRow(filtered, _channels);
         __result=filtered;
         // GetSectionItems may read the saved row before its item query.
         // Every reference above was checked against both exclusion sets.

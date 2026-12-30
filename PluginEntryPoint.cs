@@ -170,7 +170,7 @@ namespace Emby.YouTubePlugin
             _personalResults = personalResults;
             _authentications = authentications;
             _lifetimeToken = _lifetimeCts.Token;
-            _homeSectionManager = new YouTubeHomeSectionManager(userManager, userViewManager);
+            _homeSectionManager = new YouTubeHomeSectionManager(userManager, userViewManager, channelManager);
             _folderWatchState = new YouTubeFolderWatchStateSynchronizer(libraryManager, userDataManager, userManager, tasks: taskManager, channels: channelManager);
             _captionOffGuard = new YouTubeCaptionOffGuard(sessionManager);
             PersonalYouTubeItemListGate.InitializeChannels(channelManager, applicationHost.SystemId);

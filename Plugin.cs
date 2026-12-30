@@ -88,7 +88,7 @@ namespace Emby.YouTubePlugin
             {
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfiguration-settings2",
+                    Name = "YouTubeConfiguration-latest1",
                     DisplayName = "YouTube",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html",
                     EnableInMainMenu = true,
@@ -96,7 +96,7 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfigurationjs-settings2",
+                    Name = "YouTubeConfigurationjs-latest1",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js"
                 },
                 new PluginPageInfo
@@ -115,6 +115,8 @@ namespace Emby.YouTubePlugin
                 // Keep existing bookmarks resolvable. Menu links use the
                 // candidate-specific names so cached older templates/scripts
                 // cannot hide the alpha controls after an upgrade.
+                new PluginPageInfo { Name = "YouTubeConfiguration-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
+                new PluginPageInfo { Name = "YouTubeConfigurationjs-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
                 new PluginPageInfo { Name = "YouTubePersonalSettings-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
                 new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration-remote1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
@@ -131,6 +133,8 @@ namespace Emby.YouTubePlugin
                 new PluginPageInfo { Name = "YouTubePersonalSettingsjs", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" }
             };
         }
+
+        private bool? _lastLatestOnHome;
 
         public override void SaveConfiguration()
         {
@@ -155,15 +159,14 @@ namespace Emby.YouTubePlugin
             try { PluginEntryPoint.MarkConfigSaved(Configuration); }
             catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] MarkConfigSaved failed: {ex.Message}"); }
 
+            // A layout-only change must not invalidate the YouTube API cache.
+            if (contentChanged || _lastLatestOnHome != Configuration.ShowLatestYouTubeOnHome)
+            {
+                _lastLatestOnHome = Configuration.ShowLatestYouTubeOnHome;
+                PluginEntryPoint.RequestHomeSectionSync("configuration save", TimeSpan.FromSeconds(1));
+            }
             if (!contentChanged)
                 return;
-
-            // Removing the option should remove only the plugin-owned rows
-            // immediately. Enabling it is synchronized once now and once again
-            // after the channel refresh has materialized all saved roots.
-            PluginEntryPoint.RequestHomeSectionSync(
-                "configuration save",
-                TimeSpan.FromSeconds(1));
 
             try { YouTubeApi.InvalidateAllCache(); }
             catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] Cache invalidation after settings save failed: {ex.Message}"); }

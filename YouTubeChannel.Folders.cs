@@ -159,6 +159,44 @@ namespace Emby.YouTubePlugin
             !string.IsNullOrEmpty(externalId)
             && externalId.StartsWith($"channel{FolderSeparator}", StringComparison.Ordinal);
 
+        // The provider also contains searches, playlists, categories and Trending.
+        // Only saved channels (direct videos or one level of media folders)
+        // contribute to Latest YouTube. The native query still scopes the provider.
+        internal static ILookup<long, long> LatestVideoParents(BaseItem[] items,
+            IReadOnlyDictionary<long, BaseItem> byId, IReadOnlySet<long> denied)
+        {
+            var parents = new List<(long Provider, long Folder)>();
+            foreach (var folder in items.OfType<Folder>())
+            {
+                if (denied.Contains(folder.InternalId)
+                    || !YouTubeFolderWatchStateSynchronizer.IsManagedFolder(folder)) continue;
+                BaseItem root = folder;
+                if (!IsSavedChannelRootExternalId(folder.ExternalId))
+                {
+                    if (!byId.TryGetValue(folder.ParentId, out var parent)
+                        || !IsSavedChannelRootExternalId(parent.ExternalId)
+                        || !YouTubeFolderWatchStateSynchronizer.IsManagedFolder(parent)) continue;
+                    root = parent;
+                }
+                if (!denied.Contains(root.InternalId) && !denied.Contains(root.ParentId))
+                    parents.Add((root.ParentId, folder.InternalId));
+            }
+            return parents.ToLookup(pair => pair.Provider, pair => pair.Folder);
+        }
+
+        internal static void RestrictLatestVideos(InternalItemsQuery query, ILookup<long, long> parents)
+        {
+            // Leave Home's folder discovery and DTO lookups alone. Apply this
+            // additional constraint before Emby sorts by DateCreated and pages.
+            if (query.IsFolder != false || query.AncestorIds is not { Length: 1 }) return;
+            var allowed = parents[query.AncestorIds[0]];
+            var ids = query.ParentIds is { Length: > 0 } requested
+                ? requested.Intersect(allowed).ToArray() : allowed.ToArray();
+            // An empty native filter means "all".
+            query.ParentIds = ids.Length == 0 ? new long[] { -1 } : ids;
+            query.GroupBySeriesPresentationUniqueKey = false;
+        }
+
         // Emby creates all saved folders first, then fills them one at a time.
         // Leave those folders available to the channel scanner. Only client
         // lists hide a folder until its first video is present in this revision.

@@ -96,7 +96,8 @@ The changes have passed 25 local regression groups and server-side checks on Emb
 - Split channels into Videos and Shorts when those folders have content.
 - Hide Shorts globally if you prefer a long-form-only view.
 - Hide empty playlists, categories, and Shorts folders.
-- Optionally show YouTube root folders at the top level and, on Emby 4.10+, add one latest-videos home row per saved channel while reversibly hiding both forms of combined YouTube-latest row.
+- On Emby 4.10+, enable **Appearance → Show Latest YouTube on Home** for one row of the newest indexed videos from shared saved channels, ordered by publication date. Leave **Show channels on Home** off to keep the single YouTube tile in My Media.
+- **Show channels on Home** promotes channel folders to the top level and adds a row per channel on Emby 4.10+. Both options can be enabled together. Turning both off restores the original Latest Media settings. If you use the default layout and have no automatic YouTube row, save your Home Sections layout once and re-enable the option.
 - Track estimated daily YouTube API quota usage.
 - Derive saved-channel and Videos/Shorts/Live folder watched state from each user's accessible videos.
 

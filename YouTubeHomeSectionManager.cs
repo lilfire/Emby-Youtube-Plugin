@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 namespace Emby.YouTubePlugin
 {
     /// <summary>
-    /// Keeps one opt-in Emby home row per saved YouTube channel. Emby 4.9 can
+    /// Manages the combined Latest YouTube row and optional per-channel rows. Emby 4.9 can
     /// read home sections but cannot write them; the write surface was added in
     /// 4.10, so every mutation is discovered and invoked at runtime.
     /// </summary>
@@ -30,6 +30,7 @@ namespace Emby.YouTubePlugin
         // ownership from a user-editable row name or ParentId.
         private const string ManagedIdPrefix =
             "emby-youtube-b2c3d4e5f6a74b5c9d0e1f2a3b4c5d6e-latest-";
+        internal const string CombinedId = ManagedIdPrefix + "combined";
         private const string AggregateBackupDirectoryName = "youtube-home-aggregate-backups";
         private const string LatestMediaBlockFilterDirectoryName =
             "youtube-home-latest-media-block-filters";
@@ -43,6 +44,7 @@ namespace Emby.YouTubePlugin
 
         private readonly IUserManager _userManager;
         private readonly IUserViewManager _userViewManager;
+        private readonly IChannelManager _channelManager;
         private readonly MethodInfo? _addHomeSection;
         private readonly MethodInfo? _updateHomeSection;
         private readonly MethodInfo? _deleteHomeSections;
@@ -78,10 +80,12 @@ namespace Emby.YouTubePlugin
 
         public YouTubeHomeSectionManager(
             IUserManager userManager,
-            IUserViewManager userViewManager)
+            IUserViewManager userViewManager,
+            IChannelManager channelManager)
         {
             _userManager = userManager;
             _userViewManager = userViewManager;
+            _channelManager = channelManager;
             _addHomeSection = FindSectionMutation("AddHomeSection", typeof(ContentSection));
             _updateHomeSection = FindSectionMutation("UpdateHomeSection", typeof(ContentSection));
             _deleteHomeSections = FindSectionMutation("DeleteHomeSections", typeof(string[]));
@@ -100,7 +104,7 @@ namespace Emby.YouTubePlugin
                 if (Interlocked.Exchange(ref _unsupportedLogged, 1) == 0)
                 {
                     YouTubeChannel.LogPublic(
-                        "[YT] Per-channel Home rows are unavailable because this Emby runtime "
+                        "[YT] YouTube Home rows are unavailable because this Emby runtime "
                         + "does not expose the 4.10 HomeSections write API. Top-level root-folder "
                         + "display remains available.");
                 }
@@ -114,8 +118,9 @@ namespace Emby.YouTubePlugin
                 if (config == null)
                     return;
 
-                var enabled = config.ShowRootFoldersAtTopLevel;
                 var hasConfiguredChannels = YouTubeChannel.HasConfiguredSavedChannels(config.SavedItems);
+                var perChannel = config.ShowRootFoldersAtTopLevel && hasConfiguredChannels;
+                var combined = config.ShowLatestYouTubeOnHome && hasConfiguredChannels;
                 var users = _userManager.GetUserList(new UserQuery()) ?? Array.Empty<User>();
 
                 foreach (var user in users)
@@ -126,9 +131,8 @@ namespace Emby.YouTubePlugin
                         var userEnabled = !_userManager.GetUserPolicy(user).IsDisabled;
                         await SyncUserAsync(
                                 user,
-                                enabled,
-                                enabled && userEnabled,
-                                hasConfiguredChannels,
+                                perChannel && userEnabled,
+                                combined && userEnabled,
                                 cancellationToken)
                             .ConfigureAwait(false);
                     }
@@ -151,9 +155,8 @@ namespace Emby.YouTubePlugin
 
         private async Task SyncUserAsync(
             User user,
-            bool globallyEnabled,
-            bool enabled,
-            bool hasConfiguredChannels,
+            bool perChannel,
+            bool combined,
             CancellationToken cancellationToken)
         {
             var homeSections = _userManager.GetHomeSections(user.InternalId, cancellationToken);
@@ -172,11 +175,11 @@ namespace Emby.YouTubePlugin
 
             IReadOnlyList<Folder>? roots = Array.Empty<Folder>();
             AggregateFolderContext? aggregateContext = null;
-            if (enabled)
+            if (perChannel || combined)
             {
                 roots = GetSavedChannelRoots(
                     user,
-                    hasConfiguredChannels,
+                    perChannel,
                     out aggregateContext);
                 if (roots == null)
                 {
@@ -195,6 +198,9 @@ namespace Emby.YouTubePlugin
                 .GroupBy(section => section.Id, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.First())
                 .ToDictionary(section => section.Id, StringComparer.OrdinalIgnoreCase);
+            if (combined && aggregateContext != null)
+                desired.Add(CombinedId, BuildCombinedSection(aggregateContext.YouTubeViewId));
+
             var managedGroups = current
                 .Where(IsManaged)
                 .GroupBy(section => section.Id, StringComparer.OrdinalIgnoreCase)
@@ -281,7 +287,7 @@ namespace Emby.YouTubePlugin
             var aggregateRestored = 0;
             var latestMediaBlockFiltered = 0;
             var latestMediaBlockRestored = 0;
-            if (enabled && desired.Count > 0 && aggregateContext != null)
+            if (desired.Count > 0 && aggregateContext != null)
             {
                 aggregateSuppressed = await SuppressLegacyAggregateAsync(
                         user,
@@ -296,7 +302,7 @@ namespace Emby.YouTubePlugin
                         cancellationToken)
                     .ConfigureAwait(false);
             }
-            else if (!globallyEnabled)
+            else if (!perChannel && !combined)
             {
                 aggregateRestored = await RestoreLegacyAggregateAsync(
                         user,
@@ -333,7 +339,7 @@ namespace Emby.YouTubePlugin
         /// </summary>
         private IReadOnlyList<Folder>? GetSavedChannelRoots(
             User user,
-            bool hasConfiguredChannels,
+            bool perChannel,
             out AggregateFolderContext? aggregateContext)
         {
             aggregateContext = null;
@@ -344,10 +350,7 @@ namespace Emby.YouTubePlugin
             var topLevelViews = GetUserViews(user.InternalId, allowDynamicChildren: false);
             var youtubeCandidates = topLevelViews
                 .OfType<Channel>()
-                .Where(view => string.Equals(
-                    view.Name,
-                    Plugin.Instance?.Name ?? "YouTube",
-                    StringComparison.OrdinalIgnoreCase))
+                .Where(view => YouTubeFolderWatchStateSynchronizer.OwnsChannel(_channelManager, view))
                 .ToArray();
 
             // No provider view means this user does not currently have access;
@@ -375,7 +378,7 @@ namespace Emby.YouTubePlugin
                 .Where(id => !string.IsNullOrWhiteSpace(id))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
             var youtubeRootIds = aggregateViews
-                .Where(view => view.ParentId == youtubeView.InternalId)
+                .Where(view => view.ParentId == youtubeView.InternalId || view.InternalId == youtubeView.InternalId)
                 .Select(view => view.GetClientId())
                 .Where(id => !string.IsNullOrWhiteSpace(id))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -383,6 +386,11 @@ namespace Emby.YouTubePlugin
                 allViewIds,
                 youtubeRootIds,
                 youtubeView.GetClientId());
+
+            // With only Latest enabled, the provider is the My Media tile.
+            // Its channel folders are not top-level views in this mode.
+            if (!perChannel)
+                return Array.Empty<Folder>();
 
             var roots = dynamicViews
                 .Where(view =>
@@ -394,7 +402,7 @@ namespace Emby.YouTubePlugin
                 .ThenBy(view => view.ExternalId, StringComparer.Ordinal)
                 .ToArray();
 
-            if (roots.Length == 0 && hasConfiguredChannels)
+            if (roots.Length == 0)
                 return null;
 
             return roots;
@@ -419,7 +427,7 @@ namespace Emby.YouTubePlugin
             IReadOnlyDictionary<string, ContentSection> desired,
             CancellationToken cancellationToken)
         {
-            // Re-read after all per-channel creates/updates. A section that was
+            // Re-read after all managed creates/updates. A section that was
             // renamed or otherwise changed concurrently must not be deleted
             // based on the stale snapshot taken at the start of this sync.
             var current = GetCurrentSections(user, cancellationToken);
@@ -427,7 +435,7 @@ namespace Emby.YouTubePlugin
             {
                 YouTubeChannel.LogPublic(
                     $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
-                    + "not all per-channel rows are present in the HomeSections readback.");
+                    + "not all managed rows are present in the HomeSections readback.");
                 return 0;
             }
 
@@ -649,7 +657,7 @@ namespace Emby.YouTubePlugin
             {
                 YouTubeChannel.LogPublic(
                     $"[YT] Automatic mixed YouTube latest row left unchanged for user {user.Name}: "
-                    + "not all per-channel rows are present in the HomeSections readback.");
+                    + "not all managed rows are present in the HomeSections readback.");
                 return 0;
             }
 
@@ -1220,14 +1228,48 @@ namespace Emby.YouTubePlugin
                     LatestMediaBlockFilterDirectoryName,
                     user.InternalId.ToString(CultureInfo.InvariantCulture) + ".json");
 
+        // Unsaved layouts are implicit. Reuse the authorized automatic row
+        // without materializing defaults or changing its playback filters.
+        // These sections are request-local copies from AfterHomeSources.
+        internal static void UseAutomaticRow(List<Tuple<ContentSection, BaseItem>> sections, IChannelManager channels)
+        {
+            var combined = sections.Any(pair => string.Equals(pair.Item1.Id, CombinedId, StringComparison.OrdinalIgnoreCase));
+            for (var i = 0; i < sections.Count; i++)
+            {
+                var (section, item) = sections[i];
+                if (item is not Channel provider || section.SectionType != "latestmedia"
+                    || section.Id != "latestmedia_" + provider.GetClientId()
+                    || !YouTubeFolderWatchStateSynchronizer.OwnsChannel(channels, provider)) continue;
+                if (combined)
+                {
+                    sections.RemoveAt(i--);
+                    continue;
+                }
+                section.Id = CombinedId;
+                section.Name = CombinedTitle;
+                SetRuntimeProperty(section, "CustomName", CombinedTitle);
+                combined = true;
+            }
+        }
+
+        private const string CombinedTitle = "Latest YouTube";
+
+        private static ContentSection BuildCombinedSection(string providerId) =>
+            BuildLatestSection(CombinedId, CombinedTitle, providerId);
+
         private static ContentSection BuildSection(Folder root)
         {
             var name = string.IsNullOrWhiteSpace(root.Name)
                 ? "YouTube channel"
                 : root.Name.Trim();
+            return BuildLatestSection(BuildManagedId(root.ExternalId), name, root.GetClientId());
+        }
+
+        private static ContentSection BuildLatestSection(string id, string name, string parentId)
+        {
             var section = new ContentSection
             {
-                Id = BuildManagedId(root.ExternalId),
+                Id = id,
                 Name = name,
                 Subtitle = string.Empty,
                 SectionType = "latestmedia",
@@ -1237,9 +1279,8 @@ namespace Emby.YouTubePlugin
             };
 
             SetRequiredRuntimeProperty(section, "CustomName", name);
-            var parentId = root.GetClientId();
             if (string.IsNullOrWhiteSpace(parentId))
-                throw new InvalidOperationException($"YouTube root {root.ExternalId} has no client id.");
+                throw new InvalidOperationException($"YouTube section {id} has no parent id.");
             SetRequiredRuntimeProperty(section, "ParentId", parentId);
             SetRuntimeProperty(section, "ImageType", "Primary");
             // YouTube channel videos are persisted as Episode items. An empty

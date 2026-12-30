@@ -30,6 +30,8 @@ namespace Emby.YouTubePlugin
 
         public bool ShowRootFoldersAtTopLevel { get; set; } = false;
 
+        public bool ShowLatestYouTubeOnHome { get; set; }
+
         public bool ShowShorts { get; set; } = true;
 
         // Kept around so older saved configs migrate cleanly.

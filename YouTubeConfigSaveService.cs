@@ -211,6 +211,7 @@ namespace Emby.YouTubePlugin
                 if (dto.ShowTrending.HasValue) config.ShowTrending = dto.ShowTrending.Value;
                 if (dto.ShowCategories.HasValue) config.ShowCategories = dto.ShowCategories.Value;
                 if (dto.ShowRootFoldersAtTopLevel.HasValue) config.ShowRootFoldersAtTopLevel = dto.ShowRootFoldersAtTopLevel.Value;
+                if (dto.ShowLatestYouTubeOnHome.HasValue) config.ShowLatestYouTubeOnHome = dto.ShowLatestYouTubeOnHome.Value;
                 if (dto.ShowShorts.HasValue) config.ShowShorts = dto.ShowShorts.Value;
                 if (dto.HideShorts.HasValue) config.HideShorts = dto.HideShorts.Value;
                 if (dto.TrendingRegion != null) config.TrendingRegion = dto.TrendingRegion;
@@ -277,6 +278,7 @@ namespace Emby.YouTubePlugin
             public bool? ShowTrending { get; set; }
             public bool? ShowCategories { get; set; }
             public bool? ShowRootFoldersAtTopLevel { get; set; }
+            public bool? ShowLatestYouTubeOnHome { get; set; }
             public bool? ShowShorts { get; set; }
             public bool? HideShorts { get; set; }
             public string? TrendingRegion { get; set; }

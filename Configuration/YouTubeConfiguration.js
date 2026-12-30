@@ -515,8 +515,12 @@ define([
                 this.showKeyEditor(!this.hasKey);
                 renderPluginCredits(this.view, api);
                 const homeHelp = version => {
-                    if (generation === this.generation) el('homeRowsDescription').textContent =
-                        compareVersions(version, '4.10') >= 0 ? 'Show folders and a Home row for each channel.' : 'Show channel folders on Home.';
+                    if (generation !== this.generation) return;
+                    const supported = !version || compareVersions(version, '4.10') >= 0;
+                    el('latestYouTubeOption').hidden = !supported;
+                    el('homeRowsDescription').textContent = supported
+                        ? 'Latest YouTube combines new videos from saved channels in one row. Show channels adds a folder and a row for each channel. Home rows require Emby 4.10 or later.'
+                        : 'Show channel folders on Home.';
                 };
                 if (api.getSystemInfo) api.getSystemInfo().then(info => homeHelp(info.Version), () => homeHelp(''));
                 else homeHelp('');

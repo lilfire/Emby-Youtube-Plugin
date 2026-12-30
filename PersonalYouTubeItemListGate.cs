@@ -119,6 +119,7 @@ internal static partial class PersonalYouTubeItemListGate
         internal Func<bool>? FinalTopologyCurrent;
         internal Func<string,bool>? ReferenceAllowed;
         internal Func<QueryResult<BaseItemDto>, QueryResult<BaseItemDto>>? FilterSection;
+        internal ILookup<long, long>? LatestYouTubeParents;
         internal PersonalRootPage? PersonalRoot;
         internal Func<BaseItem, bool>? HomeItemAllowed;
         internal long[]? HomeRootIds;
@@ -540,8 +541,13 @@ internal static partial class PersonalYouTubeItemListGate
             scope.UnavailablePersonIds = context.UnavailablePersonIds;
             scope.ReferenceAllowed = reference => ReferenceInInventory(reference, byId, deniedIds, scope.OmittedPersons);
             if (dto == "GetSectionItems")
+            {
+                if (string.Equals(__1.GetType().GetProperty("SectionId")?.GetValue(__1) as string,
+                    YouTubeHomeSectionManager.CombinedId, StringComparison.OrdinalIgnoreCase))
+                    scope.LatestYouTubeParents = YouTubeChannel.LatestVideoParents(inventory, byId, deniedIds);
                 scope.FilterSection = page => FilterSectionPage(page, context,
                     scope.OmittedPersons == null ? deniedIds : scope.AllForbidden.ToHashSet());
+            }
             scope.MetadataWitnesses = witnesses;
             scope.SourceStable = _ => context.AuthorityCurrent();
             // GetUserViews can run inside a native read data context. Resolve
@@ -737,6 +743,8 @@ internal static partial class PersonalYouTubeItemListGate
         if (scope.SimilarSeedAllowed != null && (__0.SimilarTo == null || !scope.SimilarSeedAllowed(__0.SimilarTo)))
             throw new ResourceNotFoundException("Items not found.");
         if (scope.User != null) __0.User = scope.User;
+        if (scope.LatestYouTubeParents is { } parents)
+            YouTubeChannel.RestrictLatestVideos(__0, parents);
         if (scope.HomeRootIds is { } roots)
         {
             var ids = __0.ItemIds is { Length: > 0 } requested ? requested.Intersect(roots).ToArray() : roots;

@@ -153,6 +153,64 @@ Test("exclude other providers and non-channel roots", f =>
     foreach (var id in new[] { "playlist_x_PLtest", "trending_x_all", "search_x_test", "categories_x_root" })
         Check(!YouTubeFolderWatchStateSynchronizer.IsManagedFolder(f.Folder(77, 0, id)));
 });
+Test("Latest YouTube is opt-in and does not invalidate the channel cache", f =>
+{
+    var config = new PluginConfiguration();
+    Check(!config.ShowLatestYouTubeOnHome);
+    var hash = PluginEntryPoint.ComputeConfigHash(config);
+    config.ShowLatestYouTubeOnHome = true;
+    Check(!config.ShowRootFoldersAtTopLevel && PluginEntryPoint.ComputeConfigHash(config) == hash);
+});
+Test("Latest YouTube reuses only its automatic row and preserves My Media", f =>
+{
+    var (channels, _) = Proxy.Create<IChannelManager>();
+    var provider = new Channel { InternalId = 100, Name = "renamed" };
+    var other = new Channel { InternalId = 200, Name = "YouTube" };
+    ContentSection Automatic(Channel root) => new()
+        { Id = "latestmedia_" + root.GetClientId(), SectionType = "latestmedia" };
+    var automatic = Automatic(provider);
+    var otherRow = Automatic(other);
+    var rows = new List<Tuple<ContentSection, BaseItem>> {
+        new(new ContentSection { Id = "MyMedia", SectionType = "userviews" }, provider),
+        new(automatic, provider), new(Automatic(provider), provider), new(otherRow, other)
+    };
+    YouTubeHomeSectionManager.UseAutomaticRow(rows, channels);
+    YouTubeHomeSectionManager.UseAutomaticRow(rows, channels);
+    Check(rows.Count == 3 && rows[0].Item1.Id == "MyMedia" && rows[2].Item1 == otherRow);
+    Check(automatic.Id == YouTubeHomeSectionManager.CombinedId && automatic.Name == "Latest YouTube");
+    Check(otherRow.Id == "latestmedia_" + other.GetClientId());
+});
+Test("Latest YouTube includes direct and nested saved uploads before paging", f =>
+{
+    f.Root.ParentId = 100;
+    f.Items.AddRange(new BaseItem[] {
+        f.Folder(20, 100, "channel_x_second"), f.Folder(21, 20, "channelvideos_x_second"),
+        f.Folder(22, 20, "channelshorts_x_second"), f.Folder(23, 20, "channellive_x_second"),
+        f.Folder(30, 100, "trending_x_all"), f.Folder(31, 100, "playlist_x_PLtest"),
+        f.Folder(32, 100, "search_x_test"), f.Folder(33, 32, "channelvideos_x_orphan"),
+        f.Folder(40, 200, "channel_x_foreign"), f.Folder(50, 100, "channel_x_denied"),
+        f.Folder(51, 50, "channelvideos_x_denied")
+    });
+    var parents = YouTubeChannel.LatestVideoParents(f.Items.ToArray(),
+        f.Items.ToDictionary(item => item.InternalId), new HashSet<long> { 22, 50 });
+    var query = new InternalItemsQuery {
+        IsFolder = false, AncestorIds = new long[] { 100 }, GroupBySeriesPresentationUniqueKey = true,
+        Limit = 12, StartIndex = 3, ExcludeItemIds = new long[] { 11 }
+    };
+    YouTubeChannel.RestrictLatestVideos(query, parents);
+    Check(query.ParentIds.Order().SequenceEqual(new long[] { 10, 20, 21, 23 }));
+    Check(!query.GroupBySeriesPresentationUniqueKey && query.Limit == 12 && query.StartIndex == 3
+        && query.ExcludeItemIds.SequenceEqual(new long[] { 11 }));
+    query.ParentIds = new long[] { 21, 22 };
+    YouTubeChannel.RestrictLatestVideos(query, parents);
+    Check(query.ParentIds.SequenceEqual(new long[] { 21 }));
+    query.AncestorIds = new long[] { 300 };
+    YouTubeChannel.RestrictLatestVideos(query, parents);
+    Check(query.ParentIds.SequenceEqual(new long[] { -1 }));
+    var folders = new InternalItemsQuery { IsFolder = true, AncestorIds = new long[] { 100 } };
+    YouTubeChannel.RestrictLatestVideos(folders, parents);
+    Check(folders.ParentIds.Length == 0);
+});
 Test("cancellation before save", f =>
 {
     f.WatchAll(); using var stop = new CancellationTokenSource(); stop.Cancel();
@@ -289,6 +347,7 @@ Console.WriteLine($"{passed} checks passed. Actual Emby REST/client filtering re
 
 public class Proxy : DispatchProxy
 {
+    public IChannel? GetChannelProvider(Channel channel) => channel.InternalId == 100 ? new YouTubeChannel() : null;
     public Func<MethodInfo, object?[], object?> Handler = (_, _) => throw new NotImplementedException();
     private readonly Dictionary<string, Delegate?> _events = new();
     public int SubscriberCount => _events.Values.Sum(d => d?.GetInvocationList().Length ?? 0);
