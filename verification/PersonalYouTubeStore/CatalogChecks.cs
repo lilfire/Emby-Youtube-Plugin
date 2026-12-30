@@ -7,6 +7,7 @@ internal static class CatalogChecks
     internal static async Task Run(string directory, Action<string, bool> check)
     {
         var store = new PersonalYouTubeStore(directory);
+        await CheckShorts(store, check);
         var a = Guid.NewGuid(); var b = Guid.NewGuid();
         var ca = "UC" + new string('a', 22); var cb = "UC" + new string('b', 22);
         store.Save(a, 0, new[] { ca }, "synthetic-a", false);
@@ -123,6 +124,74 @@ internal static class CatalogChecks
         var duplicate = await Reject<PersonalYouTubeJobFailure>(() => metered.ReadPageAsync(store.Prepare(copied), cb, null, default));
         check("Copying the server key cannot bypass limits", duplicate.Code == "YouTubeKeyRejected" && requests.Count == before);
     }
+    private static async Task CheckShorts(PersonalYouTubeStore store, Action<string, bool> check)
+    {
+        var owner = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var sharedOnly = Guid.NewGuid();
+        check("Shared channels show Shorts by default without a profile", !store.HidesShorts(sharedOnly));
+        var shared = store.SaveCancellable(sharedOnly, 0, Array.Empty<string>(), null, false, false, default, hideShorts: true);
+        check("Shared filter works without personal channels, key or remote tree",
+            store.HidesShorts(sharedOnly) && !store.HidesShorts(other) && !shared.HasApiKey && shared.Channels.Length == 0);
+        store.SaveCancellable(sharedOnly, shared.Revision, Array.Empty<string>(), null, false, false, default, hideShorts: false);
+        check("Clearing preference updates shared listings immediately", !store.HidesShorts(sharedOnly));
+        var channels = new[] { "UC" + new string('s', 22) };
+        store.Save(owner, 0, channels, "synthetic-shorts", false);
+        store.Save(other, 0, channels, "synthetic-other", false);
+        var before = store.Prepare(owner);
+        var saved = store.SaveCancellable(owner, before.Revision, channels, null, false, true, default, hideShorts: true);
+        check("Changing only HideShorts invalidates the earlier listing", !before.HideShorts
+            && saved.HideShorts && !store.IsCurrent(before) && saved.KeyRevision == before.KeyRevision);
+        store.Save(owner, saved.Revision, channels, null, false);
+        var current = store.Prepare(owner);
+        check("Older clients preserve the owner's Shorts preference", store.Read(owner).HideShorts
+            && current.HideShorts && !store.Read(other).HideShorts);
+
+        var ids = new[] { "longvideo01", "tagged00001", "untagged001", "regular0001", "unknown0001" };
+        var probes = new System.Collections.Concurrent.ConcurrentBag<string>();
+        using var client = new HttpClient(new Handler(request =>
+        {
+            var uri = request.RequestUri!;
+            if (uri.Host == "www.youtube.com")
+            {
+                probes.Add(uri.PathAndQuery);
+                if (uri.AbsolutePath.EndsWith(ids[4])) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+                if (uri.AbsolutePath.EndsWith(ids[3])) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Redirect)
+                    { Headers = { Location = new Uri("/watch?v=" + ids[3], UriKind.Relative) } });
+                var html = "\"WEB_PLAYER_CONTEXT_CONFIGS\" \"originalUrl\":\"" + uri + "\"";
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                    { Content = new StringContent(html, System.Text.Encoding.UTF8, "text/html") });
+            }
+            var items = ids.Reverse().Select(id => new {
+                id, snippet = new { channelId = channels[0], title = id == ids[1] ? "#Shorts" : id },
+                status = new { privacyStatus = "public" },
+                contentDetails = new { duration = id == ids[0] ? "PT12M" : "PT45S" }
+            });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                { Content = new StringContent(JsonSerializer.Serialize(new { items })) });
+        }));
+        var catalog = new PersonalYouTubeCatalog(store, client);
+        async Task<string[]> Videos(Guid user, bool showShorts = true)
+        {
+            var snapshot = store.Prepare(user);
+            var page = new PersonalYouTubeCatalog.Page(user, snapshot.CollectionId, snapshot.GenerationId,
+                snapshot.Revision, snapshot.KeyRevision, channels[0],
+                ids.Select(id => new PersonalYouTubeCatalog.Video(id, id, "")).ToArray(), null);
+            var videos = await catalog.DetailsAsync(snapshot, page, new PluginConfiguration { ShowShorts = showShorts }, default);
+            return videos.Select(v => v.ProviderIds["YouTube"]).ToArray();
+        }
+        check("Default listing keeps Shorts without probes", (await Videos(other)).SequenceEqual(ids) && probes.IsEmpty);
+        var regular = new[] { ids[0], ids[3] };
+        check("Hide tagged, untagged and ambiguous Shorts but retain short regular videos in order",
+            (await Videos(owner)).SequenceEqual(regular) && probes.Count == 4
+            && probes.All(path => ids.Skip(2).Any(id => path == "/shorts/" + id)));
+        check("Global setting still applies to other users", (await Videos(other, false)).SequenceEqual(regular));
+        store.SaveCancellable(owner, current.Revision, channels, null, false, true, default, hideShorts: false);
+        check("Turning off the personal filter restores Shorts", (await Videos(owner)).SequenceEqual(ids));
+        var last = store.SaveCancellable(owner, store.Read(owner).Revision, channels, null, false, true, default, hideShorts: true);
+        check("Deleting a profile clears its filter", !store.Delete(owner, last.Revision).HideShorts);
+    }
+
     private static async Task<T> Reject<T>(Func<Task<PersonalYouTubeCatalog.Page>> action) where T : Exception
     { try { await action(); } catch (T error) { return error; } throw new Exception("Expected " + typeof(T).Name); }
     private sealed class Handler : HttpMessageHandler

@@ -7,7 +7,7 @@ from settings_server import (CONFIG, ID, JOB, PROFILE, SEARCH, STATUS, WORK, cha
                              lookup, mock, name, request, restart, wait)
 
 
-def open_view(browser, who, mobile=False, dark=False, suffix='-settings2'):
+def open_view(browser, who, mobile=False, dark=False, suffix=None):
     width, height = (390,844) if mobile else (1366,768)
     page = browser.new_page(viewport={'width':width,'height':height}, has_touch=mobile, is_mobile=mobile,
                             color_scheme='dark' if dark else 'light', locale='en-US')
@@ -30,6 +30,8 @@ def open_view(browser, who, mobile=False, dark=False, suffix='-settings2'):
     form.locator('button[type=submit]').click()
     page.wait_for_function("() => window.ApiClient && ApiClient.getCurrentUserId() && !location.hash.includes('login')")
     admin = who == 'admin'
+    if suffix is None:
+        suffix = '-settings2' if admin else '-settings3'
     page.goto(web+'configurationpage?name=YouTube'+('Configuration' if admin else 'PersonalSettings')+suffix)
     page.locator('#youtubeConfigurationRoot' if admin else '.ytPersonalForm').wait_for()
     page.wait_for_timeout(500)
@@ -266,7 +268,7 @@ def personal(browser,mobile,dark):
     expect(el('.ytMine button').first).to_have_text('Angre')
     el('.ytMine button').first.click()
     press(el('.ytPersonalSave'))
-    expect(el('.ytPersonalStatus')).to_have_text('Kanalene er lagret.')
+    expect(el('.ytPersonalStatus')).to_have_text('Innstillingene er lagret.')
     expect(el('.ytPersonalAvailability')).to_contain_text('2 videoer tilgjengelig',timeout=12000)
     assert request(PROFILE,actor='alice')['Channels']==[channel(2),channel(1)]
     root = next(x for x in request('Channels',actor='alice')['Items'] if x['Name']=='YouTube')['Id']
@@ -431,7 +433,7 @@ def profile_checks(browser):
     assert quota['OtherUnitsToday']==3 and request(JOB,actor='alice')['Quota']==quota
     bookmark = open_view(browser,'alice',suffix='-remote1')
     expect(bookmark.locator('[data-title="YouTube"][data-controller*="YouTubePersonalSettingsjs-"]')).to_have_attribute(
-        'data-controller','configurationpage?name=YouTubePersonalSettingsjs-settings2')
+        'data-controller','configurationpage?name=YouTubePersonalSettingsjs-settings3')
     expect(bookmark.locator('.ytCount')).to_have_text('(1)')
     expect(bookmark.locator('#ytChannelQuery')).to_be_enabled()
     expect(bookmark.locator('.ytQuotaSearch')).to_have_text('Søk 1 / 100')
@@ -463,7 +465,7 @@ def profile_checks(browser):
     el('#ytChannelQuery').press('Enter')
     el('.ytMatches button').click()
     el('.ytPersonalSave').click()
-    expect(el('.ytPersonalStatus')).to_have_text('Kanalene er lagret.')
+    expect(el('.ytPersonalStatus')).to_have_text('Innstillingene er lagret.')
     assert request(PROFILE,actor='alice')['Channels']==[channel(99),channel(2),channel(3)]
     # Stop the previous view's automatic lookup before measuring two batches.
     p.close()

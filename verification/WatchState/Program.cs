@@ -83,6 +83,28 @@ Test("recursive Videos, Shorts, Live", f =>
     f.Data(1, 31).Played = false; f.Sync(); f.Sync(1, 30); Check(!f.Data(1, 10).Played && !f.Data(1, 30).Played);
     f.Sync(1, 20); Check(f.Data(1, 20).Played);
 });
+Test("shared Shorts filter hides branches, mixed-list reels and newly empty channels only", f =>
+{
+    f.Items.Add(f.Folder(20, 10, "channelshorts_x_UCfixture"));
+    f.Items.Add(f.Video(21, 20));
+    var reel = f.Video(22, 10); reel.ExternalId = "REEL_" + reel.ExternalId; f.Items.Add(reel);
+    f.Items.Add(f.Folder(30, 0, "channel_x_UConlyshorts"));
+    f.Items.Add(f.Folder(31, 30, "channelshorts_x_UConlyshorts"));
+    f.Items.Add(f.Video(32, 31));
+    f.Items.Add(new Folder { InternalId = 40, ExternalId = "channelshorts_x_unrelated" });
+    f.Items.Add(new Video { InternalId = 41, ParentId = 40, ExternalId = "REEL_fixture41" });
+    var items = f.Items.ToArray();
+    var byId = items.ToDictionary(i => i.InternalId);
+    var hidden = YouTubeChannel.SharedShortsExclusions(items, byId);
+    Check(hidden.ToHashSet().SetEquals(new long[] { 20, 21, 22, 30, 31, 32 }));
+    Check(YouTubeChannel.FindEmptyChannelFolders(items, byId).Length == 0);
+    foreach (var id in new[] { 11L, 12L }) f.Data(1, id).Played = f.Data(2, id).Played = true;
+    f.HideShorts.Add(1);
+    f.Sync(); f.Sync(2);
+    Check(f.Data(1, 10).Played && !f.Data(2, 10).Played && !f.Data(1, 21).Played);
+    f.HideShorts.Clear(); f.Sync();
+    Check(!f.Data(1, 10).Played);
+});
 Test("unpopulated branch and error defer", f =>
 {
     f.WatchAll(); f.Items.Add(f.Folder(20, 10, "channelshorts_x_unpopulated")); f.Sync(); Check(f.Saves == 0);
@@ -301,6 +323,7 @@ sealed class Fixture : IDisposable
         new User { InternalId = 2, Name = "two", Policy = new UserPolicy(), Configuration = new UserConfiguration() }
     };
     public readonly HashSet<(long User, long Item)> Hidden = new();
+    public readonly HashSet<long> HideShorts = new();
     private readonly Dictionary<(long User, long Item), UserItemData> _data = new();
     public readonly ILibraryManager Library;
     public readonly Proxy LibraryProxy, DataProxy, UserProxy, TaskProxy;
@@ -344,7 +367,8 @@ sealed class Fixture : IDisposable
         };
         Root = Folder(10, 0, "channel_x_UCfixture"); Items.AddRange(new BaseItem[] { Root, Video(11, 10), Video(12, 10) });
         Synchronizer = new YouTubeFolderWatchStateSynchronizer(Library, data, users, () => ScanActive, TimeSpan.FromMilliseconds(5), tasks,
-            ownsChannel: migrateLegacy ? channel => channel.InternalId == 100 : null);
+            ownsChannel: migrateLegacy ? channel => channel.InternalId == 100 : null,
+            hidesShorts: user => HideShorts.Contains(user.InternalId));
     }
     private object? SaveMarker()
     {

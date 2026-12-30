@@ -176,9 +176,12 @@ namespace Emby.YouTubePlugin
         // fail closed when the user disabled Shorts.
         internal static async Task<ShortsClassification> IsShortByUrlProbeAsync(
             string videoId,
-            CancellationToken ct)
+            CancellationToken ct,
+            HttpClient? personalProbeClient = null)
         {
-            if (ShortsUrlProbeCache.TryGetValue(videoId, out var entry)
+            // Only shared videos may enter the persisted cache or diagnostic logs.
+            var shared = personalProbeClient == null;
+            if (shared && ShortsUrlProbeCache.TryGetValue(videoId, out var entry)
                 && (DateTime.UtcNow - entry.CachedAt) < ShortsUrlProbeTtl)
             {
                 return entry.IsShort
@@ -194,7 +197,7 @@ namespace Emby.YouTubePlugin
             {
                 // A concurrent request may have populated the cache while this
                 // call waited for the global probe slot.
-                if (ShortsUrlProbeCache.TryGetValue(videoId, out entry)
+                if (shared && ShortsUrlProbeCache.TryGetValue(videoId, out entry)
                     && (DateTime.UtcNow - entry.CachedAt) < ShortsUrlProbeTtl)
                 {
                     return entry.IsShort
@@ -206,7 +209,8 @@ namespace Emby.YouTubePlugin
                     return ShortsClassification.Unknown;
 
                 var url = $"https://www.youtube.com/shorts/{videoId}";
-                var headProbe = await ProbeShortsRedirectAsync(url, HttpMethod.Head, ct)
+                var client = personalProbeClient ?? ShortsProbeHttp;
+                var headProbe = await ProbeShortsRedirectAsync(client, url, HttpMethod.Head, ct)
                     .ConfigureAwait(false);
                 var result = headProbe.Classification;
 
@@ -215,7 +219,7 @@ namespace Emby.YouTubePlugin
                     // Some intermediaries handle HEAD differently. Retry the
                     // same authoritative URL with GET and inspect only a bounded
                     // document prefix for YouTube's watch bootstrap.
-                    var getProbe = await ProbeShortsRedirectAsync(url, HttpMethod.Get, ct)
+                    var getProbe = await ProbeShortsRedirectAsync(client, url, HttpMethod.Get, ct)
                         .ConfigureAwait(false);
                     result = getProbe.Classification;
                 }
@@ -223,10 +227,11 @@ namespace Emby.YouTubePlugin
                 if (result == ShortsClassification.Unknown)
                 {
                     RegisterAmbiguousShortsProbe();
-                    Log($"[YT] Shorts URL probe for {videoId}: ambiguous response, not cached");
+                    if (shared) Log($"[YT] Shorts URL probe for {videoId}: ambiguous response, not cached");
                     return ShortsClassification.Unknown;
                 }
 
+                if (!shared) return result;
                 var isShort = result == ShortsClassification.Short;
                 ShortsUrlProbeCache[videoId] = (isShort, DateTime.UtcNow);
                 Log($"[YT] Shorts URL probe for {videoId}: classification={result}");
@@ -240,7 +245,7 @@ namespace Emby.YouTubePlugin
             catch (Exception ex)
             {
                 RegisterAmbiguousShortsProbe();
-                Log($"[YT] Shorts URL probe failed for {videoId}: {ex.Message}");
+                if (shared) Log($"[YT] Shorts URL probe failed for {videoId}: {ex.Message}");
                 return ShortsClassification.Unknown;
             }
             finally
@@ -315,6 +320,7 @@ namespace Emby.YouTubePlugin
         }
 
         private static async Task<(ShortsClassification Classification, bool ShouldRetryWithGet)> ProbeShortsRedirectAsync(
+            HttpClient client,
             string url,
             HttpMethod method,
             CancellationToken ct)
@@ -326,7 +332,7 @@ namespace Emby.YouTubePlugin
             using var req = new HttpRequestMessage(method, url);
             req.Headers.Referrer = new Uri("https://www.youtube.com/");
 
-            using var resp = await ShortsProbeHttp.SendAsync(
+            using var resp = await client.SendAsync(
                     req, HttpCompletionOption.ResponseHeadersRead, requestToken)
                 .ConfigureAwait(false);
 

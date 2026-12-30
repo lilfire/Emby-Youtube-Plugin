@@ -44,7 +44,7 @@ async function runTests() {
     setup();
     const quota = {Day:'2026-12-29',OtherUnitsToday:1520,OtherDailyLimit:10000,SearchCallsToday:5,SearchDailyLimit:100};
     const badge = controller.el('Quota');
-    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings2'));
+    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings3'));
     assert('hide-quota-without-usage', badge.hidden);
     controller.render({...profile(),Quota:quota});
     assert('personal-quota', !badge.hidden && badge.textContent.includes('15,2 %') && badge.textContent.includes('Søk 5 / 100'));
@@ -83,6 +83,35 @@ async function runTests() {
     }
     setup(); controller.render({...profile(), Limits:{VideosPerChannel:50}});
     assert('server-per-channel-limit', controller.el('PersonalLimits').textContent.includes('50 videoer per kanal') && !view.textContent.includes('MiB'));
+    const shorts = controller.el('HideShorts');
+    assert('legacy-profile-shows-shorts', !shorts.checked && !shorts.disabled && !controller.dirty());
+    shorts.click();
+    assert('shorts-only-change-needs-save', controller.dirty() && controller.job.hidden);
+    const hide = controller.save();
+    assert('save-hide-shorts', shorts.disabled && JSON.parse(pending[0].options.data).HideShorts === true);
+    pending.shift().resolve({...profile(ownerA,2), HideShorts:true}); await hide;
+    assert('hide-shorts-readback', shorts.checked && !controller.dirty());
+    shorts.click();
+    const show = controller.save();
+    assert('save-show-shorts', JSON.parse(pending.at(-1).options.data).HideShorts === false);
+    pending.pop().resolve({...profile(ownerA,3), HideShorts:false}); await show;
+    controller.render({...profile(), Limits:{ShortsDisabled:true}});
+    assert('server-hides-shorts', shorts.checked && shorts.disabled && !controller.el('ShortsDisabled').hidden && !controller.dirty());
+    const lockedSave = controller.save();
+    assert('server-setting-does-not-overwrite-preference', !('HideShorts' in JSON.parse(pending.at(-1).options.data)));
+    pending.pop().resolve({...profile(ownerA,4), HideShorts:true}); await lockedSave;
+    api.owner = ownerB;
+    controller.valid();
+    assert('shorts-reset-on-account-switch', !shorts.checked && shorts.disabled);
+    setup(); controller.render({...profile(), Channels:[], HasApiKey:false});
+    controller.enabled = false; controller.controls();
+    assert('shorts-independent-of-personal-channels', !controller.hideShorts.disabled &&
+        controller.el('ShortsScope').textContent.includes('felleskanaler'));
+    controller.hideShorts.click();
+    const sharedOnly = controller.save();
+    const sharedBody = JSON.parse(pending[0].options.data);
+    assert('save-shared-only', sharedBody.HideShorts && !sharedBody.Channels.length && !sharedBody.ApiKey);
+    pending.shift().resolve({...profile(ownerA,2), Channels:[], HasApiKey:false, HideShorts:true}); await sharedOnly;
     setup(); controller.key.value = 'synthetic-key';
     const firstSave = controller.save(); controller.save(); controller.load();
     assert('double-save-and-reload-no-extra-request', requests.length === 1 && controller.key.value === '');

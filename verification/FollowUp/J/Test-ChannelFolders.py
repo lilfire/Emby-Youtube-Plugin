@@ -19,8 +19,8 @@ def exercise(fixture, users, call, request, read, restart, backup):
     def seed(stage):
         return call(home.load, body=dict(SourceId=source, ChannelStage=stage))['Ids']
 
-    def listing(parent, expected):
-        for owner in ('a', 'b'):
+    def listing(parent, expected, owners=('a', 'b')):
+        for owner in owners:
             deadline = time.monotonic() + 6
             while True:
                 result = call('Users/' + users[owner]['Id'] + '/Items?ParentId=' + ids[parent]
@@ -53,10 +53,36 @@ def exercise(fixture, users, call, request, read, restart, backup):
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(routes)) as pool:
         for route, status in zip(routes, pool.map(fetch, routes)):
             check('Channel filter ' + route, status == 200)
+    ids = seed(6)
+    listing('Grouped', ['Videos', 'Shorts'])
+    listing('Direct', ['DirectVideo', 'Reel'])
+    profile = 'YouTubePlugin/MyProfile'
+    def toggle(hide):
+        current = call(profile, 'a')
+        saved = call(profile, 'a', dict(ExpectedRevision=current['Revision'], Channels=[], HideShorts=hide))
+        check('Save Shorts setting without subscriptions', saved['HideShorts'] == hide and not saved['Channels'])
+        check('Owner readback', call(profile, 'a')['HideShorts'] == hide and not call(profile, 'b')['HideShorts'])
+
+    def filtered():
+        listing('Grouped', ['Videos'], ('a',))
+        listing('Grouped', ['Videos', 'Shorts'], ('b',))
+        listing('Direct', ['DirectVideo'], ('a',))
+        listing('Direct', ['DirectVideo', 'Reel'], ('b',))
+        listing('Shorts', [], ('a',))
+        listing('Shorts', ['ShortVideo'], ('b',))
+        page = call('Users/' + users['a']['Id'] + '/Items?ParentId=' + ids['Direct']
+                    + '&SortBy=SortName&SortOrder=Ascending&Limit=1', 'a')
+        check('Shorts excluded before paging', page['TotalRecordCount'] == 1
+              and str(page['Items'][0]['Id']) == ids['DirectVideo'])
+
+    toggle(True)
+    filtered()
     restart()
+    filtered()
+    toggle(False)
     listing('ChannelTest', ['Direct', 'Grouped'])
-    listing('Direct', ['DirectVideo'])
-    listing('Grouped', ['Videos'])
+    listing('Direct', ['DirectVideo', 'Reel'])
+    listing('Grouped', ['Videos', 'Shorts'])
     listing('Videos', ['NestedVideo'])
 
 

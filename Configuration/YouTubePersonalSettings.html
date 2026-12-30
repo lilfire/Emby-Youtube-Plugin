@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs-settings2"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs-settings3"
      class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false"
      data-forcescrollbar="true" data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -11,6 +11,7 @@
         .ytPersonalForm :is(.ytLine, .ytChannel, .ytActions) { display: flex; align-items: center; gap: .75em; justify-content: space-between; }
         .ytPersonalForm .ytQuota { flex-wrap: wrap; padding: .8em; border-radius: .5em; background: color-mix(in srgb, currentColor 7%, transparent); }
         .ytPersonalForm .ytActions { justify-content: flex-start; flex-wrap: wrap; }
+        .ytPersonalForm .ytShortsOption { display: flex; align-items: center; gap: .75em; min-height: 2.75em; cursor: pointer; }
         .ytPersonalForm :is(button,summary) { margin: 0; min-height: 2.75em; cursor: pointer; white-space: normal; }
         .ytPersonalForm :is(.ytAction, a) { font: inherit; color: inherit; background: transparent; border: none; }
         .ytPersonalForm .ytAction { font-weight: 600; padding: .4em .2em; }
@@ -54,6 +55,12 @@
                 <span class="ytQuotaUnits"></span>
                 <span class="ytQuotaSearch"></span>
             </div>
+            <label class="ytShortsOption">
+                <input is="emby-checkbox" type="checkbox" class="ytHideShorts" disabled />
+                <span>Skjul Shorts</span>
+            </label>
+            <small class="ytShortsScope">Gjelder både felleskanaler og personlige kanaler for din bruker.</small>
+            <small class="ytShortsDisabled" hidden>Shorts er skjult for alle på serveren.</small>
             <form class="ytSearchForm" role="search">
                 <h2><label for="ytChannelQuery">Finn en kanal</label></h2>
                 <div class="ytLine">

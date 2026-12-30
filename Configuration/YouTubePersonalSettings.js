@@ -1,4 +1,4 @@
-define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
+define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (BaseView) {
     'use strict';
 
     const profilePath = 'YouTubePlugin/MyProfile';
@@ -58,6 +58,8 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
             this.el = name => find('.yt' + name);
             this.query = find('#ytChannelQuery');
             this.key = find('#ytPersonalApiKey');
+            this.hideShorts = this.el('HideShorts');
+            this.hideShorts.onchange = () => { this.confirmDelete(false); this.controls(); };
             this.status = this.el('PersonalStatus');
             this.job = this.el('PersonalAvailability');
             this.searchStatus = this.el('SearchStatus');
@@ -109,6 +111,9 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
             this.removed = new Set();
             this.info = new Map();
             this.query.value = this.key.value = '';
+            this.hideShorts.checked = false;
+            this.el('ShortsScope').hidden = false;
+            this.el('ShortsDisabled').hidden = true;
             this.status.textContent = this.job.textContent = '';
             this.showQuota(null);
             this.el('Key').open = this.el('Options').open = false;
@@ -194,6 +199,10 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
             this.profile = profile;
             this.renderQuota(profile.HasApiKey ? profile.Quota : null);
             this.channels = [...profile.Channels];
+            const serverHidesShorts = !!profile.Limits?.ShortsDisabled;
+            this.hideShorts.checked = serverHidesShorts || !!profile.HideShorts;
+            this.el('ShortsScope').hidden = serverHidesShorts;
+            this.el('ShortsDisabled').hidden = !serverHidesShorts;
             this.removed.clear();
             this.removeKey = false;
             this.key.value = '';
@@ -230,7 +239,10 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
 
         hasKey() { return this.profile && (this.profile.HasApiKey || this.profile.HasServerApiKey); }
         selected() { return this.channels.filter(channel => !this.removed.has(channel)); }
-        dirtyChannels() { return this.profile && this.selected().join(',') !== this.profile.Channels.join(','); }
+        dirtyChannels() {
+            return this.profile && (this.selected().join(',') !== this.profile.Channels.join(',') ||
+                !this.profile.Limits?.ShortsDisabled && this.hideShorts.checked !== !!this.profile.HideShorts);
+        }
         dirty() { return this.profile && (this.removeKey || !!this.key.value || this.dirtyChannels()); }
 
         controls() {
@@ -242,6 +254,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
             this.el('PersonalForm').classList.toggle('ytDirty', !!this.dirty());
             this.job.hidden = this.enabled && !!this.dirtyChannels() && !this.busy;
             this.el('PersonalSave').disabled = locked;
+            this.hideShorts.disabled = locked || !!this.profile.Limits?.ShortsDisabled;
             this.el('PersonalReload').disabled = this.busy;
             this.el('PersonalDelete').disabled = locked || !this.profile.Revision || this.profile.State === 'Deleted';
             this.el('PersonalClearKey').hidden = !this.profile || !this.profile.HasApiKey;
@@ -478,6 +491,8 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
             const body = { ExpectedRevision: this.profile.Revision };
             if (!deleting) {
                 body.Channels = this.selected();
+                if (!this.profile.Limits?.ShortsDisabled && this.hideShorts.checked !== !!this.profile.HideShorts)
+                    body.HideShorts = this.hideShorts.checked;
                 if (this.removeKey) body.ClearApiKey = true;
                 else if (this.key.value.trim()) body.ApiKey = this.key.value.trim();
             }
@@ -499,7 +514,7 @@ define(['baseView', 'emby-input', 'emby-button'], function (BaseView) {
                 if (deleting) { this.closeResults(); this.info.clear(); this.query.value = ''; }
                 this.render(profile);
                 this.status.textContent = deleting ? 'Kanalene og den personlige nøkkelen er slettet.' :
-                    body.ApiKey && !body.Channels.length ? 'Nøkkelen er lagret.' : 'Kanalene er lagret.';
+                    body.ApiKey && !body.Channels.length ? 'Nøkkelen er lagret.' : 'Innstillingene er lagret.';
                 if (this.hasKey() && profile.Channels.length) this.job.textContent = 'Henter videoer …';
             } catch (error) {
                 if (!this.failure(error, generation)) this.status.textContent = deleting ?

@@ -26,6 +26,12 @@ Enable **Personal YouTube** in the plugin settings and restart Emby. Users
 save channel IDs under **YouTube** in their Emby user menu. A saved personal
 API key takes priority over the server key. Keys remain on the server.
 
+Select **Skjul Shorts** and **Lagre og oppdater** in your YouTube user settings
+to hide Shorts in shared and personal channels for your account. You can use
+this without adding personal channels or an API key. The option is off by
+default and respects the server's global setting. For personal channels, the
+filter checks short videos with YouTube and skips those it cannot classify.
+
 Personal channels appear alongside shared channels in the owner's YouTube
 view. Each refresh reads YouTube metadata one channel at a time, up to the
 server's video limit per channel. The client receives the same official

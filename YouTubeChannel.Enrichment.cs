@@ -39,7 +39,8 @@ namespace Emby.YouTubePlugin
         internal static async Task ApplyShortsProbeUpgradeAsync(
             List<ChannelItemInfo> batch,
             CancellationToken ct,
-            bool removeUnknown = false)
+            bool removeUnknown = false,
+            HttpClient? personalProbeClient = null)
         {
             if (batch == null || batch.Count == 0) return;
 
@@ -62,7 +63,7 @@ namespace Emby.YouTubePlugin
                 double? secs = null;
                 if (item.RunTimeTicks.HasValue && item.RunTimeTicks.Value > 0)
                     secs = TimeSpan.FromTicks(item.RunTimeTicks.Value).TotalSeconds;
-                else if (MetaCache.TryGetValue(item.Id, out var meta)
+                else if (personalProbeClient == null && MetaCache.TryGetValue(item.Id, out var meta)
                          && meta.RuntimeTicks.HasValue && meta.RuntimeTicks.Value > 0)
                     secs = TimeSpan.FromTicks(meta.RuntimeTicks.Value).TotalSeconds;
 
@@ -80,7 +81,7 @@ namespace Emby.YouTubePlugin
                 await sem.WaitAsync(ct).ConfigureAwait(false);
                 try
                 {
-                    classifications[c.id] = await IsShortByUrlProbeAsync(c.id, ct).ConfigureAwait(false);
+                    classifications[c.id] = await IsShortByUrlProbeAsync(c.id, ct, personalProbeClient).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                 catch { classifications[c.id] = ShortsClassification.Unknown; }

@@ -182,6 +182,21 @@ public sealed partial class FixtureService
                 break;
             case 2: Add("DirectVideo", ChannelItems["Direct"]); break;
             case 3: Add("NestedVideo", ChannelItems["Videos"]); break;
+            case 6:
+                Add("ShortVideo", ChannelItems["Shorts"]);
+                const string shortId = "ShortTest01";
+                var mixed = ChannelItems["Direct"];
+                var reel = new Video {
+                    Id = Guid.NewGuid(), Name = "A short", ExternalId = "REEL_" + shortId,
+                    Parent = (Folder)mixed, ParentId = mixed.InternalId,
+                    Path = "https://www.youtube.com/watch?v=" + shortId,
+                    RunTimeTicks = TimeSpan.FromSeconds(45).Ticks
+                };
+                reel.SetProviderId("YouTube", shortId);
+                create.Invoke(_library, new object?[] { new List<BaseItem> { reel }, mixed,
+                    new MetadataRefreshOptions(_files), new BaseItem[] { root }, true, CancellationToken.None });
+                ChannelItems.Add("Reel", reel);
+                break;
             default: throw new ArgumentOutOfRangeException(nameof(stage));
         }
         return new { Ids = ChannelItems.ToDictionary(p => p.Key, p => p.Value.InternalId.ToString()) };

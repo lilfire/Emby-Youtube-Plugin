@@ -46,6 +46,7 @@ public sealed class PersonalYouTubeProfileView
     public string[] Channels { get; set; } = Array.Empty<string>();
     public bool HasApiKey { get; set; }
     public bool HasServerApiKey { get; set; }
+    public bool HideShorts { get; set; }
     public PersonalYouTubeLimitsView? Limits { get; set; }
     public PersonalYouTubeQuotaView? Quota { get; set; }
 }
@@ -66,6 +67,7 @@ public sealed record PersonalYouTubeQuotaView(DateTime Day, long SearchCallsToda
 public sealed class PersonalYouTubeLimitsView
 {
     public int VideosPerChannel { get; set; }
+    public bool ShortsDisabled { get; set; }
 }
 
 public sealed class PersonalYouTubeService : IService, IRequiresRequest
@@ -134,7 +136,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     {
         OwnerUserId = value.OwnerUserId, CollectionId = value.CollectionId, GenerationId = value.GenerationId,
         Revision = value.Revision, KeyRevision = value.KeyRevision, State = value.State,
-        Channels = value.Channels, HasApiKey = value.HasApiKey, Limits = Limits(),
+        Channels = value.Channels, HideShorts = value.HideShorts, HasApiKey = value.HasApiKey, Limits = Limits(),
         Quota = PersonalYouTubeQuotaView.From(value),
         HasServerApiKey = PersonalYouTubeJobs.Current?.HasServerApiKey == true
     };
@@ -142,7 +144,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     {
         var limit = PersonalYouTubeJobs.Current?.Remote?.Limit
             ?? YouTubeChannel.ClampVideos(Plugin.Instance?.Options.MaxChannelVideos ?? 50);
-        return new() { VideosPerChannel = limit };
+        return new() { VideosPerChannel = limit, ShortsDisabled = Plugin.Instance?.Options.ShortsEnabled == false };
     }
     private static PersonalYouTubeProfileView Execute(Func<PersonalYouTubeStore.View> action)
     {
@@ -204,6 +206,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         public string[]? Channels { get; set; }
         public string? ApiKey { get; set; }
         public bool ClearApiKey { get; set; }
+        public bool? HideShorts { get; set; }
     }
     private static async Task<Input> ReadInput(Stream stream, bool deletion, CancellationToken cancellationToken)
     {
@@ -222,7 +225,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         {
             using var doc = JsonDocument.Parse(buffer.ToArray());
             if (doc.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException();
-            var allowed = deletion ? new[] { "ExpectedRevision" } : new[] { "ExpectedRevision", "Channels", "ApiKey", "ClearApiKey" };
+            var allowed = deletion ? new[] { "ExpectedRevision" } : new[] { "ExpectedRevision", "Channels", "ApiKey", "ClearApiKey", "HideShorts" };
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var property in doc.RootElement.EnumerateObject())
                 if (!allowed.Contains(property.Name, StringComparer.OrdinalIgnoreCase) || !seen.Add(property.Name))
@@ -239,7 +242,8 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         var input = await ReadInput(request.RequestStream, false, Request.CancellationToken).ConfigureAwait(false);
         if (Owner() != owner) throw Error(HttpStatusCode.Unauthorized, "AuthenticationRequired", "Authentication required.");
         var view = Execute(() => _store.SaveCancellable(owner, input.ExpectedRevision!.Value, input.Channels!,
-            input.ApiKey, input.ClearApiKey, PersonalYouTubeJobs.Current != null, Request.CancellationToken));
+            input.ApiKey, input.ClearApiKey, PersonalYouTubeJobs.Current != null, Request.CancellationToken, input.HideShorts));
+        if (input.HideShorts.HasValue) PluginEntryPoint.RequestFolderWatchStateSync();
         QuotaTracker.RefreshMembers();
         PersonalYouTubeJobs.Current?.Notify(owner);
         return view;
@@ -249,6 +253,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         var input = await ReadInput(request.RequestStream, true, Request.CancellationToken).ConfigureAwait(false);
         if (Owner() != owner) throw Error(HttpStatusCode.Unauthorized, "AuthenticationRequired", "Authentication required.");
         var view = Execute(() => _store.DeleteCancellable(owner, input.ExpectedRevision!.Value, Request.CancellationToken));
+        PluginEntryPoint.RequestFolderWatchStateSync();
         QuotaTracker.RefreshMembers();
         PersonalYouTubeJobs.Current?.Notify(owner);
         return view;

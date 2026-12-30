@@ -162,7 +162,8 @@ namespace Emby.YouTubePlugin
         // Emby creates all saved folders first, then fills them one at a time.
         // Leave those folders available to the channel scanner. Only client
         // lists hide a folder until its first video is present in this revision.
-        internal static long[] FindEmptyChannelFolders(BaseItem[] items, IReadOnlyDictionary<long, BaseItem> byId)
+        internal static long[] FindEmptyChannelFolders(BaseItem[] items, IReadOnlyDictionary<long, BaseItem> byId,
+            IReadOnlySet<long>? hidden = null)
         {
             var pending = items.OfType<Folder>()
                 .Where(folder => YouTubeFolderWatchStateSynchronizer.IsManagedExternalId(folder.ExternalId)
@@ -172,6 +173,7 @@ namespace Emby.YouTubePlugin
 
             foreach (var video in items.OfType<Video>())
             {
+                if (hidden?.Contains(video.InternalId) == true) continue;
                 if (!pending.Remove(video.ParentId)) continue;
                 // The supported hierarchy is channel -> video, or
                 // channel -> Videos/Shorts/Live -> video.
@@ -181,6 +183,33 @@ namespace Emby.YouTubePlugin
                 if (pending.Count == 0) break;
             }
             return pending.ToArray();
+        }
+
+        // Emby indexes shared channels once for everyone. Use the persisted
+        // plugin markers, never folder titles, durations or another provider's IDs.
+        internal static HashSet<long> FindSharedShorts(BaseItem[] items)
+        {
+            var folders = items.OfType<Folder>().Where(folder =>
+                folder.ExternalId?.StartsWith("channelshorts_x_", StringComparison.Ordinal) == true
+                && YouTubeFolderWatchStateSynchronizer.IsManagedFolder(folder))
+                .Select(folder => folder.InternalId).ToHashSet();
+            var hidden = new HashSet<long>(folders);
+            foreach (var item in items)
+            {
+                if (folders.Contains(item.ParentId) || item is Video
+                    && item.ExternalId?.StartsWith(ReelPrefix, StringComparison.Ordinal) == true
+                    && YouTubeImageProvider.TryGetVideoId(item) != null)
+                    hidden.Add(item.InternalId);
+            }
+            return hidden;
+        }
+
+        internal static long[] SharedShortsExclusions(BaseItem[] items, IReadOnlyDictionary<long, BaseItem> byId)
+        {
+            var hidden = FindSharedShorts(items);
+            if (hidden.Count == 0) return Array.Empty<long>();
+            hidden.UnionWith(FindEmptyChannelFolders(items, byId, hidden));
+            return hidden.ToArray();
         }
 
         private static ChannelItemInfo Folder(string name, string id, string? imageUrl) =>

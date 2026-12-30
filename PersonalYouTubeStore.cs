@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -14,10 +15,14 @@ internal sealed class PersonalYouTubeStore
     {
         internal DateTimeOffset ServerQuotaFrom { get; init; }
         internal DailyUsage? Usage { get; init; }
+        internal bool HideShorts { get; init; }
     }
     internal sealed record DailyUsage(DateTime Day, long SearchCalls, long OtherUnits);
     internal sealed record Prepared(Guid OwnerUserId, Guid CollectionId, Guid GenerationId,
-        long Revision, long KeyRevision, string[] Channels, string? ApiKey);
+        long Revision, long KeyRevision, string[] Channels, string? ApiKey)
+    {
+        internal bool HideShorts { get; init; }
+    }
     internal sealed class Generation
     {
         public Guid CollectionId { get; set; }
@@ -37,12 +42,23 @@ internal sealed class PersonalYouTubeStore
         public Guid OwnerUserId { get; set; }
         // Kept across delete/recreate. Commit the cooldown with the key removal.
         public DateTimeOffset ServerQuotaFrom { get; set; }
+        public bool HideShorts { get; set; }
         public long Revision { get; set; }
         public Generation Current { get; set; } = new();
         public Generation[] Retired { get; set; } = Array.Empty<Generation>();
     }
     private readonly string _root;
     private readonly PersonalYouTubeStorage _storage;
+    // List and watched-state queries only need this flag. Keep it independent
+    // of the optional personal catalog and refresh it under the profile lock.
+    private static readonly ConcurrentDictionary<(PersonalYouTubeStorage, Guid), bool> ShortsPreferences = new();
+    internal bool HidesShorts(Guid owner)
+    {
+        var key = (_storage, owner);
+        if (ShortsPreferences.TryGetValue(key, out var hidden)) return hidden;
+        using var scope = _storage.Enter();
+        return ShortsPreferences.GetOrAdd(key, _ => Load(owner)?.HideShorts == true);
+    }
     internal PersonalYouTubeStore(string directory)
     {
         _root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
@@ -83,6 +99,7 @@ internal sealed class PersonalYouTubeStore
             // allow its credentials or content to be used again.
             bool needsWrite = scrub && doc.Current.State != "Deleted";
             doc.Current.State = "Deleted";
+            doc.HideShorts = false;
             doc.Current.EncryptedApiKey = null;
             doc.Current.Usage = null;
             doc.Current.PendingApiKey = null;
@@ -93,7 +110,8 @@ internal sealed class PersonalYouTubeStore
     }
     private static View PublicView(Document doc) => new(doc.OwnerUserId, doc.Current.CollectionId,
         doc.Current.GenerationId, doc.Revision, doc.Current.KeyRevision, doc.Current.State,
-        doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null) { Usage = doc.Current.Usage, ServerQuotaFrom = doc.ServerQuotaFrom };
+        doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null)
+        { Usage = doc.Current.Usage, ServerQuotaFrom = doc.ServerQuotaFrom, HideShorts = doc.HideShorts };
 
     // Count only actual sends under the same owner lock as key replacement.
     // Usage is metadata, never a settings edit or a new publication revision.
@@ -140,10 +158,10 @@ internal sealed class PersonalYouTubeStore
     internal View SaveForRefresh(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey)
         => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, true);
     internal View SaveCancellable(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey,
-        bool replacePublished, CancellationToken cancellationToken)
-        => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, replacePublished, cancellationToken);
+        bool replacePublished, CancellationToken cancellationToken, bool? hideShorts = null)
+        => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, replacePublished, cancellationToken, hideShorts);
     private View SaveCore(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey, bool replacePublished,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool? hideShorts = null)
     {
         if (channels == null || channels.Length > 100 || channels.Any(value => value == null
             || !Regex.IsMatch(value, @"\AUC[A-Za-z0-9_-]{22}\z")))
@@ -173,6 +191,8 @@ internal sealed class PersonalYouTubeStore
                 if(key != null) doc.Current.EncryptedApiKey = Encrypt(doc, key);
             }
             doc.Current.Channels = channels.Distinct(StringComparer.Ordinal).ToArray();
+            // Older settings pages omit this field when editing channels or keys.
+            if (hideShorts.HasValue) doc.HideShorts = hideShorts.Value;
             if (clearApiKey || apiKey != null)
             {
                 if (clearApiKey || apiKey != retainedKey) doc.Current.Usage = null;
@@ -225,6 +245,7 @@ internal sealed class PersonalYouTubeStore
     {
         if (doc.Current.EncryptedApiKey != null) doc.ServerQuotaFrom = QuotaTracker.NextResetUtc();
         doc.Current.State = "Deleted";
+        doc.HideShorts = false;
         doc.Current.Channels = Array.Empty<string>();
         doc.Current.EncryptedApiKey = null;
         doc.Current.Usage = null;
@@ -239,7 +260,7 @@ internal sealed class PersonalYouTubeStore
             var doc = Load(owner) ?? throw new InvalidOperationException("Profile unavailable.");
             if (doc.Current.State != "Draft") throw new InvalidOperationException("Profile unavailable.");
             return new(owner, doc.Current.CollectionId, doc.Current.GenerationId, doc.Revision,
-                doc.Current.KeyRevision, doc.Current.Channels.ToArray(), Decrypt(doc));
+                doc.Current.KeyRevision, doc.Current.Channels.ToArray(), Decrypt(doc)) { HideShorts = doc.HideShorts };
         }
     }
     internal bool IsCurrent(Prepared request)
@@ -254,7 +275,7 @@ internal sealed class PersonalYouTubeStore
         var doc = Load(request.OwnerUserId);
         return doc != null && doc.Current.State == "Draft" && doc.Revision == request.Revision
             && doc.Current.CollectionId == request.CollectionId && doc.Current.GenerationId == request.GenerationId
-            && doc.Current.KeyRevision == request.KeyRevision;
+            && doc.Current.KeyRevision == request.KeyRevision && doc.HideShorts == request.HideShorts;
     }
     // A short, synchronous server-owned publication runs in the same critical
     // section as Save/Delete. Never perform network work, await, or queue later
@@ -280,6 +301,7 @@ internal sealed class PersonalYouTubeStore
         }
         Replace(ProfilePath(doc.OwnerUserId), JsonSerializer.SerializeToUtf8Bytes(doc),
             () => PersonalYouTubeRecoveryHistory.For(_root)?.Record(PublicView(doc)));
+        ShortsPreferences[(_storage, doc.OwnerUserId)] = doc.HideShorts;
     }
     private static void Replace(string path, byte[] bytes, Action? beforeCommit = null)
     {

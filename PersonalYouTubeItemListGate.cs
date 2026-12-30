@@ -149,6 +149,17 @@ internal static partial class PersonalYouTubeItemListGate
     private static MethodInfo? _tagFactory;
     private static Dictionary<Type, PropertyInfo?> _subjectDtos = new();
     private static string? _directory;
+    private static PersonalYouTubeStore? _preferences;
+    internal static bool HidesShorts(User user)
+    {
+        if (Plugin.Instance?.Options.ShortsEnabled == false) return true;
+        try { return user.Id != Guid.Empty && _preferences?.HidesShorts(user.Id) == true; }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // A broken preference must not make ordinary Emby libraries unavailable.
+            return false;
+        }
+    }
     private static bool _installed;
     private static Func<bool>? _verifyCurrent;
     private static FieldInfo? _streamContent, _fileContent;
@@ -296,6 +307,7 @@ internal static partial class PersonalYouTubeItemListGate
                     "MediaBrowser.Model.Library.UserViewQuery", typeof(User).FullName, typeof(Folder[]).FullName, "MediaBrowser.Model.Data.IDataContext", typeof(CancellationToken).FullName })
                     || Hash(views) != "BC63BE59DFC9A0DB61A41FC202EF808C878B13449CA40B825D2F1981D8159CF9") throw new InvalidOperationException();
                 _library = library; _access = new(directory, library); _authorization = authorization; _authentications = authentications; _directory = directory; _results = results;
+                _preferences = new(directory);
                 PersonalYouTubeNativeSourceBarrier.Install(library);
                 var assembly = EmbeddedDependencyLoader.LoadHarmonyAssembly()!;
                 var harmonyType = assembly.GetType("HarmonyLib.Harmony", true)!;
@@ -492,6 +504,14 @@ internal static partial class PersonalYouTubeItemListGate
             // emptiness from the shallow home/view snapshot.
             if (homeTiles && sourceInventory != null)
                 deniedIds.UnionWith(sourceInventory.EmptyChannelFolders);
+            // Apply the signed-in viewer's preference before native paging,
+            // including accounts with no personal channels or remote tree.
+            if (user != null && (homeTiles || playlistRead || similar || dto is "GetSuggestedItems" or "GetItemCounts"))
+            {
+                var shorts = sourceInventory?.SharedShortsExclusions ?? YouTubeChannel.SharedShortsExclusions(inventory, byId);
+                if (shorts.Length != 0 && HidesShorts(user))
+                    deniedIds.UnionWith(shorts);
+            }
             var metadataMs = ElapsedMs(started) - scanMs - ordinaryMs;
             // Folder and home sources also have to exclude retired IDs absent
             // from the current inventory. Capture them before filtering so

@@ -13,14 +13,20 @@ public partial class YouTubeChannel
 {
     // Use the same video DTO mapper and official watch sources as public
     // content. Personal responses must never populate the shared meta cache.
-    internal static IEnumerable<ChannelItemInfo> MapPersonalVideos(JsonDocument details, PluginConfiguration options)
+    internal static async Task<List<ChannelItemInfo>> MapPersonalVideosAsync(JsonDocument details,
+        HashSet<string> playable, bool hideShorts, HttpClient? probeClient, CancellationToken token)
     {
-        foreach (var item in ExtractTrendingVideos(details, personal: true))
+        var videos = ExtractTrendingVideos(details, personal: true);
+        videos.RemoveAll(item => !playable.Contains(item.ProviderIds["YouTube"])
+            || item.Id.StartsWith(LivePrefix, StringComparison.Ordinal));
+        if (hideShorts)
         {
-            if (item.Id.StartsWith(LivePrefix, StringComparison.Ordinal)) continue;
-            if (!options.ShortsEnabled && item.Id.StartsWith(ReelPrefix, StringComparison.Ordinal)) continue;
-            yield return item;
+            // Untagged Shorts must be classified before the per-channel limit is applied.
+            await ApplyShortsProbeUpgradeAsync(videos, token, removeUnknown: true,
+                personalProbeClient: probeClient ?? ShortsProbeHttp).ConfigureAwait(false);
+            videos.RemoveAll(item => item.Id.StartsWith(ReelPrefix, StringComparison.Ordinal));
         }
+        return videos;
     }
 }
 
@@ -45,9 +51,10 @@ internal sealed partial class PersonalYouTubeCatalog
                 || (status.TryGetProperty("embeddable", out var embed) && embed.ValueKind == JsonValueKind.False)) continue;
             playable.Add(id);
         }
-        var mapped = YouTubeChannel.MapPersonalVideos(details, options)
-            .Where(item => playable.Contains(item.ProviderIds["YouTube"]))
-            .ToDictionary(item => item.ProviderIds["YouTube"], StringComparer.Ordinal);
+        var videos = await YouTubeChannel.MapPersonalVideosAsync(details, playable,
+            snapshot.HideShorts || !options.ShortsEnabled, ReferenceEquals(_client, Client) ? null : _client, token)
+            .ConfigureAwait(false);
+        var mapped = videos.ToDictionary(item => item.ProviderIds["YouTube"], StringComparer.Ordinal);
         return ids.Where(mapped.ContainsKey).Select(id => mapped[id]).ToArray();
     }
 }

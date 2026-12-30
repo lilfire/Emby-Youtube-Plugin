@@ -30,6 +30,7 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
     private readonly ITaskManager? _tasks;
     private readonly TimeSpan _settle;
     private readonly Func<Channel, bool>? _ownsChannel;
+    private readonly Func<User, bool> _hidesShorts;
     private Task? _worker;
     private long _revision;
     private int _all;
@@ -37,7 +38,7 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
 
     internal YouTubeFolderWatchStateSynchronizer(ILibraryManager library, IUserDataManager data,
         IUserManager users, Func<bool>? scanActive = null, TimeSpan? settle = null, ITaskManager? tasks = null,
-        IChannelManager? channels = null, Func<Channel, bool>? ownsChannel = null)
+        IChannelManager? channels = null, Func<Channel, bool>? ownsChannel = null, Func<User, bool>? hidesShorts = null)
     {
         _library = library;
         _data = data;
@@ -48,6 +49,7 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
                 && task.State != TaskState.Idle) == true);
         _settle = settle ?? TimeSpan.FromSeconds(2);
         _ownsChannel = ownsChannel ?? (channels == null ? null : channel => OwnsChannel(channels, channel));
+        _hidesShorts = hidesShorts ?? PersonalYouTubeItemListGate.HidesShorts;
     }
 
     internal static bool OwnsChannel(IChannelManager manager, Channel channel)
@@ -261,6 +263,8 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
 
     private bool? Calculate(User user, Folder folder, CancellationToken ct)
     {
+        var hideShorts = _hidesShorts(user);
+        if (hideShorts && folder.ExternalId.StartsWith("channelshorts_x_", StringComparison.Ordinal)) return null;
         if (YouTubeWatchStateScan.IsIncomplete(folder.ExternalId)) return null;
         var descendants = _library.GetItemList(new InternalItemsQuery(user)
         {
@@ -270,6 +274,11 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
             EnforceContentRestriction = true
         }, ct).Where(item => item.InternalId != folder.InternalId).ToArray();
         foreach (var item in descendants) _knownParents.TryAdd(item.InternalId, item.ParentId);
+        if (hideShorts)
+        {
+            var hidden = YouTubeChannel.FindSharedShorts(descendants);
+            descendants = descendants.Where(item => !hidden.Contains(item.InternalId)).ToArray();
+        }
         var videos = descendants.Where(item => item is Video && !item.IsPlaceHolder
             && YouTubeImageProvider.TryGetVideoId(item) != null).ToArray();
         // A visible unpopulated/failed branch must not make a partly loaded root
