@@ -52,14 +52,11 @@ internal sealed class QuotaAllocation
         var reserve = !config.PersonalYouTubeAlphaEnabled || !eligible.Values.Any(w => w > 0) ? Total :
             settings.ManualReserve ? new QuotaAmount(settings.ReserveUnits, settings.ReserveSearches) :
             Automatic(config, ledger.History);
-        // Old installations only tracked a combined daily count. Keep it charged
-        // against today's total without treating it as server demand in history.
-        var prior = ledger.Unattributed;
         var personal = ledger.Personal;
-        Reserve = new(Math.Max(ledger.Shared.Units, Math.Min(reserve.Units, Total.Units - personal.Units - prior.Units)),
-            Math.Max(ledger.Shared.Searches, Math.Min(reserve.Searches, Total.Searches - personal.Searches - prior.Searches)));
-        var units = Divide(Total.Units - Reserve.Units - prior.Units, eligible, ledger.Used, a => a.Units);
-        var searches = Divide(Total.Searches - Reserve.Searches - prior.Searches, eligible, ledger.Used, a => a.Searches);
+        Reserve = new(Math.Max(ledger.Shared.Units, Math.Min(reserve.Units, Total.Units - personal.Units)),
+            Math.Max(ledger.Shared.Searches, Math.Min(reserve.Searches, Total.Searches - personal.Searches)));
+        var units = Divide(Total.Units - Reserve.Units, eligible, ledger.Used, a => a.Units);
+        var searches = Divide(Total.Searches - Reserve.Searches, eligible, ledger.Used, a => a.Searches);
         foreach (var id in eligible.Keys) Limits[id] = new(units[id], searches[id]);
     }
 

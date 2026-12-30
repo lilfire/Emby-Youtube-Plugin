@@ -181,7 +181,7 @@ define([
         });
     }
 
-    // Compares two version strings ("2.0.9.8") numerically. Returns >0 if
+    // Compares two version strings ("4.10.1.0") numerically. Returns >0 if
     // a > b, <0 if a < b, 0 if equal. Tolerates a leading "v" and missing
     // tail components.
     function compareVersions(a, b) {
@@ -522,8 +522,6 @@ define([
                     return div;
                 };
                 row('Server', pair(data.Server.Units, data.Reserve.Units), pair(data.Server.Searches, data.Reserve.Searches));
-                if (data.Unattributed.Units || data.Unattributed.Searches)
-                    row('Before upgrade', data.Unattributed.Units, data.Unattributed.Searches);
                 for (const member of data.Members || []) {
                     const q = member.Usage;
                     const note = member.OwnKey ? ' · Personal key' : q.Deferred ? ' · Next reset' : '';

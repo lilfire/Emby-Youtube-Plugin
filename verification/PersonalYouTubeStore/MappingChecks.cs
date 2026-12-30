@@ -16,30 +16,16 @@ internal static class MappingChecks
 
     private static void CheckPages(Action<string, bool> check)
     {
-        // The text guide uses a new cache key. Preserve all earlier aliases in order.
-        var templates = new[] {
-            "YouTubeConfiguration-settings8",
-            "YouTubeConfiguration-settings7", "YouTubePersonalSettings-settings6",
-            "YouTubeConfiguration-settings6", "YouTubeConfiguration-settings5",
-            "YouTubeConfiguration-latest1", "YouTubeConfiguration-settings4",
-            "YouTubePersonalSettings-settings5", "YouTubePersonalSettings-settings4",
-            "YouTubeConfiguration-settings3", "YouTubeConfiguration-settings2",
-            "YouTubePersonalSettings-settings3", "YouTubePersonalSettings-settings2",
-            "YouTubeConfiguration-remote1", "YouTubePersonalSettings-remote1",
-            "YouTubeConfiguration-alpha1", "YouTubePersonalSettings-alpha1",
-            "YouTubeConfiguration", "YouTubePersonalSettings"
-        };
+        var templates = new[] { "YouTubeConfiguration", "YouTubePersonalSettings" };
         var pages = Plugin.ConfigurationPages().ToArray();
-        var expected = templates.SelectMany(name => new[] {
-            name, name.Contains('-') ? name.Replace("-", "js-") : name + "js"
-        });
-        check("New guide and 36 earlier page names resolve in order", pages.Select(p => p.Name).SequenceEqual(expected));
+        var expected = templates.SelectMany(name => new[] { name, name + "js" });
+        check("One template and controller per settings page", pages.Select(p => p.Name).SequenceEqual(expected));
         check("Only current templates add menu links", pages.Where(p => p.EnableInMainMenu).Single() == pages[0]
-            && pages.Where(p => p.EnableInUserMenu).Single() == pages[4]
-            && new[] { pages[0], pages[4] }.All(p => p.MenuIcon == "ondemand_video" && p.DisplayName == "YouTube"));
-        check("All page aliases resolve to embedded content", pages.Select((page, index) =>
+            && pages.Where(p => p.EnableInUserMenu).Single() == pages[2]
+            && new[] { pages[0], pages[2] }.All(p => p.MenuIcon == "ondemand_video" && p.DisplayName == "YouTube"));
+        check("All settings pages resolve to embedded content", pages.Select((page, index) =>
         {
-            var name = templates[index / 2].Split('-')[0];
+            var name = templates[index / 2];
             var expectedPath = "Emby.YouTubePlugin.Configuration." + name + (index % 2 == 0 ? ".html" : ".js");
             using var stream = typeof(Plugin).Assembly.GetManifestResourceStream(expectedPath);
             return page.EmbeddedResourcePath == expectedPath && stream is { Length: > 0 };

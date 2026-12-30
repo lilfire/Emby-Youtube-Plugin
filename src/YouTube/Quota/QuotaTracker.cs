@@ -59,8 +59,6 @@ namespace Emby.YouTubePlugin
             if (_state == null)
             {
                 var path = FilePath();
-                var legacy = Path.Combine(_directory!, "youtube-cache", StateFile);
-                if (!File.Exists(path) && File.Exists(legacy)) File.Move(legacy, path);
                 _state = QuotaLedger.Load(path, day);
                 _members = null;
             }
@@ -172,7 +170,7 @@ namespace Emby.YouTubePlugin
                         QuotaTotalOtherUnits = state.TotalOtherUnits, QuotaTotalSearchCalls = state.TotalSearchCalls,
                         QuotaResetSeconds = Math.Max(0, (long)(NextResetUtc() - DateTimeOffset.UtcNow).TotalSeconds)
                     },
-                    Server = state.Shared, allocation.Reserve, state.Unattributed,
+                    Server = state.Shared, allocation.Reserve,
                     Days = state.History.Count, Settings = config.Quota,
                     Members = members.Values.OrderBy(m => m.Name).Select(m => new {
                         m.Id, m.Name, m.OwnKey, Usage = View(state, allocation, m.Id)

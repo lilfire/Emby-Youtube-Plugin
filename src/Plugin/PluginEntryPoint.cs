@@ -62,7 +62,7 @@ namespace Emby.YouTubePlugin
             _repairs = new YouTubeImageRepairService(libraryManager, _lifetimeToken);
             _personal = new PersonalYouTubeBootstrap(userManager, httpServer, authorization, personalResults, authentications);
             _homeSectionManager = new YouTubeHomeSectionManager(userManager, userViewManager, channelManager);
-            _folderWatchState = new YouTubeFolderWatchStateSynchronizer(libraryManager, userDataManager, userManager, tasks: taskManager, channels: channelManager);
+            _folderWatchState = new YouTubeFolderWatchStateSynchronizer(libraryManager, userDataManager, userManager, tasks: taskManager);
             _captionOffGuard = new YouTubeCaptionOffGuard(sessionManager);
             PersonalYouTubeItemListGate.InitializeChannels(channelManager, applicationHost.SystemId);
             ChannelRefreshInvoker.Initialize(channelManager);
@@ -75,7 +75,6 @@ namespace Emby.YouTubePlugin
             _personalJobs = _personal.Start(_libraryManager);
             YouTubeWatchStateScan.Initialize(Plugin.DataPath);
             _folderWatchState.Start();
-            PluginUpgradeService.Run();
 
             // Capture PlaybackInfo before PlaybackStart so resume and
             // "play from beginning" can be told apart reliably.

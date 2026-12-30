@@ -53,15 +53,6 @@ namespace Emby.YouTubePlugin
         [XmlIgnore]
         public string QuotaStatus => QuotaTracker.FormatStatus();
 
-        // Legacy structured fields retained for configuration compatibility. They
-        // now represent only the common non-search bucket instead of mixing two
-        // unrelated quota systems.
-        [XmlIgnore]
-        public long QuotaUsedToday => QuotaTracker.GetStats().OtherUnitsToday;
-
-        [XmlIgnore]
-        public long QuotaDailyLimit => QuotaTracker.GetStats().OtherUnitLimit;
-
         [XmlIgnore]
         public long QuotaResetSeconds
         {
@@ -71,9 +62,6 @@ namespace Emby.YouTubePlugin
                 return sec < 0 ? 0 : sec;
             }
         }
-
-        [XmlIgnore]
-        public long QuotaLifetime => QuotaTracker.GetStats().TotalOtherUnits;
 
         [XmlIgnore]
         public long QuotaSearchCallsToday => QuotaTracker.GetStats().SearchCallsToday;

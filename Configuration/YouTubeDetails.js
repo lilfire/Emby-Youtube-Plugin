@@ -196,7 +196,7 @@ async function ytFetchDetails(instance, client, responses, signal) {
             ytDetailPages.set(item, details);
             responses[0].item = item;
         }
-    } catch (_) { /* Keep Emby's normal page available during refresh or upgrades. */ }
+    } catch (_) { /* Keep Emby's normal page available during refresh. */ }
     if (signal && signal.aborted) return;
     const result = await onDataFetched.call(instance, responses, signal);
     if (item && instance.currentItem === item && !(signal && signal.aborted)) {

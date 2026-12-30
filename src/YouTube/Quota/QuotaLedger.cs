@@ -4,17 +4,17 @@ namespace Emby.YouTubePlugin;
 
 internal sealed class QuotaLedger
 {
-    public int Schema { get; set; } = 3;
+    private const int CurrentSchema = 1;
+    public int Schema { get; set; } = CurrentSchema;
     public DateTime Date { get; set; }
     public long TotalSearchCalls { get; set; }
     public long TotalOtherUnits { get; set; }
-    public QuotaAmount Unattributed { get; set; }
     public QuotaAmount Shared { get; set; }
     public Dictionary<Guid, QuotaAmount> Used { get; set; } = new();
     public List<QuotaDay> History { get; set; } = new();
 
     internal QuotaAmount Personal => Used.Values.Aggregate(default(QuotaAmount), (a, b) => a + b);
-    internal QuotaAmount Today => Shared + Unattributed + Personal;
+    internal QuotaAmount Today => Shared + Personal;
 
     internal void Advance(DateTime day)
     {
@@ -24,7 +24,7 @@ internal sealed class QuotaLedger
         History.RemoveAll(d => d.Date < day.AddDays(-7));
         Date = day;
         Used.Clear();
-        Shared = Unattributed = default;
+        Shared = default;
     }
 
     internal void Charge(Guid? owner, QuotaAmount cost, QuotaAllocation allocation)
@@ -55,20 +55,14 @@ internal sealed class QuotaLedger
         if (!File.Exists(path)) return new() { Date = today };
         using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
         var root = doc.RootElement;
-        // Pre-v2 state used a single mixed unit and cannot be converted.
-        if (!root.TryGetProperty("schema", out var version) || version.GetInt32() < 2) return new() { Date = today };
-        if (version.GetInt32() == 2)
-            return new() {
-                Date = root.GetProperty("date").GetDateTime().Date,
-                TotalSearchCalls = root.GetProperty("totalSearchCalls").GetInt64(),
-                TotalOtherUnits = root.GetProperty("totalOtherUnits").GetInt64(),
-                Unattributed = new(Math.Clamp(root.GetProperty("otherUnits").GetInt32(), 0, QuotaTracker.OtherDailyLimit),
-                    Math.Clamp(root.GetProperty("searchCalls").GetInt32(), 0, QuotaTracker.SearchDailyLimit))
-            };
+        if (!root.TryGetProperty("schema", out var version) || version.GetInt32() != CurrentSchema ||
+            !root.TryGetProperty("shared", out _) || !root.TryGetProperty("used", out _) ||
+            !root.TryGetProperty("history", out _))
+            throw new InvalidDataException("Invalid quota ledger format.");
         var state = root.Deserialize<QuotaLedger>(Json) ?? throw new InvalidDataException();
-        if (state.Schema != 3 || state.Date == default || state.Used == null ||
+        if (state.Date == default || state.Used == null ||
             state.History == null || state.History.Count > 7 || state.Used.ContainsKey(Guid.Empty) ||
-            state.Used.Values.Append(state.Shared).Append(state.Unattributed).Any(a => !default(QuotaAmount).Fits(a) || !a.Fits(QuotaAllocation.Total))
+            state.Used.Values.Append(state.Shared).Any(a => !default(QuotaAmount).Fits(a) || !a.Fits(QuotaAllocation.Total))
             || !state.Today.Fits(QuotaAllocation.Total))
             throw new InvalidDataException("Invalid quota state.");
         return state;

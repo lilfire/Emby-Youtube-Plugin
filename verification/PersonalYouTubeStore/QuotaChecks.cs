@@ -76,12 +76,19 @@ internal static class QuotaChecks
         try { config.Quota.Validate(); check("Reject invalid reserve", false); }
         catch (ArgumentException) { check("Reject invalid reserve", true); }
         config.Quota.ReserveSearches = 1;
-        File.WriteAllText(path, "{\"schema\":2,\"date\":\"2026-12-29\",\"otherUnits\":9500,\"searchCalls\":99,\"totalOtherUnits\":12345,\"totalSearchCalls\":1000}");
+        File.Delete(path);
         state = QuotaLedger.Load(path, today);
-        check("Migration preserves unattributed usage without inventing server history",
-            state.TotalOtherUnits == 12345 && state.Shared == default && Plan().Limits[b] == new QuotaAmount(200, 0));
-        check("Global budget cannot be exceeded", Attempt(null, new(100, 1)) == null && Attempt(b, new(200, 0)) == null
-            && Attempt(c, new(200, 0)) == null && Attempt(c, new(1, 0)) == "YouTubeQuotaExceeded" &&
+        check("New ledger starts without any recorded consumption", state.Today == default && state.History.Count == 0);
+        foreach (var invalid in new[] { "{}", "{\"schema\":999}", "{\"schema\":1,\"date\":\"2026-12-29\"}" })
+        {
+            File.WriteAllText(path, invalid);
+            try { QuotaLedger.Load(path, today); check("Invalid ledger accepted", false); }
+            catch (InvalidDataException) { check("Invalid ledger is rejected without rewriting it", File.ReadAllText(path) == invalid); }
+        }
+        state.Save(path);
+        state = QuotaLedger.Load(path, today);
+        check("Global budget cannot be exceeded", Attempt(null, new(100, 1)) == null && Attempt(b, new(4950, 50)) == null
+            && Attempt(c, new(4950, 49)) == null && Attempt(c, new(1, 0)) == "YouTubeQuotaExceeded" &&
             Attempt(b, new(0, 1)) == "YouTubeQuotaExceeded" && state.Today == QuotaAllocation.Total);
         state.Advance(today.AddDays(8));
         config.PersonalYouTubeAlphaEnabled = false;

@@ -16,11 +16,12 @@ namespace Emby.YouTubePlugin
 {
     public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages, IHasThumbImage
     {
-        private static readonly string PluginVersion =
-            typeof(Plugin).Assembly.GetName().Version?.ToString(4) ?? "0.0.0.0";
+        private static readonly string PluginVersion = typeof(Plugin).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
+            ?? typeof(Plugin).Assembly.GetName().Version?.ToString(3) ?? "";
 
         public override string Name => "YouTube";
-        public override string Description => $"YouTube channel integration for Emby using the YouTube Data API v3. (v{PluginVersion}{(typeof(Plugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Contains("-alpha", StringComparison.OrdinalIgnoreCase) == true ? ", closed alpha" : "")})";
+        public override string Description => $"YouTube channel integration for Emby using the YouTube Data API v3. (v{PluginVersion})";
         public override Guid Id => Guid.Parse("B2C3D4E5-F6A7-4B5C-9D0E-1F2A3B4C5D6E");
 
         public static Plugin? Instance { get; private set; }
@@ -90,51 +91,23 @@ namespace Emby.YouTubePlugin
             const string personal = "YouTubePersonalSettings";
             const string resources = "Emby.YouTubePlugin.Configuration.";
 
-            // Keep previous page names and ordering for cached Emby Web links.
-            // Only the current templates should appear in the main and user menus.
-            var pages = new List<PluginPageInfo>();
-            void Register(string page, string suffix, bool current = false)
-            {
-                var template = new PluginPageInfo
-                {
-                    Name = page + suffix,
-                    EmbeddedResourcePath = resources + page + ".html"
-                };
-                if (current)
-                {
-                    template.DisplayName = "YouTube";
-                    template.MenuIcon = "ondemand_video";
-                    template.EnableInMainMenu = page == admin;
-                    template.EnableInUserMenu = page == personal;
-                }
-                pages.Add(template);
-                pages.Add(new PluginPageInfo
-                {
-                    Name = page + "js" + suffix,
-                    EmbeddedResourcePath = resources + page + ".js"
-                });
-            }
-
-            Register(admin, "-settings8", current: true);
-            Register(admin, "-settings7");
-            Register(personal, "-settings6", current: true);
-            Register(admin, "-settings6");
-            Register(admin, "-settings5");
-            Register(admin, "-latest1");
-            Register(admin, "-settings4");
-            Register(personal, "-settings5");
-            Register(personal, "-settings4");
             foreach (var page in new[] { admin, personal })
             {
-                Register(page, "-settings3");
-                Register(page, "-settings2");
+                yield return new PluginPageInfo
+                {
+                    Name = page,
+                    EmbeddedResourcePath = resources + page + ".html",
+                    DisplayName = "YouTube",
+                    MenuIcon = "ondemand_video",
+                    EnableInMainMenu = page == admin,
+                    EnableInUserMenu = page == personal
+                };
+                yield return new PluginPageInfo
+                {
+                    Name = page + "js",
+                    EmbeddedResourcePath = resources + page + ".js"
+                };
             }
-            foreach (var suffix in new[] { "-remote1", "-alpha1", "" })
-            {
-                Register(admin, suffix);
-                Register(personal, suffix);
-            }
-            return pages;
         }
 
         private bool? _lastLatestOnHome;
