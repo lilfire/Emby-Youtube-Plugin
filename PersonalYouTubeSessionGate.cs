@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Reflection;
-using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text;
 using MediaBrowser.Common.Extensions;
@@ -72,12 +71,7 @@ internal static class PersonalYouTubeSessionGate
             _users = Plugin.ResolveService<IUserManager>() ?? throw Missing();
             _json = Plugin.ResolveService<IJsonSerializer>() ?? throw Missing();
             _authorization = authorization; _results = results; _access = new(directory, library); _bindings = new(directory);
-            var adapterAssembly = AppDomain.CurrentDomain.GetAssemblies().SingleOrDefault(a => a.GetName().Name == "PersonalYouTubeEventAdapter");
-            if (adapterAssembly == null)
-            {
-                using var stream = typeof(PersonalYouTubeSessionGate).Assembly.GetManifestResourceStream("Emby.YouTubePlugin.Embedded.PersonalYouTubeEventAdapter.dll")!;
-                adapterAssembly = AssemblyLoadContext.Default.LoadFromStream(stream);
-            }
+            var adapterAssembly = EmbeddedDependencyLoader.LoadEventAdapter();
             var adapter = adapterAssembly.GetType("Emby.YouTubePlugin.RuntimeAdapters.EventAdapter", true)!;
             adapter.GetField("SessionRedirect")!.SetValue(null, (Func<MethodInfo, MethodInfo?>)Redirect);
             var callback = adapter.GetMethod("Transpile")!;

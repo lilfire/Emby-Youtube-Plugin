@@ -127,11 +127,11 @@ internal static partial class PersonalYouTubeItemListGate
             && (YouTubeChannel.HasConfiguredSavedChannels(config.SavedItems)
                 || scope.User != null && PersonalYouTubeJobs.Current?.Remote?.For(scope.User.Id) != null))
         {
-            YouTubeHomeSectionManager.UseAutomaticRow(filtered, _channels);
+            HomeSectionLayout.UseAutomaticRow(filtered, _channels);
             if (__originalMethod.Name == "GetLegacyHomeSections" && scope.DefaultLatestRoot is { } root
-                && !filtered.Any(t => string.Equals(t.Item1.Id, YouTubeHomeSectionManager.CombinedId, StringComparison.OrdinalIgnoreCase))
+                && !filtered.Any(t => string.Equals(t.Item1.Id, HomeSectionLayout.CombinedId, StringComparison.OrdinalIgnoreCase))
                 && scope.ReferenceAllowed(root.GetClientId()) && scope.HomeItemAllowed?.Invoke(root) != false)
-                filtered.Add(new(YouTubeHomeSectionManager.BuildCombinedSection(root.GetClientId()), root));
+                filtered.Add(new(HomeSectionLayout.BuildCombinedSection(root.GetClientId()), root));
         }
         scope.PersonalLatest?.Bind(filtered);
         __result=filtered;

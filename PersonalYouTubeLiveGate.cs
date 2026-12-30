@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.Loader;
 using System.Security.Cryptography;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
@@ -90,12 +89,7 @@ internal static partial class PersonalYouTubeLiveGate
                 Hook(open, "5FC8A2B70FDDA3EFFA3F47BAB3A2D8CDBF2CD47D62F4FF6606873BA8FAD6537B", nameof(BeforeNativeOpen), "Prefixes");
                 var move = open.GetCustomAttribute<AsyncStateMachineAttribute>()!.StateMachineType.GetMethod("MoveNext", All)!;
                 if (!PersonalYouTubeNativeContractHash.Matches(Hash(move), "9666CE009312FA4A7B8348B62919B81BB00AE49473EC6967F97F9E487AEE6C53")) throw Missing();
-                var adapterAssembly = AppDomain.CurrentDomain.GetAssemblies().SingleOrDefault(assembly => assembly.GetName().Name == "PersonalYouTubeEventAdapter");
-                if (adapterAssembly == null)
-                {
-                    using var stream = typeof(PersonalYouTubeLiveGate).Assembly.GetManifestResourceStream("Emby.YouTubePlugin.Embedded.PersonalYouTubeEventAdapter.dll")!;
-                    adapterAssembly = AssemblyLoadContext.Default.LoadFromStream(stream);
-                }
+                var adapterAssembly = EmbeddedDependencyLoader.LoadEventAdapter();
                 var adapter = adapterAssembly.GetType("Emby.YouTubePlugin.RuntimeAdapters.EventAdapter", true)!;
                 stage = "ProviderAdapter";
                 adapter.GetField("LiveRedirect")!.SetValue(null, (Func<MethodInfo, MethodInfo?>)RedirectLive);

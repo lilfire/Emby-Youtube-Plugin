@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.Loader;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
@@ -86,10 +85,7 @@ internal static partial class PersonalYouTubeEventGate
             }
             var sites = PersonalYouTubeSessionPayloadTypes.DiscoverCallSites();
             _payloadTypes = sites.SelectMany(site => site.Target.GetGenericArguments()).Distinct().Count();
-            using var adapterResource = typeof(PersonalYouTubeEventGate).Assembly.GetManifestResourceStream("Emby.YouTubePlugin.Embedded.PersonalYouTubeEventAdapter.dll")
-                ?? throw new InvalidOperationException("Event adapter missing.");
-            var adapterAssembly = AppDomain.CurrentDomain.GetAssemblies().SingleOrDefault(a => a.GetName().Name == "PersonalYouTubeEventAdapter")
-                ?? AssemblyLoadContext.Default.LoadFromStream(adapterResource);
+            var adapterAssembly = EmbeddedDependencyLoader.LoadEventAdapter();
             var adapter = adapterAssembly.GetType("Emby.YouTubePlugin.RuntimeAdapters.EventAdapter", true)!;
             adapter.GetField("Redirect")!.SetValue(null, (Func<MethodInfo, MethodInfo?>)Bridge);
             var transpiler = adapter.GetMethod("Transpile")!;

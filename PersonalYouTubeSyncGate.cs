@@ -65,8 +65,6 @@ internal static partial class PersonalYouTubeSyncGate
         string text when long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) => n, _ => 0 };
     private static Type NativeType(string name) => _assembly!.GetType(name, true)!;
     private static object Manager => NativeType("Emby.Server.Sync.SyncManager").GetField("Current", All)!.GetValue(null) ?? throw Missing();
-    private static MethodInfo NativeMethod(string type, string name, params string[] parameters) => NativeType(type).GetMethods(All)
-        .Single(method => method.Name == name && method.GetParameters().Select(parameter => parameter.Name).SequenceEqual(parameters));
     private static T Bypass<T>(Func<T> action) { Internal.Value++; try { return action(); } finally { Internal.Value--; } }
     private static object? Invoke(string method, object argument)
     {

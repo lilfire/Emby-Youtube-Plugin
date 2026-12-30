@@ -38,6 +38,23 @@ namespace Emby.YouTubePlugin
             return Resolve(HarmonyAssemblyName);
         }
 
+        // Event, session, live and global hooks must bind the same adapter.
+        private static readonly object AdapterLock = new();
+        internal static Assembly LoadEventAdapter()
+        {
+            Register();
+            lock (AdapterLock)
+            {
+                var existing = AppDomain.CurrentDomain.GetAssemblies()
+                    .SingleOrDefault(a => a.GetName().Name == "PersonalYouTubeEventAdapter");
+                if (existing != null) return existing;
+                using var resource = typeof(EmbeddedDependencyLoader).Assembly.GetManifestResourceStream(
+                    "Emby.YouTubePlugin.Embedded.PersonalYouTubeEventAdapter.dll")
+                    ?? throw new InvalidOperationException("Event adapter missing.");
+                return AssemblyLoadContext.Default.LoadFromStream(resource);
+            }
+        }
+
         private static Assembly? ResolveFromAppDomain(object? sender, ResolveEventArgs args)
         {
             return Resolve(args.Name);

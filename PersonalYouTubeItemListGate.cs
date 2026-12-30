@@ -544,7 +544,7 @@ internal static partial class PersonalYouTubeItemListGate
             if (dto == "GetSectionItems")
             {
                 if (string.Equals(__1.GetType().GetProperty("SectionId")?.GetValue(__1) as string,
-                    YouTubeHomeSectionManager.CombinedId, StringComparison.OrdinalIgnoreCase))
+                    HomeSectionLayout.CombinedId, StringComparison.OrdinalIgnoreCase))
                 {
                     scope.LatestYouTubeParents = YouTubeChannel.LatestVideoParents(inventory, byId, deniedIds);
                     if (__1 is MediaBrowser.Controller.Api.BaseItemsRequest query && user != null

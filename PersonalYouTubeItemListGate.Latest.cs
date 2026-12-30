@@ -42,7 +42,7 @@ internal static partial class PersonalYouTubeItemListGate
             // Match the same first section Emby selects, after access filtering.
             // A request naming the section alone does not authorize a merge.
             var row = sections.FirstOrDefault(t => string.Equals(t.Item1.Id,
-                YouTubeHomeSectionManager.CombinedId, StringComparison.OrdinalIgnoreCase));
+                HomeSectionLayout.CombinedId, StringComparison.OrdinalIgnoreCase));
             if (row?.Item2 is not Channel root || row.Item1.SectionType != "latestmedia"
                 || _channels == null || !YouTubeFolderWatchStateSynchronizer.OwnsChannel(_channels, root)
                 || row.Item1.GetType().GetProperty("ParentId")?.GetValue(row.Item1) as string != root.GetClientId())

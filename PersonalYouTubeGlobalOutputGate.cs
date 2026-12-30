@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Security.Cryptography;
-using System.Runtime.Loader;
 using System.Runtime.CompilerServices;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Entities;
@@ -92,12 +91,7 @@ internal static class PersonalYouTubeGlobalOutputGate
                 "81D354023AE0664C50BCA6A76F63F9A2126951AC98AE45056043CDFEDD5AB20D", nameof(AfterActivityResponse), "Postfixes");
             // Check the queued snapshot again immediately before the concrete
             // notifier callback. No native notifier object is replaced.
-            var adapterAssembly = AppDomain.CurrentDomain.GetAssemblies().SingleOrDefault(a => a.GetName().Name == "PersonalYouTubeEventAdapter");
-            if (adapterAssembly == null)
-            {
-                using var resource = typeof(PersonalYouTubeGlobalOutputGate).Assembly.GetManifestResourceStream("Emby.YouTubePlugin.Embedded.PersonalYouTubeEventAdapter.dll")!;
-                adapterAssembly = AssemblyLoadContext.Default.LoadFromStream(resource);
-            }
+            var adapterAssembly = EmbeddedDependencyLoader.LoadEventAdapter();
             var adapter = adapterAssembly.GetType("Emby.YouTubePlugin.RuntimeAdapters.EventAdapter", true)!;
             adapter.GetField("GlobalRedirect")!.SetValue(null, (Func<MethodInfo, MethodInfo?>)RedirectNotification);
             var queue = Native("Emby.Notifications.NotificationQueueManager").GetNestedTypes(All).Single(type => type.Name.StartsWith("<StartProcessingQueue>", StringComparison.Ordinal));

@@ -192,6 +192,31 @@ Test("Latest YouTube is opt-in and does not invalidate the channel cache", f =>
     config.ShowLatestYouTubeOnHome = true;
     Check(!config.ShowRootFoldersAtTopLevel && PluginEntryPoint.ComputeConfigHash(config) == hash);
 });
+Test("Embedded adapter loads once across concurrent hook installations", f =>
+{
+    var adapters = Enumerable.Range(0, 8).AsParallel()
+        .Select(_ => EmbeddedDependencyLoader.LoadEventAdapter()).ToArray();
+    Check(adapters.All(a => ReferenceEquals(a, adapters[0])));
+    var adapter = adapters[0].GetType("Emby.YouTubePlugin.RuntimeAdapters.EventAdapter", true)!;
+    Check(adapter.GetMethod("Transpile") != null);
+    foreach (var field in new[] { "Redirect", "GlobalRedirect", "SessionRedirect", "LiveRedirect" })
+        Check(adapter.GetField(field) != null, "Missing hook " + field);
+});
+Test("Home exclusions preserve ordering, case and unrelated folders", f =>
+{
+    var folders = new[] { "One", "Two" };
+    var same = HomeSectionLayout.AppendFolderId(folders, "ONE");
+    Check(folders.SequenceEqual(same));
+    Check(HomeSectionLayout.AppendFolderId(same, "Three").SequenceEqual(new[] { "One", "Two", "Three" }));
+    Check(folders.Length == 2);
+});
+Test("A user-named row is not a managed or legacy row", f =>
+{
+    var userRow = new ContentSection { Name = HomeSectionLayout.LegacyAggregateName, Id = "my-id", SectionType = "items" };
+    Check(!HomeSectionLayout.IsManaged(userRow) && !HomeSectionLayout.HasLegacyAggregateShape(userRow));
+    userRow.Id = HomeSectionLayout.CombinedId;
+    Check(HomeSectionLayout.IsManaged(userRow) && !HomeSectionLayout.HasLegacyAggregateShape(userRow));
+});
 Test("Latest YouTube reuses only its automatic row and preserves My Media", f =>
 {
     var (channels, _) = Proxy.Create<IChannelManager>();
@@ -205,10 +230,10 @@ Test("Latest YouTube reuses only its automatic row and preserves My Media", f =>
         new(new ContentSection { Id = "MyMedia", SectionType = "userviews" }, provider),
         new(automatic, provider), new(Automatic(provider), provider), new(otherRow, other)
     };
-    YouTubeHomeSectionManager.UseAutomaticRow(rows, channels);
-    YouTubeHomeSectionManager.UseAutomaticRow(rows, channels);
+    HomeSectionLayout.UseAutomaticRow(rows, channels);
+    HomeSectionLayout.UseAutomaticRow(rows, channels);
     Check(rows.Count == 3 && rows[0].Item1.Id == "MyMedia" && rows[2].Item1 == otherRow);
-    Check(automatic.Id == YouTubeHomeSectionManager.CombinedId && automatic.Name == "Latest YouTube");
+    Check(automatic.Id == HomeSectionLayout.CombinedId && automatic.Name == "Latest YouTube");
     Check(otherRow.Id == "latestmedia_" + other.GetClientId());
 });
 Test("Latest YouTube includes direct and nested saved uploads before paging", f =>
