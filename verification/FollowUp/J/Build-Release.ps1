@@ -1,7 +1,7 @@
 param(
     [string]$Commit='HEAD',
     [ValidateSet('candidate-not-approved','closed-alpha-ready')][string]$Status='candidate-not-approved',
-    # Reviewed suite reports for this exact DLL. See INSTALLATION-PLAN.md.
+    # Reviewed suite reports for this exact DLL. See verification/RELEASE.md.
     [string[]]$ApprovalEvidence=@(),
     [string]$Output=''
 )
@@ -74,7 +74,7 @@ try {
         Approval=@($approvals);Verification=$verified;Published=$false}
     if($Output){$result|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $Output -Encoding UTF8}
     $result|ConvertTo-Json -Depth 8
-    # Publishing is a separate, explicit step (see INSTALLATION-PLAN.md).
+    # Publishing is a separate, explicit step (see verification/RELEASE.md).
 } finally {
     if($worktree){ & git -C $repository worktree remove --force $work | Out-Null }
 }

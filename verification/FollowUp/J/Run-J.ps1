@@ -9,9 +9,9 @@ $reserved=$false
 try {
     if($name -in @(docker container ls -a --format '{{.Names}}') -or $volume -in @(docker volume ls --format '{{.Name}}')){throw 'J resource already occupied'}
     $reserved=$true
-    Native { dotnet run --project verification/FollowUp/J/J.csproj -c Release -- (Join-Path $PSScriptRoot 'WINDOWS-EVIDENCE.json') }
-    Native { dotnet run --project verification/FollowUp/J/J.csproj -c Release -- inventory $repo (Join-Path $repo 'verification/WatchState/bin/emby-isolated/server/system') (Join-Path $PSScriptRoot 'WINDOWS-NATIVE-INVENTORY.json') }
-    Native { dotnet publish verification/FollowUp/J/J.csproj -c Release -r linux-x64 --self-contained true -o verification/FollowUp/J/bin/linux }
+    Native { dotnet run --project verification/Suites/PlaybackHooks/PlaybackHooks.csproj -c Release -- (Join-Path $PSScriptRoot 'WINDOWS-EVIDENCE.json') }
+    Native { dotnet run --project verification/Suites/PlaybackHooks/PlaybackHooks.csproj -c Release -- inventory $repo (Join-Path $repo 'verification/WatchState/bin/emby-isolated/server/system') (Join-Path $PSScriptRoot 'WINDOWS-NATIVE-INVENTORY.json') }
+    Native { dotnet publish verification/Suites/PlaybackHooks/PlaybackHooks.csproj -c Release -r linux-x64 --self-contained true -o verification/FollowUp/J/bin/linux }
     $mount='type=bind,source='+(Join-Path $PSScriptRoot 'bin/linux')+',target=/audit,readonly'
     Native { docker volume create $volume | Out-Null }
     $imageId=(& docker image inspect $Image --format '{{.Id}}')
@@ -29,7 +29,7 @@ try {
     $secondId=(& docker inspect $name --format '{{.Id}}')
     if($firstId -eq $secondId){throw 'Container not recreated'}
     Native { docker rm $name | Out-Null }
-    Native { dotnet run --project verification/FollowUp/J/J.csproj -c Release -- inventory $repo (Join-Path $PSScriptRoot 'bin/linux-native') (Join-Path $PSScriptRoot 'LINUX-NATIVE-INVENTORY.json') }
+    Native { dotnet run --project verification/Suites/PlaybackHooks/PlaybackHooks.csproj -c Release -- inventory $repo (Join-Path $PSScriptRoot 'bin/linux-native') (Join-Path $PSScriptRoot 'LINUX-NATIVE-INVENTORY.json') }
     Native { docker volume rm $volume | Out-Null }
     @{Completed=$true;ImageId=$imageId;RecreatedDifferentContainer=$true;Network='none';ServerStarted=$false;
       Persistence='busybox executable and synthetic data on named volume, not yt-dlp/Node/FFmpeg or native Emby state';Readback=@($readback);

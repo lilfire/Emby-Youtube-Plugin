@@ -53,8 +53,7 @@ consistent with [EmbeddedDependencyLoader](../src/Infrastructure/EmbeddedDepende
   `StartLocalFixture` is still invoked by verification through reflection. The
   normal catalog uses `Start`. The cleanup path still uses the tool-process helper.
   Keep journal, recovery and native access checks available for old collections.
-- [Caption metadata](../verification/Legacy/YouTubeCaptionMetadata.cs) was already
-  excluded from compilation. The active caption guard remains in Playback.
+- [Playback](../src/Playback) contains the active caption guard.
 - Private Harmony callbacks and runtime property names require explicit checks
   before renaming. The public `YouTubeChannel.LogPublic` entry remains available
   for previous callers. Internally, services log through `PluginLog`.

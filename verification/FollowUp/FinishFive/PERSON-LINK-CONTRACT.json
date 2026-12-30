@@ -1,7 +1,0 @@
-{
-  "Completed": true,
-  "Method": "System.Collections.Generic.List`1<MediaBrowser.Controller.Entities.PersonInfo> Emby.Server.Implementations.Data.SqliteItemRepository::GetItemPeople(MediaBrowser.Controller.Entities.InternalPeopleQuery,System.Threading.CancellationToken)",
-  "Windows": "BAA85053787FA28538DD5867262871563B03A33103990FC11CA3A23719F6F7DA",
-  "Linux": "9E65AC91DD0D3372F5D31ADDA340A435D20287ADB5DCB6AB14F2C29BB4BFEEEC",
-  "DecodedInstructionsLocalsHandlersIdentical": true
-}

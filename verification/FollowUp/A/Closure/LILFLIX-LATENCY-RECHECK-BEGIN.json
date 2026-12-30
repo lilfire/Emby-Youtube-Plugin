@@ -1,8 +1,0 @@
-{
-  "Server": "Lilflix",
-  "Started": true,
-  "OrdinaryTestAccounts": 2,
-  "MaxVideosPerOwner": 2,
-  "PluginSHA256": "f62c10a87ad0f93149f6db1638d6b926f29947dda278f34bf907489fa9ddf46a",
-  "OperationSourceSHA256": "2A202CB164722B692C7752ADD66B5B3DF58F33128998B243C1A23BF18874082D"
-}

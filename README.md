@@ -13,7 +13,7 @@ sync YouTube watch history.
 > [!IMPORTANT]
 > **Personal YouTube is in closed alpha.** This branch still uses version
 > `2.0.11-alpha.1`. Use controlled test accounts and content. The current
-> [regression run](verification/Regression/REPORT.md) used Emby Server
+> [verification summary](docs/verification.md) used Emby Server
 > **4.10.1.0** components on Windows. Complete isolation across all Emby
 > routes and clients has not been verified.
 
@@ -36,7 +36,7 @@ sync YouTube watch history.
 > [!WARNING]
 > Some earlier alpha builds created local media libraries. Keep their access
 > controls in place until you have removed those libraries and verified cleanup.
-> See the [earlier alpha reports](verification/FollowUp/K/INDEX.md) before
+> See the [upgrade and recovery instructions](verification/PersonalChannels/alpha-package/INSTALL.md) before
 > upgrading an installation that used local personal libraries.
 
 ### Set up shared content
@@ -154,7 +154,7 @@ updates. Empty folders remain unwatched.
 The plugin updates only the folder's played flag, preserving favorites, ratings
 and playback position. It does not propagate a folder-only change to the
 videos inside it. Playlists, searches, Trending and Categories are excluded.
-See the [folder verification notes](docs/folder-watch-state-verification.md).
+See the [watched status checks](docs/verification.md#watched-status).
 
 **Personal channels.** Use **Mark played** or **Mark unplayed** on a video or
 channel. A channel action covers the current listing across all pages, up to
@@ -258,12 +258,9 @@ Run the standard regression suite from PowerShell with the following command.
 ./verification/Run-Regression.ps1
 ```
 
-The [regression report](verification/Regression/REPORT.md) covers the original
-refactor and the [text-only Setup Guide](verification/Regression/REPORT.md#follow-up-for-the-text-only-setup-guide).
-All 20 selected steps passed for the guide update. The tests used real Emby
-4.10.1.0 assemblies and dashboard modules with simulated sessions and providers.
-They did not exercise a running server, live Google account, Linux or physical
-TV clients.
+The [verification summary](docs/verification.md) describes the tested build,
+coverage and limitations. The offline tests use Emby assemblies and simulated
+accounts. Live clients require separate integration tests.
 
 - [Architecture and source map](docs/architecture.md)
 - [Regression commands and optional Emby checks](verification/README.md)

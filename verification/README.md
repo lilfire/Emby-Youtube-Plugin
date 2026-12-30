@@ -13,7 +13,7 @@ keys, accounts, a running server or downloaded videos.
 | Build, watch state, playback, profiles, metadata and incremental cache | `./verification/Run-Regression.ps1 -Quick` |
 | Standard component regression including recovery and access checks | `./verification/Run-Regression.ps1` |
 | Include the longer job, process and storage tests | `./verification/Run-Regression.ps1 -IncludeStress` |
-| Stress checks alone | `./verification/FollowUp/G/Run-G.ps1` |
+| Stress checks alone | `./verification/Run-Stress.ps1` |
 
 On Windows, invoke the script with `powershell.exe -NoProfile -File` if
 running from another shell. The test programs are console executables and
@@ -36,11 +36,6 @@ text-only Setup Guide include a retired image service and seven extra PNGs,
 so a strict comparison across that change will fail. Omit `-BaselinePlugin`
 when checking the new guide against Emby alone.
 
-To reproduce the [original refactor comparison](Regression/REPORT.md), run
-the script at `94cb730` against a baseline built in a separate worktree at
-`184ddab`. Build the baseline `Emby.YouTubePlugin.csproj` directly because
-that revision's solution omits the event adapter.
-
 - `-BaselinePlugin` compares exported types and members, manifest names and
   non-DLL resource bytes. With `-DashboardPath` it also compares the output of
   six dashboard transformations.
@@ -50,7 +45,7 @@ that revision's solution omits the event adapter.
   in a separate process. It copies just the selected Emby assemblies to a
   unique temporary directory. It tests dispatcher wiring, missing hooks,
   page aliases and simulated identities. No daemon is started.
-- `-IncludeStress` runs [G Closure](FollowUp/G/Closure/Program.cs) with synthetic
+- `-IncludeStress` runs [Stress](Suites/Stress/Program.cs) with synthetic
   media tools and HTTP. It exercises timeouts, process termination, queue
   fairness, concurrent saves and storage limits. Allow several minutes.
 
@@ -60,12 +55,12 @@ that revision's solution omits the event adapter.
 | --- | --- |
 | Watch state, Home, playback, device rules and checkpoint persistence | [WatchState](WatchState/Program.cs) |
 | Profiles, keys, virtual catalog, quota, cache, revision checks and transfer leases | [PersonalYouTubeStore](PersonalYouTubeStore/Program.cs) |
-| Native discovery, inventory, refresh waits and owner boundaries | [Coverage](FollowUp/A/Coverage/Program.cs), [Probe](FollowUp/PrivateInventory/Program.cs) |
-| Outbound payloads, live references and Sync provenance | [Outbound](FollowUp/B/Outbound/Program.cs), [LiveHistory](FollowUp/B/LiveHistory/Program.cs), [Provenance](FollowUp/B/Provenance/Program.cs) |
-| Journal, publication, account cleanup and process interruption | [E](FollowUp/E/Program.cs), [F](FollowUp/F/Program.cs), [CrashRecovery](FollowUp/PrivateInventory/CrashRecovery/Program.cs) |
-| Retry policy and quota exhaustion | [Uploads](FollowUp/G/Uploads/Program.cs) |
-| Settings validation and Harmony behavior | [Validation](FollowUp/I/Program.cs), [J](FollowUp/J/Program.cs) |
-| Metadata reader ordering and private scopes | [MetadataChecks](FollowUp/NextFive2/MetadataChecks/Program.cs), [ScopeChecks](FollowUp/NextFive2/ScopeChecks/Program.cs) |
+| Native discovery, inventory, refresh waits and owner boundaries | [Coverage](Suites/Coverage/Program.cs), [Inventory](Suites/Inventory/Program.cs) |
+| Outbound payloads, live references and Sync provenance | [Outbound](Suites/Outbound/Program.cs), [LiveHistory](Suites/LiveHistory/Program.cs), [Provenance](Suites/Provenance/Program.cs) |
+| Journal, publication, account cleanup and process interruption | [Publication](Suites/Publication/Program.cs), [StoreChecks](Suites/StoreChecks/Program.cs), [CrashRecovery](Suites/CrashRecovery/Program.cs) |
+| Retry policy and quota exhaustion | [Uploads](Suites/Uploads/Program.cs) |
+| Settings validation and Harmony behavior | [Validation](Suites/Validation/Program.cs), [PlaybackHooks](Suites/PlaybackHooks/Program.cs) |
+| Metadata reader ordering and private scopes | [MetadataChecks](Suites/MetadataChecks/Program.cs), [ScopeChecks](Suites/ScopeChecks/Program.cs) |
 
 ## Reading the result
 
@@ -75,8 +70,42 @@ SHA-256. Some suites also write their own evidence under their project-local
 `bin` directory. Check the exit code before using the summary. Avoid simultaneous
 runs in one checkout because builds and a few project-local output files are shared.
 
-Historical reports in FollowUp describe the named commits and environments.
-Some scripts there require an isolated server, a specific test volume or a
-frozen build. The old G reproducer is preserved in [the earlier revision](https://github.com/lilfire/Emby-Youtube-Plugin/tree/184ddab/verification/FollowUp/G).
-Its checks expected failures that the active Closure tests now guard against.
-The [refactor test report](Regression/REPORT.md) records the exercised scope.
+See the [verification summary](../docs/verification.md) for scope and limits.
+
+## Integration and release tools
+
+[EmbyFixture](EmbyFixture), [PersonalChannels](PersonalChannels) and
+[PrivacyGateway](PrivacyGateway) support isolated server tests. [FollowUp](FollowUp)
+contains platform and integration tools. Their paths are shared by fixture
+projects and scripts. The standard runner uses [Suites](Suites) directly.
+
+| Directory in FollowUp | Purpose |
+| --- | --- |
+| A and PrivateInventory | Discovery, paging, list latency and source inventory |
+| B and C | Sync, live events, images and subtitles |
+| D | Native compatibility, transport, playback and recovery |
+| E, F and G | Publication, profiles, tool processes and storage |
+| H and I | Client behavior and settings |
+| J | Platform tests and [release packaging](RELEASE.md) |
+
+The [Linux contract input](Contracts/Emby-4.10.0.40-linux.json) is used by
+the generator and runtime contract checks. The generated code records the
+file digest. Verify it from the repository root with the following command.
+
+~~~sh
+python verification/FollowUp/D/Closure/Generate-NativeContractAliases.py --audit verification/Contracts/Emby-4.10.0.40-linux.json --check
+~~~
+
+## Isolation and evidence
+
+- Give each concurrent test run a separate worktree, including build outputs
+  for all project references. Check older scripts for fixed paths, ports,
+  container names and external dependencies before running them.
+- Use dedicated server data, plugin directories, logs and test accounts.
+  Keep production servers, physical clients and other runs' fixtures separate.
+  Confirm the plugin hash before and after the run and check cleanup.
+- For access checks, include the owner, a second account and applicable
+  anonymous, revoked and shared-content controls. Identify simulated services.
+- Keep raw logs, observations, credentials and media out of Git. Retain
+  evidence for release review separately. Update the single summary with
+  the tested revision, environment, scope and remaining limitations.

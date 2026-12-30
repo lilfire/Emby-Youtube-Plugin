@@ -12,5 +12,10 @@ MD/
 __pycache__/
 *.py[cod]
 
-# Keep the compressed A route graph; regenerate the large JSON locally.
-/verification/FollowUp/A/Closure/NATIVE-TRANSITIVE-ROUTES.json
+# Integration runs write local observations alongside their scripts.
+# Reviewed inputs live in verification/Contracts.
+/verification/FollowUp/**/*.json
+/verification/FollowUp/**/*.csv
+/verification/FollowUp/**/*.json.gz
+/verification/FollowUp/**/*-EVIDENCE*.txt
+/verification/PersonalChannels/*.json

@@ -37,8 +37,7 @@ try {
         }
     }
     function Invoke-ComponentSuite([string]$Project, [string[]]$Parameters = @()) {
-        $name = Split-Path $Project -Leaf
-        Invoke-RegressionStep $name (@('run','--project',"verification/FollowUp/$Project.csproj",'-c','Release','-p:NuGetAudit=false','--') + $Parameters)
+        Invoke-RegressionStep $Project (@('run','--project',"verification/Suites/$Project/$Project.csproj",'-c','Release','-p:NuGetAudit=false','--') + $Parameters)
     }
     Invoke-RegressionStep Build @('build','Emby-Youtube-Plugin.sln','-c','Release','-p:NuGetAudit=false','--nologo')
     if ($failed) { throw 'Cannot test a failed build.' }
@@ -65,23 +64,23 @@ try {
     if (!$Quick) {
         Invoke-RegressionStep TransferLeases ($store + @('--','--transfer-leases'))
         Copy-Item verification/PersonalYouTubeStore/bin/results.json "$out/leases.json"
-        Invoke-ComponentSuite A/Coverage/Coverage
-        Invoke-ComponentSuite B/LiveHistory/LiveHistory @("$out/history","$out/history.json")
-        Invoke-ComponentSuite B/Outbound/Outbound @("$out/outbound.json")
-        Invoke-ComponentSuite B/Provenance/Provenance @("$out/provenance.json")
-        Invoke-ComponentSuite PrivateInventory/Probe
-        Invoke-ComponentSuite E/E @("$out/recovery")
-        Invoke-ComponentSuite F/StoreChecks
-        Invoke-ComponentSuite G/Uploads/Uploads
-        Invoke-ComponentSuite I/Validation
-        Invoke-ComponentSuite J/J @("$out/compatibility.json")
-        Invoke-ComponentSuite PrivateInventory/CrashRecovery/CrashRecovery @("$out/crash.json")
-        Invoke-ComponentSuite NextFive2/MetadataChecks/MetadataChecks @("$out/metadata.json")
-        Invoke-ComponentSuite NextFive2/ScopeChecks/ScopeChecks @("$out/scopes.json")
+        Invoke-ComponentSuite Coverage
+        Invoke-ComponentSuite LiveHistory @("$out/history","$out/history.json")
+        Invoke-ComponentSuite Outbound @("$out/outbound.json")
+        Invoke-ComponentSuite Provenance @("$out/provenance.json")
+        Invoke-ComponentSuite Inventory
+        Invoke-ComponentSuite Publication @("$out/recovery")
+        Invoke-ComponentSuite StoreChecks
+        Invoke-ComponentSuite Uploads
+        Invoke-ComponentSuite Validation
+        Invoke-ComponentSuite PlaybackHooks @("$out/compatibility.json")
+        Invoke-ComponentSuite CrashRecovery @("$out/crash.json")
+        Invoke-ComponentSuite MetadataChecks @("$out/metadata.json")
+        Invoke-ComponentSuite ScopeChecks @("$out/scopes.json")
     }
     if ($IncludeStress) {
-        Invoke-ComponentSuite G/Closure/Closure @('--output',"$out/stress.json")
-        if ($passed -contains 'Closure') {
+        Invoke-ComponentSuite Stress @('--output',"$out/stress.json")
+        if ($passed -contains 'Stress') {
             $result = Get-Content -LiteralPath "$out/stress.json" -Raw -Encoding UTF8 | ConvertFrom-Json
             if (!$result.Complete -or !$result.Cleanup.FixtureRemoved -or !$result.Cleanup.AllTrackedProcessesExited -or
                 $result.ProductionDLLSHA256 -ne $hash) { throw 'Incomplete stress test, cleanup or mismatched build.' }

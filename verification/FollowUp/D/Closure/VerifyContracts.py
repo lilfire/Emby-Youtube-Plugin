@@ -9,7 +9,7 @@ def verify_contracts(audit):
     assert len(audit['Methods']) == 73 and all(row['Found'] and row['Matched']
         and row['ActualSHA256'] == row['ExpectedActualSHA256']
         and row['CanonicalSHA256'] == row['ExpectedCanonicalSHA256'] for row in audit['Methods'])
-    reference = json.loads((pathlib.Path(__file__).resolve().parent/'NATIVE-4100040-COMPATIBILITY-AUDIT-20261227.json').read_text())
+    reference = json.loads((pathlib.Path(__file__).resolve().parents[3] / 'Contracts' / 'Emby-4.10.0.40-linux.json').read_text(encoding='utf-8'))
     contracts = {row['Assembly']+'|'+row['Method']: row for row in reference['Contracts']
         if row['BaselineSHA256'] != row['CandidateSHA256']}
     assert {row['Signature'] for row in audit['Methods']} == contracts.keys()

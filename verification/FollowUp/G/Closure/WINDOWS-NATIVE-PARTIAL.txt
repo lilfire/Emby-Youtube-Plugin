@@ -1,6 +1,0 @@
-ok   Installed plugin is the tested build {}
-ok   G7 two owners with one shared key both publish through real tools {"A": null, "B": null}
-ok   G7 shared key is neither cached nor merged between owners {"Requests": 4}
-ok   G7 A plays own bytes; B is denied {"Videos": 1, "Foreign": [404]}
-ok   G7 B plays own bytes; A is denied {"Videos": 1, "Foreign": [404]}
-FAILED RuntimeError: Deadline: personal worker

@@ -2,10 +2,10 @@ $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 Push-Location $repo
 try{
-    & dotnet run --project verification/FollowUp/F/StoreChecks.csproj -c Release
+    & dotnet run --project verification/Suites/StoreChecks/StoreChecks.csproj -c Release
     if($LASTEXITCODE){throw 'Windows F store checks failed'}
-    Copy-Item (Join-Path $PSScriptRoot 'bin/store-results.json') (Join-Path $PSScriptRoot 'WINDOWS-STORE-EVIDENCE.json')
-    & dotnet publish verification/FollowUp/F/StoreChecks.csproj -c Release -r linux-x64 --self-contained true -o verification/FollowUp/F/bin/linux-glibc
+    Copy-Item (Join-Path $repo 'verification/Suites/StoreChecks/bin/store-results.json') (Join-Path $PSScriptRoot 'WINDOWS-STORE-EVIDENCE.json')
+    & dotnet publish verification/Suites/StoreChecks/StoreChecks.csproj -c Release -r linux-x64 --self-contained true -o verification/FollowUp/F/bin/linux-glibc
     if($LASTEXITCODE){throw 'Linux F build failed'}
     $name='emby-youtube-f-store'
     if($name -in @(docker container ls -a --format '{{.Names}}')){throw 'F container name already occupied'}
@@ -14,7 +14,7 @@ try{
     try{
         & docker run --name $name --network none --entrypoint /bin/sh --mount $mount emby/embyserver:latest -c 'mkdir -p /lib64 /tmp/f-app /tmp/f-work; ln -s /lib/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2; cp /audit/* /tmp/f-app/; chmod +x /tmp/f-app/PersonalYouTubeVerification; cd /tmp/f-work; id; umask; /tmp/f-app/PersonalYouTubeVerification'
         if($LASTEXITCODE){throw 'Linux F checks failed'}
-        & docker cp ($name+':/tmp/f-work/verification/FollowUp/F/bin/store-results.json') (Join-Path $PSScriptRoot 'LINUX-STORE-EVIDENCE.json')
+        & docker cp ($name+':/tmp/f-work/verification/Suites/StoreChecks/bin/store-results.json') (Join-Path $PSScriptRoot 'LINUX-STORE-EVIDENCE.json')
         if($LASTEXITCODE){throw 'Linux evidence copy failed'}
         $image=(& docker inspect $name --format '{{.Image}}')
     }finally{

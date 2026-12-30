@@ -3,9 +3,9 @@ $ErrorActionPreference = 'Stop'
 $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
 Push-Location $repository
 try {
-    & dotnet build (Join-Path $PSScriptRoot 'E.csproj') -c Release --nologo
+    & dotnet build verification/Suites/Publication/Publication.csproj -c Release --nologo
     if ($LASTEXITCODE -ne 0) { throw 'E build failed' }
-    $binary = Join-Path $PSScriptRoot 'bin/Release/net8.0'
+    $binary = Join-Path $repository 'verification/Suites/Publication/bin/Release/net8.0'
     & dotnet (Join-Path $binary 'PersonalYouTubeVerification.dll') (Join-Path $PSScriptRoot 'bin/windows')
     if ($LASTEXITCODE -ne 0) { throw 'E Windows reproduction failed' }
     if (-not $WindowsOnly) {

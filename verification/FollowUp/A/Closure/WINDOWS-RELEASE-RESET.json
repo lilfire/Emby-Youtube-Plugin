@@ -1,7 +1,0 @@
-﻿{
-    "Destination":  "C:\\git\\.codex-worktrees\\emby-A-closure-20261016\\verification\\WatchState\\bin\\emby-isolated\\data",
-    "PluginSHA256":  "353EDCC71ED3F5590354B496EC3D3AAFD1ED2EE9E043DFD9C151636869B8B984",
-    "PreviousFixturePreserved":  true,
-    "Source":  "Original stopped isolated Windows baseline, 43 native rows, no personal authority",
-    "ServerStopped":  true
-}

@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# The generated native alias table pins the reviewed input's exact bytes.
+/verification/Contracts/Emby-4.10.0.40-linux.json text eol=crlf
