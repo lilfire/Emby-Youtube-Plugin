@@ -1,8 +1,18 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.5.2.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Emby.YouTubePlugin", "Emby.YouTubePlugin.csproj", "{8FA143E5-F28E-BC78-FBEB-204AEBB913F9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "RuntimeAdapters", "RuntimeAdapters", "{004C8EB3-7848-41DF-9039-006E0E4C801E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PersonalYouTubeEventAdapter", "RuntimeAdapters\PersonalYouTubeEventAdapter\PersonalYouTubeEventAdapter.csproj", "{5DAFB550-4EA1-45C3-BC79-9AB954CD69E4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "verification", "verification", "{9C394751-A966-48C8-9EC6-4ACEAE7A3F48}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WatchState", "verification\WatchState\WatchState.csproj", "{E71924CE-437E-404D-990D-72B3F7522EA3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PersonalYouTubeVerification", "verification\PersonalYouTubeStore\PersonalYouTubeVerification.csproj", "{D7745AC8-F393-4EEB-8ACC-AFCD845EE345}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -14,11 +24,28 @@ Global
 		{8FA143E5-F28E-BC78-FBEB-204AEBB913F9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8FA143E5-F28E-BC78-FBEB-204AEBB913F9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8FA143E5-F28E-BC78-FBEB-204AEBB913F9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5DAFB550-4EA1-45C3-BC79-9AB954CD69E4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5DAFB550-4EA1-45C3-BC79-9AB954CD69E4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5DAFB550-4EA1-45C3-BC79-9AB954CD69E4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5DAFB550-4EA1-45C3-BC79-9AB954CD69E4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E71924CE-437E-404D-990D-72B3F7522EA3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E71924CE-437E-404D-990D-72B3F7522EA3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E71924CE-437E-404D-990D-72B3F7522EA3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E71924CE-437E-404D-990D-72B3F7522EA3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D7745AC8-F393-4EEB-8ACC-AFCD845EE345}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D7745AC8-F393-4EEB-8ACC-AFCD845EE345}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D7745AC8-F393-4EEB-8ACC-AFCD845EE345}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D7745AC8-F393-4EEB-8ACC-AFCD845EE345}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {62EF6788-E430-41F3-9B8B-96F7B571E268}
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{5DAFB550-4EA1-45C3-BC79-9AB954CD69E4} = {004C8EB3-7848-41DF-9039-006E0E4C801E}
+		{E71924CE-437E-404D-990D-72B3F7522EA3} = {9C394751-A966-48C8-9EC6-4ACEAE7A3F48}
+		{D7745AC8-F393-4EEB-8ACC-AFCD845EE345} = {9C394751-A966-48C8-9EC6-4ACEAE7A3F48}
 	EndGlobalSection
 EndGlobal

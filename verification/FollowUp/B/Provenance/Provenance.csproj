@@ -4,12 +4,9 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AssemblyName>PersonalYouTubeVerification</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../../PersonalYouTubeSyncLedger.cs" Link="PersonalYouTubeSyncLedger.cs" />
-    <Compile Include="../../../../PersonalYouTubeTransferLease.cs" Link="PersonalYouTubeTransferLease.cs" />
-    <Compile Include="../../../../PersonalYouTubeDirectoryIdentity.cs" Link="PersonalYouTubeDirectoryIdentity.cs" />
-    <Compile Include="../../../../PersonalYouTubeSourceAttestations.cs" Link="PersonalYouTubeSourceAttestations.cs" />
-    <Compile Include="../../../../PersonalYouTubeSyncInput.cs" Link="PersonalYouTubeSyncInput.cs" />
+    <ProjectReference Include="../../../../Emby.YouTubePlugin.csproj" />
   </ItemGroup>
 </Project>
