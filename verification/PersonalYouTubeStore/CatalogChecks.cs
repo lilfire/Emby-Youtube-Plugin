@@ -8,6 +8,7 @@ internal static class CatalogChecks
     {
         var store = new PersonalYouTubeStore(directory);
         await CheckShorts(store, check);
+        await CheckArtwork(check);
         var a = Guid.NewGuid(); var b = Guid.NewGuid();
         var ca = "UC" + new string('a', 22); var cb = "UC" + new string('b', 22);
         store.Save(a, 0, new[] { ca }, "synthetic-a", false);
@@ -192,6 +193,27 @@ internal static class CatalogChecks
         check("Turning off the personal filter restores Shorts", (await Videos(owner)).SequenceEqual(ids));
         var last = store.SaveCancellable(owner, store.Read(owner).Revision, channels, null, false, true, default, hideShorts: true);
         check("Deleting a profile clears its filter", !store.Delete(owner, last.Revision).HideShorts);
+    }
+
+    private static async Task CheckArtwork(Action<string, bool> check)
+    {
+        using var hidden = JsonDocument.Parse("{\"statistics\":{\"hiddenSubscriberCount\":true,\"subscriberCount\":\"5\"}}");
+        check("Hidden subscriber counts remain hidden", YouTubeBrand.Read(hidden.RootElement).Subscribers == null);
+        var paths = new List<string>();
+        using var client = new HttpClient(new Handler(request =>
+        {
+            paths.Add(request.RequestUri!.AbsolutePath);
+            var response = new HttpResponseMessage(paths.Count == 1 ? HttpStatusCode.NotFound : HttpStatusCode.OK)
+                { Content = new ByteArrayContent(new byte[] { 7 }) };
+            response.Content.Headers.ContentType = new("image/jpeg");
+            return Task.FromResult(response);
+        }));
+        var image = await PersonalYouTubeItemListGate.ReadImage(client, new[] {
+            "https://example.org/invalid", "https://yt3.ggpht.com/banner", "https://i.ytimg.com/maxres",
+            "https://i.ytimg.com/mqdefault"
+        }, default);
+        check("Trusted image fallback skips failed banner and stops at high resolution",
+            image?.Bytes.Single() == 7 && paths.SequenceEqual(new[] { "/banner", "/maxres" }));
     }
 
     private static async Task<T> Reject<T>(Func<Task<PersonalYouTubeCatalog.Page>> action) where T : Exception

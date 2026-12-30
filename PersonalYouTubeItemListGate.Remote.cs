@@ -183,6 +183,24 @@ internal static partial class PersonalYouTubeItemListGate
         };
     }
 
+    internal static async Task<(byte[] Bytes, string Mime)?> ReadImage(HttpClient client,
+        IEnumerable<string?> candidates, CancellationToken token)
+    {
+        foreach (var url in candidates.Select(YouTubeBrand.Image).OfType<string>().Distinct())
+        {
+            try
+            {
+                using var response = await client.GetAsync(url, token).ConfigureAwait(false);
+                var mime = response.Content.Headers.ContentType?.MediaType;
+                if (response.IsSuccessStatusCode && mime is "image/jpeg" or "image/png" or "image/webp")
+                    return (await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false), mime);
+            }
+            catch (HttpRequestException) { }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
+        }
+        return null;
+    }
+
     private const string MarkPlayed = "Emby.Server.MediaEncoding.Api.MarkPlayedItem";
     private const string MarkUnplayed = "Emby.Server.MediaEncoding.Api.MarkUnplayedItem";
 
@@ -257,7 +275,23 @@ internal static partial class PersonalYouTubeItemListGate
                 .Where(item => MatchesPlayed(item, query));
             writer = Json(Page(rows, query.StartIndex ?? 0, query.Limit, query.SortBy, Descending(query)));
         }
-        else if (route == "Emby.Api.UserLibrary.GetItem") writer = Json(Item(node));
+        else if (route == "Emby.Api.UserLibrary.GetItem")
+        {
+            var detail = Item(node);
+            if (node.Video != null)
+            {
+                detail.UserData.LastPlayedDate = remote.LastStart(tree, node);
+                detail.SeriesName = node.Brand?.Name ?? node.Details?.Author;
+                if (!androidTv && tv == null && node.Image != null)
+                {
+                    detail.BackdropImageTags = new[] { node.Id };
+                    // Only the large detail poster needs the full-size image.
+                    // Keep grids and signed Android TV thumbnail tags unchanged.
+                    if (node.Details?.LargeImage != null) detail.ImageTags[ImageType.Primary] = "detail-" + node.Id;
+                }
+            }
+            writer = Json(detail);
+        }
         else if (route == "Emby.Api.Library.GetAncestors")
         {
             var ancestors = new List<BaseItemDto>();
@@ -276,12 +310,12 @@ internal static partial class PersonalYouTubeItemListGate
         }
         else if (imageRequest)
         {
-            if (!Uri.TryCreate(node.Image, UriKind.Absolute, out var uri) || uri.Scheme != "https" || !uri.IsDefaultPort
-                || uri.Host is not ("i.ytimg.com" or "yt3.ggpht.com" or "yt3.googleusercontent.com")) throw Missing();
-            using var image = await (remote.ImageClient ?? Images).GetAsync(uri, request.CancellationToken).ConfigureAwait(false);
-            var mime = image.Content.Headers.ContentType?.MediaType;
-            if (!image.IsSuccessStatusCode || mime is not ("image/jpeg" or "image/png" or "image/webp")) throw Missing();
-            writer = _results!.GetResult(request, await image.Content.ReadAsByteArrayAsync(request.CancellationToken).ConfigureAwait(false), mime, headers);
+            var backdrop = dto.GetType().GetProperty("Type")?.GetValue(dto)?.ToString() == "Backdrop";
+            var large = backdrop || request.QueryString["Tag"] == "detail-" + node.Id;
+            var candidates = new[] { backdrop ? node.Brand?.Banner : null, large ? node.Details?.LargeImage : null, node.Image };
+            var image = await ReadImage(remote.ImageClient ?? Images, candidates, request.CancellationToken).ConfigureAwait(false);
+            if (image == null) throw Missing();
+            writer = _results!.GetResult(request, image.Value.Bytes, image.Value.Mime, headers);
         }
         else if (!playback) writer = Json(new QueryResult<BaseItemDto> { Items = Array.Empty<BaseItemDto>() });
         else throw Missing();

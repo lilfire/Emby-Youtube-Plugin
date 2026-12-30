@@ -686,7 +686,7 @@ namespace Emby.YouTubePlugin
                     // Resolve handles via channels?forHandle instead of
                     // search.list — cheaper and more exact.
                     var handle = query.TrimStart('@');
-                    var url = $"{ApiBase}/channels?part=snippet,contentDetails&forHandle={Uri.EscapeDataString(handle)}&key={Uri.EscapeDataString(apiKey)}";
+                    var url = $"{ApiBase}/channels?part=snippet,contentDetails,brandingSettings,statistics&forHandle={Uri.EscapeDataString(handle)}&key={Uri.EscapeDataString(apiKey)}";
                     using var doc = await TryGetCachedJsonAsync(url, ct, ChannelDetailsCacheTtlMs).ConfigureAwait(false);
                     if (doc == null) return (null, null, null, null);
 
@@ -696,6 +696,7 @@ namespace Emby.YouTubePlugin
                         && items2.GetArrayLength() > 0)
                     {
                         var ch = items2[0];
+                        YouTubeChannel.RememberSharedBrand(ch);
                         var channelId = GetString(ch, "id");
                         var name = GetNestedString(ch, "snippet", "title");
                         var thumb = GetBestThumbnail(ch);
@@ -728,7 +729,7 @@ namespace Emby.YouTubePlugin
         private static async Task<(string? id, string? name, string? thumb, string? uploadsPlaylistId)>
             GetChannelByIdAsync(string apiKey, string channelId, CancellationToken ct)
         {
-            var url = $"{ApiBase}/channels?part=snippet,contentDetails&id={Uri.EscapeDataString(channelId)}&key={Uri.EscapeDataString(apiKey)}";
+            var url = $"{ApiBase}/channels?part=snippet,contentDetails,brandingSettings,statistics&id={Uri.EscapeDataString(channelId)}&key={Uri.EscapeDataString(apiKey)}";
             using var doc = await TryGetCachedJsonAsync(url, ct, ChannelDetailsCacheTtlMs).ConfigureAwait(false);
             if (doc == null) return (channelId, null, null, null);
 
@@ -738,6 +739,7 @@ namespace Emby.YouTubePlugin
                 && items.GetArrayLength() > 0)
             {
                 var ch = items[0];
+                YouTubeChannel.RememberSharedBrand(ch);
                 var name = GetNestedString(ch, "snippet", "title");
                 var thumb = GetBestThumbnail(ch);
                 string? uploadsId = null;

@@ -32,6 +32,8 @@ internal sealed class PersonalYouTubeStore
         public string[] Channels { get; set; } = Array.Empty<string>();
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, HashSet<string>>? PlayedVideos { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, Dictionary<string, DateTimeOffset>>? LastStarts { get; set; }
         public string? EncryptedApiKey { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DailyUsage? Usage { get; set; }
@@ -103,6 +105,7 @@ internal sealed class PersonalYouTubeStore
             doc.Current.State = "Deleted";
             doc.HideShorts = false;
             doc.Current.PlayedVideos = null;
+            doc.Current.LastStarts = null;
             doc.Current.EncryptedApiKey = null;
             doc.Current.Usage = null;
             doc.Current.PendingApiKey = null;
@@ -204,6 +207,9 @@ internal sealed class PersonalYouTubeStore
             if (doc.Current.PlayedVideos is { } played)
                 foreach (var removed in played.Keys.Except(doc.Current.Channels).ToArray())
                     played.Remove(removed);
+            if (doc.Current.LastStarts is { } history)
+                foreach (var removed in history.Keys.Except(doc.Current.Channels).ToArray())
+                    history.Remove(removed);
             if (clearApiKey || apiKey != null)
             {
                 if (clearApiKey || apiKey != retainedKey) doc.Current.Usage = null;
@@ -258,6 +264,7 @@ internal sealed class PersonalYouTubeStore
         doc.Current.State = "Deleted";
         doc.HideShorts = false;
         doc.Current.PlayedVideos = null;
+        doc.Current.LastStarts = null;
         doc.Current.Channels = Array.Empty<string>();
         doc.Current.EncryptedApiKey = null;
         doc.Current.Usage = null;
@@ -295,6 +302,28 @@ internal sealed class PersonalYouTubeStore
     {
         using var scope = _storage.Enter();
         return CurrentDocument(request)?.Current.PlayedVideos;
+    }
+
+    internal DateTimeOffset? LastStart(Prepared request, string channel, string video)
+    {
+        using var scope = _storage.Enter();
+        return CurrentDocument(request)?.Current.LastStarts?.GetValueOrDefault(channel) is { } dates
+            && dates.TryGetValue(video, out var date) ? date : null;
+    }
+
+    // Playback starts are independent of the user's manual played/unplayed marks.
+    internal void RecordStart(Prepared request, string channel, string video, Func<bool> currentTree)
+    {
+        using var scope = _storage.Enter();
+        var doc = CurrentDocument(request);
+        if (doc == null || !currentTree() || !doc.Current.Channels.Contains(channel)) return;
+        var history = doc.Current.LastStarts ??= new();
+        if (!history.TryGetValue(channel, out var dates)) history[channel] = dates = new();
+        var now = DateTimeOffset.UtcNow;
+        if (dates.TryGetValue(video, out var last) && now - last < TimeSpan.FromSeconds(5)) return;
+        dates[video] = now;
+        if (dates.Count > 500) dates.Remove(dates.MinBy(pair => pair.Value).Key);
+        Replace(ProfilePath(request.OwnerUserId), JsonSerializer.SerializeToUtf8Bytes(doc));
     }
 
     // Like quota usage, marks are private metadata, not a settings revision.

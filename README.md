@@ -56,6 +56,32 @@ The plugin saves these marks in your private profile across refreshes and
 restarts. Removing a channel clears its marks. Deleting the profile clears all
 personal marks.
 
+### YouTube video details in Emby Web
+
+The detail page shows the uploader, publication date, engagement counts and a
+separate description. Available channel artwork, subscriber count, category,
+language and YouTube links come from the existing catalog requests. Shared
+artwork may load from YouTube's image CDN. Personal artwork uses the existing
+authenticated Emby image route. If a banner or high-resolution image is
+unavailable, the page can fall back to the video thumbnail.
+
+**More from** uses Emby's horizontal card list to show up to 16 other videos
+in the user's accessible channel listing, newest first. It skips the current
+video and duplicates. Videos opened from a mixed feed need a matching saved
+channel for this row. Opening a detail page makes no YouTube Data API calls.
+After a server restart, some shared metadata is available only after the
+next channel refresh.
+
+Personal videos keep the latest reported playback start for up to 500 videos
+per channel in the owner's private profile. Manual played marks are independent.
+Removing a channel or deleting the profile clears its playback dates.
+
+The layout was tested with Emby Web 4.10.1.0. If the expected item module
+hooks are missing, the plugin leaves the module unchanged. Native TV clients
+use their own layouts.
+
+### Earlier alpha builds
+
 Earlier alpha builds created local libraries. Keep their access controls
 installed until any existing libraries have been removed and cleanup verified.
 The deployment and playback reports below describe those older builds.

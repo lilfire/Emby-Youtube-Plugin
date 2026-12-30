@@ -13,7 +13,7 @@ namespace Emby.YouTubePlugin
         private record VideoMeta(
             string? Overview, DateTime? Premiere, int? Year,
             long? RuntimeTicks, string? ThumbUrl, DateTime CachedAt,
-            string? OriginalLang = null);
+            YouTubeVideoDetails? Details = null);
 
         private static readonly ConcurrentDictionary<string, VideoMeta> MetaCache = new();
         private static readonly ConcurrentDictionary<string, ShortsPageCacheEntry> ShortsPageCache = new(StringComparer.Ordinal);

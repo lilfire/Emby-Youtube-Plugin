@@ -86,7 +86,8 @@ namespace Emby.YouTubePlugin
 
         private static List<ChannelItemInfo> ExtractTrendingVideos(
             JsonDocument doc,
-            string? effectiveRegion = null, bool personal = false)
+            string? effectiveRegion = null, bool personal = false,
+            Dictionary<string, YouTubeVideoDetails>? privateDetails = null)
         {
             var list = new List<ChannelItemInfo>();
             if (!doc.RootElement.TryGetProperty("items", out var items)
@@ -139,10 +140,6 @@ namespace Emby.YouTubePlugin
                 var thumb = YouTubeApi.GetStableVideoThumbnailUrl(
                     videoId,
                     YouTubeApi.GetBestThumbnail(el));
-
-                // Harmless language hint for the watch URL.
-                var origLang = YouTubeApi.GetNestedString(el, "snippet", "defaultAudioLanguage")
-                            ?? YouTubeApi.GetNestedString(el, "snippet", "defaultLanguage");
 
                 // Runtime.
                 var duration = YouTubeApi.GetNestedString(el, "contentDetails", "duration");
@@ -212,8 +209,11 @@ namespace Emby.YouTubePlugin
                     MediaSources = MakeMediaSources(videoId, isLive, playerHints: personal)
                 };
 
+                var details = YouTubeVideoDetails.Read(el, statsLine);
                 if (!personal)
-                    MetaCache[itemId] = new VideoMeta(overview, premiere, premiere?.Year, ts?.Ticks, thumb, DateTime.UtcNow, origLang);
+                    MetaCache[itemId] = new VideoMeta(overview, premiere, premiere?.Year, ts?.Ticks, thumb, DateTime.UtcNow, details);
+                else if (privateDetails != null)
+                    privateDetails[videoId] = details;
                 list.Add(info);
             }
             return list;

@@ -97,6 +97,14 @@ try
     Check("Marks are persistent, private and revision neutral", recreated.ReadPlayed(snapshot)![channel].SetEquals(videoIds)
         && store.ReadPlayed(store.Prepare(b)) == null && store.IsCurrent(snapshot)
         && !JsonSerializer.Serialize(store.Read(a)).Contains(videoIds[0]));
+    Check("Manual marks do not invent playback dates", recreated.LastStart(snapshot, channel, videoIds[0]) == null);
+    store.RecordStart(snapshot, channel, videoIds[0], () => false);
+    Check("Old listing cannot record playback", store.LastStart(snapshot, channel, videoIds[0]) == null);
+    store.RecordStart(snapshot, channel, videoIds[0], () => true);
+    Check("Playback dates are private, durable and revision neutral",
+        recreated.LastStart(snapshot, channel, videoIds[0]) != null
+        && recreated.LastStart(snapshot, channel, videoIds[1]) == null
+        && recreated.LastStart(store.Prepare(b), channel, videoIds[0]) == null && recreated.IsCurrent(snapshot));
     var markedProfile = File.ReadAllText(aFile);
     store.SetPlayed(snapshot, channel, videoIds, true, () => true, default);
     Check("Repeated marks preserve stored data", File.ReadAllText(aFile) == markedProfile);

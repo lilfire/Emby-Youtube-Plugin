@@ -77,7 +77,7 @@ public sealed class PersonalYouTubeLimitsView
     public int VideosPerChannel { get; set; }
 }
 
-public sealed class PersonalYouTubeService : IService, IRequiresRequest
+public sealed partial class PersonalYouTubeService : IService, IRequiresRequest
 {
     private readonly IAuthorizationContext _authorization;
     private readonly PersonalYouTubeStore _store;

@@ -128,6 +128,7 @@ internal static class PersonalYouTubeSessionGate
         internal readonly HashSet<string> Sources = new(StringComparer.Ordinal);
         internal readonly HashSet<SessionInfo> VisibleSessions = new();
         internal SessionInfo? Target;
+        internal string? PersonalStart;
         internal Context(IRequest request, User? user, string token, bool cleanup, bool metadata)
         { Request = request; UserId = user?.Id; UserInternalId = user?.InternalId ?? 0; Token = token;
           Cleanup = cleanup; Metadata = metadata; Previous = Current.Value; }
@@ -210,6 +211,9 @@ internal static class PersonalYouTubeSessionGate
                 if (!string.IsNullOrEmpty(claim) && (user == null || !Guid.TryParse(claim, out var id) || id != user.Id)) throw Missing();
                 if (dto.GetType().Name == "AddUserToSession" && SessionReferences(context.Target).Any(source => _access!.DecideReference(source, null) != Access.Unknown)
                     && (!Guid.TryParse(Get(dto, "UserId") as string, out var added) || added != user?.Id)) throw Missing();
+                if (dto.GetType().Name is "ReportPlaybackStart" or "OnPlaybackStart"
+                    && Get(dto, "ItemId") is string video && PersonalYouTubeRemote.Virtual(video))
+                    context.PersonalStart = video;
                 if (report && user != null && PersonalYouTubeJobs.Current?.Remote is { Tv: { } tv } remote)
                 {
                     if (cleanup && Get(dto, "PlaySessionId") is string playback)
@@ -243,6 +247,11 @@ internal static class PersonalYouTubeSessionGate
         {
             result = await task.ConfigureAwait(false);
             if (!context.Allowed()) throw Missing();
+            if (context.PersonalStart is { } id && context.CurrentUser() is { } user)
+            {
+                try { PersonalYouTubeJobs.Current?.Remote?.RecordStart(user, id); }
+                catch (Exception) { YouTubeChannel.LogPublic("[YT] Could not save the last playback date."); }
+            }
             if (result == null) return null!;
             PersonalYouTubeItemListGate.RegisterWriter(result, context.UserId ?? ServerOwner, context.Allowed);
             return result;

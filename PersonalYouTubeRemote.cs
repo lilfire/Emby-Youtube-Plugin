@@ -13,9 +13,10 @@ public partial class YouTubeChannel
 {
     // Use the same video DTO mapper and official watch sources as public
     // content. Personal responses must never populate the shared meta cache.
-    internal static List<ChannelItemInfo> MapPersonalVideos(JsonDocument details, HashSet<string> playable)
+    internal static List<ChannelItemInfo> MapPersonalVideos(JsonDocument details, HashSet<string> playable,
+        Dictionary<string, YouTubeVideoDetails>? detailsById = null)
     {
-        var videos = ExtractTrendingVideos(details, personal: true);
+        var videos = ExtractTrendingVideos(details, personal: true, privateDetails: detailsById);
         videos.RemoveAll(item => !playable.Contains(item.ProviderIds["YouTube"])
             || item.Id.StartsWith(LivePrefix, StringComparison.Ordinal));
         return videos;
@@ -41,7 +42,7 @@ internal sealed partial class PersonalYouTubeCatalog
         => YouTubeChannel.WithoutShortsAsync(videos, ReferenceEquals(_client, Client) ? null : _client, token);
 
     internal async Task<ChannelItemInfo[]> DetailsAsync(PersonalYouTubeStore.Prepared snapshot,
-        Page page, CancellationToken token)
+        Page page, CancellationToken token, Dictionary<string, YouTubeVideoDetails>? detailsById = null)
     {
         if (page.Videos.Length == 0) return Array.Empty<ChannelItemInfo>();
         var ids = page.Videos.Select(v => v.Id).ToArray();
@@ -59,7 +60,7 @@ internal sealed partial class PersonalYouTubeCatalog
                 || (status.TryGetProperty("embeddable", out var embed) && embed.ValueKind == JsonValueKind.False)) continue;
             playable.Add(id);
         }
-        var videos = YouTubeChannel.MapPersonalVideos(details, playable);
+        var videos = YouTubeChannel.MapPersonalVideos(details, playable, detailsById);
         var mapped = videos.ToDictionary(item => item.ProviderIds["YouTube"], StringComparer.Ordinal);
         return ids.Where(mapped.ContainsKey).Select(id => mapped[id]).ToArray();
     }
@@ -71,7 +72,7 @@ internal sealed partial class PersonalYouTubeCatalog
 internal sealed class PersonalYouTubeRemote
 {
     internal sealed record Node(string Id, string? Parent, string Name, string? Image, ChannelItemInfo? Video,
-        string ChannelId, int? Children = null);
+        string ChannelId, int? Children = null, YouTubeBrand? Brand = null, YouTubeVideoDetails? Details = null);
     // Retain at most one per-channel limit for each view. A null Regular list
     // has not been classified yet. An empty one has no visible videos.
     internal sealed record Listing(Node Folder, Node[] All, Node[]? Regular);
@@ -185,6 +186,16 @@ internal sealed class PersonalYouTubeRemote
         return _store.SetPlayed(tree.Identity, node.ChannelId, videos, played,
             () => ReferenceEquals(For(tree.Identity.OwnerUserId), tree), token);
     }
+    internal DateTimeOffset? LastStart(Tree tree, Node node) =>
+        _store.LastStart(tree.Identity, node.ChannelId, node.Id);
+
+    internal void RecordStart(User user, string id)
+    {
+        if (Root is not { } root || For(user.Id) is not { } tree || !tree.Items.TryGetValue(id, out var node)
+            || node.Video == null || !Allowed(tree, user, root)) return;
+        _store.RecordStart(tree.Identity, node.ChannelId, node.Id, () => ReferenceEquals(For(user.Id), tree));
+    }
+
     internal void Invalidate(Guid owner, long revision)
     {
         if (_trees.TryGetValue(owner, out var tree) && tree.Identity.Revision != revision)
@@ -319,6 +330,8 @@ internal sealed class PersonalYouTubeRemote
         var folder = Id(snapshot.GenerationId, channel);
         var all = new Dictionary<string, Node>(StringComparer.Ordinal);
         var visible = snapshot.HideShorts ? new Dictionary<string, Node>(StringComparer.Ordinal) : all;
+        YouTubeBrand? brand = null;
+        var details = new Dictionary<string, YouTubeVideoDetails>(StringComparer.Ordinal);
         void Append(Dictionary<string, Node> target, IEnumerable<ChannelItemInfo> videos)
         {
             foreach (var video in videos)
@@ -326,7 +339,8 @@ internal sealed class PersonalYouTubeRemote
                 if (target.Count == limit) break;
                 var id = Id(snapshot.GenerationId, channel + "/" + video.ProviderIds["YouTube"]);
                 if (!all.TryGetValue(id, out var node))
-                    node = new(id, folder, video.Name, video.ImageUrl, video, channel);
+                    node = new(id, folder, video.Name, video.ImageUrl, video, channel,
+                        Brand: brand, Details: details.GetValueOrDefault(video.ProviderIds["YouTube"]));
                 target.TryAdd(id, node);
             }
         }
@@ -338,7 +352,9 @@ internal sealed class PersonalYouTubeRemote
             var page = await _catalog.ReadPageAsync(snapshot, channel, next, token).ConfigureAwait(false);
             name ??= page.Name;
             thumbnail ??= page.Thumbnail;
-            var batch = await _catalog.DetailsAsync(snapshot, page, token).ConfigureAwait(false);
+            brand ??= page.Brand;
+            details.Clear();
+            var batch = await _catalog.DetailsAsync(snapshot, page, token, details).ConfigureAwait(false);
             Append(all, batch);
             if (snapshot.HideShorts)
                 Append(visible, await _catalog.WithoutShortsAsync(batch, token).ConfigureAwait(false));

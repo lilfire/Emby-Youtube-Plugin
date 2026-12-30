@@ -315,6 +315,9 @@ namespace Emby.YouTubePlugin
             if (normalizedResourceName.EndsWith("app.js", StringComparison.OrdinalIgnoreCase))
                 return PatchAppJs(source);
 
+            if (IsItemResource(normalizedResourceName))
+                return PatchItemDetails(source);
+
             if (IsVideoOsdResource(normalizedResourceName))
                 return PatchVideoOsd(source);
 
@@ -325,6 +328,29 @@ namespace Emby.YouTubePlugin
                 return PatchWebViewPlayer(source);
 
             return PatchIframePlayer(source);
+        }
+
+        internal static string PatchItemDetails(string source)
+        {
+            // Both entry points must match. Leave other Emby builds intact.
+            const string anchor = "function onDataFetched(responses,signal){";
+            const string render = "return onDataFetched.call(instance,responses,signal)";
+            const string extras = "return apiClient.getSpecialFeatures(apiClient.getCurrentUserId(),item.Id,{Fields:this.getRequestedItemFields()+\",PrimaryImageAspectRatio\"},signal)";
+            bool Unique(string token)
+            {
+                var first = source.IndexOf(token, StringComparison.Ordinal);
+                return first >= 0 && first == source.LastIndexOf(token, StringComparison.Ordinal);
+            }
+            if (source.Contains("function ytFetchDetails(", StringComparison.Ordinal)
+                || !Unique(anchor) || !Unique(render) || !Unique(extras)) return source;
+
+            var assembly = typeof(DashboardYouTubePlayerInterceptor).Assembly;
+            using var stream = assembly.GetManifestResourceStream("Emby.YouTubePlugin.Configuration.YouTubeDetails.js");
+            if (stream == null) return source;
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            return source.Replace(render, "return ytFetchDetails(instance,apiClient,responses,signal)", StringComparison.Ordinal)
+                .Replace(extras, "return ytMoreFromChannel(apiClient,item,{Fields:this.getRequestedItemFields()+\",PrimaryImageAspectRatio\"},signal)", StringComparison.Ordinal)
+                .Replace(anchor, "\n" + reader.ReadToEnd() + "\n" + anchor, StringComparison.Ordinal);
         }
 
         private static string PatchVideoOsd(string source)
@@ -398,6 +424,9 @@ namespace Emby.YouTubePlugin
             }
 
             var token = $"?{PluginCacheQueryPart}&ext=.js";
+
+            patched = patched.Replace("controller:\"item/item.js\",controllerType:\"module\"",
+                $"controller:\"item/item.js{token}\",controllerType:\"module\"", StringComparison.Ordinal);
 
             // The OSD controller is loaded through Emby.importModule, which accepts a normal module URL with a query string.
             if (!patched.Contains($"videoosd/videoosd.js{token}", StringComparison.Ordinal))
@@ -1004,7 +1033,7 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
 
         private static bool IsTargetResource(string? resourceName)
         {
-            // Intercept only the YouTube player modules plus app.js' small
+            // Intercept only the player and item modules plus the small app.js
             // player-registration block. index.html and apploader.js stay under
             // Emby's original generation path.
             var normalized = NormalizeResourceName(resourceName);
@@ -1012,9 +1041,13 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
                    || normalized.EndsWith("modules/youtubeplayer/plugin.js", StringComparison.OrdinalIgnoreCase)
                    || normalized.EndsWith("modules/youtubeplayer/plugin_webview.js", StringComparison.OrdinalIgnoreCase)
                    || IsPlaybackManagerResource(normalized)
+                   || IsItemResource(normalized)
                    || IsVideoOsdResource(normalized)
                    || IsEmbedResource(normalized);
         }
+
+        private static bool IsItemResource(string resourceName) =>
+            string.Equals(resourceName, "item/item.js", StringComparison.OrdinalIgnoreCase);
 
         private static bool IsVideoOsdResource(string? resourceName) =>
             NormalizeResourceName(resourceName)
@@ -1060,7 +1093,7 @@ function ytPluginDisposePlayback20260908(instance,triggerStopped){
         private static string PluginVersion =>
             typeof(DashboardYouTubePlayerInterceptor).Assembly.GetName().Version?.ToString() ?? "0.0.0.0";
 
-        private const string DashboardPatchRevision = "20260919-youtube-web-caption-route-v15";
+        private const string DashboardPatchRevision = "20261230-youtube-details-v16";
 
         private static string PluginCacheQueryPart =>
             $"ytplugin={PluginVersion}&ytpatch={DashboardPatchRevision}";

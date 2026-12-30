@@ -444,17 +444,20 @@ namespace Emby.YouTubePlugin
                                 batchItem.MediaSources = MakeMediaSources(rawId, false);
                             }
 
-                            // Audio language hint for the watch URL.
-                            var origLang = YouTubeApi.GetNestedString(detail, "snippet", "defaultAudioLanguage")
-                                        ?? YouTubeApi.GetNestedString(detail, "snippet", "defaultLanguage");
-
+                            // The playlist owner can differ from the uploader.
+                            var display = YouTubeVideoDetails.Read(detail, statsLine);
+                            if (!string.IsNullOrWhiteSpace(display.Author))
+                            {
+                                batchItem.SeriesName = display.Author;
+                                batchItem.Studios = new List<string> { display.Author };
+                            }
                             // Cache the enriched metadata so later folder loads are cheap.
                             MetaCache[batchItem.Id] = new VideoMeta(
                                 overview, premiere, premiere?.Year,
                                 isLiveOrUpcoming ? null : ts?.Ticks,
                                 batchItem.ImageUrl,
                                 DateTime.UtcNow,
-                                origLang);
+                                display);
                         }
                     }
                 }

@@ -13,6 +13,7 @@ internal sealed partial class PersonalYouTubeCatalog
     {
         internal string? Name { get; init; }
         internal string? Thumbnail { get; init; }
+        internal YouTubeBrand? Brand { get; init; }
     }
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
         { Timeout = Timeout.InfiniteTimeSpan };
@@ -50,7 +51,7 @@ internal sealed partial class PersonalYouTubeCatalog
             throw new ArgumentException("Invalid YouTube page token.");
 
         // The shared credential does not change the owner's channel list or cache.
-        using var channel = await ReadAsync("channels?part=contentDetails,snippet&id="
+        using var channel = await ReadAsync("channels?part=contentDetails,snippet,brandingSettings,statistics&id="
             + Uri.EscapeDataString(channelId), current, cancellationToken).ConfigureAwait(false);
         var items = channel.RootElement.GetProperty("items");
         if (items.GetArrayLength() != 1 || items[0].GetProperty("id").GetString() != channelId)
@@ -87,7 +88,8 @@ internal sealed partial class PersonalYouTubeCatalog
         return new(current.OwnerUserId, current.CollectionId, current.GenerationId, current.Revision,
             current.KeyRevision, channelId, result.ToArray(), next) {
             Name = YouTubeApi.GetNestedString(items[0], "snippet", "title"),
-            Thumbnail = YouTubeApi.GetBestThumbnail(items[0])
+            Thumbnail = YouTubeApi.GetBestThumbnail(items[0]),
+            Brand = YouTubeBrand.Read(items[0])
         };
     }
 
