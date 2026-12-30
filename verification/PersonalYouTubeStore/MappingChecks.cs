@@ -16,8 +16,9 @@ internal static class MappingChecks
 
     private static void CheckPages(Action<string, bool> check)
     {
-        // Snapshot of all template aliases at 184ddab, in registration order.
+        // The text guide uses a new cache key. Preserve all earlier aliases in order.
         var templates = new[] {
+            "YouTubeConfiguration-settings8",
             "YouTubeConfiguration-settings7", "YouTubePersonalSettings-settings6",
             "YouTubeConfiguration-settings6", "YouTubeConfiguration-settings5",
             "YouTubeConfiguration-latest1", "YouTubeConfiguration-settings4",
@@ -32,10 +33,10 @@ internal static class MappingChecks
         var expected = templates.SelectMany(name => new[] {
             name, name.Contains('-') ? name.Replace("-", "js-") : name + "js"
         });
-        check("All 36 page names resolve in their original order", pages.Select(p => p.Name).SequenceEqual(expected));
+        check("New guide and 36 earlier page names resolve in order", pages.Select(p => p.Name).SequenceEqual(expected));
         check("Only current templates add menu links", pages.Where(p => p.EnableInMainMenu).Single() == pages[0]
-            && pages.Where(p => p.EnableInUserMenu).Single() == pages[2]
-            && new[] { pages[0], pages[2] }.All(p => p.MenuIcon == "ondemand_video" && p.DisplayName == "YouTube"));
+            && pages.Where(p => p.EnableInUserMenu).Single() == pages[4]
+            && new[] { pages[0], pages[4] }.All(p => p.MenuIcon == "ondemand_video" && p.DisplayName == "YouTube"));
         check("All page aliases resolve to embedded content", pages.Select((page, index) =>
         {
             var name = templates[index / 2].Split('-')[0];
@@ -43,6 +44,18 @@ internal static class MappingChecks
             using var stream = typeof(Plugin).Assembly.GetManifestResourceStream(expectedPath);
             return page.EmbeddedResourcePath == expectedPath && stream is { Length: > 0 };
         }).All(found => found));
+        var assembly = typeof(Plugin).Assembly;
+        using var html = new StreamReader(assembly.GetManifestResourceStream(pages[0].EmbeddedResourcePath)!);
+        using var js = new StreamReader(assembly.GetManifestResourceStream(pages[1].EmbeddedResourcePath)!);
+        var content = html.ReadToEnd();
+        check("Text guide links to Google Cloud and uses the current controller",
+            content.Contains("configurationpage?name=" + pages[1].Name + "\"")
+            && content.Contains("https://console.cloud.google.com/apis/library/youtube.googleapis.com")
+            && content.Contains("https://console.cloud.google.com/apis/credentials")
+            && content.Contains("Back to settings") && content.Contains("Save key"));
+        check("Setup no longer embeds or requests guide images",
+            !content.Contains("data-guide-image") && !js.ReadToEnd().Contains("GuideImage")
+            && !assembly.GetManifestResourceNames().Any(n => n.Contains(".Configuration.guide.")));
     }
 
     private static void CheckMetadata(Action<string, bool> check)

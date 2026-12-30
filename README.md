@@ -51,6 +51,11 @@ sync YouTube watch history.
    line breaks.
 4. Wait for **Saved**, then open **YouTube** in Emby.
 
+![Shared Content with two channels, a saved search and a playlist that refreshes automatically](docs/screenshots/shared-content.png)
+
+*The screenshots show this branch's settings pages rendered locally with
+Emby Web 4.10.1.0 components and sample data.*
+
 | What to add | Accepted input |
 | --- | --- |
 | Channel | A handle such as `@NASA`, a channel ID starting with `UC`, or a channel link |
@@ -63,13 +68,9 @@ controls the number of videos per channel, playlist or search. The default
 is 50 and the range is 1–150. The channel limit also applies to personal channels.
 
 <details>
-<summary>Setup guide screenshots</summary>
+<summary>View the built-in Setup Guide</summary>
 
-![Setup guide, step 1](docs/screenshots/setup%201.png)
-![Setup guide, step 2](docs/screenshots/setup%202.png)
-![Setup guide, step 3](docs/screenshots/setup%203.png)
-![Setup guide, step 4](docs/screenshots/setup%204.png)
-![Setup guide, step 5](docs/screenshots/setup%205.png)
+![Five steps to enable the YouTube API, create and restrict a key, save it in Emby and try a channel](docs/screenshots/setup-guide.png)
 
 </details>
 
@@ -91,6 +92,13 @@ settings page uses Norwegian labels.
    channel or a personal API key.
 4. Select **Lagre**. Your channels appear in the YouTube view as their listings
    finish loading.
+
+<details>
+<summary>View a channel search and the viewer's saved channels</summary>
+
+![Personal YouTube showing a viewer's quota, Hide Shorts, a search for Nordlys and two saved channels](docs/screenshots/personal-channels.png)
+
+</details>
 
 Personal channels use the server key unless you save a personal key. See
 [quota sharing](#quota) for how this affects your allowance. Personal videos
@@ -128,6 +136,13 @@ On Emby 4.10+, open **Server settings → YouTube → Appearance**.
   channel its own folder and Home row.
 - Turn both options off to restore the previous **Latest Media** settings.
 
+<details>
+<summary>View the settings for a single Latest YouTube row</summary>
+
+![Appearance with Show Latest YouTube on Home enabled and individual channel rows disabled](docs/screenshots/appearance.png)
+
+</details>
+
 ### Watched status
 
 **Shared channels.** A channel and its Videos, Shorts or Live folders count
@@ -164,15 +179,6 @@ Native TV apps use their own layouts. Resume, player cleanup and the request
 to start with captions off depend on the client. If the expected Emby Web
 item module is unavailable, the plugin leaves it unchanged.
 
-<details>
-<summary>Emby browsing screenshots</summary>
-
-![YouTube folders in Emby](docs/screenshots/Root%20Folder.png)
-![Channel folders](docs/screenshots/channel%20folder.png)
-![Trending videos](docs/screenshots/trending%20videos.png)
-
-</details>
-
 ## Refresh schedule
 
 - **Shared channels.** Set Emby's **Refresh Internet Channels** scheduled
@@ -201,6 +207,13 @@ orders use the search allowance.
 | **Manual** reserve | Lets the administrator specify separate amounts for API units and searches. |
 | **Equal** distribution | Divides the remaining quota equally among eligible accounts using the server key. |
 | **Weighted** distribution | A weight of 2 receives twice the share of 1. A weight of 0 blocks further personal use of the server key. |
+
+<details>
+<summary>View an example with three accounts and a weighted quota</summary>
+
+![Server quota distribution with an automatic reserve and three accounts weighted 2, 1 and 1](docs/screenshots/server-quota.png)
+
+</details>
 
 A saved personal key takes priority. If YouTube rejects it, the plugin does
 not retry with the server key. Removing a personal key restores eligibility
@@ -245,11 +258,11 @@ Run the standard regression suite from PowerShell with the following command.
 ./verification/Run-Regression.ps1
 ```
 
-The [refactor regression report](verification/Regression/REPORT.md) records
-21 passing steps for code revision `94cb730`, including a clean build,
-compatibility checks and stress tests. The run used real Emby 4.10.1.0
-assemblies and dashboard modules with simulated sessions and providers.
-It did not exercise a running server, live Google account, Linux or physical
+The [regression report](verification/Regression/REPORT.md) covers the original
+refactor and the [text-only Setup Guide](verification/Regression/REPORT.md#follow-up-for-the-text-only-setup-guide).
+All 20 selected steps passed for the guide update. The tests used real Emby
+4.10.1.0 assemblies and dashboard modules with simulated sessions and providers.
+They did not exercise a running server, live Google account, Linux or physical
 TV clients.
 
 - [Architecture and source map](docs/architecture.md)

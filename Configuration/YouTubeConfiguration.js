@@ -108,25 +108,6 @@ define([
         }
     }
 
-    function pluginUrl(path) {
-        const apiClient = client();
-        if (apiClient && apiClient.getUrl) {
-            return apiClient.getUrl(path);
-        }
-
-        return path.charAt(0) === '/' ? path : '/' + path;
-    }
-
-    function setGuideImages(view) {
-        const images = view.querySelectorAll('[data-guide-image]');
-        images.forEach(img => {
-            const name = img.getAttribute('data-guide-image');
-            if (name && !img.getAttribute('src')) {
-                img.src = pluginUrl('YouTubePlugin/GuideImage/' + encodeURIComponent(name));
-            }
-        });
-    }
-
     function populateTrendingRegions(view, regionResult, selectedValue) {
         const select = field(view, 'selectTrendingRegion');
         if (!select) {
@@ -272,7 +253,6 @@ define([
                 const show = el('setupGuidePage').hidden;
                 el('settingsPage').hidden = show;
                 el('setupGuidePage').hidden = !show;
-                if (show) setGuideImages(this.view);
                 el('guideToggle').textContent = show ? 'Back to settings' : 'Setup Guide';
                 el('guideToggle').scrollIntoView({ block: 'center' });
             };

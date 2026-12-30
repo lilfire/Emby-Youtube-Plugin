@@ -115,7 +115,8 @@ namespace Emby.YouTubePlugin
                 });
             }
 
-            Register(admin, "-settings7", current: true);
+            Register(admin, "-settings8", current: true);
+            Register(admin, "-settings7");
             Register(personal, "-settings6", current: true);
             Register(admin, "-settings6");
             Register(admin, "-settings5");

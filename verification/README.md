@@ -30,10 +30,16 @@ checkout and the system directory of Emby Server 4.10.1.0 for Windows.
 ```
 
 The paths are optional and resolved from the caller's current directory.
-The baseline check loads code from the specified DLL. Use a known build with
-the same resource line endings. To reproduce the pre-refactor comparison,
-build `Emby.YouTubePlugin.csproj` directly at `184ddab` in a separate worktree.
-That revision's solution omits the event adapter.
+The baseline check loads code from the specified DLL. Use a trusted build
+with the same embedded resources and line endings. Builds from before the
+text-only Setup Guide include a retired image service and seven extra PNGs,
+so a strict comparison across that change will fail. Omit `-BaselinePlugin`
+when checking the new guide against Emby alone.
+
+To reproduce the [original refactor comparison](Regression/REPORT.md), run
+the script at `94cb730` against a baseline built in a separate worktree at
+`184ddab`. Build the baseline `Emby.YouTubePlugin.csproj` directly because
+that revision's solution omits the event adapter.
 
 - `-BaselinePlugin` compares exported types and members, manifest names and
   non-DLL resource bytes. With `-DashboardPath` it also compares the output of

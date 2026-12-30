@@ -2,8 +2,8 @@
 
 Run on 30 December 2026 from a clean, detached Windows x64 worktree named
 `endtest`. The baseline was `184ddab`. The code and test runner under test
-were committed as `94cb730`. All later edits in the refactor branch are
-documentation. The SDK was 8.0.416, the plugin target was net6.0 and the
+were committed as `94cb730`. These results predate the text-only Setup Guide
+and its new page aliases. The SDK was 8.0.416, the plugin target was net6.0 and the
 verification programs ran under .NET 8.
 
 All 21 steps passed, including the build, WebDetails and Compatibility.
@@ -95,3 +95,22 @@ end-to-end playback, full-disk injection or browser interaction. The
 large-library latency and extension paging questions in [TODO](../../TODO.md)
 remain open. No broader isolation or release-readiness claim follows from
 these results.
+
+## Follow-up for the text-only Setup Guide
+
+All 20 selected steps passed with the dashboard, native assemblies and
+stress tests enabled. The updated DLL has SHA-256
+`585E5AF541E95075ACAAF80E1187C302A617106EF92C3A77F103BC25F10C5136`.
+The profile suite now includes two checks for the embedded guide. The native
+assembly check resolved 38 page names, including all 36 earlier aliases.
+
+The strict baseline test expects identical resources. For this change a
+separate comparison against the clean candidate above checked the removal
+of seven guide PNGs and the public image service and request type. Of the
+remaining non-DLL resources, only the administrator HTML and JavaScript
+changed. All six dashboard module transformations still matched.
+
+Local browser checks at widths of 390 and 1,060 pixels covered opening and
+closing the guide, saving a simulated key and adding a channel. The five
+README screenshots use sample data and local Emby Web components. No
+Google Cloud operation or live server configuration was performed.

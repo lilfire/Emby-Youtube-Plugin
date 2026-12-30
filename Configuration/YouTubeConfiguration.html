@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-settings7"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-settings8"
     class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false" data-forcescrollbar="true"
     data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -50,8 +50,9 @@
         #youtubeConfigurationRoot .danger div { background: #de4234; }
         #youtubeConfigurationRoot .ytWarning { padding-left: .65em; border-left: .22em solid #d89112; }
         #youtubeConfigurationRoot #youtubeConfigurationStatus { display: inline-flex; align-items: center; gap: .35em; font-size: .93em; }
-        #youtubeConfigurationRoot .guideStep { margin-top: 1.5em; }
-        #youtubeConfigurationRoot .guideImage { display: block; max-width: 100%; margin: .8em auto; }
+        #setupGuidePage ol { padding-inline-start: 1.5em; line-height: 1.5; }
+        #setupGuidePage li { margin-bottom: 1em; padding-inline-start: .4em; }
+        #setupGuidePage a { color: inherit; text-underline-offset: .18em; }
         @media (max-width: 650px) {
             #youtubeConfigurationRoot .ytGrid { grid-template-columns: minmax(0,1fr); }
             #youtubeConfigurationRoot #txtSavedItemEntry::placeholder { font-size: .87em; }
@@ -222,89 +223,44 @@
               </form>
             </div>
             <div id="setupGuidePage" hidden>
-                <div class="paper-card">
-                    <h2 style="margin-top: 0;">Setup Guide</h2>
-                    <p class="fieldDescription">
-                        Click the YouTube Data API v3 button first, then follow the marked steps below.
-                    </p>
-                    <div class="buttonStack">
-                        <a is="emby-linkbutton" class="raised button-submit"
-                            href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank"
-                            rel="noopener noreferrer">Open YouTube Data API V3</a>
-                        <a is="emby-linkbutton" class="raised" href="https://console.cloud.google.com/apis/credentials"
-                            target="_blank" rel="noopener noreferrer">Open Google Cloud Credentials</a>
-                    </div>
-                </div>
-
-                <div class="guideSteps">
-                    <div class="guideStep">
-                        <strong>1. Enable YouTube Data API v3</strong>
-                        <div class="fieldDescription">
-                            Use the green <strong>Open YouTube Data API V3</strong> button above to open this page, then
-                            click <strong>Enable</strong>.
-                        </div>
-                        <img class="guideImage" loading="lazy" decoding="async"
-                            data-guide-image="step1.png" alt="Enable YouTube Data API v3" />
-                    </div>
-
-                    <div class="guideStep">
-                        <strong>2. Create credentials</strong>
-                        <div class="fieldDescription">
-                            After the API is enabled, click <strong>Create credentials</strong> on the API details page.
-                        </div>
-                        <img class="guideImage" loading="lazy" decoding="async"
-                            data-guide-image="step2.png" alt="Create credentials" />
-                    </div>
-
-                    <div class="guideStep">
-                        <strong>3/4. Select public data and click Next</strong>
-                        <div class="fieldDescription">
-                            In the credential type form, keep <strong>YouTube Data API v3</strong> selected, choose
-                            <strong>Public data</strong>, then click <strong>Next</strong>.
-                        </div>
-                        <img class="guideImage" loading="lazy" decoding="async"
-                            data-guide-image="step34.png" alt="Select public data and click Next" />
-                    </div>
-
-                    <div class="guideStep">
-                        <strong>5. Copy the API key</strong>
-                        <div class="fieldDescription">
-                            Click the copy icon next to the generated API key.
-                        </div>
-                        <img class="guideImage" loading="lazy" decoding="async"
-                            data-guide-image="step5.png" alt="Copy the API key" />
-                    </div>
-
-                    <div class="guideStep noImage">
-                        <strong>6. Paste the key into the plugin</strong>
-                        <div class="fieldDescription">
-                            Switch back to the <strong>Settings</strong> tab, paste the copied key into <strong>YouTube
-                                Data API Key</strong>, then add your channels or playlists. Changes are saved
-                            automatically.
-                        </div>
-                    </div>
-
-                    <div class="guideStep">
-                        <strong>7. Open the API key settings</strong>
-                        <div class="fieldDescription">
-                            Click the <strong>Open Google Cloud Credentials</strong> button above, then click the
-                            three-dot menu on the right side of your newly created API key and choose
-                            <strong>Edit</strong>.
-                        </div>
-                        <img class="guideImage" loading="lazy" decoding="async"
-                            data-guide-image="step7.png" alt="Open the API key settings" />
-                    </div>
-
-                    <div class="guideStep">
-                        <strong>8. Restrict the key to YouTube Data API v3</strong>
-                        <div class="fieldDescription">
-                            Open the <strong>API restrictions</strong> field, search for <strong>YouTube Data API
-                                v3</strong>, select it, click <strong>OK</strong>, then click <strong>Save</strong>.
-                        </div>
-                        <img class="guideImage" loading="lazy" decoding="async"
-                            data-guide-image="step8.png" alt="Restrict the API key to YouTube Data API v3" />
-                    </div>
-                </div>
+                <h2>Setup Guide</h2>
+                <p>Use one Google Cloud project for these steps. You only need an API key to browse public YouTube content.</p>
+                <ol>
+                    <li>
+                        <strong>Enable the API.</strong> Open
+                        <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
+                            target="_blank" rel="noopener noreferrer">YouTube Data API v3</a>,
+                        select or create a project and choose <strong>Enable</strong>.
+                        If you see <strong>Manage</strong>, the API is already enabled.
+                    </li>
+                    <li>
+                        <strong>Create a key.</strong> Open
+                        <a href="https://console.cloud.google.com/apis/credentials"
+                            target="_blank" rel="noopener noreferrer">Credentials</a>
+                        in the same project. Choose <strong>Create credentials &rarr; API key</strong>
+                        and give it a name such as <em>Emby YouTube</em>. Leave service account authentication off.
+                    </li>
+                    <li>
+                        <strong>Restrict the key.</strong> Under <strong>API restrictions</strong>,
+                        choose <strong>Restrict key</strong> and select only <strong>YouTube Data API v3</strong>.
+                        If your server has a fixed public IP address, you can also restrict requests to that address.
+                        Create the key and copy it. Keep it out of screenshots and logs.
+                    </li>
+                    <li>
+                        <strong>Save the key in Emby.</strong> Choose <strong>Back to settings</strong> above.
+                        If a key is already saved, select <strong>Change API key</strong>.
+                        Paste your key into <strong>YouTube Data API key</strong> and select <strong>Save key</strong>.
+                    </li>
+                    <li>
+                        <strong>Try a channel.</strong> Enter a channel handle such as <strong>@NASA</strong>
+                        under <strong>Shared Content</strong> and select <strong>Add</strong>.
+                        Open YouTube in Emby to check that the channel loads.
+                    </li>
+                </ol>
+                <p>For help with an existing key, see
+                    <a href="https://docs.cloud.google.com/docs/authentication/api-keys"
+                        target="_blank" rel="noopener noreferrer">Google's API key guide</a>.
+                </p>
             </div>
         </div>
     </div>

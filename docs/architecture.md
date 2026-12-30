@@ -11,7 +11,7 @@ on .NET 6 for existing Emby installations.
 | Directory | Responsibilities |
 | --- | --- |
 | [Plugin](../src/Plugin) | Plugin registration, startup, shutdown, configuration and upgrades |
-| [Configuration](../src/Configuration) | Server endpoints, validation, channel lookup and guide images |
+| [Configuration](../src/Configuration) | Server endpoints, validation, channel lookup and shared content settings |
 | [Channels](../src/Channels) | Shared channel tree, folder mapping, Shorts detection, polling and repairs |
 | [YouTube](../src/YouTube) | API requests, retries, shared responses, video metadata and quota accounting |
 | [Personal](../src/Personal) | Profiles, background jobs, virtual catalogs, private caches and recovery |
