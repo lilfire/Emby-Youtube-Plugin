@@ -4,7 +4,7 @@ namespace Emby.YouTubePlugin;
 
 internal static partial class PersonalYouTubeJobRuntime
 {
-    // Turning the alpha off stops metadata refresh. Native account removal and
+    // Disabling personal channels stops metadata refresh. Native account removal and
     // recovery of outstanding deletions still have to run.
     internal static PersonalYouTubeJobs StartCleanup(string directory, ILibraryManager library, IUserManager users)
     {
@@ -22,8 +22,6 @@ internal static partial class PersonalYouTubeJobRuntime
         }
         catch { jobs.Dispose(); throw; }
     }
-    // Production profiles only publish in-memory channel metadata. Keep
-    // retirement of old native libraries separate from the new catalog.
     internal static PersonalYouTubeJobs Start(string directory, ILibraryManager library,
         PluginConfiguration configuration, IUserManager users, HttpClient? catalogClient = null)
     {

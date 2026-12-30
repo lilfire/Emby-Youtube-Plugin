@@ -37,7 +37,7 @@ void Run(string mode, string directory, string scenario)
 }
 try
 {
-    foreach (var scenario in new[] { "first-migration", "alias-update", "complete-migration", "committed-update" })
+    foreach (var scenario in new[] { "first-scope-write", "alias-update", "complete-scope-index", "committed-update" })
     {
         var directory = Path.Combine(root, scenario);
         Directory.CreateDirectory(directory);
@@ -160,12 +160,12 @@ public static class Probe
             return;
         }
         var snapshot = JsonSerializer.Deserialize<PersonalYouTubeStore.Prepared>(File.ReadAllText(Path.Combine(directory, "prepared.json")))!;
-        if (scenario == "first-migration")
+        if (scenario == "first-scope-write")
         {
             File.Delete(Path.Combine(directory, "private-source-scopes.json"));
             File.Delete(Path.Combine(directory, "private-source-scopes.required"));
         }
-        if (scenario == "complete-migration")
+        if (scenario == "complete-scope-index")
         {
             var path = Path.Combine(directory, "private-source-scopes.json");
             File.WriteAllText(path, File.ReadAllText(path).Replace("\"Complete\":true", "\"Complete\":false"));
@@ -174,7 +174,7 @@ public static class Probe
         StopAfter = scenario == "committed-update" ? 2 : 1;
         new Harmony("isolated-scope-crash-probe").Patch(AccessTools.Method(typeof(PersonalYouTubePrivateScopes), "Persist"),
             transpiler: new HarmonyMethod(typeof(Probe), nameof(Transpile)));
-        if (scenario is "first-migration" or "complete-migration") access.DecideItem(own, owner);
+        if (scenario is "first-scope-write" or "complete-scope-index") access.DecideItem(own, owner);
         else scopes.Remember(snapshot, aliases: new[] { new NativeItem(4, Guid.Parse("66666666-6666-6666-6666-666666666666")) });
         File.WriteAllText(Path.Combine(directory, "returned"), "unexpected");
         throw new InvalidOperationException("Crash boundary was not reached");

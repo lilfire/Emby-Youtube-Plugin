@@ -47,7 +47,6 @@ internal sealed class PersonalYouTubeLifecycle
         PersonalYouTubeSyncLedger.NoLinks(_directory);
         var profiles = new PersonalYouTubeStore(_directory);
         var journal = new PersonalYouTubePublicationJournal(_directory);
-        journal.MigrateOwners();
         VerifyRestore();
         foreach(var path in Directory.EnumerateFiles(_directory, "*.json"))
         {
@@ -79,7 +78,6 @@ internal sealed class PersonalYouTubeLifecycle
         var request = Path.Combine(_directory, "restore-media.request");
         if (!File.Exists(request)) return;
         var journal = new PersonalYouTubePublicationJournal(_directory);
-        journal.MigrateOwners();
         PersonalYouTubeSyncLedger.NoLinks(request);
         if (new FileInfo(request).Length != 0) throw new InvalidDataException("Invalid restore request.");
         var proofs = new PersonalYouTubeSourceAttestations(_directory);

@@ -52,24 +52,11 @@ internal sealed class PersonalYouTubeRecoveryHistory
         PersonalYouTubeStorage.RestrictTree(history._directory);
         if (!File.Exists(history._marker) && !File.Exists(history._externalMarker))
         {
-            // Enroll the validated profiles once, before the native gates
-            // accept requests. A missing external copy cannot re-enroll them.
-            var store = new PersonalYouTubeStore(root);
-            foreach (var path in Directory.EnumerateFiles(root, "*.json"))
-            {
-                if (!Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out var owner)) continue;
-                try { history.Record(store.ReadForEnrollment(owner)); }
-                catch (InvalidDataException) { /* A damaged profile stays quarantined. */ }
-            }
+            if (Directory.EnumerateFiles(root, "*.json").Any(path => Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out _)))
+                throw new InvalidDataException("Personal recovery history unavailable for existing profiles.");
             var id = Guid.NewGuid().ToByteArray();
             Write(history._externalMarker, id);
             Write(history._marker, id);
-        }
-        else if (!File.Exists(history._marker) && File.Exists(history._externalMarker))
-        {
-            // A pre-upgrade backup has no local marker. Keep the existing
-            // external authority and never import its restored profiles.
-            Write(history._marker, File.ReadAllBytes(history._externalMarker));
         }
         history.ValidateInstallation();
         Instances[root] = history;

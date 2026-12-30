@@ -5,7 +5,7 @@ namespace Emby.YouTubePlugin;
 
 internal static partial class PersonalYouTubeJobRuntime
 {
-    // Legacy local-library verification fixtures only.
+    // Local-library verification fixtures only.
     internal static PersonalYouTubeJobs StartLocalFixture(string directory, ILibraryManager library, IFileSystem files,
         PluginConfiguration configuration, HttpClient? catalogClient = null, IUserManager? users = null)
     {

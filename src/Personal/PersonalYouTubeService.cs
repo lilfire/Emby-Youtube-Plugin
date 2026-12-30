@@ -201,7 +201,7 @@ public sealed partial class PersonalYouTubeService : IService, IRequiresRequest
             throw Error(HttpStatusCode.Forbidden, "AdministratorRequired", "Administrator required.");
         var options = Plugin.Instance?.Options;
         return Task.FromResult<object>(new {
-            AlphaEnabled = options?.PersonalYouTubeAlphaEnabled == true,
+            PersonalYouTubeEnabled = options?.PersonalYouTubeEnabled == true,
             WorkerRunning = PersonalYouTubeJobs.Current != null,
             DispatchVerified = PersonalYouTubeDispatchGuard.Verified(),
             Creation = PersonalYouTubeNativeCreationHook.Snapshot(),

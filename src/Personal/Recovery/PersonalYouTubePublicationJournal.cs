@@ -18,7 +18,7 @@ internal sealed class PersonalYouTubePublicationJournal
     private sealed record Document(int Version, Entry[] Entries);
     private sealed record OwnerDocument(Guid Owner, Document Journal, string Digest);
     private static readonly ConcurrentDictionary<string, object> Gates = new(StringComparer.OrdinalIgnoreCase);
-    private readonly string _path;
+    private readonly string _root;
     private readonly string _marker;
     private readonly string _owners;
     private readonly string _mediaRoot;
@@ -29,7 +29,7 @@ internal sealed class PersonalYouTubePublicationJournal
     internal PersonalYouTubePublicationJournal(string directory)
     {
         var root = Path.GetFullPath(directory);
-        _path = Path.Combine(root, "publication-journal.json");
+        _root = root;
         _marker = Path.Combine(root, "publication-journal.required");
         _owners = Path.Combine(root, "publication-owners");
         _mediaRoot = Path.Combine(root, "media");
@@ -38,7 +38,7 @@ internal sealed class PersonalYouTubePublicationJournal
     }
     internal string[] InternalCacheRoots()
     {
-        var personal = Path.GetDirectoryName(_path)!;
+        var personal = _root;
         var data = Path.GetDirectoryName(personal)!;
         var nativeLayout = Path.GetFileName(personal).Equals("youtube-personal", StringComparison.OrdinalIgnoreCase)
             && Path.GetFileName(data).Equals("data", StringComparison.OrdinalIgnoreCase);
@@ -62,14 +62,6 @@ internal sealed class PersonalYouTubePublicationJournal
     }
     private static bool Under(string path, string root) => path.Equals(root, PathComparison)
         || path.StartsWith(root + Path.DirectorySeparatorChar, PathComparison);
-    private bool Partitioned()
-    {
-        if (!File.Exists(_marker)) return false;
-        var marker = File.ReadAllBytes(_marker);
-        if (marker.Length != 1 || marker[0] is not (1 or 2))
-            throw new InvalidDataException("Unknown private publication layout.");
-        return marker[0] == 2;
-    }
     private string OwnerFile(Guid owner) => Path.Combine(_owners, owner.ToString("N") + ".json");
     private static string Digest(Document doc)
         => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(doc)));
@@ -95,7 +87,15 @@ internal sealed class PersonalYouTubePublicationJournal
     }
     private Document Load(Guid? owner = null)
     {
-        if (!Partitioned()) return LoadLegacy();
+        PersonalYouTubeSyncLedger.NoLinks(_marker);
+        if (!File.Exists(_marker))
+        {
+            if (Directory.Exists(_owners) || Directory.Exists(_mediaRoot))
+                throw new InvalidDataException("Private publication marker unavailable.");
+            return new(1, Array.Empty<Entry>());
+        }
+        if (!File.ReadAllBytes(_marker).SequenceEqual(new byte[] { 2 }))
+            throw new InvalidDataException("Unknown private publication layout.");
         PersonalYouTubeSyncLedger.NoLinks(_owners);
         if (!Directory.Exists(_owners)) throw new InvalidDataException("Owner journals unavailable.");
         if (owner.HasValue) return LoadOwner(owner.Value);
@@ -111,20 +111,6 @@ internal sealed class PersonalYouTubePublicationJournal
             }
         }
         return Validate(new(1, entries.ToArray()));
-    }
-    private Document LoadLegacy()
-    {
-        if (!File.Exists(_path))
-        {
-            if (File.Exists(_marker) || Directory.Exists(_mediaRoot) || Directory.Exists(_owners))
-                throw new InvalidDataException("Required private publication journal unavailable.");
-            return new(1, Array.Empty<Entry>());
-        }
-        if (!File.Exists(_marker)) throw new InvalidDataException("Private publication marker unavailable.");
-        Document document;
-        try { document = JsonSerializer.Deserialize<Document>(File.ReadAllText(_path)) ?? throw new InvalidDataException(); }
-        catch (JsonException) { throw new InvalidDataException("Invalid private publication journal."); }
-        return Validate(document);
     }
     private static Document Validate(Document document)
     {
@@ -161,50 +147,24 @@ internal sealed class PersonalYouTubePublicationJournal
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
-    private void SaveOwner(Guid owner, Document document)
+    private void Persist(Guid owner, Document document)
     {
+        // The marker commits this root to the owner journal layout. Never
+        // recreate missing journals if a marker or published media survives.
+        if (!File.Exists(_marker))
+        {
+            PersonalYouTubeStorage.CreateDirectory(_root);
+            PersonalYouTubeStorage.CreateDirectory(_owners);
+            Replace(_marker, new byte[] { 2 });
+        }
         var path = OwnerFile(owner);
         PersonalYouTubeSyncLedger.NoLinks(path);
         if (!File.Exists(path + ".required")) Replace(path + ".required", new byte[] { 1 });
         Replace(path, JsonSerializer.SerializeToUtf8Bytes(new OwnerDocument(owner, document, Digest(document))));
     }
-    // Commit the layout switch only after every validated legacy entry has
-    // been copied. A failed migration leaves the legacy journal authoritative.
-    internal void MigrateOwners()
-    {
-        using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
-        {
-            if (Partitioned()) return;
-            var legacy = LoadLegacy();
-            if (!File.Exists(_path)) Persist(Guid.Empty, legacy);
-            var ledger = _bindings.ReadLedger();
-            new PersonalYouTubePrivateScopes(Path.GetDirectoryName(_path)!).Reconcile(ledger.Items, legacy.Entries);
-            PersonalYouTubeSyncLedger.NoLinks(_owners);
-            PersonalYouTubeStorage.CreateDirectory(_owners);
-            foreach (var group in legacy.Entries.GroupBy(entry => entry.OwnerUserId))
-                SaveOwner(group.Key, new(1, group.ToArray()));
-            Replace(_marker, new byte[] { 2 });
-            File.Delete(_path);
-        }
-    }
-    private void Persist(Guid owner, Document document)
-    {
-        if (Partitioned())
-        {
-            SaveOwner(owner, document);
-            return;
-        }
-        PersonalYouTubeStorage.CreateDirectory(Path.GetDirectoryName(_path)!);
-        if (!File.Exists(_marker))
-        {
-            using var marker = PersonalYouTubeStorage.Create(_marker);
-            marker.Write(new byte[] { 1 }); marker.Flush(true);
-        }
-        Replace(_path, JsonSerializer.SerializeToUtf8Bytes(document));
-    }
     internal Entry Begin(PersonalYouTubeStore.Prepared snapshot)
     {
-        PersonalYouTubeDispatchGuard.RequireLegacyProtection();
+        PersonalYouTubeDispatchGuard.RequirePublicationProtection();
         Entry? result = null;
         if (!_profiles.PublishIfCurrent(snapshot, () =>
         {
@@ -220,7 +180,7 @@ internal sealed class PersonalYouTubePublicationJournal
                     return;
                 }
                 result = new(snapshot.OwnerUserId, snapshot.CollectionId, snapshot.GenerationId, snapshot.Revision, "Preparing", null);
-                new PersonalYouTubePrivateScopes(Path.GetDirectoryName(_path)!).Remember(snapshot);
+                new PersonalYouTubePrivateScopes(_root).Remember(snapshot);
                 Persist(snapshot.OwnerUserId, new(1, doc.Entries.Append(result).ToArray()));
             }
         })) throw new InvalidOperationException("Private publication snapshot is stale.");
@@ -246,7 +206,7 @@ internal sealed class PersonalYouTubePublicationJournal
                     throw new InvalidOperationException("Native root identity cannot be reserved.");
                 var identity = DirectoryIdentity(pending);
                 if (pending.ReservedRootId == rootId) return;
-                new PersonalYouTubePrivateScopes(Path.GetDirectoryName(_path)!).Remember(snapshot, rootId);
+                new PersonalYouTubePrivateScopes(_root).Remember(snapshot, rootId);
                 Persist(snapshot.OwnerUserId, new(1, doc.Entries.Select(entry => entry == pending
                     ? entry with { ReservedRootId = rootId, MediaIdentity = identity } : entry).ToArray()));
             }
@@ -286,11 +246,11 @@ internal sealed class PersonalYouTubePublicationJournal
     {
         using (PersonalYouTubeTransferLease.EnterMonitor(_gate))
         {
-            var doc = LoadOwner(verified.OwnerUserId);
+            var doc = Load(verified.OwnerUserId);
             if (!doc.Entries.Contains(verified) || verified.State != "Active" ||
                 PersonalYouTubeDirectoryIdentity.Read(MediaPath(verified)) != identity)
                 throw new InvalidDataException("Restored publication changed.");
-            SaveOwner(verified.OwnerUserId, new(1, doc.Entries.Select(entry =>
+            Persist(verified.OwnerUserId, new(1, doc.Entries.Select(entry =>
                 entry == verified ? entry with { MediaIdentity = identity } : entry).ToArray()));
         }
     }
@@ -312,7 +272,7 @@ internal sealed class PersonalYouTubePublicationJournal
     // A missing/corrupt required file fails the whole read, as per item before.
     internal Snapshot ReadSnapshot()
     {
-        var authority = new PersonalYouTubePrivateScopes(Path.GetDirectoryName(_path)!);
+        var authority = new PersonalYouTubePrivateScopes(_root);
         try
         {
             var ledger = _bindings.ReadLedger();

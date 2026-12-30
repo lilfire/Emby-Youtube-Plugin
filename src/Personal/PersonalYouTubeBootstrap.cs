@@ -58,14 +58,14 @@ namespace Emby.YouTubePlugin
                 : "[YT] Personal item service gate unavailable: " + serviceGate.Error);
             var dispatchReady = PersonalYouTubeDispatchGuard.CompleteInstallation();
             if (!dispatchReady) PluginLog.Write("[YT] Personal dispatcher unavailable. Check server build and conflicting plugins.");
-            if (dispatchReady && historyReady && Plugin.Instance?.Options.PersonalYouTubeAlphaEnabled == true
+            if (dispatchReady && historyReady && Plugin.Instance?.Options.PersonalYouTubeEnabled == true
                 && creationGuard.Installed && serviceGate.Installed && listGate.Installed)
             {
                 try { return PersonalYouTubeJobRuntime.Start(personalDirectory, library, Plugin.Instance.Options, _userManager); }
-                catch (Exception) { PluginLog.Write("[YT] Personal job recovery failed. Inspect alpha status."); }
+                catch (Exception) { PluginLog.Write("[YT] Personal job recovery failed. Inspect personal server status."); }
             }
 
-            // Old publications still need account cleanup when the catalog is disabled.
+            // Account cleanup remains active when the catalog is disabled.
             if (!historyReady) return null;
             try { return PersonalYouTubeJobRuntime.StartCleanup(personalDirectory, library, _userManager); }
             catch (Exception)

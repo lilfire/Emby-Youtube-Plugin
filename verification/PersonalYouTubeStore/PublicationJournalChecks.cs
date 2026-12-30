@@ -23,7 +23,7 @@ internal static class PublicationJournalChecks
         var pathA = journal.MediaPath(ea); var pathB = journal.MediaPath(eb);
         check("Private creation is journaled before any media directory exists", ea.State == "Preparing" && !Directory.Exists(pathA) && !Directory.Exists(pathB));
         check("Same channel owners reserve distinct generation directories", pathA != pathB && ea.GenerationId != eb.GenerationId);
-        var journalPath = Path.Combine(root, "publication-journal.json");
+        var journalPath = Path.Combine(root, "publication-owners", a.ToString("N") + ".json");
         var marker = Path.Combine(root, "publication-journal.required");
         var initial = File.ReadAllText(journalPath);
         check("Repeated Begin is idempotent without rewriting journal", journal.Begin(sa) == ea && File.ReadAllText(journalPath) == initial);
@@ -107,19 +107,19 @@ internal static class PublicationJournalChecks
         // quarantine known/private-path sources, while ordinary classification
         // remains Unknown. This fallback must never reconstruct owner access.
         var missingDenied = journal.DeniedRegisteredIds(a);
-        check("Missing required journal quarantines A and B registered private identities", new[] { ra.InternalId, va.InternalId, rb.InternalId, vb.InternalId }.All(missingDenied.Contains));
-        check("Missing required journal denies a known private B source", new PersonalYouTubePublicationJournal(root).DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")) == Access.Denied);
+        check("Missing required A journal denies A access to both private identities", new[] { ra.InternalId, va.InternalId, rb.InternalId, vb.InternalId }.All(missingDenied.Contains));
+        check("Missing A journal leaves known B source available", new PersonalYouTubePublicationJournal(root).DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")) == Access.Allowed);
         check("Missing required journal denies an unregistered private-path source", journal.DecideItem(unknown, Array.Empty<NativeItem>(), a, Path.Combine(root, "media", "unreserved", "video.mp4")) == Access.Denied);
         check("Missing required journal preserves ordinary Unknown classification without granting owner access", journal.DecideItem(unknown, Array.Empty<NativeItem>(), a, Path.Combine(root, "public", "video.mp4")) == Access.Unknown);
         Denied<InvalidDataException>("Missing journal cannot silently recreate reservations", () => journal.Begin(recreated));
         File.WriteAllText(journalPath, persisted);
         File.Delete(marker);
         Denied<InvalidDataException>("Missing publication marker rejects existing journal", () => journal.Begin(recreated));
-        File.WriteAllBytes(marker, new byte[] { 1 });
+        File.WriteAllBytes(marker, new byte[] { 2 });
         File.WriteAllText(journalPath, "{");
-        var corruptDenied = journal.DeniedRegisteredIds(b);
-        check("Corrupt shared journal quarantines registered private identities for both owners", new[] { ra.InternalId, va.InternalId, rb.InternalId, vb.InternalId }.All(corruptDenied.Contains));
-        check("Corrupt publication journal cannot permit known private data", journal.DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")) == Access.Denied);
+        var corruptDenied = journal.DeniedRegisteredIds(a);
+        check("Corrupt A journal leaves A unable to see either owner", new[] { ra.InternalId, va.InternalId, rb.InternalId, vb.InternalId }.All(corruptDenied.Contains));
+        check("Corrupt A journal leaves B available to its owner", journal.DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")) == Access.Allowed);
         check("Corrupt publication journal preserves ordinary classification without granting private access", journal.DecideItem(unknown, Array.Empty<NativeItem>(), b, Path.Combine(root, "public", "video.mp4")) == Access.Unknown);
         File.WriteAllText(journalPath, persisted);
         check("Journal recovery preserves old denial and B positive control", new PersonalYouTubePublicationJournal(root).DecideItem(va, new[] { ra }, a, Path.Combine(pathA, "video.mp4")) == Access.Denied && journal.DecideItem(vb, new[] { rb }, b, Path.Combine(pathB, "video.mp4")) == Access.Allowed);

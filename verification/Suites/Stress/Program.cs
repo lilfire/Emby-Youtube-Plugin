@@ -371,7 +371,7 @@ try
             File.Delete(status); Check("G7 invalid job status does not hold the status lock", !held);
         }
         // The same when the journal itself is unreadable.
-        var journalFile = Path.Combine(vol, "publication-journal.json"); var intact = File.ReadAllBytes(journalFile); File.WriteAllText(journalFile, "{");
+        var journalFile = Path.Combine(vol, "publication-journal.required"); var intact = File.ReadAllBytes(journalFile); File.WriteAllText(journalFile, "{");
         var unreadable = await Code(() => PersonalYouTubeStorageBudget.ReserveAsync(vol, p.OwnerUserId, 1 << 20, 1 << 18, default)); File.WriteAllBytes(journalFile, intact);
         var after = Task.Run(() => PersonalYouTubeStorageBudget.VolumeAvailable(vol)); await Task.WhenAny(after, Task.Delay(10000));
         Check("G5 an unreadable journal does not block later jobs", unreadable == "InvalidDataException" && !Monitor.IsEntered(gate) && after.IsCompletedSuccessfully && !after.Result, new { unreadable, Held = Monitor.IsEntered(gate), Status = after.Status.ToString(), Error = after.Exception?.InnerException?.GetType().Name });

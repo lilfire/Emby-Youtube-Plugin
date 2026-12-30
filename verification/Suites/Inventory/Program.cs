@@ -107,7 +107,7 @@ try
     var profilePath = Path.Combine(directory, foreign.Id.ToString("N") + ".json");
     File.WriteAllText(profilePath, "{");
     Check("Corrupt private profile fails closed without denying public source", access.DecideItem(reservedChild, foreign) == Access.Denied && access.DecideItem(publicItem, owner) == Access.Unknown);
-    File.WriteAllText(Path.Combine(directory, "publication-journal.json"), "{");
+    File.WriteAllText(Path.Combine(directory, "publication-journal.required"), "{");
     Check("Complete scope authority preserves public content under corrupt journal", access.DecideItem(publicItem, owner) == Access.Unknown);
     Check("Corrupt journal never grants private owner or foreign permission", access.DecideItem(own, owner) == Access.Denied && access.DecideItem(own, foreign) == Access.Denied);
     Check("Corrupt journal still denies reserved children", access.DecideItem(reservedChild, foreign) == Access.Denied);
@@ -127,7 +127,7 @@ try
     File.WriteAllText(markerPath, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(completePath))));
     var incompleteDenied = false;
     try { access.DecideItem(publicItem, owner); } catch (InvalidDataException) { incompleteDenied = true; }
-    Check("Incomplete scope migration cannot recover a corrupt legacy journal", incompleteDenied);
+    Check("Incomplete scope index cannot recover a corrupt publication marker", incompleteDenied);
     File.WriteAllText(completePath, complete);
     File.WriteAllBytes(markerPath, completeMarker);
     var stamp = File.GetLastWriteTimeUtc(completePath);

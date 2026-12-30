@@ -76,7 +76,7 @@ internal sealed partial class PersonalYouTubeStore
     private static bool ValidChannels(string[]? channels) => channels != null && channels.Length <= 100
         && channels.All(value => value != null && Regex.IsMatch(value, @"\AUC[A-Za-z0-9_-]{22}\z"))
         && channels.Distinct(StringComparer.Ordinal).Count() == channels.Length;
-    private Document? Load(Guid owner, bool enrolling = false, bool scrub = false)
+    private Document? Load(Guid owner, bool scrub = false)
     {
         var path = ProfilePath(owner);
         PersonalYouTubeSyncLedger.NoLinks(path);
@@ -96,7 +96,7 @@ internal sealed partial class PersonalYouTubeStore
                 || value.KeyRevision < 0 || value.Channels == null || value.Channels.Length != 0)
             || doc.Retired.Select(value => value.GenerationId).Append(doc.Current.GenerationId).Distinct().Count() != doc.Retired.Length + 1)
             throw new InvalidDataException("Invalid personal YouTube profile ownership or lifecycle.");
-        var history = enrolling ? null : PersonalYouTubeRecoveryHistory.For(_root);
+        var history = PersonalYouTubeRecoveryHistory.For(_root);
         if (history != null && !history.IsCurrent(PublicView(doc)))
         {
             // Keep the restored generation's identity for cleanup, but never
@@ -149,11 +149,6 @@ internal sealed partial class PersonalYouTubeStore
             return doc == null ? new(owner, Guid.Empty, Guid.Empty, 0, 0, "Absent", Array.Empty<string>(), false) : PublicView(doc);
         }
     }
-    internal View ReadForEnrollment(Guid owner)
-    {
-        using (_storage.Enter())
-            return PublicView(Load(owner, true) ?? throw new InvalidDataException("Missing profile during enrollment."));
-    }
     internal Guid[] RetiredGenerations(Guid owner)
     {
         using (_storage.Enter())
@@ -202,7 +197,6 @@ internal sealed partial class PersonalYouTubeStore
                 if(key != null) doc.Current.EncryptedApiKey = Encrypt(doc, key);
             }
             doc.Current.Channels = channels;
-            // Older settings pages omit this field when editing channels or keys.
             if (hideShorts.HasValue) doc.HideShorts = hideShorts.Value;
             if (doc.Current.PlayedVideos is { } played)
                 foreach (var removed in played.Keys.Except(doc.Current.Channels).ToArray())
@@ -417,15 +411,8 @@ internal sealed partial class PersonalYouTubeStore
         {
             if (key.Length != 32) throw new InvalidDataException("Invalid profile encryption key.");
             var digest = SHA256.HashData(key);
-            if (create && !File.Exists(marker))
-            {
-                // Legacy stores have no key identity. Establish it only after
-                // authenticating the existing credentials under the old key.
-                foreach (var doc in Profiles().Where(doc => doc.Current.EncryptedApiKey != null))
-                    Decrypt(doc, key);
-                Replace(marker, digest);
-            }
-            if (File.Exists(marker) && !File.ReadAllBytes(marker).SequenceEqual(digest))
+            if (!File.Exists(marker)) throw new InvalidDataException("Profile encryption key identity unavailable.");
+            if (!File.ReadAllBytes(marker).SequenceEqual(digest))
             {
                 var request = Path.Combine(_root, "rotate-encryption-key.request");
                 if (!File.Exists(request) || !File.ReadAllBytes(request).SequenceEqual(digest))

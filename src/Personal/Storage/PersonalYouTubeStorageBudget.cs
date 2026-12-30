@@ -207,7 +207,7 @@ internal sealed class PersonalYouTubeStorageBudget : IDisposable
         if(expected != null && expected == Read(actualPath)) return true;
         var hasMedia = Directory.Exists(media) && Directory.EnumerateFileSystemEntries(media).Any();
         // Without a published current collection nothing can be missing.
-        // Upgraded storage has no identity but still has its media.
+        // The first publication records its volume once the job finishes.
         if((expected != null || !hasMedia) && HasPublished(directory)) return false;
         if(!record) return true;
         if(!hasMedia) { File.Delete(expectedPath); return true; }

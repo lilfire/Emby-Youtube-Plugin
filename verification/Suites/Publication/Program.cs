@@ -80,7 +80,7 @@ internal static class Program
         c.Bindings.Register(c.Sa, new[] { c.Ra, c.Va });
         c.FilesA();
         ControlsBeforeActivation(c);
-        var journal = Path.Combine(c.Root, "publication-journal.json");
+        var journal = Path.Combine(c.Root, "publication-owners", c.A.ToString("N") + ".json");
         var initial = File.ReadAllBytes(journal);
         var filler = Path.Combine(volume, "fill");
         try
@@ -160,10 +160,16 @@ internal static class Program
     private static void Mismatches()
     {
         var c = New("mismatch"); c.ActivateBoth(); Controls(c, "mismatch.baseline");
-        var journalPath = Path.Combine(c.Root, "publication-journal.json"); var saved = File.ReadAllText(journalPath);
+        var journalPath = Path.Combine(c.Root, "publication-owners", c.A.ToString("N") + ".json"); var saved = File.ReadAllText(journalPath);
         var doc = JsonNode.Parse(saved)!;
-        doc["Entries"] = new JsonArray(doc["Entries"]!.AsArray().Where(n => n!["OwnerUserId"]!.GetValue<Guid>() != c.A).Select(n => n!.DeepClone()).ToArray());
-        File.WriteAllText(journalPath, doc.ToJsonString());
+        void WriteJournal()
+        {
+            // Exercise validation of semantic mismatches even with an intact digest.
+            doc["Digest"] = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(doc["Journal"])));
+            File.WriteAllText(journalPath, doc.ToJsonString());
+        }
+        doc["Journal"]!["Entries"] = new JsonArray();
+        WriteJournal();
         Check("mismatch.missing-entry-own", c.Journal.DecideSources(c.Va, new[] { c.Ra }, c.A, Array.Empty<string>()) == Access.Denied,
             "Missing A entry denies the bound child without a physical source", true);
         Check("mismatch.missing-entry-list", c.Journal.DeniedRegisteredIds(c.A).Contains(c.Va.InternalId),
@@ -176,16 +182,16 @@ internal static class Program
         Check("mismatch.missing-entry-B", c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed, "B unaffected by omitted A entry", true);
         File.WriteAllText(journalPath, saved);
         doc = JsonNode.Parse(saved)!;
-        var aEntry = doc["Entries"]!.AsArray().Single(n => n!["OwnerUserId"]!.GetValue<Guid>() == c.A)!;
-        aEntry["OwnerUserId"] = Guid.NewGuid(); File.WriteAllText(journalPath, doc.ToJsonString());
+        var aEntry = doc["Journal"]!["Entries"]!.AsArray().Single(n => n!["OwnerUserId"]!.GetValue<Guid>() == c.A)!;
+        aEntry["OwnerUserId"] = Guid.NewGuid(); WriteJournal();
         Check("mismatch.owner-entry", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
-            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Denied && Throws<InvalidDataException>(c.Journal.MigrateOwners),
-            "An ambiguous legacy journal fails closed and cannot be migrated", true);
+            && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed && Throws<InvalidDataException>(() => c.Journal.Entries(c.A)),
+            "An inconsistent journal denies only the affected owner", true);
         File.WriteAllText(journalPath, saved);
         ResolverControls(c, "restored", Access.Allowed);
         doc = JsonNode.Parse(saved)!;
-        aEntry = doc["Entries"]!.AsArray().Single(n => n!["OwnerUserId"]!.GetValue<Guid>() == c.A)!;
-        aEntry["CreationRevision"] = c.Sa.Revision + 10; File.WriteAllText(journalPath, doc.ToJsonString());
+        aEntry = doc["Journal"]!["Entries"]!.AsArray().Single(n => n!["OwnerUserId"]!.GetValue<Guid>() == c.A)!;
+        aEntry["CreationRevision"] = c.Sa.Revision + 10; WriteJournal();
         Check("mismatch.revision-resume", c.Lifecycle.ReadActive(c.Sa) == null, "Publication revision mismatch rejects resume", true);
         Check("mismatch.revision-access", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
             && c.Decide(c.Va, c.Ra, c.B, c.MediaA) == Access.Denied, "Revision mismatch denies both owner and foreign access", true);
@@ -193,9 +199,9 @@ internal static class Program
         Check("mismatch.revision-publication", Throws<InvalidOperationException>(() => c.Journal.Begin(c.Sa))
             && Throws<InvalidOperationException>(() => c.Journal.Activate(c.Sa, c.Ra)), "Stale active publication cannot be reused", true);
         File.WriteAllText(journalPath, "{");
-        Check("mismatch.corrupt-global", c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Denied
-            && Throws<InvalidDataException>(c.Journal.MigrateOwners) && File.ReadAllText(journalPath) == "{",
-            "Malformed legacy shared journal cannot grant access or be silently rewritten", true);
+        Check("mismatch.corrupt-owner", c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed
+            && Throws<InvalidDataException>(() => c.Journal.Entries(c.A)) && File.ReadAllText(journalPath) == "{",
+            "Malformed owner journal cannot be silently rewritten, B remains available", true);
         File.WriteAllText(journalPath, saved);
         var profile = Path.Combine(c.Root, c.A.ToString("N") + ".json"); var profileSaved = File.ReadAllText(profile);
         File.WriteAllText(profile, "{");
@@ -209,17 +215,18 @@ internal static class Program
         File.WriteAllText(profile, profileSaved);
         var marker = Path.Combine(c.Root, "publication-journal.required"); File.Delete(marker);
         Check("mismatch.marker", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "Missing required marker fails closed", true);
-        File.WriteAllBytes(marker, new byte[] { 1 });
+        File.WriteAllBytes(marker, new byte[] { 2 });
         File.Delete(journalPath);
         Check("mismatch.missing-journal", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "Missing required journal fails closed", true);
         File.WriteAllText(journalPath, saved);
         // A directory at the rename target reproduces an OS write failure, not ENOSPC.
         var f = New("journal-write-failure");
-        Directory.CreateDirectory(Path.Combine(f.Root, "publication-journal.json"));
+        f.ActivateB();
+        Directory.CreateDirectory(Path.Combine(f.Root, "publication-owners", f.A.ToString("N") + ".json"));
         Check("mismatch.write-failure", DiskFailure(() => f.Journal.Begin(f.Sa)), "Journal rename target failure rejects Begin", true);
-        Check("mismatch.write-failure-temp", !Directory.EnumerateFiles(f.Root, "*.tmp").Any(), "Failed journal write cleans temporary file", true);
-        Check("mismatch.write-failure-marker", File.Exists(Path.Combine(f.Root, "publication-journal.required"))
-            && Throws<InvalidDataException>(() => f.Journal.Entries()), "Failed first journal write leaves fail-closed marker", true);
+        Check("mismatch.write-failure-temp", !Directory.EnumerateFiles(f.Root, "*.tmp", SearchOption.AllDirectories).Any(), "Failed journal write cleans temporary file", true);
+        Check("mismatch.write-failure-marker", File.Exists(Path.Combine(f.Root, "publication-owners", f.A.ToString("N") + ".json.required"))
+            && Throws<InvalidDataException>(() => f.Journal.Entries(f.A)), "Failed first journal write leaves fail-closed marker", true);
     }
     private static void ResolverControls(Case c, string phase, Access expected)
     {
@@ -244,9 +251,7 @@ internal static class Program
     {
         var c = New("partitioned");
         c.ActivateBoth();
-        c.Journal.MigrateOwners();
-        c.Journal.MigrateOwners();
-        Controls(c, "migration");
+        Controls(c, "owners");
         var path = Path.Combine(c.Root, "publication-owners", c.A.ToString("N") + ".json");
         var saved = File.ReadAllBytes(path);
         var stamp = PersonalYouTubeSourceAuthorityStamp.Read(c.Root, c.A);
@@ -267,7 +272,7 @@ internal static class Program
         Check("partition.missing", Throws<InvalidDataException>(() => c.Journal.Begin(c.Sa))
             && c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied, "Required missing journal denies A", true);
         File.WriteAllBytes(path, saved);
-        Controls(c, "migration.restored");
+        Controls(c, "owners.restored");
         var profile = Path.Combine(c.Root, c.A.ToString("N") + ".json");
         File.WriteAllText(profile, "{");
         using var jobs = new PersonalYouTubeJobs(c.Root, (snapshot, _, _) =>
@@ -424,9 +429,10 @@ internal static class Program
     }
     private static void Restore()
     {
-        var c = New("restore/data/youtube-personal"); c.ActivateBoth();
+        var root = Path.Combine(Base, "restore/data/youtube-personal");
         var history = Path.Combine(Base, "history");
-        PersonalYouTubeRecoveryHistory.Attach(c.Root, history);
+        PersonalYouTubeRecoveryHistory.Attach(root, history);
+        var c = new Case(root); c.ActivateBoth();
         Controls(c, "restore.baseline");
         var backup = Path.Combine(Base, "backup"); Copy(c.Root, backup);
         Copy(backup, c.Root);
@@ -452,10 +458,13 @@ internal static class Program
         File.Delete(marker);
         Copy(backup, c.Root);
         File.Delete(marker);
+        Check("restore.missing-marker", Throws<InvalidDataException>(() => PersonalYouTubeRecoveryHistory.Attach(c.Root, history))
+            && !File.Exists(marker), "A missing recovery marker cannot authorize restored profiles", true);
+        File.Copy(Path.Combine(backup, "recovery-history.id"), marker);
         PersonalYouTubeRecoveryHistory.Attach(c.Root, history);
-        Check("restore.pre-upgrade", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
+        Check("restore.marker-repaired", c.Decide(c.Va, c.Ra, c.A, c.MediaA) == Access.Denied
             && c.Decide(c.Vb, c.Rb, c.B, c.MediaB) == Access.Allowed,
-            "Restoration without a local marker cannot re-enroll an old profile", true);
+            "Restoring the marker cannot reactivate a revoked generation", true);
         var keyPath = Path.Combine(c.Root, "encryption.key"); var key = File.ReadAllBytes(keyPath);
         File.WriteAllBytes(keyPath, RandomNumberGenerator.GetBytes(key.Length));
         Check("restore.key-mismatch", Throws<CryptographicException>(() => c.Profiles.Prepare(c.B)), "Wrong encryption key prevents preparation", true);
@@ -464,9 +473,9 @@ internal static class Program
         File.WriteAllBytes(keyPath, key); CryptographicOperations.ZeroMemory(key);
         c.Proxy.Items[c.Rb.InternalId] = new CollectionFolder { InternalId = c.Rb.InternalId, Id = Guid.NewGuid() };
         Check("restore.native-mismatch", c.Lifecycle.ReadActive(c.Sb) == null, "Mismatched native GUID cannot resume", true);
-        var path = Path.Combine(c.Root, "publication-journal.json"); var saved = File.ReadAllText(path); var doc = JsonNode.Parse(saved)!;
-        doc["Version"] = 2; File.WriteAllText(path, doc.ToJsonString());
-        Check("restore.unsupported-version", Throws<InvalidDataException>(() => c.Journal.Entries()), "No migration from unsupported journal version; fails closed", true);
+        var path = Path.Combine(c.Root, "publication-owners", c.A.ToString("N") + ".json"); var saved = File.ReadAllText(path); var doc = JsonNode.Parse(saved)!;
+        doc["Journal"]!["Version"] = 2; File.WriteAllText(path, doc.ToJsonString());
+        Check("restore.unsupported-version", Throws<InvalidDataException>(() => c.Journal.Entries(c.A)), "Unsupported owner journal version is rejected", true);
         File.WriteAllText(path, saved);
     }
     private static void VerifyRestoredMedia()
@@ -481,7 +490,6 @@ internal static class Program
             return new(owner.OwnerUserId, owner.CollectionId, owner.GenerationId, video.InternalId, video.ItemId,
                 source, bytes.Length, Convert.ToHexString(SHA256.HashData(bytes)));
         }
-        c.Journal.MigrateOwners();
         var restoreRequest = Path.Combine(c.Root, "restore-media.request");
         File.WriteAllBytes(restoreRequest, Array.Empty<byte>());
         var aVideo = c.Proxy.Items[c.Va.InternalId].Path;

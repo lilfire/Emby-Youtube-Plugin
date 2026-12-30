@@ -131,18 +131,33 @@ try
     var history = Path.Combine(artifact, "history-" + Guid.NewGuid().ToString("N"));
     try
     {
+        root = Path.Combine(server, "fresh", "youtube-personal");
         PersonalYouTubeRecoveryHistory.Attach(root, history);
+        store = new PersonalYouTubeStore(root);
+        store.Save(a, 0, new[] { channel }, "synthetic-shared", false);
+        store.Save(b, 0, new[] { channel }, "synthetic-shared", false);
+        aPath = Path.Combine(root, a.ToString("N") + ".json");
+        bPath = Path.Combine(root, b.ToString("N") + ".json");
+        keyPath = Path.Combine(root, "encryption.key");
+        aOriginal = File.ReadAllText(aPath);
+        bOriginal = File.ReadAllText(bPath);
+        CryptographicOperations.ZeroMemory(key);
+        key = File.ReadAllBytes(keyPath);
+        old = store.Prepare(a);
+        store.Save(a, old.Revision, old.Channels, "synthetic-updated", false);
         Check("Server excludes another process even between jobs", Child() == 3);
         var snapshot = store.Prepare(a);
         var request = Path.Combine(root, "rotate-encryption-key.request");
         var keyMarker = keyPath + ".id";
         File.Delete(keyMarker);
         File.WriteAllBytes(keyPath, RandomNumberGenerator.GetBytes(32));
-        Reject("Legacy migration rejects an unrelated server key", () => store.Save(Guid.NewGuid(), 0, snapshot.Channels, "wrong", false));
-        Check("No key marker written on failed migration", !File.Exists(keyMarker));
+        Reject("Missing key marker rejects an unrelated server key", () => store.Save(Guid.NewGuid(), 0, snapshot.Channels, "wrong", false));
+        Check("Missing key marker is never silently recreated", !File.Exists(keyMarker));
         File.WriteAllBytes(keyPath, key);
-        store.Save(a, snapshot.Revision, snapshot.Channels, null, false);
-        Check("Legacy key migration authenticates both owners", File.ReadAllBytes(keyMarker).SequenceEqual(SHA256.HashData(key)));
+        Reject("Missing marker blocks even a matching key", () => store.Prepare(a));
+        File.WriteAllBytes(keyMarker, SHA256.HashData(key));
+        Check("Restoring the marker authenticates both owners", store.Prepare(a).ApiKey == "synthetic-updated"
+            && store.Prepare(b).ApiKey == "synthetic-shared");
         snapshot = store.Prepare(a);
         File.WriteAllBytes(request, Array.Empty<byte>());
         File.WriteAllText(aPath, "{");

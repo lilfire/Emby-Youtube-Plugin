@@ -174,7 +174,7 @@ internal sealed partial class PersonalYouTubeRemote
     internal bool Allowed(Tree tree, User user, Channel root)
     {
         if (user.Id != tree.Identity.OwnerUserId || For(user.Id)?.Identity.Revision != tree.Identity.Revision
-            || !ReferenceEquals(PersonalYouTubeJobs.Current?.Remote, this) || !_options.PersonalYouTubeAlphaEnabled
+            || !ReferenceEquals(PersonalYouTubeJobs.Current?.Remote, this) || !_options.PersonalYouTubeEnabled
             || !_store.IsCurrent(tree.Identity)) return false;
         return ChannelAllowed(user, root) != null;
     }
@@ -199,7 +199,7 @@ internal sealed partial class PersonalYouTubeRemote
 
     internal IEnumerable<Tree> Subscriptions()
     {
-        if (!_options.PersonalYouTubeAlphaEnabled) yield break;
+        if (!_options.PersonalYouTubeEnabled) yield break;
         foreach (var tree in _trees.Values)
         {
             var user = _users.GetUserById(tree.Identity.OwnerUserId.ToString("N"));

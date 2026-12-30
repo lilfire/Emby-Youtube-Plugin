@@ -86,7 +86,7 @@ internal static class PersonalYouTubeToolProcess
             return new(process.ExitCode, output.Text, error.Text);
         }
     }
-    // Only legacy local jobs use external media tools. An absolute path
+    // Local fixture jobs probe the configured media tools. An absolute path
     // alone says nothing about architecture, execute bits or loader support.
     internal static async Task<string> ProbeAsync(string directory, string downloader, string ffmpeg, string node,
         CancellationToken token)
