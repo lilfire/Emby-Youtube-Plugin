@@ -6,11 +6,20 @@ the [regression guide](../verification/README.md) to repeat them and the
 
 ## Latest offline checks
 
+On 30 December 2026 all 21 steps passed, including 75 stress checks.
+The runner confirmed cleanup of the temporary data and child processes.
+The 39 verification projects also built from a separate checkout at
+`b15ccbf`. Building every project does not run the optional integration
+scenarios.
+
 The Windows x64 run used the .NET 8 SDK, the .NET 6 plugin, Emby Server
 4.10.1.0 assemblies and Emby Web modules. The comparison build was
 `905c1a6`, which includes the text-only Setup Guide. The cleanup changes
 the test layout and documentation. Production source and resources are
 unchanged.
+
+The tested DLL's SHA-256 was
+`1C10140E468FD9CF78444E8D1F271E15831D176E63464667BEDB3BCBED851FF5`.
 
 | Area | What was checked |
 | --- | --- |
