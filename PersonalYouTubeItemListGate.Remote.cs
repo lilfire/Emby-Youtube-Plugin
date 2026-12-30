@@ -22,15 +22,33 @@ internal static partial class PersonalYouTubeItemListGate
     internal static void InitializeChannels(IChannelManager channels, string serverId)
     { _channels = channels; _serverId = serverId; }
 
+    internal static (Video Item, Channel Root)? SharedVideo(string id, string video)
+    {
+        if (_channels == null || !long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var key)
+            || _library?.GetItemById(key) is not Video item || YouTubeImageProvider.TryGetVideoId(item) != video
+            || item.ExternalId.StartsWith("LIVE_", StringComparison.Ordinal)
+            || !PersonalYouTubeTv.Supports(item.RunTimeTicks, video)
+            || item.FindParent<Channel>() is not { } root || !YouTubeFolderWatchStateSynchronizer.OwnsChannel(_channels, root))
+            return null;
+        return (item, root);
+    }
+
     private sealed record PersonalRootPage(object Request, Func<bool> Allowed, (BaseItemDto Item, string ChannelId)[] Folders, IReadOnlyDictionary<long, BaseItem> Inventory,
         int Start, int? Limit, string Sort, bool Descending);
 
-    private static void AuthorizeImages(Remote remote, IRequest request, User user, string? token)
+    private static Func<string, string>? AuthorizeImages(Remote remote, Remote.Tree tree, IRequest request,
+        User user, string? token, string? client)
     {
-        if (string.IsNullOrEmpty(token) || !UserTokenActive(token, user.InternalId)) return;
+        if (string.IsNullOrEmpty(token) || !UserTokenActive(token, user.InternalId)) return null;
+        if (YouTubeChannel.IsAndroidTvClient(client) && request.RemoteIp?.ToString() is { Length: > 0 } address)
+        {
+            request.Response.AddHeader("Cache-Control", "private, no-store");
+            return remote.TvImageTags(user, token, tree, address);
+        }
         var secure = request.IsSecureConnection || request.Headers["X-Forwarded-Proto"] == "https";
         request.Response.AddHeader("Set-Cookie", "EmbyYTThumb=" + remote.ImageSession(user, token)
             + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=1800" + (secure ? "; Secure" : ""));
+        return null;
     }
 
     // A direct YouTube listing contains folders and videos. It can never
@@ -56,15 +74,16 @@ internal static partial class PersonalYouTubeItemListGate
             || denied.Contains(parent) || remote.For(user.Id) is not { } tree || _channels == null) return null;
         var item = inventory.TryGetValue(parent, out var source) ? source : _library!.GetItemById(parent);
         if (item is not Channel root || !YouTubeFolderWatchStateSynchronizer.OwnsChannel(_channels, root)) return null;
+        var info = _authorization!.GetAuthorizationInfo(request);
         if ((query.UserId != Guid.Empty && query.UserId != user.Id)
-            || !RequestMatchesPrincipal(request, user.Id, user.InternalId, _authorization!.GetAuthorizationInfo(request).Token))
+            || !RequestMatchesPrincipal(request, user.Id, user.InternalId, info.Token))
             throw new ResourceNotFoundException("Items not found.");
         if (!remote.Allowed(tree, user, root)) return null;
         remote.Root = root;
-        AuthorizeImages(remote, request, user, _authorization!.GetAuthorizationInfo(request).Token);
+        var imageTag = AuthorizeImages(remote, tree, request, user, info.Token, info.Client);
         var watch = new WatchState(tree, remote.ReadPlayed(tree));
         var folders = tree.Items.Values.Where(n => n.Parent == null && Matches(n, query.SearchTerm))
-            .Select(n => (Item: ToItem(n, root, watch), n.ChannelId))
+            .Select(n => (Item: ToItem(n, root, watch, imageTag: imageTag), n.ChannelId))
             .Where(f => MatchesPlayed(f.Item, query)).ToArray();
         if (folders.Length == 0) return null;
         var page = new PersonalRootPage(dto, () => remote.Allowed(tree, user, root), folders, inventory,
@@ -133,20 +152,29 @@ internal static partial class PersonalYouTubeItemListGate
         return query.Filters?.Split(',', StringSplitOptions.TrimEntries).Contains(excluded, StringComparer.OrdinalIgnoreCase) != true;
     }
 
-    private static BaseItemDto ToItem(Remote.Node node, Channel root, WatchState watch)
+    // The tree is shared between the owner's devices. Never rewrite its
+    // cached source when adapting a response for the TV.
+    private static MediaSourceInfo[] PersonalSources(ChannelItemInfo video, bool androidTv) =>
+        androidTv ? new[] { YouTubeChannel.MakeWatchSource(video.ProviderIds["YouTube"], androidTv: true) }
+                  : video.MediaSources.ToArray();
+
+    private static BaseItemDto ToItem(Remote.Node node, Channel root, WatchState watch, bool androidTv = false,
+        PersonalYouTubeTv? tv = null, Func<string, string>? imageTag = null)
     {
         var video = node.Video;
+        var sources = video == null ? null :
+            tv?.Supports(node) == true ? new[] { PersonalYouTubeTv.Source(node) } : PersonalSources(video, androidTv);
         var rootId = root.InternalId.ToString(CultureInfo.InvariantCulture);
         return new() {
             Id = node.Id, ServerId = _serverId, ParentId = node.Parent ?? rootId, ChannelId = rootId, ChannelName = root.Name,
             Name = node.Name, SortName = node.Name, Type = video == null ? "Folder" : "Video", IsFolder = video == null,
             ChildCount = node.Children,
             MediaType = video == null ? null : "Video",
-            MediaSources = video?.MediaSources.ToArray(), Path = video?.MediaSources[0].Path,
+            MediaSources = sources, Path = sources?[0].Path,
             ProviderIds = video?.ProviderIds, Overview = video?.Overview?.Replace("<", "&lt;").Replace(">", "&gt;"), RunTimeTicks = video?.RunTimeTicks,
             PremiereDate = video?.PremiereDate, DateCreated = video?.DateCreated, ProductionYear = video?.ProductionYear,
             PrimaryImageAspectRatio = video == null ? 1.0 : 16.0 / 9,
-            ImageTags = node.Image == null ? new() : new() { [ImageType.Primary] = node.Id },
+            ImageTags = node.Image == null ? new() : new() { [ImageType.Primary] = imageTag?.Invoke(node.Id) ?? node.Id },
             SupportsSync = false, CanDelete = false, CanDownload = false, SupportsResume = false,
             UserData = watch.For(node)
         };
@@ -186,7 +214,13 @@ internal static partial class PersonalYouTubeItemListGate
         var imageRequest = route == "Emby.Api.Images.GetItemImage";
         if (imageRequest && user == null && string.IsNullOrEmpty(token)
             && string.IsNullOrEmpty(request.Headers["Authorization"]))
-            (user, token) = remote.ImagePrincipal(request.Headers["Cookie"]);
+        {
+            var cookies = request.Headers["Cookie"];
+            (user, token) = remote.ImagePrincipal(cookies);
+            if (user == null && cookies?.Contains("EmbyYTThumb=", StringComparison.Ordinal) != true
+                && !selected.Contains(',') && request.PathInfo.EndsWith("/Images/Primary", StringComparison.OrdinalIgnoreCase))
+                (user, token) = remote.TvImagePrincipal(request.QueryString["Tag"], selected, request.RemoteIp?.ToString());
+        }
         if (user == null || remote.Root is not { } root || remote.For(user.Id) is not { } tree
             || !RequestMatchesPrincipal(request, user.Id, user.InternalId, token)) throw Missing();
         var subject = dto.GetType().GetProperty("UserId")?.GetValue(dto)?.ToString();
@@ -196,8 +230,12 @@ internal static partial class PersonalYouTubeItemListGate
             && remote.Allowed(tree, user, root);
         if (!Allowed()) throw Missing();
         Remote.Node Find(string key) => tree.Items.TryGetValue(key, out var item) ? item : throw Missing();
+        var androidTv = YouTubeChannel.IsAndroidTvClient(info.Client);
+        var tv = PersonalYouTubeTv.SupportsClient(info.Client) ? remote.Tv : null;
+        var imageTag = route is "Emby.Api.UserLibrary.GetItems" or "Emby.Api.UserLibrary.GetItem"
+            ? AuthorizeImages(remote, tree, request, user, token, info.Client) : null;
         WatchState? watch = null;
-        BaseItemDto Item(Remote.Node item) => ToItem(item, root, watch ??= new(tree, remote.ReadPlayed(tree)));
+        BaseItemDto Item(Remote.Node item) => ToItem(item, root, watch ??= new(tree, remote.ReadPlayed(tree)), androidTv, tv, imageTag);
         var headers = new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" };
         object Json<T>(T value) where T : class => _results!.GetResult(request, value, headers);
         var node = Find(selected.Split(',')[0]);
@@ -227,8 +265,11 @@ internal static partial class PersonalYouTubeItemListGate
         }
         else if (playback && node.Video != null)
         {
-            writer = Json(new PlaybackInfoResponse { MediaSources = node.Video.MediaSources.ToArray(),
-                PlaySessionId = Guid.NewGuid().ToString("N") });
+            var playbackId = Guid.NewGuid().ToString("N");
+            var sources = tv?.Supports(node) == true
+                ? new[] { tv.Open(tree, node, playbackId, user, token!) }
+                : PersonalSources(node.Video, androidTv);
+            writer = Json(new PlaybackInfoResponse { MediaSources = sources, PlaySessionId = playbackId });
         }
         else if (imageRequest)
         {
@@ -241,8 +282,6 @@ internal static partial class PersonalYouTubeItemListGate
         }
         else if (!playback) writer = Json(new QueryResult<BaseItemDto> { Items = Array.Empty<BaseItemDto>() });
         else throw Missing();
-        if (route is "Emby.Api.UserLibrary.GetItems" or "Emby.Api.UserLibrary.GetItem")
-            AuthorizeImages(remote, request, user, token);
         RegisterWriter(writer, user.Id, Allowed);
         return writer;
     }

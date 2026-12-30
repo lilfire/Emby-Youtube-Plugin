@@ -19,8 +19,15 @@ namespace Emby.YouTubePlugin
 {
     public partial class YouTubeChannel
     {
-        internal static string GetYouTubeWatchUrl(string videoId) =>
-            $"https://www.youtube.com/watch?v={videoId}&playsinline=1&enablejsapi=1";
+        // AndroidTv 2.5.14g uses everything after "v=" in the item's Path
+        // as the video ID. Keep persisted paths free of web player options.
+        internal static string GetYouTubeWatchUrl(string videoId, bool playerHints = false) =>
+            $"https://www.youtube.com/watch?v={videoId}" + (playerHints ? "&playsinline=1&enablejsapi=1" : "");
+
+        internal static bool IsAndroidTvClient(string? client) =>
+            string.Equals(client, "AndroidTv", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(client, "Emby for Android TV", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(client, "Emby Android TV", StringComparison.OrdinalIgnoreCase);
 
         // Native TV clients do not always have fonts for emoji.
         internal static string BuildEngagementStatsLine(
@@ -41,18 +48,22 @@ namespace Emby.YouTubePlugin
             return string.Join(" | ", parts);
         }
 
-        private static List<MediaSourceInfo> MakeMediaSources(string videoId, bool isLive = false)
+        private static List<MediaSourceInfo> MakeMediaSources(string videoId, bool isLive = false, bool playerHints = false)
+            => new() { MakeWatchSource(videoId, isLive, playerHints) };
+
+        internal static MediaSourceInfo MakeWatchSource(string videoId, bool isLive = false, bool playerHints = false, bool androidTv = false)
         {
             // Don't set RunTimeTicks here. If we do, Emby Web treats the watch
             // page like a raw stream and the player can hang. Leaving it unset
             // lets the client fall back to YouTube's embed player.
-            string url = GetYouTubeWatchUrl(videoId);
             var mediaSource = new MediaSourceInfo
             {
                 Id = videoId,
-                Path = url,
+                Path = GetYouTubeWatchUrl(videoId, playerHints),
                 Protocol = MediaProtocol.Http,
-                IsRemote = true,
+                // AndroidTv rejects direct play for IsRemote and tries to
+                // transcode the HTML page even with transcoding disabled.
+                IsRemote = !androidTv,
                 Bitrate = 1_000_000,
                 SupportsTranscoding = false,
                 SupportsDirectStream = false,
@@ -63,7 +74,7 @@ namespace Emby.YouTubePlugin
                 RequiresLooping = false,
             };
             DisableMediaSourceProbing(mediaSource);
-            return new List<MediaSourceInfo> { mediaSource };
+            return mediaSource;
         }
 
         private static void DisableMediaSourceProbing(MediaSourceInfo mediaSource)
@@ -198,7 +209,7 @@ namespace Emby.YouTubePlugin
                     // Use the YouTube video ID as the external ID so the same
                     // video can be recognized across multiple folders.
                     ProviderIds = new MediaBrowser.Model.Entities.ProviderIdDictionary { ["YouTube"] = videoId },
-                    MediaSources = MakeMediaSources(videoId, isLive)
+                    MediaSources = MakeMediaSources(videoId, isLive, playerHints: personal)
                 };
 
                 if (!personal)

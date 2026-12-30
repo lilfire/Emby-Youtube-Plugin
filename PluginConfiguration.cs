@@ -12,6 +12,8 @@ namespace Emby.YouTubePlugin
         public int PersonalYouTubeProfileSessionMaxAgeDays { get; set; }
         public string PersonalYouTubeDownloaderPath { get; set; } = "";
         public string PersonalYouTubeFfmpegPath { get; set; } = "";
+        // Explicit server opt-in. Media URLs are not supplied by the Data API.
+        public bool PersonalYouTubeTvHls { get; set; }
         public string PersonalYouTubeNodePath { get; set; } = "";
         public int PersonalYouTubeMaxVideos { get; set; } = 50;
         public long PersonalYouTubeMaxVideoBytes { get; set; } = 512L * 1024 * 1024;

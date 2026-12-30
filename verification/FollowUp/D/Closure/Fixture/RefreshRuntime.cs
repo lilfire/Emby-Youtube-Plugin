@@ -62,7 +62,7 @@ public sealed partial class FixtureService
                 SHA256 = Get(proof, "Sha256"), ActualSHA256 = Convert.ToHexString(SHA256.Create().ComputeHash(input)),
                 Bytes = input.Length, SourceId = item.InternalId };
         }
-        if (request.Action == "StartRemote")
+        if (request.Action == "StartRemote" || ownedLinux && request.Action == "StartRemoteTv")
         {
             if (RefreshJobs != null || Production("PersonalYouTubeJobs").GetProperty("Current", Any)!.GetValue(null) != null)
                 throw new InvalidOperationException("Existing runtime must be preserved.");
@@ -72,7 +72,13 @@ public sealed partial class FixtureService
             if (request.SyntheticServerKey) Set("ApiKey", "fixture-server-key");
             Set("MaxChannelVideos", request.IncludeExtraVideo ? 51 : 50);
             Set("PersonalYouTubeMaxVideos", 2);
-            RefreshCatalog = new HttpClient(new DRefreshCatalog { Remote = true });
+            if (request.Action == "StartRemoteTv")
+            {
+                Set("PersonalYouTubeTvHls", true);
+                Set("PersonalYouTubeDownloaderPath", "/config/personal-tools/mock-resolver");
+                Set("PersonalYouTubeNodePath", "/config/personal-tools/node");
+            }
+            RefreshCatalog = new HttpClient(new DRefreshCatalog { Remote = true, Tv = request.Action == "StartRemoteTv" });
             RefreshJobs = Production("PersonalYouTubeJobRuntime").GetMethod("Start", Any)!
                 .Invoke(null, new object?[] { Personal, _library, configuration, _users, RefreshCatalog });
         }
@@ -134,12 +140,25 @@ public sealed partial class FixtureService
 internal sealed partial class DRefreshCatalog : HttpMessageHandler
 {
     internal bool Remote { get; init; }
+    internal bool Tv { get; init; }
     static partial void BeforeResponse(string channel, CancellationToken cancellationToken);
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var uri = request.RequestUri!;
-        if (Remote && uri.Host == "i.ytimg.com" && uri.AbsolutePath.StartsWith("/vi/PRemote", StringComparison.Ordinal))
+        if (Tv && uri.Host == "fixture.googlevideo.com" && uri.AbsolutePath == "/videoplayback")
+        {
+            var name = uri.Query switch { "?video" => "v", "?audio" => "a", _ => throw new InvalidOperationException() };
+            var data = File.ReadAllBytes("/config/personal-tools/" + name + ".mp4");
+            var range = request.Headers.Range!.Ranges.Single();
+            var start = (int)range.From!.Value;
+            var end = (int)Math.Min(data.Length - 1, range.To!.Value);
+            var bytes = new ByteArrayContent(data, start, end - start + 1);
+            bytes.Headers.ContentRange = new System.Net.Http.Headers.ContentRangeHeaderValue(start, end, data.Length);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.PartialContent) { Content = bytes });
+        }
+        if (Remote && ((uri.Host == "i.ytimg.com" && uri.AbsolutePath.StartsWith("/vi/PRemote", StringComparison.Ordinal))
+            || (uri.Host == "yt3.ggpht.com" && uri.AbsolutePath == "/fixture-channel")))
         {
             var pixel = new ByteArrayContent(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
             pixel.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
@@ -153,7 +172,9 @@ internal sealed partial class DRefreshCatalog : HttpMessageHandler
         if (uri.AbsolutePath == "/youtube/v3/channels")
         {
             channel = query["id"];
-            body = new { items = new[] { new { id = channel, snippet = new { title = "Catalog " + channel[2] }, contentDetails = new { relatedPlaylists = new { uploads = "UU" + channel[2..] } } } } };
+            body = new { items = new[] { new { id = channel, snippet = new { title = "Catalog " + channel[2],
+                thumbnails = new { high = new { url = "https://yt3.ggpht.com/fixture-channel" } } },
+                contentDetails = new { relatedPlaylists = new { uploads = "UU" + channel[2..] } } } } };
         }
         else if (uri.AbsolutePath == "/youtube/v3/playlistItems")
         {

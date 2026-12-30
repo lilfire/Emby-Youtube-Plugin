@@ -9,6 +9,14 @@ using System.Text.Json;
 
 namespace Emby.YouTubePlugin;
 
+[Route("/YouTubePlugin/AndroidTv/{Playback}/{Part}", "GET")]
+[Authenticated]
+public sealed class GetPersonalYouTubeTv
+{
+    public string Playback { get; set; } = "";
+    public string Part { get; set; } = "";
+}
+
 [Route("/YouTubePlugin/MyProfile", "GET")]
 [Authenticated]
 public sealed class GetPersonalYouTubeProfile : IReturn<PersonalYouTubeProfileView> { }
@@ -78,6 +86,14 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     private readonly IUserManager _users;
     private readonly IAuthenticationRepository _tokens;
     public IRequest Request { get; set; } = null!;
+
+    public Task<object> Get(GetPersonalYouTubeTv input)
+    {
+        var remote = PersonalYouTubeJobs.Current?.Remote;
+        if (remote?.Tv == null) throw new MediaBrowser.Common.Extensions.ResourceNotFoundException("Item not found.");
+        var auth = _authorization.GetAuthorizationInfo(Request);
+        return remote.Tv.ReadAsync(remote, input, auth.User, auth.Token, Request, _results);
+    }
     public PersonalYouTubeService(IAuthorizationContext authorization, IApplicationPaths paths, IHttpResultFactory results,
         IUserManager users, IAuthenticationRepository tokens)
     {

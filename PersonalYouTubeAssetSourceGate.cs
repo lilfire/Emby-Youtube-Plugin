@@ -536,7 +536,7 @@ internal static class PersonalYouTubeAssetSourceGate
     }
     // Rechecks authorization before every read of the response body, so a
     // revoked profile, token or account stops a transfer that already started.
-    private sealed class GuardedStream : Stream
+    internal sealed class GuardedStream : Stream
     {
         private readonly Stream _inner; private readonly Func<bool> _allowed;
         internal GuardedStream(Stream inner, Func<bool> allowed) { _inner = inner; _allowed = allowed; }

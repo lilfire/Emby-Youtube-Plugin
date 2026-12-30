@@ -31,8 +31,21 @@ internal static class PersonalYouTubeOutboundPayload
             if (name == "Sessions" && root is JsonArray sessions)
             {
                 for (var i = sessions.Count - 1; i >= 0; i--)
-                    if (sessions[i] is JsonObject session && session.Any(pair => !pair.Key.Equals("Id", StringComparison.OrdinalIgnoreCase)
+                {
+                    if (sessions[i] is not JsonObject session) continue;
+                    // A studio is a separate metadata index, not the playback
+                    // source. A server key has no personal index visibility.
+                    // Drop the entire studio list (including names), then apply
+                    // the normal session check to the item, queue and state.
+                    if (session["NowPlayingItem"] is JsonObject item && item["Id"] != null
+                        && item["Studios"] is JsonArray studios && ContainsDenied(studios, "Studios", denied))
+                    {
+                        item.Remove("Studios");
+                        changed = true;
+                    }
+                    if (session.Any(pair => !pair.Key.Equals("Id", StringComparison.OrdinalIgnoreCase)
                         && ContainsDenied(pair.Value, pair.Key, denied))) { sessions.RemoveAt(i); changed = true; }
+                }
             }
             else if (Prune(root, null, denied, ref changed)) return new(true, true, "");
             if (name == "LibraryChanged" && root is JsonObject library

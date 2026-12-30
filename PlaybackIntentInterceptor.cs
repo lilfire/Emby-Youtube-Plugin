@@ -1,9 +1,13 @@
 using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Net;
 using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Dlna;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.MediaInfo;
+using MediaBrowser.Model.Querying;
 using MediaBrowser.Model.Services;
 using System;
 using System.Collections;
@@ -137,6 +141,7 @@ namespace Emby.YouTubePlugin
                     _harmony = harmony;
                     _harmonyType = harmonyType;
                     YouTubeChannel.LogPublic($"[YT] Playback intent interceptor installed ({patched} patches).");
+                    InstallAndroidTvItems(harmony, harmonyMethodType);
                 }
                 catch (Exception ex)
                 {
@@ -306,7 +311,7 @@ namespace Emby.YouTubePlugin
             return true;
         }
 
-        private static void InvokeHarmonyPatch(object harmony, MethodInfo original, object prefix, object postfix)
+        private static void InvokeHarmonyPatch(object harmony, MethodInfo original, object? prefix, object postfix)
         {
             var patchMethod = harmony.GetType()
                 .GetMethods(BindingFlags.Public | BindingFlags.Instance)
@@ -339,6 +344,103 @@ namespace Emby.YouTubePlugin
             }
 
             patchMethod.Invoke(harmony, args);
+        }
+
+        // AndroidTv opens YTPlayerActivity with the item's Path. For older
+        // shared rows this still includes the Web player options, even when
+        // PlaybackInfo and newly indexed items have a clean watch URL.
+        private static void InstallAndroidTvItems(object harmony, Type harmonyMethod)
+        {
+            object Hook(string name) => Activator.CreateInstance(harmonyMethod,
+                typeof(PlaybackIntentInterceptor).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!)!;
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+            const string api = "Emby.Api.UserLibrary.";
+            var list = FindLoadedType(api + "ItemsService")?.GetMethod("GetItems", flags, null,
+                new[] { FindLoadedType(api + "GetItems")! }, null);
+            if (list?.ReturnType == typeof(QueryResult<BaseItemDto>))
+                InvokeHarmonyPatch(harmony, list, null, Hook(nameof(AndroidTvList)));
+
+            // GetItem serializes its DTO before returning. Carry the requested
+            // ID and TV client across its refresh await, and adapt the DTO before
+            // Emby serializes it. No client state is stored on library items.
+            var detail = FindLoadedType(api + "UserLibraryService")?.GetMethod("Get", flags, null,
+                new[] { FindLoadedType(api + "GetItem")! }, null);
+            var build = FindLoadedType("Emby.Server.Implementations.Dto.DtoService")?.GetMethod("GetBaseItemDto",
+                flags, null, new[] { typeof(BaseItem), typeof(DtoOptions), typeof(User), typeof(CancellationToken) }, null);
+            if (detail?.ReturnType != typeof(Task<object>) || build?.ReturnType != typeof(BaseItemDto)) return;
+            InvokeHarmonyPatch(harmony, build, null, Hook(nameof(AndroidTvDetail)));
+            InvokeHarmonyPatch(harmony, detail, Hook(nameof(BeginDetail)), Hook(nameof(EndDetail)));
+        }
+
+        private static string? TvClient(object service)
+        {
+            var request = GetServiceRequest(service);
+            if (request == null) return null;
+            var client = GetRequestValue(request, "X-Emby-Client")
+                ?? Plugin.ResolveService<IAuthorizationContext>()?.GetAuthorizationInfo(request)?.Client;
+            return PersonalYouTubeTv.SupportsClient(client) ? client : null;
+        }
+
+        private static void AndroidTvList(object __instance, QueryResult<BaseItemDto> __result)
+        {
+            if (__result?.Items == null || TvClient(__instance) is not { } client) return;
+            foreach (var item in __result.Items) NormalizeSharedItem(item, client);
+        }
+
+        private sealed record TvDetail(string? Id, string Client);
+        private static readonly AsyncLocal<TvDetail?> Detail = new();
+
+        private static void BeginDetail(object __instance, object __0, out TvDetail? __state)
+        {
+            __state = Detail.Value;
+            Detail.Value = TvClient(__instance) is { } client ? new(GetStringProperty(__0, "Id"), client) : null;
+        }
+
+        private static void EndDetail(TvDetail? __state) => Detail.Value = __state;
+
+        private static void AndroidTvDetail(BaseItemDto __result)
+        {
+            if (Detail.Value is { Id: not null } detail && __result?.Id == detail.Id)
+                NormalizeSharedItem(__result, detail.Client);
+        }
+
+        private static readonly MethodInfo CopySource = typeof(object).GetMethod("MemberwiseClone",
+            BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+        private static void NormalizeSharedItem(BaseItemDto item, string client)
+        {
+            const string prefix = "https://www.youtube.com/watch?v=";
+            static bool Watch(string? path) => path?.StartsWith(prefix, StringComparison.Ordinal) == true;
+            var tv = PersonalYouTubeJobs.Current?.Remote?.Tv;
+            if (!Watch(item.Path) && item.MediaSources?.Any(s => Watch(s.Path)) != true
+                && (tv == null || item.Type != "Video"
+                    || (string.IsNullOrEmpty(item.ChannelId) && item.ProviderIds?.ContainsKey("YouTube") != true))) return;
+            // Resolve the native provider and external ID. A YouTube URL alone
+            // could belong to an unrelated library trailer.
+            if (TryResolveYouTubeVideoId(item.Id) is not { Length: 11 } video) return;
+            if (tv != null && PersonalYouTubeItemListGate.SharedVideo(item.Id, video) is { } shared)
+            {
+                var source = PersonalYouTubeTv.Source(item.Id, item.MediaSources?.FirstOrDefault()?.Id ?? video,
+                    shared.Item.Name, shared.Item.RunTimeTicks);
+                item.Path = source.Path;
+                item.MediaSources = new[] { source };
+                return;
+            }
+            if (!YouTubeChannel.IsAndroidTvClient(client)) return;
+            var clean = YouTubeChannel.GetYouTubeWatchUrl(video);
+            bool Matches(string? path) => path == clean || path?.StartsWith(clean + "&", StringComparison.Ordinal) == true;
+            if (Matches(item.Path)) item.Path = clean;
+            // Media sources may be reused across clients. Only change copies
+            // in the returned DTO, retaining Emby's original source identifier.
+            if (item.MediaSources == null) return;
+            item.MediaSources = item.MediaSources.Select(source =>
+            {
+                if (!Matches(source.Path)) return source;
+                var copy = (MediaSourceInfo)CopySource.Invoke(source, null)!;
+                copy.Path = clean;
+                copy.IsRemote = false;
+                return copy;
+            }).ToArray();
         }
 
         private static Type? FindLoadedType(string fullName)
@@ -514,7 +616,7 @@ namespace Emby.YouTubePlugin
             {
                 var context = CapturePlaybackInfo(__instance, __0);
                 if (context != null && __result != null)
-                    __result = PatchYouTubePlaybackInfoAsync(__result, context);
+                    __result = PatchYouTubePlaybackInfoAsync(__result, context, GetServiceRequest(__instance));
             }
             catch (Exception ex)
             {
@@ -529,6 +631,8 @@ namespace Emby.YouTubePlugin
             var serviceRequest = GetServiceRequest(service);
             var itemId = Normalize(GetStringProperty(requestDto, "Id"));
             var userId = ResolveRequestUserId(serviceRequest, requestDto);
+            if (string.IsNullOrEmpty(userId) && serviceRequest != null)
+                userId = Plugin.ResolveService<IAuthorizationContext>()?.GetAuthorizationInfo(serviceRequest)?.User?.Id.ToString("N") ?? "";
             if (string.IsNullOrEmpty(itemId) || string.IsNullOrEmpty(userId))
                 return null;
 
@@ -560,7 +664,9 @@ namespace Emby.YouTubePlugin
                 }
             }
 
-            var client = GetRequestValue(serviceRequest, "X-Emby-Client") ?? "unknown";
+            var client = GetRequestValue(serviceRequest, "X-Emby-Client")
+                ?? (serviceRequest == null ? null : Plugin.ResolveService<IAuthorizationContext>()?.GetAuthorizationInfo(serviceRequest)?.Client)
+                ?? "unknown";
             var deviceName = GetRequestValue(serviceRequest, "X-Emby-Device-Name") ?? "unknown";
             var userAgent = serviceRequest?.UserAgent ?? serviceRequest?.Headers["User-Agent"] ?? "unknown";
             var ipAddress = serviceRequest?.XRealIp
@@ -607,16 +713,42 @@ namespace Emby.YouTubePlugin
                 $"[YT] PlaybackInfo captured for {clientKind}. Item={itemId}, StartTimeTicks={startTimeTicks}, MaxStreamingBitrate={maxBitrate}, Client={client ?? "unknown"}, Device={deviceName ?? "unknown"}.");
         }
 
-        private static async Task<object> PatchYouTubePlaybackInfoAsync(Task<object> responseTask, PlaybackInfoPatchContext context)
+        private static async Task<object> PatchYouTubePlaybackInfoAsync(Task<object> responseTask, PlaybackInfoPatchContext context, IRequest? request)
         {
             var response = await responseTask.ConfigureAwait(false);
+            var youTubeVideoId = TryResolveYouTubeVideoId(context.ItemId);
+            // Only adapt a successful native result. A failed access check must
+            // never fall through to a watch URL or start a resolver.
+            if (youTubeVideoId != null && PersonalYouTubeTv.SupportsClient(context.Client)
+                && PersonalYouTubeJobs.Current?.Remote is { Tv: { } tv } remote
+                && PersonalYouTubeItemListGate.SharedVideo(context.ItemId, youTubeVideoId) is { } shared)
+            {
+                if (response is not PlaybackInfoResponse { MediaSources.Length: > 0, ErrorCode: null } info)
+                    return response;
+                // GET can delegate to the patched POST. Keep its single grant.
+                if (info.MediaSources[0].DirectStreamUrl?.StartsWith("/YouTubePlugin/AndroidTv/", StringComparison.Ordinal) == true)
+                    return response;
+                var auth = request == null ? null : Plugin.ResolveService<IAuthorizationContext>()?.GetAuthorizationInfo(request);
+                if (request == null || auth?.User is not { } user || string.IsNullOrEmpty(auth.Token)
+                    || !PersonalYouTubeItemListGate.RequestMatchesPrincipal(request, user.Id, user.InternalId, auth.Token)
+                    || !PersonalYouTubeItemListGate.UserTokenActive(auth.Token, user.InternalId)
+                    || !remote.SharedAllowed(context.ItemId, youTubeVideoId, user))
+                    throw new MediaBrowser.Common.Extensions.ResourceNotFoundException("Item not found.");
+                // Each issued manifest needs its own revocable session.
+                var id = Guid.NewGuid().ToString("N");
+                var source = PersonalYouTubeTv.Source(context.ItemId, info.MediaSources[0].Id ?? youTubeVideoId,
+                    shared.Item.Name, shared.Item.RunTimeTicks);
+                request.Response.AddHeader("Cache-Control", "private, no-store");
+                return new PlaybackInfoResponse { PlaySessionId = id, MediaSources = new[] {
+                    tv.OpenShared(context.ItemId, youTubeVideoId, source, id, user, auth.Token)
+                } };
+            }
             try
             {
                 // Resolve the YouTube video id from the library item itself. This
                 // is authoritative even when Emby rewrote the media source path
                 // for a transcode decision, and it lets us normalize the existing
                 // library items whose stored media source isn't a clean watch URL.
-                var youTubeVideoId = TryResolveYouTubeVideoId(context.ItemId);
                 var normalized = NormalizeYouTubeMediaSources(response, youTubeVideoId, context);
                 if (normalized.Changed > 0)
                     LogPlaybackInfoNormalization(context, normalized);
@@ -706,7 +838,7 @@ namespace Emby.YouTubePlugin
         }
 
         private static bool ShouldSuppressYouTubeStartStamp(PlaybackInfoPatchContext context)
-            => false;
+            => YouTubeChannel.IsAndroidTvClient(context.Client);
 
         private static bool IsLikelyNativeAndroidTablet(PlaybackInfoPatchContext context)
         {
@@ -773,14 +905,6 @@ namespace Emby.YouTubePlugin
                    || ContainsIgnoreCase(client, "Emby for Android TV");
         }
 
-        private static string GetContextualYouTubeWatchUrl(string videoId, PlaybackInfoPatchContext context)
-        {
-            if (IsLikelyNativeAndroidTablet(context))
-                return $"https://www.youtube.com/watch?v={videoId}&playsinline=1&enablejsapi=1";
-
-            return YouTubeChannel.GetYouTubeWatchUrl(videoId);
-        }
-
         private static void LogNativeAndroidTabletLegacySource(PlaybackInfoPatchContext context, string videoId)
         {
             if (_legacyTabletSourceLogsRemaining <= 0)
@@ -799,7 +923,7 @@ namespace Emby.YouTubePlugin
             _startStampSuppressLogsRemaining--;
             var seconds = Math.Max(0, context.StartTimeTicks / TimeSpan.TicksPerSecond);
             YouTubeChannel.LogPublic(
-                $"[YT] PlaybackInfo YouTube start={seconds}s suppressed for native Android tablet. Item={context.ItemId}, Client={context.Client}, Device={context.DeviceName}, UA={Shorten(context.UserAgent, 160)}.");
+                $"[YT] PlaybackInfo YouTube start={seconds}s suppressed for Android TV. Item={context.ItemId}, Client={context.Client}.");
         }
 
         private static PlaybackInfoNormalizationResult NormalizeYouTubeMediaSources(
@@ -815,6 +939,7 @@ namespace Emby.YouTubePlugin
 
             var changed = 0;
             var nativeDirectPlayDisabled = 0;
+            var androidTv = YouTubeChannel.IsAndroidTvClient(context.Client);
             foreach (var mediaSource in mediaSources)
             {
                 if (mediaSource == null)
@@ -845,7 +970,7 @@ namespace Emby.YouTubePlugin
                 // YouTube player canPlayItem() matches and the embed gets the id.
                 if (pathProp?.CanWrite == true)
                 {
-                    var normalizedPath = GetContextualYouTubeWatchUrl(videoId, context);
+                    var normalizedPath = YouTubeChannel.GetYouTubeWatchUrl(videoId, playerHints: !androidTv);
                     if (!string.IsNullOrEmpty(normalizedPath)
                         && !string.Equals(path, normalizedPath, StringComparison.Ordinal))
                     {
@@ -867,7 +992,7 @@ namespace Emby.YouTubePlugin
                 }
                 else
                 {
-                    mediaSourceChanged |= SetBoolProperty(mediaSource, "IsRemote", true);
+                    mediaSourceChanged |= SetBoolProperty(mediaSource, "IsRemote", !androidTv);
                     mediaSourceChanged |= SetNumberProperty(mediaSource, "Bitrate", 1_000_000);
                 }
                 mediaSourceChanged |= SetBoolProperty(mediaSource, "SupportsProbing", false);

@@ -31,7 +31,9 @@ internal static class PersonalYouTubeJobRuntime
         var lifecycle = new PersonalYouTubeLifecycle(directory, library, users);
         var store = new PersonalYouTubeStore(directory);
         var catalog = new PersonalYouTubeCatalog(store, catalogClient) { ServerApiKey = () => configuration.ApiKey };
-        var remote = new PersonalYouTubeRemote(store, catalog, configuration, users) { ImageClient = catalogClient };
+        var remote = new PersonalYouTubeRemote(store, catalog, configuration, users) {
+            ImageClient = catalogClient, Tv = PersonalYouTubeTv.Create(directory, configuration, catalogClient)
+        };
         var jobs = new PersonalYouTubeJobs(directory, (_, _, _) => throw new InvalidOperationException(),
             lifecycle.CleanupAsync, (_, _) => false) { Catalog = catalog, Remote = remote };
         PersonalYouTubeJobs.Current = jobs;

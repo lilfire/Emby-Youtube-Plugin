@@ -17,6 +17,14 @@ var filtered = PersonalYouTubeOutboundPayload.Filter("Sessions", sessions, id =>
 Check("whole inaccessible session removed", !filtered.Drop && JsonNode.Parse(filtered.Json)!.AsArray().Count == 2 && !filtered.Json.Contains("session-other") && !filtered.Json.Contains("PositionTicks\":88") && !filtered.Json.Contains("TranscodingInfo"));
 var queue = PersonalYouTubeOutboundPayload.Filter("Sessions", "[{\"Id\":\"queue-session\",\"NowPlayingQueue\":[{\"Id\":\"303\"},{\"Id\":\"202\"}],\"LastActivityDate\":\"secret\"}]", id => id == "202");
 Check("private queued item suppresses session activity", queue.Json == "[]");
+const string studioSession = "[{\"NowPlayingItem\":{\"Id\":\"303\",\"Studios\":[{\"Id\":202,\"Name\":\"hidden\"}]},\"PlayState\":{\"IsPaused\":false}}]";
+var redacted = PersonalYouTubeOutboundPayload.Filter("Sessions", studioSession, id => id == "202");
+Check("restricted studio does not hide public playback", redacted.Changed && !redacted.Drop &&
+    redacted.Json == "[{\"NowPlayingItem\":{\"Id\":\"303\"},\"PlayState\":{\"IsPaused\":false}}]");
+Check("allowed studio remains available", PersonalYouTubeOutboundPayload.Filter("Sessions", studioSession, _ => false).Json == studioSession);
+Check("restricted item remains hidden with studio", PersonalYouTubeOutboundPayload.Filter("Sessions", studioSession, _ => true).Json == "[]");
+Check("restricted queue remains hidden with studio", PersonalYouTubeOutboundPayload.Filter("Sessions",
+    studioSession.Replace("\"PlayState\"", "\"NowPlayingQueue\":[{\"Id\":\"404\"}],\"PlayState\""), id => id != "303").Json == "[]");
 var collision = PersonalYouTubeOutboundPayload.Filter("Sessions", "[{\"Id\":\"202\",\"NowPlayingItem\":{\"Id\":\"303\"}}]", id => id == "202");
 Check("session identity cannot collide with a private item number", !collision.Drop && !collision.Changed);
 var dto = PersonalYouTubeOutboundPayload.Filter("Items", "{\"Items\":[{\"Id\":101},{\"Id\":202}],\"TotalRecordCount\":2}", id => id == "202");

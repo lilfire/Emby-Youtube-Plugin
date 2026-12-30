@@ -1,4 +1,5 @@
 using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
 using MediaBrowser.Controller.Providers;
@@ -197,6 +198,33 @@ public sealed partial class FixtureService
                     new MetadataRefreshOptions(_files), new BaseItem[] { root }, true, CancellationToken.None });
                 ChannelItems.Add("Reel", reel);
                 break;
+            case 4:
+            case 5:
+                // Legacy shared channel item, as persisted before the player
+                // parameters were removed from newly created watch URLs.
+                const string id = "JSharedTv01";
+                var channel = stage == 4 ? source.Parent : _library.GetItemList(new InternalItemsQuery {
+                    Recursive = true, IncludeItemTypes = new[] { "Channel" }
+                }).OfType<Channel>().Single(c => c.Name == "YouTube");
+                var parent = channel;
+                if (stage == 5)
+                {
+                    parent = new Folder { Id = Guid.NewGuid(), Name = "Shared TV", Parent = channel,
+                        ParentId = channel.InternalId, ExternalId = "channel_x_fixture" };
+                    create.Invoke(_library, new object?[] { new List<BaseItem> { parent }, channel,
+                        new MetadataRefreshOptions(_files), new BaseItem[] { channel }, true, CancellationToken.None });
+                }
+                var legacy = new Video {
+                    Id = Guid.NewGuid(), Name = "Legacy shared TV", ExternalId = id,
+                    Parent = parent, ParentId = parent.InternalId,
+                    Path = "https://www.youtube.com/watch?v=" + id + "&playsinline=1&enablejsapi=1",
+                    RunTimeTicks = TimeSpan.FromMinutes(10).Ticks
+                };
+                legacy.SetProviderId("YouTube", id);
+                if (stage == 5) legacy.AddStudio("Fixture YouTube studio");
+                create.Invoke(_library, new object?[] { new List<BaseItem> { legacy }, parent,
+                    new MetadataRefreshOptions(_files), new BaseItem[] { stage == 4 ? root : channel }, true, CancellationToken.None });
+                return new { Id = legacy.InternalId.ToString(), Parent = parent.InternalId.ToString() };
             default: throw new ArgumentOutOfRangeException(nameof(stage));
         }
         return new { Ids = ChannelItems.ToDictionary(p => p.Key, p => p.Value.InternalId.ToString()) };

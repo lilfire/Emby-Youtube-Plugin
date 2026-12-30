@@ -210,6 +210,13 @@ internal static class PersonalYouTubeSessionGate
                 if (!string.IsNullOrEmpty(claim) && (user == null || !Guid.TryParse(claim, out var id) || id != user.Id)) throw Missing();
                 if (dto.GetType().Name == "AddUserToSession" && SessionReferences(context.Target).Any(source => _access!.DecideReference(source, null) != Access.Unknown)
                     && (!Guid.TryParse(Get(dto, "UserId") as string, out var added) || added != user?.Id)) throw Missing();
+                if (report && user != null && PersonalYouTubeJobs.Current?.Remote is { Tv: { } tv } remote)
+                {
+                    if (cleanup && Get(dto, "PlaySessionId") is string playback)
+                        tv.Stop(playback, user.Id, auth.Token);
+                    else if (dto is MediaBrowser.Model.Session.PlaybackProgressInfo progress)
+                        tv.PopulateReport(remote, progress, user, auth.Token);
+                }
             }
             Current.Value = context; state = context; return true;
         }
