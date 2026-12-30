@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-settings6"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs-settings7"
     class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false" data-forcescrollbar="true"
     data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -97,10 +97,11 @@
                 </section>
                 <section id="appearance">
                     <h2>Appearance</h2>
+                    <label class="ytToggle" id="latestYouTubeOption"><input is="emby-checkbox" type="checkbox" id="chkShowLatestYouTubeOnHome" data-setting="ShowLatestYouTubeOnHome" aria-describedby="homeRowsDescription" /><span>Show Latest YouTube on Home</span></label>
+                    <small id="homeRowsDescription">Each viewer sees one row with the newest videos from shared channels and their own personal channels. For just this row, leave the next option off.</small>
+                    <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowRootFoldersAtTopLevel" data-setting="ShowRootFoldersAtTopLevel" /><span id="channelRowsLabel">Show a separate folder and Home row for each shared channel</span></label>
                     <div class="ytGrid">
                         <div>
-                            <label class="ytToggle" id="latestYouTubeOption"><input is="emby-checkbox" type="checkbox" id="chkShowLatestYouTubeOnHome" data-setting="ShowLatestYouTubeOnHome" /><span>Show Latest YouTube on Home</span></label>
-                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowRootFoldersAtTopLevel" data-setting="ShowRootFoldersAtTopLevel" /><span>Show channels on Home</span></label>
                             <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowTrending" data-setting="ShowTrending" /><span>Show Trending</span></label>
                             <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowCategories" data-setting="ShowCategories" /><span>Show Categories</span></label>
                         </div>
@@ -109,7 +110,6 @@
                             <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowCommentCount" data-setting="ShowCommentCount" /><span>Show comment count</span></label>
                         </div>
                     </div>
-                    <small id="homeRowsDescription"></small>
                     <div class="ytGrid">
                         <div id="regionRow" class="ytDetails">
                             <label for="selectTrendingRegion">Region</label>

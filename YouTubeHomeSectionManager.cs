@@ -120,7 +120,6 @@ namespace Emby.YouTubePlugin
 
                 var hasConfiguredChannels = YouTubeChannel.HasConfiguredSavedChannels(config.SavedItems);
                 var perChannel = config.ShowRootFoldersAtTopLevel && hasConfiguredChannels;
-                var combined = config.ShowLatestYouTubeOnHome && hasConfiguredChannels;
                 var users = _userManager.GetUserList(new UserQuery()) ?? Array.Empty<User>();
 
                 foreach (var user in users)
@@ -129,10 +128,14 @@ namespace Emby.YouTubePlugin
                     try
                     {
                         var userEnabled = !_userManager.GetUserPolicy(user).IsDisabled;
+                        // Profiles survive a restart while their in-memory videos reload.
+                        // Only the generic provider ID is saved in the user's layout.
+                        var combined = userEnabled && config.ShowLatestYouTubeOnHome
+                            && (hasConfiguredChannels || PersonalYouTubeJobs.Current?.HasPersonalChannels(user.Id) == true);
                         await SyncUserAsync(
                                 user,
                                 perChannel && userEnabled,
-                                combined && userEnabled,
+                                combined,
                                 cancellationToken)
                             .ConfigureAwait(false);
                     }
@@ -406,6 +409,14 @@ namespace Emby.YouTubePlugin
                 return null;
 
             return roots;
+        }
+
+        internal Channel? DefaultLatestRoot(User user, CancellationToken token)
+        {
+            if (_userManager.GetHomeSections(user.InternalId, token)?.Sections is { Length: > 0 })
+                return null;
+            return GetUserViews(user.InternalId, allowDynamicChildren: false).OfType<Channel>()
+                .FirstOrDefault(view => YouTubeFolderWatchStateSynchronizer.OwnsChannel(_channelManager, view));
         }
 
         private Folder[] GetUserViews(
@@ -1254,7 +1265,7 @@ namespace Emby.YouTubePlugin
 
         private const string CombinedTitle = "Latest YouTube";
 
-        private static ContentSection BuildCombinedSection(string providerId) =>
+        internal static ContentSection BuildCombinedSection(string providerId) =>
             BuildLatestSection(CombinedId, CombinedTitle, providerId);
 
         private static ContentSection BuildSection(Folder root)

@@ -297,6 +297,9 @@ namespace Emby.YouTubePlugin
 
         internal static void RequestFolderWatchStateSync() => _current?._folderWatchState.RequestAll();
 
+        internal static Channel? DefaultLatestRoot(User user, CancellationToken token) =>
+            _current?._homeSectionManager.DefaultLatestRoot(user, token);
+
         private void QueueHomeSectionSync(string reason, TimeSpan delay)
         {
             var cancellationToken = _lifetimeCts.Token;

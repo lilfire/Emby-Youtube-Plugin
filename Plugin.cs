@@ -88,7 +88,7 @@ namespace Emby.YouTubePlugin
             {
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfiguration-settings6",
+                    Name = "YouTubeConfiguration-settings7",
                     DisplayName = "YouTube",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html",
                     EnableInMainMenu = true,
@@ -96,7 +96,7 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfigurationjs-settings6",
+                    Name = "YouTubeConfigurationjs-settings7",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js"
                 },
                 new PluginPageInfo
@@ -115,6 +115,8 @@ namespace Emby.YouTubePlugin
                 // Keep existing bookmarks resolvable. Menu links use the
                 // candidate-specific names so cached older templates/scripts
                 // cannot hide the alpha controls after an upgrade.
+                new PluginPageInfo { Name = "YouTubeConfiguration-settings6", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
+                new PluginPageInfo { Name = "YouTubeConfigurationjs-settings6", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration-settings5", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
                 new PluginPageInfo { Name = "YouTubeConfigurationjs-settings5", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration-latest1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },

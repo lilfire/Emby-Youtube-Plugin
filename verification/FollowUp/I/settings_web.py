@@ -31,7 +31,7 @@ def open_view(browser, who, mobile=False, dark=False, suffix=None):
     page.wait_for_function("() => window.ApiClient && ApiClient.getCurrentUserId() && !location.hash.includes('login')")
     admin = who == 'admin'
     if suffix is None:
-        suffix = '-settings6' if admin else '-settings5'
+        suffix = '-settings7' if admin else '-settings5'
     page.goto(web+'configurationpage?name=YouTube'+('Configuration' if admin else 'PersonalSettings')+suffix)
     page.locator('#youtubeConfigurationRoot' if admin else '.ytPersonalForm').wait_for()
     page.wait_for_timeout(500)

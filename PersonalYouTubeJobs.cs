@@ -56,6 +56,8 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     internal PersonalYouTubeRemote? Remote { get; init; }
     internal PersonalYouTubeCatalog? Catalog { get; init; }
     internal bool HasServerApiKey => Catalog?.HasServerApiKey == true;
+    internal bool HasPersonalChannels(Guid owner) =>
+        Remote != null && owner != Guid.Empty && _profiles.Read(owner).Channels.Length > 0;
     // Only names and key presence enter the admin view. A first search can
     // precede creation of the profile, so include today's callers as well.
     internal Dictionary<Guid, QuotaMember> QuotaMembers(ICollection<Guid> callers)

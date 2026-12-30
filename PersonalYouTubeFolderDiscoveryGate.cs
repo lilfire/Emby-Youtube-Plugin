@@ -90,7 +90,7 @@ internal static partial class PersonalYouTubeItemListGate
             return true;
         });
     }
-    private static void AfterHomeSources(ref List<Tuple<ContentSection,BaseItem>> __result)
+    private static void AfterHomeSources(ref List<Tuple<ContentSection,BaseItem>> __result, MethodBase __originalMethod)
     {
         var scope=Current.Value;
         if(scope==null||InternalScan.Value!=0)return;
@@ -124,8 +124,16 @@ internal static partial class PersonalYouTubeItemListGate
         }
         var config = Plugin.Instance?.Options;
         if (config?.ShowLatestYouTubeOnHome == true && _channels != null
-            && YouTubeChannel.HasConfiguredSavedChannels(config.SavedItems))
+            && (YouTubeChannel.HasConfiguredSavedChannels(config.SavedItems)
+                || scope.User != null && PersonalYouTubeJobs.Current?.Remote?.For(scope.User.Id) != null))
+        {
             YouTubeHomeSectionManager.UseAutomaticRow(filtered, _channels);
+            if (__originalMethod.Name == "GetLegacyHomeSections" && scope.DefaultLatestRoot is { } root
+                && !filtered.Any(t => string.Equals(t.Item1.Id, YouTubeHomeSectionManager.CombinedId, StringComparison.OrdinalIgnoreCase))
+                && scope.ReferenceAllowed(root.GetClientId()) && scope.HomeItemAllowed?.Invoke(root) != false)
+                filtered.Add(new(YouTubeHomeSectionManager.BuildCombinedSection(root.GetClientId()), root));
+        }
+        scope.PersonalLatest?.Bind(filtered);
         __result=filtered;
         // GetSectionItems may read the saved row before its item query.
         // Every reference above was checked against both exclusion sets.

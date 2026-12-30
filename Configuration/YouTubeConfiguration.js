@@ -406,9 +406,10 @@ define([
                     if (generation !== this.generation) return;
                     const supported = !version || compareVersions(version, '4.10') >= 0;
                     el('latestYouTubeOption').hidden = !supported;
-                    el('homeRowsDescription').textContent = supported
-                        ? 'Latest YouTube combines new videos from saved channels in one row. Show channels adds a folder and a row for each channel. Home rows require Emby 4.10 or later.'
-                        : 'Show channel folders on Home.';
+                    el('homeRowsDescription').hidden = !supported;
+                    el('channelRowsLabel').textContent = supported
+                        ? 'Show a separate folder and Home row for each shared channel'
+                        : 'Show shared channel folders on Home';
                 };
                 if (api.getSystemInfo) api.getSystemInfo().then(info => homeHelp(info.Version), () => homeHelp(''));
                 else homeHelp('');

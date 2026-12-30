@@ -200,6 +200,7 @@ public sealed partial class FixtureService
                 break;
             case 4:
             case 5:
+            case 7:
                 // Legacy shared channel item, as persisted before the player
                 // parameters were removed from newly created watch URLs.
                 const string id = "JSharedTv01";
@@ -207,20 +208,25 @@ public sealed partial class FixtureService
                     Recursive = true, IncludeItemTypes = new[] { "Channel" }
                 }).OfType<Channel>().Single(c => c.Name == "YouTube");
                 var parent = channel;
-                if (stage == 5)
+                if (stage is 5 or 7)
                 {
                     parent = new Folder { Id = Guid.NewGuid(), Name = "Shared TV", Parent = channel,
                         ParentId = channel.InternalId, ExternalId = "channel_x_fixture" };
+                    if (stage == 7) parent.SetProviderId("YouTubeChannel", "youtube_channel_10");
                     create.Invoke(_library, new object?[] { new List<BaseItem> { parent }, channel,
                         new MetadataRefreshOptions(_files), new BaseItem[] { channel }, true, CancellationToken.None });
                 }
-                var legacy = new Video {
-                    Id = Guid.NewGuid(), Name = "Legacy shared TV", ExternalId = id,
-                    Parent = parent, ParentId = parent.InternalId,
-                    Path = "https://www.youtube.com/watch?v=" + id + "&playsinline=1&enablejsapi=1",
-                    RunTimeTicks = TimeSpan.FromMinutes(10).Ticks
-                };
+                Video legacy = stage == 7 ? new MediaBrowser.Controller.Entities.TV.Episode() : new Video();
+                legacy.Id = Guid.NewGuid();
+                legacy.Name = "Legacy shared TV";
+                legacy.ExternalId = id;
+                legacy.Parent = parent;
+                legacy.ParentId = parent.InternalId;
+                legacy.Path = "https://www.youtube.com/watch?v=" + id + "&playsinline=1&enablejsapi=1";
+                legacy.RunTimeTicks = TimeSpan.FromMinutes(10).Ticks;
                 legacy.SetProviderId("YouTube", id);
+                if (stage == 7)
+                    legacy.PremiereDate = legacy.DateCreated = new DateTimeOffset(2026, 9, 2, 10, 0, 0, TimeSpan.Zero);
                 if (stage == 5) legacy.AddStudio("Fixture YouTube studio");
                 create.Invoke(_library, new object?[] { new List<BaseItem> { legacy }, parent,
                     new MetadataRefreshOptions(_files), new BaseItem[] { stage == 4 ? root : channel }, true, CancellationToken.None });

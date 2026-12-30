@@ -4,6 +4,7 @@ using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Channels;
 using MediaBrowser.Model.Configuration;
+using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Users;
 using MediaBrowser.Model.Tasks;
@@ -226,6 +227,27 @@ Test("Latest YouTube includes direct and nested saved uploads before paging", f 
     var folders = new InternalItemsQuery { IsFolder = true, AncestorIds = new long[] { 100 } };
     YouTubeChannel.RestrictLatestVideos(folders, parents);
     Check(folders.ParentIds.Length == 0);
+});
+Test("Latest YouTube merges by publication date, deduplicates and projects only the requested page", f =>
+{
+    var date = DateTimeOffset.Parse("2026-10-10T12:00:00Z");
+    var shared = f.Items.OfType<Video>().OrderBy(v => v.InternalId).ToArray();
+    shared[0].PremiereDate = date;
+    shared[1].DateCreated = date.AddDays(-2);
+    var cards = shared.Select(v => new BaseItemDto { Id = v.InternalId.ToString() }).ToArray();
+    PersonalYouTubeRemote.Node Upload(string id, int day, string channel) => new(id, channel, id, null,
+        new ChannelItemInfo { PremiereDate = date.AddDays(day), ProviderIds = new ProviderIdDictionary { ["YouTube"] = id } }, channel);
+    var personal = new[] { Upload("second", -1, "a"), Upload("fixture11", 0, "a"),
+        Upload("first", 1, "b"), Upload("first", 1, "b") };
+    var count = 0;
+    BaseItemDto[] Page(int start, int limit) => PersonalYouTubeItemListGate.LatestItems(
+        cards, f.Items.ToDictionary(i => i.InternalId), personal, start, limit,
+        n => { count++; return new BaseItemDto { Id = n.Id }; });
+    Check(Page(0, 10).Select(i => i.Id).SequenceEqual(new[] { "first", "11", "second", "12" }));
+    count = 0;
+    var middle = Page(1, 2);
+    Check(ReferenceEquals(middle[0], cards[0]) && middle[1].Id == "second" && count == 1);
+    Check(Page(4, 10).Length == 0 && Page(0, 0).Length == 0);
 });
 Test("cancellation before save", f =>
 {

@@ -261,6 +261,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         if (input.HideShorts.HasValue) PluginEntryPoint.RequestFolderWatchStateSync();
         QuotaTracker.RefreshMembers();
         PersonalYouTubeJobs.Current?.Notify(owner);
+        SyncPersonalHome();
         return view;
     });
     public Task<object> Post(DeletePersonalYouTubeProfile request) => Respond(async () => {
@@ -271,6 +272,14 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
         PluginEntryPoint.RequestFolderWatchStateSync();
         QuotaTracker.RefreshMembers();
         PersonalYouTubeJobs.Current?.Notify(owner);
+        SyncPersonalHome();
         return view;
     });
+
+    private static void SyncPersonalHome()
+    {
+        if (Plugin.Instance?.Options is { ShowLatestYouTubeOnHome: true } config
+            && !YouTubeChannel.HasConfiguredSavedChannels(config.SavedItems))
+            PluginEntryPoint.RequestHomeSectionSync("personal channel settings");
+    }
 }

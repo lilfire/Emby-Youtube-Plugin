@@ -128,14 +128,17 @@ internal static partial class PersonalYouTubeItemListGate
 
     private sealed record WatchState(Remote.Tree Tree, Dictionary<string, HashSet<string>>? Marks)
     {
+        internal bool VideoPlayed(Remote.Node node) =>
+            Marks?.GetValueOrDefault(node.ChannelId)?.Contains(node.Id) == true;
+
         internal UserItemDataDto For(Remote.Node node)
         {
-            var watched = Marks?.GetValueOrDefault(node.ChannelId);
             var data = new UserItemDataDto { ItemId = node.Id, Key = node.Id };
             if (node.Video != null)
-                data.Played = watched?.Contains(node.Id) == true;
+                data.Played = VideoPlayed(node);
             else
             {
+                var watched = Marks?.GetValueOrDefault(node.ChannelId);
                 var remaining = Tree.Videos[node.ChannelId].Count(id => watched?.Contains(id) != true);
                 data.UnplayedItemCount = remaining;
                 data.Played = node.Children > 0 && remaining == 0;

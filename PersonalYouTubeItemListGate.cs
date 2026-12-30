@@ -120,6 +120,8 @@ internal static partial class PersonalYouTubeItemListGate
         internal Func<string,bool>? ReferenceAllowed;
         internal Func<QueryResult<BaseItemDto>, QueryResult<BaseItemDto>>? FilterSection;
         internal ILookup<long, long>? LatestYouTubeParents;
+        internal PersonalLatestPage? PersonalLatest;
+        internal MediaBrowser.Controller.Channels.Channel? DefaultLatestRoot;
         internal PersonalRootPage? PersonalRoot;
         internal Func<BaseItem, bool>? HomeItemAllowed;
         internal long[]? HomeRootIds;
@@ -543,7 +545,19 @@ internal static partial class PersonalYouTubeItemListGate
             {
                 if (string.Equals(__1.GetType().GetProperty("SectionId")?.GetValue(__1) as string,
                     YouTubeHomeSectionManager.CombinedId, StringComparison.OrdinalIgnoreCase))
+                {
                     scope.LatestYouTubeParents = YouTubeChannel.LatestVideoParents(inventory, byId, deniedIds);
+                    if (__1 is MediaBrowser.Controller.Api.BaseItemsRequest query && user != null
+                        && Plugin.Instance?.Options.ShowLatestYouTubeOnHome == true
+                        && PersonalYouTubeJobs.Current?.Remote is { } remoteCatalog
+                        && remoteCatalog.For(user.Id) is { } tree)
+                    {
+                        if ((query.UserId != Guid.Empty && query.UserId != user.Id)
+                            || !RequestMatchesPrincipal(__2, user.Id, user.InternalId, info.Token))
+                            throw new ResourceNotFoundException("Items not found.");
+                        scope.PersonalLatest = new PersonalLatestPage(query, remoteCatalog, tree, user, byId);
+                    }
+                }
                 scope.FilterSection = page => FilterSectionPage(page, context,
                     scope.OmittedPersons == null ? deniedIds : scope.AllForbidden.ToHashSet());
             }
@@ -607,6 +621,14 @@ internal static partial class PersonalYouTubeItemListGate
                 scope.FinalTopologyCurrent = () => finalTopology?.Invoke() != false
                     && references.Values.All(found => found == null || found.Value.Source.Matches(found.Value.Item));
             }
+            // Resolve the user's external views before Emby opens its section
+            // read transaction. Implicit layouts may omit channels entirely.
+            if (user != null && (dto == "GetHomeSections" || scope.LatestYouTubeParents != null)
+                && Plugin.Instance?.Options is { ShowLatestYouTubeOnHome: true } homeConfig
+                && (YouTubeChannel.HasConfiguredSavedChannels(homeConfig.SavedItems)
+                    || PersonalYouTubeJobs.Current?.Remote?.For(user.Id) != null)
+                && __1.GetType().GetProperty("IsEditMode")?.GetValue(__1) is not true)
+                scope.DefaultLatestRoot = PluginEntryPoint.DefaultLatestRoot(user, __2.CancellationToken);
             if (similar)
             {
                 // Artist/album aggregations have separate source/link contracts.
@@ -898,7 +920,8 @@ internal static partial class PersonalYouTubeItemListGate
     private static string AuthKind(Scope scope) => scope.User != null ? "user" : "serverkey";
     // A server-key result is re-verified so a revoked key cannot finish.
     private static bool StillAuthorized(Scope scope) => scope.User != null
-        ? scope.PersonalRoot?.Allowed() != false && !scope.User.Policy.IsDisabled && UserTokenActive(scope.ServiceToken,scope.User.InternalId)
+        ? scope.PersonalRoot?.Allowed() != false && scope.PersonalLatest?.Allowed() != false
+            && !scope.User.Policy.IsDisabled && UserTokenActive(scope.ServiceToken,scope.User.InternalId)
         : IsVerifiedServerKey(scope.ServiceToken);
     private static async Task<object> Finish(Task<object> result, Scope scope)
     {
@@ -913,7 +936,8 @@ internal static partial class PersonalYouTubeItemListGate
             if (scope.FilterSection != null && completed is QueryResult<BaseItemDto> page)
             {
                 phase = "section-page";
-                completed = scope.FilterSection(page);
+                var visible = scope.FilterSection(page);
+                completed = scope.PersonalLatest?.Merge(visible, scope.Request) ?? visible;
                 scope.Coverage.RecordWithType(scope.Forbidden, scope.OmittedPersons);
             }
             phase = "coverage";
