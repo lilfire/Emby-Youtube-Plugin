@@ -11,8 +11,8 @@ def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest().upper()
 platforms={name:json.loads(path.read_text(encoding='utf-8-sig')) for name,path in [('Windows',a.windows),('Linux',a.linux)]}
 assert all(result['BClosed'] is False and result['Passed']==len(result['Rows'])==20
     and all(row['Pass'] for row in result['Rows']) for result in platforms.values())
-sources=['PersonalYouTubeLiveHistory.cs','PersonalYouTubeSyncLedger.cs',
-    'PersonalYouTubeDirectoryIdentity.cs','verification/FollowUp/B/LiveHistory/LiveHistory.csproj',
+sources=['src/Emby/Live/PersonalYouTubeLiveHistory.cs','src/Emby/Sync/PersonalYouTubeSyncLedger.cs',
+    'src/Personal/Storage/PersonalYouTubeDirectoryIdentity.cs','verification/FollowUp/B/LiveHistory/LiveHistory.csproj',
     'verification/FollowUp/B/LiveHistory/Program.cs','verification/FollowUp/B/Record-LiveHistoryEvidence.py']
 result=dict(Scope='Hash-only durable classification component; no native live access, transport or production-installation claim',
     BClosed=False,ProductionEnabled=False,Platforms=platforms,

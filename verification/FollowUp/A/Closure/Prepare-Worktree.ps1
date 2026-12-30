@@ -18,7 +18,7 @@ if($target -eq $repo){throw 'Build worktree must differ from shared workspace'}
 foreach($pattern in @('*.cs','*.csproj','*.html','*.png')){
     Get-ChildItem -LiteralPath $repo -Filter $pattern -File | Copy-Item -Destination $target -Force
 }
-Copy-Item -LiteralPath (Join-Path $repo 'Configuration') -Destination $target -Recurse -Force
+foreach($tree in @('Configuration','src')) { Copy-Item -LiteralPath (Join-Path $repo $tree) -Destination $target -Recurse -Force }
 foreach($relative in @('verification/PersonalChannels','verification/FollowUp/A','verification/FollowUp/A/Closure','verification/FollowUp/PrivateInventory','verification/FollowUp/PrivateInventory/LinuxBarrier','verification/FollowUp/NextFive2/ScopeChecks')){
     $destination=Join-Path $target $relative
     New-Item -ItemType Directory -Path $destination -Force | Out-Null

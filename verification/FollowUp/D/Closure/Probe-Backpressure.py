@@ -21,7 +21,7 @@ port=18182 if linux else 18180
 base=f'http://127.0.0.1:{port}/emby/'; size=64*1024*1024
 plugins=fixture/('plugins' if linux else 'data/plugins')
 personal=fixture/'data/data/youtube-personal'
-paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
+paths=list((root/'src').rglob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-LinuxBackpressure.ps1',root/'verification/FollowUp/D/Closure/Run-WindowsBackpressure.ps1']
 def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
 paths+=[root/'verification/FollowUp/D/Closure'/name for name in ('FixturePaths.py','Locations.ps1')]

@@ -13,7 +13,7 @@ assert result['Completed'] and result['Count']==37 and len(result['Checks'])==37
 def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest().upper()
 candidate=digest(root/'bin/Release/net6.0/Emby.YouTubePlugin.dll')
 assert candidate==digest(test/'bin/Release/net8.0/Emby.YouTubePlugin.dll')
-paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list(test.glob('*.cs'))+list(test.glob('*.csproj'))
+paths=list((root/'src').rglob('*.cs'))+list(root.glob('*.csproj'))+list(test.glob('*.cs'))+list(test.glob('*.csproj'))
 result.update(RawSHA256=digest(raw),PluginSHA256=candidate,TestAssemblySHA256=digest(test/'bin/Release/net8.0/PersonalYouTubeVerification.dll'),
     SourceSHA256={path.relative_to(root).as_posix():digest(path) for path in sorted(paths)},DClosed=False,
     Scope='Windows production components only; real 30-second wait; synthetic native task; no native TCP body or load claim')

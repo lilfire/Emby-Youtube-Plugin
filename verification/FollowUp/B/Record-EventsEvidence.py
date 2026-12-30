@@ -23,8 +23,8 @@ assert digest(candidate)==build['PluginSHA256']
 assert all(digest(root/path)==value for path,value in build['SourceSHA256'].items())
 proof = json.loads((a.fixture/'data/data/youtube-personal/original-content-attestations.json').read_text())
 assert len(proof['Entries']) == 2 and all(not pathlib.Path(entry['Path']).exists() for entry in proof['Entries'])
-sources = ['Emby.YouTubePlugin.csproj', 'PersonalYouTubeEventGate.cs', 'PersonalYouTubeEventForwarders.cs', 'PersonalYouTubeEventRecipients.cs', 'PersonalYouTubeOutboundPayload.cs',
-    'PersonalYouTubeSessionPayloadTypes.cs', 'PersonalYouTubeSessionGate.cs', 'PersonalYouTubeServiceReferenceGate.cs', 'PersonalYouTubeItemListGate.cs', 'PersonalYouTubeSyncEvents.cs', 'PersonalYouTubeSyncGate.cs', 'RuntimeAdapters/PersonalYouTubeEventAdapter/PersonalYouTubeEventAdapter.csproj',
+sources = ['Emby.YouTubePlugin.csproj', 'src/Emby/Events/PersonalYouTubeEventGate.cs', 'src/Emby/Events/PersonalYouTubeEventForwarders.cs', 'src/Emby/Events/PersonalYouTubeEventRecipients.cs', 'src/Emby/Events/PersonalYouTubeOutboundPayload.cs',
+    'src/Emby/Sessions/PersonalYouTubeSessionPayloadTypes.cs', 'src/Emby/Sessions/PersonalYouTubeSessionGate.cs', 'src/Emby/AccessControl/PersonalYouTubeServiceReferenceGate.cs', 'src/Emby/Discovery/PersonalYouTubeItemListGate.cs', 'src/Emby/Sync/PersonalYouTubeSyncEvents.cs', 'src/Emby/Sync/PersonalYouTubeSyncGate.cs', 'RuntimeAdapters/PersonalYouTubeEventAdapter/PersonalYouTubeEventAdapter.csproj',
     'RuntimeAdapters/PersonalYouTubeEventAdapter/EventAdapter.cs', 'verification/FollowUp/B/Run-EventsCore.ps1',
     'verification/FollowUp/B/Fixture/FollowUpBFixture.cs', 'verification/FollowUp/B/Outbound/Program.cs',
     'verification/FollowUp/B/Record-EventsEvidence.py']

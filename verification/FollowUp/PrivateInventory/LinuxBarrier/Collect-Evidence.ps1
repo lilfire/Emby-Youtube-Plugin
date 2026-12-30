@@ -22,7 +22,7 @@ $containerGone='emby-youtube-linux-source-barrier' -notin $containers -and 'emby
 if(-not $stopped -or -not $profilesGone -or -not $fixtureGone -or -not $containerGone -or -not $cleanup.UsersGone -or -not $cleanup.LibrariesGone -or -not $cleanup.MediaGone){throw 'Cleanup readback failed'}
 $native|ConvertTo-Json -Depth 18|Set-Content (Join-Path $PSScriptRoot 'WINDOWS-NATIVE-EVIDENCE.json') -Encoding UTF8
 $component|ConvertTo-Json -Depth 14|Set-Content (Join-Path $PSScriptRoot 'COMPONENT-EVIDENCE.json') -Encoding UTF8
-$source=@('PersonalYouTubeNativeSourceBarrier.cs','PersonalYouTubeItemListGate.cs','verification/FollowUp/PrivateInventory/NativeContract/Program.cs','verification/FollowUp/PrivateInventory/LinuxBarrier/Program.cs')|ForEach-Object {
+$source=@('src/Emby/Native/PersonalYouTubeNativeSourceBarrier.cs','src/Emby/Discovery/PersonalYouTubeItemListGate.cs','verification/FollowUp/PrivateInventory/NativeContract/Program.cs','verification/FollowUp/PrivateInventory/LinuxBarrier/Program.cs')|ForEach-Object {
     @{File=$_;SHA256=(Get-FileHash (Join-Path $repo $_)).Hash}
 }
 @{

@@ -76,7 +76,7 @@ finally
     Directory.Delete(root, true);
     var output = Path.GetFullPath(args.Length > 0 ? args[0] : "verification/FollowUp/PrivateInventory/CrashRecovery/EVIDENCE.json");
     var report = new { Completed = completed, ProductionDLLSHA256 = Probe.Hash(typeof(Plugin).Assembly.Location),
-        SourceSHA256 = new[] { "PersonalYouTubePrivateScopes.cs", "PersonalYouTubePublicationJournal.cs", "PersonalYouTubeNativeBindings.cs", "PersonalYouTubeNativeAccess.cs", "verification/FollowUp/PrivateInventory/CrashRecovery/Program.cs" }.ToDictionary(path => path, Probe.Hash),
+        SourceSHA256 = new[] { "src/Emby/AccessControl/PersonalYouTubePrivateScopes.cs", "src/Personal/Recovery/PersonalYouTubePublicationJournal.cs", "src/Emby/Native/PersonalYouTubeNativeBindings.cs", "src/Emby/Native/PersonalYouTubeNativeAccess.cs", "verification/FollowUp/PrivateInventory/CrashRecovery/Program.cs" }.ToDictionary(path => path, Probe.Hash),
         EmbyVersion = "SDK adapter 4.9.1.90; no native Emby server", Platform = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
         Scope = "Production PrivateScopes.Persist, journal, bindings and access resolver. Test-only Harmony transpiler pauses immediately after File.Move; parent kills child. Fresh processes verify SDK library adapter. No HTTP, native DB, Google, power-loss simulation or production access.",
         Observations = rows, TestDataGone = !Directory.Exists(root) };

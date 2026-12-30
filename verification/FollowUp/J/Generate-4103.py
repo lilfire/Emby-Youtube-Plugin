@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-output = here.parents[2] / 'PersonalYouTubeNativeContractAliases4103.cs'
+output = here.parents[2] / 'src/Emby/Compatibility/PersonalYouTubeNativeContractAliases4103.cs'
 parser = argparse.ArgumentParser()
 parser.add_argument('audit', type=Path)
 parser.add_argument('--check', action='store_true')

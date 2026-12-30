@@ -16,7 +16,7 @@ state=json.loads((fixture/'client-state.json' if linux else root/'verification/P
 assert pathlib.Path(state['FixtureRoot']).resolve()==fixture
 base=f'http://127.0.0.1:{port}/emby/'
 plugins=fixture/('plugins' if linux else 'data/plugins')
-paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
+paths=list((root/'src').rglob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-LinuxWait.ps1']
 def hashes(): return {path.relative_to(root).as_posix():hashlib.sha256(path.read_bytes()).hexdigest().upper() for path in paths}
 paths += [root/'verification/FollowUp/D/Closure'/name for name in ('FixturePaths.py','Locations.ps1','Run-OwnerWait.ps1')]

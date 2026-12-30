@@ -34,7 +34,7 @@ base = 'http://127.0.0.1:'+('18182' if linux else '18180')+'/emby/'
 plugin_dir = fixture/('plugins' if linux else 'data/plugins')
 private_root = '/config/data/youtube-personal' if linux else str(fixture/'data/data/youtube-personal')
 users = {}; rows = []; started = False; finished = False; scenario_done = False; snapshot = None
-source_paths = list(root.glob('*.cs')) + list(root.glob('*.csproj'))
+source_paths = list((root/'src').rglob('*.cs')) + list(root.glob('*.csproj'))
 source_paths += list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))
 source_paths += list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 source_paths += [path for path in (root/'RuntimeAdapters').rglob('*') if path.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(path.relative_to(root).parts)]

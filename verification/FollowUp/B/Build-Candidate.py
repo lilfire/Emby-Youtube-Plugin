@@ -8,11 +8,11 @@ a=p.parse_args()
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest().upper()
 def sources():
-    paths = list(root.glob('*.cs')) + list(root.glob('*.csproj'))
+    paths = list((root/'src').rglob('*.cs')) + list(root.glob('*.csproj'))
     paths += [p for p in (root/'RuntimeAdapters').rglob('*')
               if p.suffix in ('.cs', '.csproj') and not {'bin','obj'}.intersection(p.relative_to(root).parts)]
     paths += list((root/'Configuration').rglob('*.html')) + list((root/'Configuration').rglob('*.js'))
-    paths += [root/'YouTubeEmbed.html',root/'thumb.png']
+    paths += [root/'thumb.png']
     return {str(p.relative_to(root)).replace('\\','/'):digest(p) for p in sorted(paths)}
 
 before = sources()

@@ -287,7 +287,7 @@ def main():
         EVIDENCE["NativeSHA256"] = native_hashes
         EVIDENCE["RuntimeConfig"] = json.loads(docker("exec", NAME, "cat", "/system/EmbyServer.runtimeconfig.json"))
         EVIDENCE["SourceSHA256"] = {str(path.relative_to(REPO)): hashlib.sha256(path.read_bytes()).hexdigest().upper()
-                                   for path in REPO.glob("PersonalYouTube*.cs")}
+                                   for path in (REPO/'src').rglob('PersonalYouTube*.cs')}
         EVIDENCE["TestSourceSHA256"] = {str(path.relative_to(REPO)): hashlib.sha256(path.read_bytes()).hexdigest().upper()
                                        for path in [pathlib.Path(__file__).resolve(), HERE / "HttpRelay.js", *fixture.parents[3].glob("*.cs")]}
         public_folder = MEDIA + "/public"

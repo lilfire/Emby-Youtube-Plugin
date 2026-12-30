@@ -225,7 +225,7 @@ finally
     // root is a unique, absolute test-owned directory under the OS temporary directory.
     if(!root.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) || !Path.GetFileName(root).StartsWith("youtube-followup-g-")) throw new Exception("Unsafe fixture cleanup");
     if(Directory.Exists(root)) Directory.Delete(root, true);
-    var sources = new[] { "Catalog", "VideoBuffer", "Jobs", "JobRuntime", "InitialRefresh", "StorageBudget" }.Select(n => "PersonalYouTube" + n + ".cs").ToDictionary(n => n, n => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(n))));
+    var sources = Directory.GetFiles("src/Personal", "*.cs", SearchOption.AllDirectories).ToDictionary(n => n, n => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(n))));
     File.WriteAllText(Path.Combine(outDir, "WINDOWS-EVIDENCE.json"), JsonSerializer.Serialize(new { Complete = complete, Runtime = Environment.Version.ToString(), Platform = System.Runtime.InteropServices.RuntimeInformation.OSDescription, ProductionDLLSHA256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(typeof(PersonalYouTubeStore).Assembly.Location))), TestDLLSHA256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(typeof(Handler).Assembly.Location))), Sources = sources, Transport = "Synthetic HttpMessageHandler and synthetic executable parent/child", Observations = rows, Cleanup = new { FixtureRemoved = !Directory.Exists(root), AllTrackedProcessesExited = processIds.All(pid => !Alive(pid)) } }, new JsonSerializerOptions { WriteIndented = true }));
 }
 

@@ -39,7 +39,7 @@ rows=[row[1:] for row in raw_rows if row[0] not in before_ids]
 markers = [entry['Generation'].replace('-', '').lower() for entry in proof['Entries']]
 markers += [pathlib.Path(entry['Path']).stem.lower() for entry in proof['Entries']]
 assert not any(any(marker in str(row).replace('-', '').lower() for marker in markers) for row in rows)
-sources = [*root.glob('PersonalYouTube*.cs'), root/'Emby.YouTubePlugin.csproj',
+sources = [*(root/'src').rglob('PersonalYouTube*.cs'), root/'Emby.YouTubePlugin.csproj',
     root/'RuntimeAdapters/PersonalYouTubeEventAdapter/EventAdapter.cs',
     *root.glob('verification/FollowUp/B/Fixture/*.cs'),
     root/'verification/FollowUp/B/Prepare-Isolated.py', root/'verification/EmbyFixture/Start-IsolatedServer.ps1',

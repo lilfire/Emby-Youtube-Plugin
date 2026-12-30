@@ -15,7 +15,7 @@ candidate=digest(root/'bin/Release/net6.0/Emby.YouTubePlugin.dll')
 assert candidate==digest(test/'bin/Release/net8.0/Emby.YouTubePlugin.dll')
 assert any('Missing required journal quarantines A and B' in name for name in result['Checks'])
 assert any('Journal recovery preserves old denial and B positive control'==name for name in result['Checks'])
-paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list(test.glob('*.cs'))+list(test.glob('*.csproj'))
+paths=list((root/'src').rglob('*.cs'))+list(root.glob('*.csproj'))+list(test.glob('*.cs'))+list(test.glob('*.csproj'))
 result.update(RawSHA256=digest(raw),PluginSHA256=candidate,TestAssemblySHA256=digest(test/'bin/Release/net8.0/PersonalYouTubeVerification.dll'),
     SourceSHA256={path.relative_to(root).as_posix():digest(path) for path in sorted(paths)},DClosed=False,
     Scope='Windows production component suite; includes real 30-second owner admission, journal read quarantine/public classification and matching restore; no native source race or crash-recovery claim')

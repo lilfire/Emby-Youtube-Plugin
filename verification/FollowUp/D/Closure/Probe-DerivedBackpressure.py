@@ -41,7 +41,7 @@ proof=json.loads(asset.with_name('asset.json').read_text()); assert proof['Compl
 output=fixture/'derived-backpressure.json'; assert not output.exists()
 state=json.loads((fixture/'client-state.json').read_text(encoding='utf-8-sig')); assert pathlib.Path(state['FixtureRoot']).resolve()==fixture
 admin=json.loads((fixture/'test-auth.json').read_text(encoding='utf-8-sig'))['Token']; base='http://127.0.0.1:'+str(port)+'/emby/'
-paths=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
+paths=list((root/'src').rglob('*.cs'))+list(root.glob('*.csproj'))+list((root/'verification/FollowUp/D/Closure/Fixture').glob('*.cs'))+list((root/'verification/FollowUp/B/Fixture').glob('*.cs'))
 paths+=[pathlib.Path(__file__).resolve(),root/'verification/FollowUp/D/Closure/Run-WindowsDerived.ps1']
 paths+=[root/'verification/FollowUp/D/Closure'/name for name in ('FixturePaths.py','Locations.ps1')]
 paths += [p for p in (root/'RuntimeAdapters').rglob('*') if p.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(p.relative_to(root).parts)]

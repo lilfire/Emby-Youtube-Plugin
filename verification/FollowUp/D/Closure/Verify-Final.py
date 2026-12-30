@@ -187,11 +187,11 @@ def coverage():
 
 
 def source_files():
-    files = list(ROOT.glob('*.cs')) + list(ROOT.glob('*.csproj'))
+    files = list((ROOT/'src').rglob('*.cs')) + list(ROOT.glob('*.csproj'))
     files += [p for p in (ROOT/'RuntimeAdapters').rglob('*') if p.suffix in ('.cs','.csproj')
               and not {'bin','obj'}.intersection(p.relative_to(ROOT).parts)]
     files += list((ROOT/'Configuration').rglob('*.html')) + list((ROOT/'Configuration').rglob('*.js'))
-    files += [ROOT/'YouTubeEmbed.html',ROOT/'thumb.png']
+    files += [ROOT/'thumb.png']
     return {p.relative_to(ROOT).as_posix():p for p in files}
 
 

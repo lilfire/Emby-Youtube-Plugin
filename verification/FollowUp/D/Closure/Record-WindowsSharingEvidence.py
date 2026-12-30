@@ -10,7 +10,7 @@ for name in ['A short-lived external read lock does not abort provenance replace
     'Persistent read conflict stops at the one-second retry bound','A timed-out replacement leaves the prior provenance consistent',
     'Read-only provenance is neither retried nor made writable']:
     assert any(row['Name']==name for row in after['Observations'])
-paths=[root/name for name in ['PersonalYouTubeSyncLedger.cs','PersonalYouTubeDirectoryIdentity.cs','PersonalYouTubeSourceAttestations.cs','PersonalYouTubeSyncInput.cs',
+paths=[root/name for name in ['src/Emby/Sync/PersonalYouTubeSyncLedger.cs','src/Personal/Storage/PersonalYouTubeDirectoryIdentity.cs','src/Emby/AccessControl/PersonalYouTubeSourceAttestations.cs','src/Emby/Sync/PersonalYouTubeSyncInput.cs',
     'verification/FollowUp/B/Provenance/Program.cs','verification/FollowUp/B/Provenance/Provenance.csproj']]
 def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest().upper()
 output=here/'WINDOWS-LEDGER-SHARING-EVIDENCE.json'; assert not output.exists()

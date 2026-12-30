@@ -85,7 +85,7 @@ if (args.FirstOrDefault() == "--ignore-config")
 if (args.Length > 0 && args[0].StartsWith('-')) throw new ArgumentException("Unexpected test tool arguments.");
 if (args.FirstOrDefault() == "inventory")
 {
-    var expected = new HashSet<string>(Directory.GetFiles(args[1], "PersonalYouTube*.cs")
+    var expected = new HashSet<string>(Directory.GetFiles(Path.Combine(args[1], "src"), "PersonalYouTube*.cs", SearchOption.AllDirectories)
         .SelectMany(p => Regex.Matches(File.ReadAllText(p), "\"([A-F0-9]{64})\"").Select(m => m.Groups[1].Value)));
     var assemblies = new List<object>();
     foreach (var path in Directory.GetFiles(args[2], "*.dll"))

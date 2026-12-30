@@ -9,7 +9,7 @@ a = p.parse_args()
 windows = json.loads(a.windows.read_text())
 linux = json.loads(a.linux.read_text())
 pairs = re.findall(r'"([A-F0-9]{64})" => "([A-F0-9]{64})"',
-    (root/'PersonalYouTubeNativeContractHash.cs').read_text())
+    (root/'src/Emby/Compatibility/PersonalYouTubeNativeContractHash.cs').read_text())
 rows = []
 for wh, lh in pairs:
     old = next(x for x in windows if x.get('Hash') == wh)

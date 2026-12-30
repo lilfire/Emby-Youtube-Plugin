@@ -28,7 +28,7 @@ base='http://127.0.0.1:'+('18182' if linux else '18180')+'/emby/'; users={}; pub
 sidecar=None; public=None
 diagnostics={}
 devices={admin:'d-file-admin'}
-sources=list(root.glob('*.cs'))+list(root.glob('*.csproj'))+[pathlib.Path(__file__).resolve()]
+sources=list((root/'src').rglob('*.cs'))+list(root.glob('*.csproj'))+[pathlib.Path(__file__).resolve()]
 if linux:
     sources += [root/'verification/FollowUp/D/Closure'/name for name in ('docker_control.py','Run-LinuxFileRoute.ps1','Linux-Clients.py','Prepare-Linux.py')]
 else: sources += [root/'verification/FollowUp/D/Closure'/name for name in ('Run-WindowsFileRoute.ps1','Stage-ShortNames.ps1')]

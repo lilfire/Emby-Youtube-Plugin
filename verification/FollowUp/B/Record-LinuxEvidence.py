@@ -27,7 +27,7 @@ assert digest(installed)==native['InstalledPluginSHA256']==digest(root/'bin/Rele
 build=json.loads((root/'verification/FollowUp/B/bin/candidate-build.json').read_text())
 assert build['PluginSHA256']==digest(installed)
 assert all(digest(root/path)==value for path,value in build['SourceSHA256'].items()), 'Sources changed after candidate build'
-sources=[*root.glob('PersonalYouTube*.cs'),root/'Emby.YouTubePlugin.csproj',
+sources=[*(root/'src').rglob('PersonalYouTube*.cs'),root/'Emby.YouTubePlugin.csproj',
  root/'verification/FollowUp/B/Run-LinuxSync.py',root/'verification/FollowUp/B/Prepare-Linux.py',
  root/'verification/FollowUp/B/Fixture/FollowUpBFixture.cs',pathlib.Path(__file__).resolve()]
 result=dict(native,NativeControls=len(native['Observations']),NativeProvenancePurged=4,

@@ -41,9 +41,9 @@ for stem in files:
 # Ensure the shared review sources are exactly those built and tested. Never
 # update the shared workspace's bin/obj to obtain this comparison.
 sources={}
-for path in sorted(WORKTREE.glob('*.cs')):
-    assert (ROOT/path.name).read_bytes()==path.read_bytes(),'Shared review source differs: '+path.name
-    sources[path.name]=digest(path)
+for path in sorted((WORKTREE/'src').rglob('*.cs')):
+    assert (ROOT/path.relative_to(WORKTREE)).read_bytes()==path.read_bytes(),'Shared review source differs: '+path.name
+    sources[path.relative_to(WORKTREE).as_posix()]=digest(path)
 components=[]
 for stem in ('RELEASE-COMPONENT','RELEASE-SCOPE'):
     path=HERE/(stem+'.json');e=json.loads(path.read_text(encoding='utf-8-sig'))

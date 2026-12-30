@@ -4,7 +4,7 @@ HERE=pathlib.Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('unsupported_reference_setup',HERE/'Test-Playlists.py')
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);n=m.n
 def follow(subjects):
-    source=(n.REPO/'PersonalYouTubeUnsupportedReferences.cs').read_text(encoding='utf-8-sig')
+    source=(n.REPO/'src/Emby/AccessControl/PersonalYouTubeUnsupportedReferences.cs').read_text(encoding='utf-8-sig')
     declared=set(re.findall(r'"([^"]+)"',source.split('UnsupportedReferenceDtos={',1)[1].split('};',1)[0]))
     audit=n.call('PersonalChannelsFixture/ApiAudit')
     routes=[r for r in audit['Routes'] if r['Request'] in declared]

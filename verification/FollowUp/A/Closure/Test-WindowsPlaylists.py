@@ -26,7 +26,7 @@ n.EVIDENCE.pop('Image',None)
 n.EVIDENCE['WindowsRunnerSHA256']=m.digest(pathlib.Path(__file__))
 n.EVIDENCE['WindowsFixtureEnvironment']=dict(TieredPGO=os.environ.get('DOTNET_TieredPGO','default'),TieredCompilation=os.environ.get('DOTNET_TieredCompilation','default'),ManagedHeapLimitMiB=256,Scope='Process-local portable fixture settings; no global or production configuration changed; default-runtime stability is not established')
 n.EVIDENCE['WindowsControlSHA256']=m.digest(control)
-n.EVIDENCE['PluginSHA256']=m.digest(m.selected_plugin);n.EVIDENCE['SourceSHA256']={p.name:m.digest(p) for p in worktree.glob('PersonalYouTube*.cs')}
+n.EVIDENCE['PluginSHA256']=m.digest(m.selected_plugin);n.EVIDENCE['SourceSHA256']={p.name:m.digest(p) for p in (worktree/'src').rglob('PersonalYouTube*.cs')}
 n.EVIDENCE['WindowsNativeSHA256']={name:m.digest(native/'server/system'/name) for name in ('Emby.Api.dll','MediaBrowser.Controller.dll','Emby.Server.Implementations.dll')}
 subjects={}
 try:

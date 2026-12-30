@@ -33,7 +33,7 @@ rule('RefreshItem','prøvd','Privat blad: kildekontroll ved faktisk QueueRefresh
 rule('SaveHomeSection DeleteHomeSections MoveHomeSections ClearRecentlySearched ReportItemsSearched','prøvd','Autentisert subjekt, faktisk native home-/searched-state; fremmede private referanser avvises. Void-handler har ingen privat response entity.','HOME-SETTINGS-SUBJECTS.json;RELEASE-DISCOVERY-FACETS.json')
 rule('GetContainers GetItemTypes GetPrefixes','prøvd','Native eier/offentlig source-positive; blandet svar lik allowed-only, foreign-only uten verdier/count, UserId/sletting/omstart.','RELEASE-DISCOVERY-FACETS.json')
 rule('GetAudioCodecs GetAudioLayouts GetStreamLanguages GetExtendedVideoTypes GetVideoCodecs GetSubtitleCodecs','prøvd','Distinkte faktiske MediaStreams2-metadata og native SQL-aggregater; ingen decoder-/playbackpåstand.','EXTENDED-CODEC-DISCOVERY.json;CODEC-SQL-CONTRACT-COMPARISON.json')
-source=(ROOT/'PersonalYouTubeUnsupportedReferences.cs').read_text(encoding='utf-8-sig')
+source=(ROOT/'src/Emby/AccessControl/PersonalYouTubeUnsupportedReferences.cs').read_text(encoding='utf-8-sig')
 unsupported=re.findall(r'"([^"]+)"',source.split('UnsupportedReferenceDtos={',1)[1].split('};',1)[0])
 rule(' '.join(x.rsplit('.',1)[-1] for x in unsupported),'ikke støttet','Personlig referanse avvises før native dispatch også for eier/admin; offentlig native fil/tagg har faktiske positivkontroller.','UNSUPPORTED-REFERENCES-VALID-PUBLIC.json')
 rule('GetGameGenre GetGameGenres','ikke relevant for A','Native GameGenre krever Game-kilder; YouTube publiserer Video/Movie, ingen GameGenre-relasjon. Tom liste/ugyldig navn er ikke positiv privat Game-støtte.','RELEASE-ROUTE-SURFACE.json;NATIVE-TRANSITIVE-ROUTES.json.gz')

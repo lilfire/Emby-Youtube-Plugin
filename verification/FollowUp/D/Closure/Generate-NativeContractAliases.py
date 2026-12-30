@@ -4,7 +4,7 @@ import argparse, hashlib, json, pathlib
 root = pathlib.Path(__file__).resolve().parents[4]
 p = argparse.ArgumentParser()
 p.add_argument('--audit', type=pathlib.Path, required=True)
-p.add_argument('--output', type=pathlib.Path, default=root/'PersonalYouTubeNativeContractAliases.cs')
+p.add_argument('--output', type=pathlib.Path, default=root/'src/Emby/Compatibility/PersonalYouTubeNativeContractAliases.cs')
 p.add_argument('--check', action='store_true')
 a = p.parse_args()
 audit_bytes = a.audit.read_bytes()

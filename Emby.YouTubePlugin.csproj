@@ -7,6 +7,7 @@
          with a ReflectionTypeLoadException. A net6.0 assembly loads on .NET 6,
          7 and 8 runtimes alike. -->
     <TargetFramework>net6.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Version>2.0.11-alpha.1</Version>
@@ -17,15 +18,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="verification/**/*.cs" />
-    <Compile Remove="RuntimeAdapters/**/*.cs" />
-    <!-- Caption metadata is intentionally not compiled. Emby exposes no
-         YouTube subtitle streams; the web players keep the caption module off. -->
-    <Compile Remove="YouTubeCaptionMetadata.cs" />
+    <Compile Include="src/**/*.cs" />
     <EmbeddedResource Include="Configuration\*.html" />
     <EmbeddedResource Include="Configuration\*.js" />
     <EmbeddedResource Include="Configuration\guide\*.png" />
-    <EmbeddedResource Include="YouTubeEmbed.html" />
+    <EmbeddedResource Include="Configuration/Player/YouTubeEmbed.html" LogicalName="Emby.YouTubePlugin.YouTubeEmbed.html" />
     <EmbeddedResource Include="$(PkgLib_Harmony)\lib\net6.0\0Harmony.dll" LogicalName="Emby.YouTubePlugin.Embedded.0Harmony.dll" />
     <EmbeddedResource Include="RuntimeAdapters/PersonalYouTubeEventAdapter/bin/$(Configuration)/net6.0/PersonalYouTubeEventAdapter.dll" LogicalName="Emby.YouTubePlugin.Embedded.PersonalYouTubeEventAdapter.dll" />
     <EmbeddedResource Include="thumb.png" />

@@ -3,7 +3,7 @@ import argparse,hashlib,json,pathlib,re
 root=pathlib.Path(__file__).resolve().parents[3]
 p=argparse.ArgumentParser();p.add_argument('--audit',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True)
 a=p.parse_args();audit=json.loads(a.audit.read_text())
-sources=sorted(root.glob('PersonalYouTubeLive*.cs'))
+sources=sorted((root/'src').rglob('PersonalYouTubeLive*.cs'))
 pins={value for path in sources for value in re.findall(r'"([A-F0-9]{64})"',path.read_text())}
 selected={row['Hash']:row for row in audit if row.get('Hash') in pins}
 assert set(selected)==pins, 'A live runtime pin is absent from the native audit'

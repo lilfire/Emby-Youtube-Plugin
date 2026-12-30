@@ -16,8 +16,8 @@ assert all(result['Completed'] and result['WorkspaceGone'] and all(row['Pass'] f
 assert 'Windows' in platforms[0]['Platform'] and 'Linux' in platforms[1]['Platform']
 assert any('ancestor directory' in row['Name'] for row in platforms[0]['Observations'])
 assert all(any('independent offsets' in row['Name'] for row in result['Observations']) for result in platforms)
-sources = [root / name for name in ('PersonalYouTubeSyncLedger.cs', 'PersonalYouTubeDirectoryIdentity.cs',
-    'PersonalYouTubeSourceAttestations.cs', 'PersonalYouTubeSyncInput.cs',
+sources = [root / name for name in ('src/Emby/Sync/PersonalYouTubeSyncLedger.cs', 'src/Personal/Storage/PersonalYouTubeDirectoryIdentity.cs',
+    'src/Emby/AccessControl/PersonalYouTubeSourceAttestations.cs', 'src/Emby/Sync/PersonalYouTubeSyncInput.cs',
     'verification/FollowUp/B/Provenance/Program.cs', 'verification/FollowUp/B/Provenance/Provenance.csproj')]
 sources.append(pathlib.Path(__file__).resolve())
 result = dict(GeneratedUTC=datetime.datetime.now(datetime.timezone.utc).isoformat(), ChapterBClosed=False,

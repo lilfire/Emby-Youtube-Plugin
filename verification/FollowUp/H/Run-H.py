@@ -434,7 +434,7 @@ if __name__ == '__main__':
     result['Google'] = GOOGLE
     result['SourceBase'] = server.run('git', 'rev-parse', 'HEAD').decode().strip()
     result['Changes'] = {name: server.digest(server.ROOT / name)
-                         for name in ('PersonalYouTubeItemListGate.cs', 'PluginEntryPoint.cs')}
+                         for name in ('src/Emby/Discovery/PersonalYouTubeItemListGate.cs', 'src/Plugin/PluginEntryPoint.cs')}
     result['RunnerSHA256'] = server.digest(Path(__file__))
     assert result['Completed'] and result['FixtureGone'] and result['ContainerGone'] and result['PluginUnchanged']
     assert result.get('VolumeGone', True) and all(r['Passed'] for r in result['Observations'])

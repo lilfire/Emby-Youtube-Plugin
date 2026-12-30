@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net6.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
-  <ItemGroup><Compile Remove="Fixture/**" /><Compile Include="../../../Configuration/PersonalYouTubeConfigurationValidation.cs" Link="Validation.cs" /></ItemGroup>
+  <ItemGroup><Compile Remove="Fixture/**" /><Compile Include="../../../src/Configuration/PersonalYouTubeConfigurationValidation.cs" Link="Validation.cs" /></ItemGroup>
 </Project>
