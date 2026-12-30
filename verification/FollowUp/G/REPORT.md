@@ -172,7 +172,7 @@ det er ikke syv separate feil eller HTTP-lekkasjer.
 
 ## Miljø og faktisk testinngang
 
-[Program.cs](Program.cs) kaller produksjonsimplementasjonene Catalog,
+[Den opprinnelige testen](https://github.com/lilfire/Emby-Youtube-Plugin/blob/184ddab/verification/FollowUp/G/Program.cs) kaller produksjonsimplementasjonene Catalog,
 VideoBuffer, StorageBudget, InitialRefresh og Jobs direkte via eksisterende
 InternalsVisibleTo. Store brukes til virkelige profiler, kryptering,
 generasjonsendringer og readback. JobRuntime, Service, Lifecycle, Publisher,

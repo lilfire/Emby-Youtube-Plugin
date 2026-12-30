@@ -4,10 +4,12 @@ param(
     [string]$DashboardPath,
     [string]$ServerSystem,
     [string]$BaselinePlugin,
+    [switch]$IncludeStress,
     [switch]$Quick
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Quick -and $IncludeStress) { throw 'Choose either quick checks or the full suite with stress tests.' }
 if ($DashboardPath) { $DashboardPath = (Resolve-Path -LiteralPath $DashboardPath).Path }
 if ($BaselinePlugin) { $BaselinePlugin = (Resolve-Path -LiteralPath $BaselinePlugin).Path }
 if ($ServerSystem) { $ServerSystem = (Resolve-Path -LiteralPath $ServerSystem).Path }
@@ -77,8 +79,16 @@ try {
         Invoke-ComponentSuite NextFive2/MetadataChecks/MetadataChecks @("$out/metadata.json")
         Invoke-ComponentSuite NextFive2/ScopeChecks/ScopeChecks @("$out/scopes.json")
     }
+    if ($IncludeStress) {
+        Invoke-ComponentSuite G/Closure/Closure @('--output',"$out/stress.json")
+        if ($passed -contains 'Closure') {
+            $result = Get-Content -LiteralPath "$out/stress.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+            if (!$result.Complete -or !$result.Cleanup.FixtureRemoved -or !$result.Cleanup.AllTrackedProcessesExited -or
+                $result.ProductionDLLSHA256 -ne $hash) { throw 'Incomplete stress test, cleanup or mismatched build.' }
+        }
+    }
     if ((Get-FileHash $dll).Hash -ne $hash) { throw 'Plugin changed during regression.' }
-    [pscustomobject]@{PluginSHA256=$hash; Passed=$passed; Failed=$failed; Quick=$Quick.IsPresent; Dashboard=[bool]$DashboardPath; ServerAssemblies=[bool]$ServerSystem; Baseline=[bool]$BaselinePlugin} |
+    [pscustomobject]@{PluginSHA256=$hash; Passed=$passed; Failed=$failed; Quick=$Quick.IsPresent; Stress=$IncludeStress.IsPresent; Dashboard=[bool]$DashboardPath; ServerAssemblies=[bool]$ServerSystem; Baseline=[bool]$BaselinePlugin} |
         ConvertTo-Json | Set-Content (Join-Path $out 'summary.json') -Encoding UTF8
     if ($failed) { throw "Regression failed ($($failed -join ', '))" }
     Write-Host "Passed $($passed.Count) steps including build. Plugin SHA256 $hash"
