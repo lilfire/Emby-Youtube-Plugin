@@ -44,8 +44,6 @@ public sealed partial class FixtureService
             Set("ShowCategories", false);
             Set("WatchLaterPlaylist", "PLwwwwwwwwwwwwwwwwwwwwww");
             Set("ChannelSortBy", "date");
-            Set("ShowShorts", true);
-            Set("HideShorts", false);
             Set("TrendingRegion", "");
             Set("MaxChannelVideos", 50);
             Set("ApiKey", "fixture-shared");

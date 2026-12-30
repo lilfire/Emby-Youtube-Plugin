@@ -98,13 +98,7 @@ namespace Emby.YouTubePlugin
                 var videoIds = KeepUniquePageItems(batch, seenIds);
 
                 if (videoIds.Count > 0)
-                    await EnrichBatch(
-                            apiKey,
-                            batch,
-                            videoIds,
-                            ct,
-                            knownShortsIds,
-                            excludeUnknownShortCandidates: !config.ShortsEnabled)
+                    await EnrichBatch(apiKey, batch, videoIds, ct, knownShortsIds)
                         .ConfigureAwait(false);
 
                 CacheInitialThumbnails(batch);
@@ -116,19 +110,10 @@ namespace Emby.YouTubePlugin
                 observedShorts |= batch.Any(item => item.Id.StartsWith(ReelPrefix, StringComparison.Ordinal));
                 observedLive |= batch.Any(item => item.Id.StartsWith(LivePrefix, StringComparison.Ordinal));
 
-                ApplyFolderFilters(batch, type, config);
+                ApplyFolderFilters(batch, type);
                 var remaining = limit - items.Count;
                 if (remaining > 0)
                     items.AddRange(batch.Take(remaining));
-
-                if (!config.ShortsEnabled
-                    && batch.Count == 0
-                    && IsShortsProbeCircuitOpen())
-                {
-                    YouTubeWatchStateScan.RejectListing();
-                    Log($"[YT] Stopping {type} pagination for {term}: Shorts classification is temporarily unavailable.");
-                    break;
-                }
             }
 
             if (hasMore && pageRequests >= maxPageRequests)
@@ -355,8 +340,7 @@ namespace Emby.YouTubePlugin
             }
         }
 
-        private static void ApplyFolderFilters(
-            List<ChannelItemInfo> batch, string type, PluginConfiguration config)
+        private static void ApplyFolderFilters(List<ChannelItemInfo> batch, string type)
         {
             if (type == "channelvideos")
             {
@@ -367,8 +351,6 @@ namespace Emby.YouTubePlugin
             {
                 batch.RemoveAll(item => !item.Id.StartsWith(ReelPrefix, StringComparison.Ordinal));
             }
-            if (!config.ShortsEnabled)
-                batch.RemoveAll(item => item.Id.StartsWith(ReelPrefix, StringComparison.Ordinal));
         }
 
         private static void UpdateChannelContentFlags(

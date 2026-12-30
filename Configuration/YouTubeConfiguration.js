@@ -336,7 +336,6 @@ define([
                     const name = control.dataset.setting;
                     const patch = { [name]: number ? control.valueAsNumber :
                         control.type === 'checkbox' ? control.checked : control.value };
-                    if (name === 'ShowShorts') patch.HideShorts = false;
                     this.visibleSettings();
                     this.queue(patch, control.closest('section, details'));
                 });
@@ -395,8 +394,7 @@ define([
                 this.form.querySelectorAll('[data-setting]').forEach(control => {
                     const name = control.dataset.setting;
                     if (control.type === 'checkbox') {
-                        control.checked = name === 'ShowShorts' && config.HideShorts ? false :
-                            config[name] ?? ['ShowShorts','ShowTrending','ShowCategories','ShowLikeCount'].includes(name);
+                        control.checked = config[name] ?? ['ShowTrending','ShowCategories','ShowLikeCount'].includes(name);
                     } else if (control.type === 'number') control.value = config[name] ?? (name === 'WatchLaterPollMinutes' ? 3 : 50);
                     else if (name !== 'TrendingRegion') {
                         const v = name === 'TrendingCategory' && config[name] === '0' ? '' : config[name] || control.options[0].value;

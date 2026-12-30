@@ -292,8 +292,7 @@ namespace Emby.YouTubePlugin
                 YouTubeWatchStateScan.MarkIncomplete();
             }
 
-            var includeShorts = config.ShortsEnabled
-                && await ChannelHasShortsAsync(apiKey, resolvedChannelId, ct).ConfigureAwait(false);
+            var includeShorts = await ChannelHasShortsAsync(apiKey, resolvedChannelId, ct).ConfigureAwait(false);
             var includeLive = await ChannelHasLiveAsync(apiKey, resolvedChannelId, ct).ConfigureAwait(false);
 
             // If the channel would only have a single "Videos" subfolder, skip the
@@ -335,7 +334,7 @@ namespace Emby.YouTubePlugin
 
             var candidates = await GetAssignableCategoriesAsync(apiKey, region, ct)
                 .ConfigureAwait(false);
-            var nonEmpty = await ProbeNonEmptyCategoriesAsync(apiKey, region, candidates, config.ShortsEnabled, ct)
+            var nonEmpty = await ProbeNonEmptyCategoriesAsync(apiKey, region, candidates, ct)
                 .ConfigureAwait(false);
 
             var items = candidates
@@ -384,7 +383,6 @@ namespace Emby.YouTubePlugin
             string apiKey,
             string region,
             List<(string id, string name)> candidates,
-            bool showShorts,
             CancellationToken ct)
         {
             var nonEmpty = new ConcurrentDictionary<string, byte>(StringComparer.Ordinal);
@@ -399,26 +397,6 @@ namespace Emby.YouTubePlugin
                     if (doc == null) return;
 
                     var videos = ExtractTrendingVideos(doc, region);
-                    if (videos.Count == 0) return;
-
-                    // When Shorts are off, run the same local URL probe we use
-                    // when actually opening the folder. Otherwise a category
-                    // that's all Shorts would show up here but be empty inside.
-                    if (!showShorts)
-                    {
-                        try
-                        {
-                            await ApplyShortsProbeUpgradeAsync(
-                                    videos,
-                                    ct,
-                                    removeUnknown: true)
-                                .ConfigureAwait(false);
-                        }
-                        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                        catch { /* probe can fail, no big deal */ }
-                        videos.RemoveAll(v => v.Id.StartsWith(ReelPrefix, StringComparison.Ordinal));
-                    }
-
                     if (videos.Count > 0)
                         nonEmpty.TryAdd(category.id, 1);
                 }
@@ -441,17 +419,6 @@ namespace Emby.YouTubePlugin
             catch (Exception ex) { Log($"[YT] Category probes failed: {ex.Message}"); }
 
             return nonEmpty;
-        }
-
-        private static bool AnyTrendingVideoSurvives(JsonDocument doc, bool showShorts)
-        {
-            foreach (var video in ExtractTrendingVideos(doc))
-            {
-                if (!showShorts && video.Id.StartsWith(ReelPrefix, StringComparison.Ordinal)) continue;
-                return true;
-            }
-
-            return false;
         }
     }
 }

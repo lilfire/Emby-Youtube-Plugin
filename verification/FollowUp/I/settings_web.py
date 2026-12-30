@@ -31,7 +31,7 @@ def open_view(browser, who, mobile=False, dark=False, suffix=None):
     page.wait_for_function("() => window.ApiClient && ApiClient.getCurrentUserId() && !location.hash.includes('login')")
     admin = who == 'admin'
     if suffix is None:
-        suffix = '-settings2' if admin else '-settings4'
+        suffix = '-settings5'
     page.goto(web+'configurationpage?name=YouTube'+('Configuration' if admin else 'PersonalSettings')+suffix)
     page.locator('#youtubeConfigurationRoot' if admin else '.ytPersonalForm').wait_for()
     page.wait_for_timeout(500)
@@ -71,7 +71,8 @@ def first(browser, mobile, dark):
     expect(el('#setupGuidePage')).to_be_visible()
     el('#guideToggle').click()
     el('#txtApiKey').fill('unfinished')
-    el('#chkShowShorts + span').click()
+    expect(el('#chkShowShorts')).to_have_count(0)
+    el('#chkShowLikeCount + span').click()
     expect(el('#saveStatus')).to_have_text('Saved')
     assert not config()['ApiKey']
     el('#cancelKey').click()
@@ -336,7 +337,7 @@ def personal(browser,mobile,dark):
 
 
 def prepare():
-    request(CONFIG,dict(ShowTrending=False,ShowCategories=False,SavedItems='',WatchLaterPlaylist='',ChannelSortBy='date',ShowShorts=True))
+    request(CONFIG,dict(ShowTrending=False,ShowCategories=False,SavedItems='',WatchLaterPlaylist='',ChannelSortBy='date'))
     save_as('bob',[channel(4)])
     wait(lambda:request(JOB,actor='bob')['State']=='Ready')
 
@@ -442,7 +443,7 @@ def profile_checks(browser):
     assert quota['OtherUnitsToday']==3 and request(JOB,actor='alice')['Quota']==quota
     bookmark = open_view(browser,'alice',suffix='-remote1')
     expect(bookmark.locator('[data-title="YouTube"][data-controller*="YouTubePersonalSettingsjs-"]')).to_have_attribute(
-        'data-controller','configurationpage?name=YouTubePersonalSettingsjs-settings4')
+        'data-controller','configurationpage?name=YouTubePersonalSettingsjs-settings5')
     expect(bookmark.locator('.ytCount')).to_have_text('(1)')
     expect(bookmark.locator('#ytChannelQuery')).to_be_enabled()
     expect(bookmark.locator('.ytQuotaSearch')).to_have_text('Søk 1 / 100')

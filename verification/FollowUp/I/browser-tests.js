@@ -44,7 +44,7 @@ async function runTests() {
     setup();
     const quota = {Day:'2026-12-29',OtherUnitsToday:1520,OtherDailyLimit:10000,SearchCallsToday:5,SearchDailyLimit:100};
     const badge = controller.el('Quota');
-    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings4'));
+    assert('new-controller-url', view.dataset.controller.endsWith('YouTubePersonalSettingsjs-settings5'));
     assert('hide-quota-without-usage', badge.hidden);
     controller.render({...profile(),Quota:quota});
     assert('personal-quota', !badge.hidden && badge.textContent.includes('15,2 %') && badge.textContent.includes('Søk 5 / 100'));
@@ -126,13 +126,17 @@ async function runTests() {
     assert('save-show-shorts', JSON.parse(pending.at(-1).options.data).HideShorts === false);
     pending.pop().resolve({...profile(ownerA,3), HideShorts:false}); await show;
     controller.render({...profile(), Limits:{ShortsDisabled:true}});
-    assert('server-hides-shorts', shorts.checked && shorts.disabled && !controller.el('ShortsDisabled').hidden && !controller.dirty());
-    const lockedSave = controller.save();
-    assert('server-setting-does-not-overwrite-preference', !('HideShorts' in JSON.parse(pending.at(-1).options.data)));
-    pending.pop().resolve({...profile(ownerA,4), HideShorts:true}); await lockedSave;
+    assert('legacy-server-flag-ignored', !shorts.checked && !shorts.disabled && !controller.dirty()
+        && !view.querySelector('.ytShortsDisabled') && controller.el('ShortsScope').innerText.includes('bare for deg'));
+    shorts.click();
+    const personalSave = controller.save();
+    assert('legacy-server-flag-allows-personal-choice', JSON.parse(pending.at(-1).options.data).HideShorts === true);
+    pending.pop().resolve({...profile(ownerA,4), HideShorts:true}); await personalSave;
     api.owner = ownerB;
     controller.valid();
     assert('shorts-reset-on-account-switch', !shorts.checked && shorts.disabled);
+    controller.api = api; controller.owner = ownerB; controller.render(profile(ownerB));
+    assert('second-account-shows-shorts-by-default', !shorts.checked && !shorts.disabled && !controller.dirty());
     setup(); controller.render({...profile(), Channels:[], HasApiKey:false});
     controller.enabled = false; controller.controls();
     assert('shorts-independent-of-personal-channels', !controller.hideShorts.disabled &&
@@ -216,6 +220,7 @@ async function runTests() {
     document.querySelector('#fixture').innerHTML = window.adminHtml;
     view = document.querySelector('#fixture').firstElementChild;
     controller = new Controller(view, {}); pending = []; requests = []; api.owner = ownerA; window.ApiClient = api;
+    assert('admin-no-shorts-setting', !view.querySelector('[data-setting="ShowShorts"], [data-setting="HideShorts"]'));
     assert('admin-no-local-media-controls', !view.querySelector('#numPersonalYouTubeMaxVideos') && !view.querySelector('#txtPersonalYouTubeDownloaderPath'));
     controller.api = api; controller.owner = ownerA;
     const serverStatus = controller.checkServer();

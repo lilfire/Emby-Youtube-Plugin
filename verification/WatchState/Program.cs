@@ -83,6 +83,22 @@ Test("recursive Videos, Shorts, Live", f =>
     f.Data(1, 31).Played = false; f.Sync(); f.Sync(1, 30); Check(!f.Data(1, 10).Played && !f.Data(1, 30).Played);
     f.Sync(1, 20); Check(f.Data(1, 20).Played);
 });
+Test("legacy server settings cannot hide Shorts or persist a server override", _ =>
+{
+    var serializer = new System.Xml.Serialization.XmlSerializer(typeof(PluginConfiguration));
+    using var xml = new StringReader("<PluginConfiguration><ShowShorts>false</ShowShorts><HideShorts>true</HideShorts>"
+        + "<MaxChannelVideos>26</MaxChannelVideos></PluginConfiguration>");
+    var config = (PluginConfiguration)serializer.Deserialize(xml)!;
+    Check(config.MaxChannelVideos == 26);
+    using var saved = new StringWriter();
+    serializer.Serialize(saved, config);
+    Check(!saved.ToString().Contains("Shorts"));
+    // The former shared index hash included the server's Shorts flag after ShowCategories.
+    string LegacyHash(int enabled) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes($"|||0|1|1|{enabled}|||1|0|date|26|50")));
+    var hash = PluginEntryPoint.ComputeConfigHash(config);
+    Check(hash == LegacyHash(1) && hash != LegacyHash(0));
+});
 Test("shared Shorts filter hides branches, mixed-list reels and newly empty channels only", f =>
 {
     f.Items.Add(f.Folder(20, 10, "channelshorts_x_UCfixture"));

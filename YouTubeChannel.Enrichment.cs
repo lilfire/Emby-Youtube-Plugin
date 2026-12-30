@@ -137,8 +137,7 @@ namespace Emby.YouTubePlugin
         private static async Task EnrichBatch(
             string apiKey, List<ChannelItemInfo> batch, List<string> videoIds,
             CancellationToken ct,
-            HashSet<string>? knownShortsIds = null,
-            bool excludeUnknownShortCandidates = false)
+            HashSet<string>? knownShortsIds)
         {
             // Remember which IDs YouTube actually returned. If a successful
             // request does not return an ID, the video is gone for this key/region
@@ -154,13 +153,6 @@ namespace Emby.YouTubePlugin
             // Only count an ID as missing when the chunk actually succeeded.
             // Otherwise a flaky network would look like a bunch of deleted videos.
             var queriedIds = new HashSet<string>(StringComparer.Ordinal);
-            // When Shorts are disabled, every item must receive a definitive
-            // Short/Regular classification. Entries left unresolved after API
-            // or probe failures are hidden for this folder build rather than
-            // leaking Shorts through as ordinary videos.
-            var unresolvedShortCandidates = excludeUnknownShortCandidates
-                ? new HashSet<string>(videoIds, StringComparer.Ordinal)
-                : null;
             try
             {
                 var serverRegion = await YouTubeApi.ResolveContentRegionAsync(
@@ -385,9 +377,6 @@ namespace Emby.YouTubePlugin
                                 }
                             }
 
-                            if (shortsClassification != ShortsClassification.Unknown)
-                                unresolvedShortCandidates?.Remove(rawId);
-
                             bool isShort = shortsClassification == ShortsClassification.Short;
 
                             if (isShort
@@ -486,49 +475,23 @@ namespace Emby.YouTubePlugin
             }
             finally
             {
-                if (unresolvedShortCandidates != null)
-                    ExcludeConfirmedUnavailableCandidates(unresolvedShortCandidates, queriedIds, foundIds, unplayableIds);
-                // Always strip unplayable items even if a later chunk blew up.
-                // Items in chunks that never finished are guarded by queriedIds,
-                // so a transient failure won't accidentally remove them.
+                // A failed Shorts probe must not remove a video from everyone's index.
                 if ((queriedIds.Count > 0 && foundIds.Count < queriedIds.Count)
                     || unplayableIds.Count > 0)
                 {
-                    batch.RemoveAll(item =>
-                    {
-                        var raw = item.Id;
-                        if (raw.StartsWith(LivePrefix, StringComparison.Ordinal))
-                            raw = raw.Substring(LivePrefix.Length);
-                        else if (raw.StartsWith(ReelPrefix, StringComparison.Ordinal))
-                            raw = raw.Substring(ReelPrefix.Length);
-                        if (unplayableIds.Contains(raw)) return true;
-                        return queriedIds.Contains(raw) && !foundIds.Contains(raw);
-                    });
-                }
-
-                if (unresolvedShortCandidates?.Count > 0)
-                {
-                    YouTubeWatchStateScan.RejectListing();
-                    batch.RemoveAll(item =>
-                    {
-                        var raw = item.Id;
-                        if (raw.StartsWith(LivePrefix, StringComparison.Ordinal))
-                            raw = raw.Substring(LivePrefix.Length);
-                        else if (raw.StartsWith(ReelPrefix, StringComparison.Ordinal))
-                            raw = raw.Substring(ReelPrefix.Length);
-                        return unresolvedShortCandidates.Contains(raw);
-                    });
+                    var retained = new HashSet<string>(videoIds, StringComparer.Ordinal);
+                    ExcludeConfirmedUnavailableCandidates(retained, queriedIds, foundIds, unplayableIds);
+                    batch.RemoveAll(item => !retained.Contains(StripPrefix(item.Id)));
                 }
             }
         }
 
-        internal static void ExcludeConfirmedUnavailableCandidates(HashSet<string> unresolved,
+        internal static void ExcludeConfirmedUnavailableCandidates(HashSet<string> candidates,
             HashSet<string> queried, HashSet<string> found, HashSet<string> unplayable)
         {
-            // Confirmed unavailable videos are intentionally excluded, not an
-            // incomplete classification. Failed API chunks stay unresolved.
-            unresolved.ExceptWith(unplayable);
-            unresolved.RemoveWhere(id => queried.Contains(id) && !found.Contains(id));
+            // Only a successful detail request can confirm that an ID is missing.
+            candidates.ExceptWith(unplayable);
+            candidates.RemoveWhere(id => queried.Contains(id) && !found.Contains(id));
         }
 
         private static bool IsLiveOrUpcomingVideo(JsonElement detail)

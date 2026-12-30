@@ -28,9 +28,10 @@ API key takes priority over the server key. Keys remain on the server.
 
 Select **Skjul Shorts** and **Lagre og oppdater** in your YouTube user settings
 to hide Shorts in shared and personal channels for your account. You can use
-this without adding personal channels or an API key. The option is off by
-default and respects the server's global setting. For personal channels, the
-filter checks short videos with YouTube and skips those it cannot classify.
+this without adding personal channels or an API key. Shorts are visible by
+default. Each account keeps its own choice, and older server-wide settings
+are ignored. For personal channels, the filter checks short videos with
+YouTube and skips those it cannot classify.
 
 Personal channels appear alongside shared channels in the owner's YouTube
 view. Each refresh reads YouTube metadata one channel at a time, up to the
@@ -94,7 +95,7 @@ The changes have passed 25 local regression groups and server-side checks on Emb
 - Create Watch Later-style folders from playlist IDs.
 - Show Trending and category folders for a selected region.
 - Split channels into Videos and Shorts when those folders have content.
-- Hide Shorts globally if you prefer a long-form-only view.
+- Hide Shorts for your own account in shared and personal channels.
 - Hide empty playlists, categories, and Shorts folders.
 - On Emby 4.10+, enable **Appearance → Show Latest YouTube on Home** for one row of the newest indexed videos from shared saved channels, ordered by publication date. Leave **Show channels on Home** off to keep the single YouTube tile in My Media.
 - **Show channels on Home** promotes channel folders to the top level and adds a row per channel on Emby 4.10+. Both options can be enabled together. Turning both off restores the original Latest Media settings. If you use the default layout and have no automatic YouTube row, save your Home Sections layout once and re-enable the option.

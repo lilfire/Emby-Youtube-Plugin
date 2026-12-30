@@ -153,7 +153,6 @@ internal static partial class PersonalYouTubeItemListGate
     private static PersonalYouTubeStore? _preferences;
     internal static bool HidesShorts(User user)
     {
-        if (Plugin.Instance?.Options.ShortsEnabled == false) return true;
         try { return user.Id != Guid.Empty && _preferences?.HidesShorts(user.Id) == true; }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {

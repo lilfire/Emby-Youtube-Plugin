@@ -112,8 +112,6 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.info = new Map();
             this.query.value = this.key.value = '';
             this.hideShorts.checked = false;
-            this.el('ShortsScope').hidden = false;
-            this.el('ShortsDisabled').hidden = true;
             this.status.textContent = this.job.textContent = '';
             this.el('Key').open = this.el('Options').open = false;
             this.el('KeyAction').textContent = 'API-nøkkel';
@@ -197,10 +195,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.profile = profile;
             this.renderQuota(profile.HasApiKey ? profile.Quota : null);
             this.channels = [...profile.Channels];
-            const serverHidesShorts = !!profile.Limits?.ShortsDisabled;
-            this.hideShorts.checked = serverHidesShorts || !!profile.HideShorts;
-            this.el('ShortsScope').hidden = serverHidesShorts;
-            this.el('ShortsDisabled').hidden = !serverHidesShorts;
+            this.hideShorts.checked = !!profile.HideShorts;
             this.removed.clear();
             this.removeKey = false;
             this.key.value = '';
@@ -269,7 +264,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
         selected() { return this.channels.filter(channel => !this.removed.has(channel)); }
         dirtyChannels() {
             return this.profile && (this.selected().join(',') !== this.profile.Channels.join(',') ||
-                !this.profile.Limits?.ShortsDisabled && this.hideShorts.checked !== !!this.profile.HideShorts);
+                this.hideShorts.checked !== !!this.profile.HideShorts);
         }
         dirty() { return this.profile && (this.removeKey || !!this.key.value || this.dirtyChannels()); }
 
@@ -283,7 +278,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.el('KeyAdvice').hidden = !this.enabled || this.conflict || !this.profile?.HasServerApiKey || this.profile.HasApiKey;
             this.job.hidden = this.enabled && !!this.dirtyChannels() && !this.busy;
             this.el('PersonalSave').disabled = locked;
-            this.hideShorts.disabled = locked || !!this.profile.Limits?.ShortsDisabled;
+            this.hideShorts.disabled = locked;
             this.el('PersonalReload').disabled = this.busy;
             this.el('PersonalDelete').disabled = locked || !this.profile.Revision || this.profile.State === 'Deleted';
             this.el('PersonalClearKey').hidden = !this.profile || !this.profile.HasApiKey;
@@ -508,7 +503,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             const body = { ExpectedRevision: this.profile.Revision };
             if (!deleting) {
                 body.Channels = this.selected();
-                if (!this.profile.Limits?.ShortsDisabled && this.hideShorts.checked !== !!this.profile.HideShorts)
+                if (this.hideShorts.checked !== !!this.profile.HideShorts)
                     body.HideShorts = this.hideShorts.checked;
                 if (this.removeKey) body.ClearApiKey = true;
                 else if (this.key.value.trim()) body.ApiKey = this.key.value.trim();

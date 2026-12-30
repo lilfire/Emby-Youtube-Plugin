@@ -2151,12 +2151,7 @@ namespace Emby.YouTubePlugin
                             return;
                         }
 
-                        // Hiding Shorts changes the persisted child-item set, so
-                        // refresh those children once after an upgrade. Keep the
-                        // normal bootstrap refresh shallow for all other installs.
-                        var refreshDepth = Plugin.Instance?.Options.ShortsEnabled == false
-                            ? ChannelRefreshInvoker.ContentRefreshDepth
-                            : ChannelRefreshInvoker.RootRefreshDepth;
+                        const int refreshDepth = ChannelRefreshInvoker.RootRefreshDepth;
 
                         YouTubeChannel.LogPublic(
                             $"[YT] Triggering post-upgrade channel refresh (depth {refreshDepth})");
@@ -2636,7 +2631,9 @@ namespace Emby.YouTubePlugin
                 c.ShowRootFoldersAtTopLevel ? "1" : "0",
                 c.ShowTrending ? "1" : "0",
                 c.ShowCategories ? "1" : "0",
-                c.ShortsEnabled ? "1" : "0",
+                // Keep the old hash slot so only indexes that excluded Shorts
+                // need a content refresh on startup. Personal choices never change it.
+                "1",
                 (c.TrendingRegion ?? "").Trim(),
                 (c.TrendingCategory ?? "").Trim(),
                 c.ShowLikeCount ? "1" : "0",

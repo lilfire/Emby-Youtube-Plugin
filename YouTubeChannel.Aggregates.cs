@@ -25,16 +25,13 @@ namespace Emby.YouTubePlugin
             var allVideos = new List<ChannelItemInfo>();
             var seenIds = new HashSet<string>(StringComparer.Ordinal);
 
-            var cfg = Plugin.Instance?.Options;
             const int target = 50;
-            bool showShorts = cfg?.ShortsEnabled != false;
             bool isCategoryChild = !string.IsNullOrEmpty(category);
 
             void TryAdd(ChannelItemInfo v)
             {
                 var rawId = StripPrefix(v.Id);
                 if (!seenIds.Add(rawId)) return;
-                if (!showShorts && v.Id.StartsWith(ReelPrefix, StringComparison.Ordinal)) return;
                 allVideos.Add(v);
             }
 
@@ -93,17 +90,10 @@ namespace Emby.YouTubePlugin
             if (allVideos.Count == 0)
                 return Msg(new List<ChannelItemInfo>(), "No results.");
 
-            // Local Shorts upgrade via URL probe (no extra API quota).
-            // ExtractTrendingVideos only catches Shorts via tag/hashtag, so this
-            // flips the rest so the Shorts folder filter (and the user's
-            // ShortsEnabled toggle) actually work in here too.
+            // Mark untagged Shorts in the shared index for per-viewer filtering.
             try
             {
-                await ApplyShortsProbeUpgradeAsync(
-                        allVideos,
-                        ct,
-                        removeUnknown: !showShorts)
-                    .ConfigureAwait(false);
+                await ApplyShortsProbeUpgradeAsync(allVideos, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -113,14 +103,6 @@ namespace Emby.YouTubePlugin
             {
                 Log($"[YT] Trending Shorts upgrade failed: {ex.Message}");
             }
-
-            // Re-apply the ShortsEnabled filter in case the probe just promoted
-            // something to a Short while the user has Shorts off.
-            if (!showShorts)
-                allVideos.RemoveAll(v => v.Id.StartsWith(ReelPrefix, StringComparison.Ordinal));
-
-            if (allVideos.Count == 0)
-                return Msg(new List<ChannelItemInfo>(), "No results.");
 
             return new ChannelItemResult
             {

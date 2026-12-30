@@ -171,13 +171,13 @@ internal static class CatalogChecks
                 { Content = new StringContent(JsonSerializer.Serialize(new { items })) });
         }));
         var catalog = new PersonalYouTubeCatalog(store, client);
-        async Task<string[]> Videos(Guid user, bool showShorts = true)
+        async Task<string[]> Videos(Guid user)
         {
             var snapshot = store.Prepare(user);
             var page = new PersonalYouTubeCatalog.Page(user, snapshot.CollectionId, snapshot.GenerationId,
                 snapshot.Revision, snapshot.KeyRevision, channels[0],
                 ids.Select(id => new PersonalYouTubeCatalog.Video(id, id, "")).ToArray(), null);
-            var videos = await catalog.DetailsAsync(snapshot, page, new PluginConfiguration { ShowShorts = showShorts }, default);
+            var videos = await catalog.DetailsAsync(snapshot, page, default);
             return videos.Select(v => v.ProviderIds["YouTube"]).ToArray();
         }
         check("Default listing keeps Shorts without probes", (await Videos(other)).SequenceEqual(ids) && probes.IsEmpty);
@@ -185,7 +185,8 @@ internal static class CatalogChecks
         check("Hide tagged, untagged and ambiguous Shorts but retain short regular videos in order",
             (await Videos(owner)).SequenceEqual(regular) && probes.Count == 4
             && probes.All(path => ids.Skip(2).Any(id => path == "/shorts/" + id)));
-        check("Global setting still applies to other users", (await Videos(other, false)).SequenceEqual(regular));
+        check("Same channel still shows all Shorts to the other user without extra probes",
+            (await Videos(other)).SequenceEqual(ids) && probes.Count == 4);
         store.SaveCancellable(owner, current.Revision, channels, null, false, true, default, hideShorts: false);
         check("Turning off the personal filter restores Shorts", (await Videos(owner)).SequenceEqual(ids));
         var last = store.SaveCancellable(owner, store.Read(owner).Revision, channels, null, false, true, default, hideShorts: true);

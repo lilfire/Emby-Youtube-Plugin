@@ -34,14 +34,6 @@ namespace Emby.YouTubePlugin
 
         public bool ShowLatestYouTubeOnHome { get; set; }
 
-        public bool ShowShorts { get; set; } = true;
-
-        // Kept around so older saved configs migrate cleanly.
-        public bool HideShorts { get; set; } = false;
-
-        [XmlIgnore]
-        public bool ShortsEnabled => ShowShorts && !HideShorts;
-
         public string TrendingRegion { get; set; } = "";
 
         public string TrendingCategory { get; set; } = "";

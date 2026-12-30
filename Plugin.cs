@@ -88,7 +88,7 @@ namespace Emby.YouTubePlugin
             {
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfiguration-settings4",
+                    Name = "YouTubeConfiguration-settings5",
                     DisplayName = "YouTube",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html",
                     EnableInMainMenu = true,
@@ -96,12 +96,12 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubeConfigurationjs-settings4",
+                    Name = "YouTubeConfigurationjs-settings5",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js"
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubePersonalSettings-settings4",
+                    Name = "YouTubePersonalSettings-settings5",
                     DisplayName = "YouTube",
                     EnableInUserMenu = true,
                     MenuIcon = "ondemand_video",
@@ -109,7 +109,7 @@ namespace Emby.YouTubePlugin
                 },
                 new PluginPageInfo
                 {
-                    Name = "YouTubePersonalSettingsjs-settings4",
+                    Name = "YouTubePersonalSettingsjs-settings5",
                     EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js"
                 },
                 // Keep existing bookmarks resolvable. Menu links use the
@@ -117,6 +117,10 @@ namespace Emby.YouTubePlugin
                 // cannot hide the alpha controls after an upgrade.
                 new PluginPageInfo { Name = "YouTubeConfiguration-latest1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
                 new PluginPageInfo { Name = "YouTubeConfigurationjs-latest1", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
+                new PluginPageInfo { Name = "YouTubeConfiguration-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
+                new PluginPageInfo { Name = "YouTubeConfigurationjs-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
+                new PluginPageInfo { Name = "YouTubePersonalSettings-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.html" },
+                new PluginPageInfo { Name = "YouTubePersonalSettingsjs-settings4", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubePersonalSettings.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration-settings3", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
                 new PluginPageInfo { Name = "YouTubeConfigurationjs-settings3", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.js" },
                 new PluginPageInfo { Name = "YouTubeConfiguration-settings2", EmbeddedResourcePath = "Emby.YouTubePlugin.Configuration.YouTubeConfiguration.html" },
@@ -254,11 +258,6 @@ namespace Emby.YouTubePlugin
             config.MaxChannelVideos = Math.Clamp(config.MaxChannelVideos, 1, 150);
             config.MaxSearchVideos = Math.Clamp(config.MaxSearchVideos, 1, 150);
             config.WatchLaterPollMinutes = Math.Clamp(config.WatchLaterPollMinutes, 1, 60);
-            if (config.HideShorts)
-            {
-                config.ShowShorts = false;
-                config.HideShorts = false;
-            }
         }
 
         private static string NormalizeSort(string? sortBy)

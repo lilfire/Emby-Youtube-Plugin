@@ -75,7 +75,6 @@ public sealed record PersonalYouTubeQuotaView(DateTime Day, long SearchCallsToda
 public sealed class PersonalYouTubeLimitsView
 {
     public int VideosPerChannel { get; set; }
-    public bool ShortsDisabled { get; set; }
 }
 
 public sealed class PersonalYouTubeService : IService, IRequiresRequest
@@ -160,7 +159,7 @@ public sealed class PersonalYouTubeService : IService, IRequiresRequest
     {
         var limit = PersonalYouTubeJobs.Current?.Remote?.Limit
             ?? YouTubeChannel.ClampVideos(Plugin.Instance?.Options.MaxChannelVideos ?? 50);
-        return new() { VideosPerChannel = limit, ShortsDisabled = Plugin.Instance?.Options.ShortsEnabled == false };
+        return new() { VideosPerChannel = limit };
     }
     private static PersonalYouTubeProfileView Execute(Func<PersonalYouTubeStore.View> action)
     {

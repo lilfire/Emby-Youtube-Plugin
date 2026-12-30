@@ -188,7 +188,7 @@ def exercise(fixture, users, call, request, read, restart, backup):
     a, b = root('a'), root('b')
     profile = call('YouTubePlugin/MyProfile', 'a')
     check('Per-channel limit without video budget', profile['Limits']['VideosPerChannel'] == 50
-          and set(profile['Limits']) == {'VideosPerChannel', 'ShortsDisabled'})
+          and set(profile['Limits']) == {'VideosPerChannel'})
     check('No key copied into profile', profile['HasServerApiKey'] and not profile['HasApiKey'])
     rows = browse('a', a)
     check('Owner sees their folder', any(f['Name'] == 'Catalog a' for f in rows['Items']))

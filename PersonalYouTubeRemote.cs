@@ -33,7 +33,7 @@ public partial class YouTubeChannel
 internal sealed partial class PersonalYouTubeCatalog
 {
     internal async Task<ChannelItemInfo[]> DetailsAsync(PersonalYouTubeStore.Prepared snapshot,
-        Page page, PluginConfiguration options, CancellationToken token)
+        Page page, CancellationToken token)
     {
         if (page.Videos.Length == 0) return Array.Empty<ChannelItemInfo>();
         var ids = page.Videos.Select(v => v.Id).ToArray();
@@ -52,7 +52,7 @@ internal sealed partial class PersonalYouTubeCatalog
             playable.Add(id);
         }
         var videos = await YouTubeChannel.MapPersonalVideosAsync(details, playable,
-            snapshot.HideShorts || !options.ShortsEnabled, ReferenceEquals(_client, Client) ? null : _client, token)
+            snapshot.HideShorts, ReferenceEquals(_client, Client) ? null : _client, token)
             .ConfigureAwait(false);
         var mapped = videos.ToDictionary(item => item.ProviderIds["YouTube"], StringComparer.Ordinal);
         return ids.Where(mapped.ContainsKey).Select(id => mapped[id]).ToArray();
@@ -235,7 +235,7 @@ internal sealed class PersonalYouTubeRemote
                     var page = await _catalog.ReadPageAsync(snapshot, channel, next, token).ConfigureAwait(false);
                     name ??= page.Name;
                     thumbnail ??= page.Thumbnail;
-                    foreach (var video in await _catalog.DetailsAsync(snapshot, page, _options, token).ConfigureAwait(false))
+                    foreach (var video in await _catalog.DetailsAsync(snapshot, page, token).ConfigureAwait(false))
                     {
                         var id = Id(snapshot.GenerationId, channel + "/" + video.ProviderIds["YouTube"]);
                         videos.TryAdd(id, new(id, folder, video.Name, video.ImageUrl, video, channel));
