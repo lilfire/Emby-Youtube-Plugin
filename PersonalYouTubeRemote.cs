@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
@@ -5,67 +6,8 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 
 namespace Emby.YouTubePlugin;
-
-public partial class YouTubeChannel
-{
-    // Use the same video DTO mapper and official watch sources as public
-    // content. Personal responses must never populate the shared meta cache.
-    internal static List<ChannelItemInfo> MapPersonalVideos(JsonDocument details, HashSet<string> playable,
-        Dictionary<string, YouTubeVideoDetails>? detailsById = null, (bool Likes, bool Comments)? display = null)
-    {
-        var videos = ExtractTrendingVideos(details, personal: true, privateDetails: detailsById, display: display);
-        videos.RemoveAll(item => !playable.Contains(item.ProviderIds["YouTube"])
-            || item.Id.StartsWith(LivePrefix, StringComparison.Ordinal));
-        return videos;
-    }
-
-    internal static async Task<ChannelItemInfo[]> WithoutShortsAsync(IEnumerable<ChannelItemInfo> videos,
-        HttpClient? probeClient, CancellationToken token)
-    {
-        var regular = videos.Where(item => !item.Id.StartsWith(ReelPrefix, StringComparison.Ordinal)).ToList();
-        await ApplyShortsProbeUpgradeAsync(regular, token, filterShorts: true,
-            personalProbeClient: probeClient ?? ShortsProbeHttp).ConfigureAwait(false);
-        return regular.ToArray();
-    }
-
-    // Keep known long videos available while untagged clips are being checked.
-    internal static bool KnownRegular(ChannelItemInfo video) =>
-        !video.Id.StartsWith(ReelPrefix, StringComparison.Ordinal) && video.RunTimeTicks > TimeSpan.FromSeconds(240).Ticks;
-}
-
-internal sealed partial class PersonalYouTubeCatalog
-{
-    internal Task<ChannelItemInfo[]> WithoutShortsAsync(IEnumerable<ChannelItemInfo> videos, CancellationToken token)
-        => YouTubeChannel.WithoutShortsAsync(videos, ReferenceEquals(_client, Client) ? null : _client, token);
-
-    internal async Task<ChannelItemInfo[]> DetailsAsync(PersonalYouTubeStore.Prepared snapshot,
-        Page page, CancellationToken token, Dictionary<string, YouTubeVideoDetails>? detailsById = null,
-        (bool Likes, bool Comments)? display = null)
-    {
-        if (page.Videos.Length == 0) return Array.Empty<ChannelItemInfo>();
-        var ids = page.Videos.Select(v => v.Id).ToArray();
-        using var details = await ReadAsync("videos?part=snippet,contentDetails,status,statistics,liveStreamingDetails&id="
-            + string.Join(",", ids), snapshot, token).ConfigureAwait(false);
-        var playable = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var entry in details.RootElement.GetProperty("items").EnumerateArray())
-        {
-            var id = YouTubeApi.GetString(entry, "id");
-            if (id == null || !ids.Contains(id, StringComparer.Ordinal)
-                || YouTubeApi.GetNestedString(entry, "snippet", "channelId") != page.ChannelId
-                || YouTubeApi.GetNestedString(entry, "snippet", "liveBroadcastContent") is "upcoming" or "live"
-                || !entry.TryGetProperty("status", out var status)
-                || YouTubeApi.GetString(status, "privacyStatus") is not ("public" or "unlisted")
-                || (status.TryGetProperty("embeddable", out var embed) && embed.ValueKind == JsonValueKind.False)) continue;
-            playable.Add(id);
-        }
-        var videos = YouTubeChannel.MapPersonalVideos(details, playable, detailsById, display);
-        var mapped = videos.ToDictionary(item => item.ProviderIds["YouTube"], StringComparer.Ordinal);
-        return ids.Where(mapped.ContainsKey).Select(id => mapped[id]).ToArray();
-    }
-}
 
 // Emby indexes IChannel globally (including background calls without a
 // user). Keep the personal tree out of that index, its caches and searches.
