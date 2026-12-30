@@ -244,7 +244,7 @@ internal static class PersonalYouTubeSessionGate
             if (context.PersonalStart is { } id && context.CurrentUser() is { } user)
             {
                 try { PersonalYouTubeJobs.Current?.Remote?.RecordStart(user, id); }
-                catch (Exception) { YouTubeChannel.LogPublic("[YT] Could not save the last playback date."); }
+                catch (Exception) { PluginLog.Write("[YT] Could not save the last playback date."); }
             }
             if (result == null) return null!;
             PersonalYouTubeItemListGate.RegisterWriter(result, context.UserId ?? ServerOwner, context.Allowed);

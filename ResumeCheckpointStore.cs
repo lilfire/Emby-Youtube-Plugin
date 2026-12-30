@@ -163,11 +163,11 @@ namespace Emby.YouTubePlugin
                     _resumeCheckpoints[key] = checkpoint;
                 }
 
-                YouTubeChannel.LogPublic($"[YT] Loaded {_resumeCheckpoints.Count} YouTube resume checkpoints.");
+                PluginLog.Write($"[YT] Loaded {_resumeCheckpoints.Count} YouTube resume checkpoints.");
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Failed to load YouTube resume checkpoints: {ex.Message}");
+                PluginLog.Write($"[YT] Failed to load YouTube resume checkpoints: {ex.Message}");
             }
         }
 
@@ -237,7 +237,7 @@ namespace Emby.YouTubePlugin
                 // playback progress arrives to trigger another mark-dirty.
                 _resumeCheckpointSaveTimer?.Change(ResumeCheckpointFlushDelay, Timeout.InfiniteTimeSpan);
 
-                YouTubeChannel.LogPublic($"[YT] Failed to save YouTube resume checkpoints: {ex.Message}");
+                PluginLog.Write($"[YT] Failed to save YouTube resume checkpoints: {ex.Message}");
             }
         }
 

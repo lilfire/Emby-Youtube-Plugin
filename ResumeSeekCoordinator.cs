@@ -73,18 +73,18 @@ namespace Emby.YouTubePlugin
             {
                 if (_sessionManager == null)
                 {
-                    YouTubeChannel.LogPublic("[YT] Resume seek hook disabled; session manager not available.");
+                    PluginLog.Write("[YT] Resume seek hook disabled; session manager not available.");
                     return;
                 }
 
                 _sessionManager.PlaybackStart += OnPlaybackStart;
                 _sessionManager.PlaybackProgress += OnPlaybackProgress;
                 _sessionManager.PlaybackStopped += OnPlaybackStopped;
-                YouTubeChannel.LogPublic("[YT] Resume seek hooks attached.");
+                PluginLog.Write("[YT] Resume seek hooks attached.");
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Failed to attach resume seek hook: {ex.Message}");
+                PluginLog.Write($"[YT] Failed to attach resume seek hook: {ex.Message}");
             }
         }
 
@@ -133,13 +133,13 @@ namespace Emby.YouTubePlugin
                         session.DeviceId,
                         out _);
                     _checkpoints.Remove(session.UserId, videoId);
-                    YouTubeChannel.LogPublic($"[YT] Resume disabled for live YouTube video {videoId}.");
+                    PluginLog.Write($"[YT] Resume disabled for live YouTube video {videoId}.");
                     return;
                 }
 
                 if (string.IsNullOrEmpty(e.PlaySessionId) || string.IsNullOrEmpty(session.UserId))
                 {
-                    YouTubeChannel.LogPublic("[YT] Resume seek skipped; playback session or user identity is missing.");
+                    PluginLog.Write("[YT] Resume seek skipped; playback session or user identity is missing.");
                     return;
                 }
 
@@ -163,24 +163,24 @@ namespace Emby.YouTubePlugin
                         // A mere recent-session timestamp cannot prove a
                         // reconnect strongly enough to override that choice.
                         _checkpoints.Remove(session.UserId, videoId);
-                        YouTubeChannel.LogPublic($"[YT] Resume seek skipped for {videoId}; play from beginning was requested.");
+                        PluginLog.Write($"[YT] Resume seek skipped for {videoId}; play from beginning was requested.");
                         return;
                     }
                 }
                 else if (ambiguousIntent)
                 {
-                    YouTubeChannel.LogPublic($"[YT] Resume seek skipped for {videoId}; multiple device intents were ambiguous.");
+                    PluginLog.Write($"[YT] Resume seek skipped for {videoId}; multiple device intents were ambiguous.");
                     return;
                 }
                 else if (_checkpoints.TryGet(session.UserId, videoId, out var checkpoint))
                 {
                     positionTicks = checkpoint.PositionTicks;
                     runtimeTicks = runtimeTicks > 0 ? runtimeTicks : checkpoint.RuntimeTicks;
-                    YouTubeChannel.LogPublic($"[YT] Resume seek using plugin checkpoint for {videoId}; playback intent was not captured.");
+                    PluginLog.Write($"[YT] Resume seek using plugin checkpoint for {videoId}; playback intent was not captured.");
                 }
                 else
                 {
-                    YouTubeChannel.LogPublic($"[YT] Resume seek skipped for {videoId}; no playback intent or checkpoint was available.");
+                    PluginLog.Write($"[YT] Resume seek skipped for {videoId}; no playback intent or checkpoint was available.");
                     return;
                 }
 
@@ -205,7 +205,7 @@ namespace Emby.YouTubePlugin
                 // did not take effect.
                 if (ShouldSuppressServerSideResumeSeek(session))
                 {
-                    YouTubeChannel.LogPublic($"[YT] Resume seek skipped for {videoId}; TV player will use the URL/player start only.");
+                    PluginLog.Write($"[YT] Resume seek skipped for {videoId}; TV player will use the URL/player start only.");
                     return;
                 }
 
@@ -256,7 +256,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] PlaybackStart resume hook failed: {ex.Message}");
+                PluginLog.Write($"[YT] PlaybackStart resume hook failed: {ex.Message}");
             }
         }
 
@@ -334,7 +334,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] PlaybackStopped resume tracking failed: {ex.Message}");
+                PluginLog.Write($"[YT] PlaybackStopped resume tracking failed: {ex.Message}");
             }
             finally
             {
@@ -390,13 +390,13 @@ namespace Emby.YouTubePlugin
                 CleanupResumeSeekTerminals();
                 if (HasResumeSeekTerminal(key, session.UserId))
                 {
-                    YouTubeChannel.LogPublic("[YT] Resume seek skipped; this playback identity already reached a terminal state.");
+                    PluginLog.Write("[YT] Resume seek skipped; this playback identity already reached a terminal state.");
                     return false;
                 }
 
                 if (_pendingResumeSeeks.ContainsKey(key))
                 {
-                    YouTubeChannel.LogPublic("[YT] Resume seek skipped; duplicate PlaybackStart retained the existing pending playback.");
+                    PluginLog.Write("[YT] Resume seek skipped; duplicate PlaybackStart retained the existing pending playback.");
                     return false;
                 }
 
@@ -620,7 +620,7 @@ namespace Emby.YouTubePlugin
                         // proof releases the protected checkpoint normally.
                         TerminalizePendingResumeSeek(key, pending, "confirmed");
                         _resumeTrackingFloorsBySession.TryRemove(pending.SessionId, out _);
-                        YouTubeChannel.LogPublic($"[YT] Resume seek confirmed for {pending.VideoId} at {(pending.IsFireTvFallback ? "raw" : "reported")} position {(pending.IsFireTvFallback ? rawProgressTicks!.Value : currentTicks)} ticks.");
+                        PluginLog.Write($"[YT] Resume seek confirmed for {pending.VideoId} at {(pending.IsFireTvFallback ? "raw" : "reported")} position {(pending.IsFireTvFallback ? rawProgressTicks!.Value : currentTicks)} ticks.");
                         hasPendingSeek = false;
                         pending = null;
                     }
@@ -708,7 +708,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] PlaybackProgress resume hook failed: {ex.Message}");
+                PluginLog.Write($"[YT] PlaybackProgress resume hook failed: {ex.Message}");
             }
         }
 
@@ -804,7 +804,7 @@ namespace Emby.YouTubePlugin
             _resumeTrackingFloorsBySession.TryRemove(pending.SessionId, out _);
             if (clearResumeCheckpoint)
                 _checkpoints.Remove(pending.UserId, pending.VideoId);
-            YouTubeChannel.LogPublic($"[YT] Resume seek cancelled for {pending.VideoId}; {reason} keeps the client position authoritative.");
+            PluginLog.Write($"[YT] Resume seek cancelled for {pending.VideoId}; {reason} keeps the client position authoritative.");
         }
 
         private bool HasPendingObservedResumeSeek(string? sessionId, long itemId)
@@ -868,7 +868,7 @@ namespace Emby.YouTubePlugin
                 }
                 catch (Exception ex)
                 {
-                    YouTubeChannel.LogPublic($"[YT] Resume seek retry task failed: {ex.Message}");
+                    PluginLog.Write($"[YT] Resume seek retry task failed: {ex.Message}");
                 }
             });
         }
@@ -898,7 +898,7 @@ namespace Emby.YouTubePlugin
                     return;
                 }
 
-                YouTubeChannel.LogPublic($"[YT] Resume seek dispatched ({reason}, attempt {reserved.AttemptsSent}) for {reserved.VideoId} to {reserved.PositionTicks} ticks.");
+                PluginLog.Write($"[YT] Resume seek dispatched ({reason}, attempt {reserved.AttemptsSent}) for {reserved.VideoId} to {reserved.PositionTicks} ticks.");
             }
             catch (OperationCanceledException) when (IsDisposingOrDisposed())
             {
@@ -907,7 +907,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Resume seek failed for {reserved.VideoId}: {ex.Message}");
+                PluginLog.Write($"[YT] Resume seek failed for {reserved.VideoId}: {ex.Message}");
             }
             finally
             {
@@ -942,7 +942,7 @@ namespace Emby.YouTubePlugin
                     if (now >= pending.ExpiresUtc)
                     {
                         TerminalizePendingResumeSeek(key, pending, "fallback window expired");
-                        YouTubeChannel.LogPublic($"[YT] Resume seek fallback window expired for {pending.VideoId} after {pending.AttemptsSent} dispatched attempts.");
+                        PluginLog.Write($"[YT] Resume seek fallback window expired for {pending.VideoId} after {pending.AttemptsSent} dispatched attempts.");
                         return null;
                     }
 
@@ -1002,7 +1002,7 @@ namespace Emby.YouTubePlugin
                     if (pending.AttemptsSent >= maxAttempts)
                     {
                         TerminalizePendingResumeSeek(key, pending, "attempt budget exhausted");
-                        YouTubeChannel.LogPublic($"[YT] Resume seek gave up for {pending.VideoId}; player stayed before the resume point after {pending.AttemptsSent} attempts.");
+                        PluginLog.Write($"[YT] Resume seek gave up for {pending.VideoId}; player stayed before the resume point after {pending.AttemptsSent} attempts.");
                         return null;
                     }
 
@@ -1027,7 +1027,7 @@ namespace Emby.YouTubePlugin
                         return null;
                     }
 
-                    YouTubeChannel.LogPublic($"[YT] Resume seek transport routedToCompanion={!string.Equals(commandSessionId, pending.SessionId, StringComparison.Ordinal)}.");
+                    PluginLog.Write($"[YT] Resume seek transport routedToCompanion={!string.Equals(commandSessionId, pending.SessionId, StringComparison.Ordinal)}.");
                     return SendSeekCommandAsync(reserved, commandSessionId);
                 }
             }
@@ -1154,7 +1154,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Resume seek session-position check failed: {ex.Message}");
+                PluginLog.Write($"[YT] Resume seek session-position check failed: {ex.Message}");
             }
 
             return false;
@@ -1193,7 +1193,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Native resume position save failed: {ex.Message}");
+                PluginLog.Write($"[YT] Native resume position save failed: {ex.Message}");
             }
         }
 
@@ -1297,7 +1297,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] YouTube {logContext} current-item check failed: {ex.Message}");
+                PluginLog.Write($"[YT] YouTube {logContext} current-item check failed: {ex.Message}");
                 return false;
             }
         }

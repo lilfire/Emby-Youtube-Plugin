@@ -40,16 +40,16 @@ namespace Emby.YouTubePlugin
             {
                 if (_libraryManager == null)
                 {
-                    YouTubeChannel.LogPublic("[YTIMG] LibraryManager not available; post-refresh image repair disabled.");
+                    PluginLog.Write("[YTIMG] LibraryManager not available; post-refresh image repair disabled.");
                     return;
                 }
 
                 _libraryManager.ItemUpdated += OnItemUpdated;
-                YouTubeChannel.LogPublic("[YTIMG] Post-refresh image repair hook attached.");
+                PluginLog.Write("[YTIMG] Post-refresh image repair hook attached.");
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YTIMG] Failed to attach image repair hook: {ex.Message}");
+                PluginLog.Write($"[YTIMG] Failed to attach image repair hook: {ex.Message}");
             }
         }
 
@@ -92,7 +92,7 @@ namespace Emby.YouTubePlugin
                 catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
                 catch (Exception ex)
                 {
-                    YouTubeChannel.LogPublic($"[YTIMG] Post-refresh image repair failed for item {itemId}: {ex.Message}");
+                    PluginLog.Write($"[YTIMG] Post-refresh image repair failed for item {itemId}: {ex.Message}");
                 }
                 finally
                 {
@@ -106,7 +106,7 @@ namespace Emby.YouTubePlugin
             var libraryManager = _libraryManager;
             if (libraryManager == null)
             {
-                YouTubeChannel.LogPublic($"[YT] SortName repair library scan skipped ({reason}); LibraryManager not available.");
+                PluginLog.Write($"[YT] SortName repair library scan skipped ({reason}); LibraryManager not available.");
                 return;
             }
 
@@ -118,12 +118,12 @@ namespace Emby.YouTubePlugin
 
                     var items = libraryManager.GetItemList(new InternalItemsQuery());
                     var queued = _sortNameRepairer.Enqueue(items);
-                    YouTubeChannel.LogPublic($"[YT] SortName repair queued {queued} existing YouTube items ({reason}).");
+                    PluginLog.Write($"[YT] SortName repair queued {queued} existing YouTube items ({reason}).");
                 }
                 catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { return; }
                 catch (Exception ex)
                 {
-                    YouTubeChannel.LogPublic($"[YT] SortName repair library scan failed ({reason}): {ex.Message}");
+                    PluginLog.Write($"[YT] SortName repair library scan failed ({reason}): {ex.Message}");
                 }
             });
         }

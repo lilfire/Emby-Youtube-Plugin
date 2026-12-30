@@ -64,7 +64,7 @@ namespace Emby.YouTubePlugin
             {
                 if (Interlocked.Exchange(ref _unsupportedLogged, 1) == 0)
                 {
-                    YouTubeChannel.LogPublic(
+                    PluginLog.Write(
                         "[YT] YouTube Home rows are unavailable because this Emby runtime "
                         + "does not expose the 4.10 HomeSections write API. Top-level root-folder "
                         + "display remains available.");
@@ -106,7 +106,7 @@ namespace Emby.YouTubePlugin
                     }
                     catch (Exception ex)
                     {
-                        YouTubeChannel.LogPublic(
+                        PluginLog.Write(
                             $"[YT] Home row sync failed for user {user.Name}: {ex.Message}");
                     }
                 }
@@ -132,7 +132,7 @@ namespace Emby.YouTubePlugin
             // complete saved layout and make the legacy defaults disappear.
             if (current == null || current.Length == 0)
             {
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Home row sync skipped for user {user.Name}: HomeSections are still implicit/empty.");
                 return;
             }
@@ -151,7 +151,7 @@ namespace Emby.YouTubePlugin
                     // is refreshing the dynamic channel tree. Preserve existing
                     // managed rows until the post-refresh sync has authoritative
                     // roots instead of deleting them during that gap.
-                    YouTubeChannel.LogPublic(
+                    PluginLog.Write(
                         $"[YT] Home row sync deferred for user {user.Name}: saved channel roots are not materialized yet.");
                     return;
                 }
@@ -286,7 +286,7 @@ namespace Emby.YouTubePlugin
                 || latestMediaBlockFiltered > 0
                 || latestMediaBlockRestored > 0)
             {
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Home rows synchronized for user {user.Name}: "
                     + $"added={added}, updated={updated}, removed={removed}, "
                     + $"aggregateSuppressed={aggregateSuppressed}, "
@@ -405,7 +405,7 @@ namespace Emby.YouTubePlugin
             var current = GetCurrentSections(user, cancellationToken);
             if (!AreDesiredRowsReady(current, desired))
             {
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
                     + "not all managed rows are present in the HomeSections readback.");
                 return 0;
@@ -422,7 +422,7 @@ namespace Emby.YouTubePlugin
             }
             if (matches.Length > 1)
             {
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
                     + $"{matches.Length} strict matches are ambiguous.");
                 return 0;
@@ -435,7 +435,7 @@ namespace Emby.YouTubePlugin
                 StringComparison.OrdinalIgnoreCase));
             if (duplicateIdCount != 1)
             {
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
                     + $"id {candidate.Section.Id} occurs {duplicateIdCount} times.");
                 return 0;
@@ -450,14 +450,14 @@ namespace Emby.YouTubePlugin
                         candidate.Section.Id,
                         StringComparison.OrdinalIgnoreCase))
                 {
-                    YouTubeChannel.LogPublic(
+                    PluginLog.Write(
                         $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
                         + "a different aggregate id is already backed up.");
                     return 0;
                 }
                 if (!MatchesAggregateSnapshot(candidate.Section, existingBackup))
                 {
-                    YouTubeChannel.LogPublic(
+                    PluginLog.Write(
                         $"[YT] Legacy aggregate row left unchanged for user {user.Name}: "
                         + "the live section differs from its existing backup.");
                     return 0;
@@ -482,13 +482,13 @@ namespace Emby.YouTubePlugin
                     candidate.Section.Id,
                     StringComparison.OrdinalIgnoreCase)))
             {
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Legacy aggregate row remained present for user {user.Name}; "
                     + "the durable backup was retained and no suppression was reported.");
                 return 0;
             }
 
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] Suppressed legacy aggregate latest row for user {user.Name}: "
                 + $"{candidate.Section.Id} (original index {candidate.Index}).");
             return 1;
@@ -536,7 +536,7 @@ namespace Emby.YouTubePlugin
             }
             if (sameId.Length > 1)
             {
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Aggregate restore deferred for user {user.Name}: "
                     + $"original id {backup.SectionId} occurs {sameId.Length} times.");
                 return 0;
@@ -548,7 +548,7 @@ namespace Emby.YouTubePlugin
                 // aggregate under a new id. Avoid creating a duplicate, but
                 // retain our original snapshot instead of discarding it based
                 // on a row we do not own.
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Aggregate restore deferred for user {user.Name}: "
                     + "a similar row with another id already exists.");
                 return 0;
@@ -603,7 +603,7 @@ namespace Emby.YouTubePlugin
             }
 
             TryRemoveAggregateBackup(user);
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] Restored legacy aggregate latest row for user {user.Name}: "
                 + $"{backup.SectionId} (original index {backup.OriginalIndex}, restored index {restoredIndex}).");
             return 1;
@@ -627,7 +627,7 @@ namespace Emby.YouTubePlugin
             var current = GetCurrentSections(user, cancellationToken);
             if (!AreDesiredRowsReady(current, desired))
             {
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Automatic mixed YouTube latest row left unchanged for user {user.Name}: "
                     + "not all managed rows are present in the HomeSections readback.");
                 return 0;
@@ -637,7 +637,7 @@ namespace Emby.YouTubePlugin
                 IsLatestMediaBlock(section) && string.IsNullOrWhiteSpace(section.Id));
             if (withoutId > 0)
             {
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Automatic latest-media filtering skipped {withoutId} block(s) "
                     + $"without an id for user {user.Name}.");
             }
@@ -653,7 +653,7 @@ namespace Emby.YouTubePlugin
                 cancellationToken.ThrowIfCancellationRequested();
                 if (group.Count() != 1)
                 {
-                    YouTubeChannel.LogPublic(
+                    PluginLog.Write(
                         $"[YT] Automatic latest-media block left unchanged for user {user.Name}: "
                         + $"id {group.Key} occurs {group.Count()} times.");
                     continue;
@@ -728,7 +728,7 @@ namespace Emby.YouTubePlugin
                         "Emby did not retain the YouTube exclusion on exactly one latest-media block.");
                 }
 
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Filtered automatic mixed YouTube latest row for user {user.Name}: "
                     + $"block={section.Id}, provider={context.YouTubeViewId}.");
                 filtered++;
@@ -768,7 +768,7 @@ namespace Emby.YouTubePlugin
                 }
                 if (sameId.Length != 1 || !IsLatestMediaBlock(sameId[0]))
                 {
-                    YouTubeChannel.LogPublic(
+                    PluginLog.Write(
                         $"[YT] Automatic latest-media restore deferred for user {user.Name}: "
                         + $"id {entry.SectionId} is duplicated or has changed type.");
                     continue;
@@ -826,7 +826,7 @@ namespace Emby.YouTubePlugin
                 if (!TrySaveLatestMediaBlockFilterState(user, state))
                     return restored + 1;
 
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Restored automatic mixed YouTube latest row for user {user.Name}: "
                     + $"block={entry.SectionId}, removedExclusions={ownedIds.Count}.");
                 restored++;
@@ -902,7 +902,7 @@ namespace Emby.YouTubePlugin
                         ? "match"
                         : "different";
 
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] Legacy aggregate candidate did not match for user {user.Name}: "
                     + $"id={candidate.Id}, shapeMatch={HasLegacyAggregateShape(candidate)}, "
                     + $"customName={customNameState}, excluded={excluded.Count}, "

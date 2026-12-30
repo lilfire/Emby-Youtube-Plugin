@@ -53,7 +53,7 @@ namespace Emby.YouTubePlugin
             }
 
             if (changed > 0)
-                YouTubeChannel.LogPublic($"[YT] PlaybackInfo media source stamped with YouTube start={seconds}s.");
+                PluginLog.Write($"[YT] PlaybackInfo media source stamped with YouTube start={seconds}s.");
         }
 
         private static void LogNativeAndroidTabletLegacySource(PlaybackInfoPatchContext context, string videoId)
@@ -62,7 +62,7 @@ namespace Emby.YouTubePlugin
                 return;
 
             _legacyTabletSourceLogsRemaining--;
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] PlaybackInfo using official YouTube watch source for native Android tablet. Video={videoId}, Item={context.ItemId}, Client={context.Client}, Device={context.DeviceName}, UA={Shorten(context.UserAgent, 160)}.");
         }
 

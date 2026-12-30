@@ -44,7 +44,7 @@ namespace Emby.YouTubePlugin
                 itemResult.Provider = Name;
             }
 
-            YouTubeChannel.LogPublic($"[YTIMG] Restored primary image for YouTube item {baseItem?.InternalId ?? 0} from {url}.");
+            PluginLog.Write($"[YTIMG] Restored primary image for YouTube item {baseItem?.InternalId ?? 0} from {url}.");
             return Task.FromResult(ItemUpdateType.ImageUpdate);
         }
 

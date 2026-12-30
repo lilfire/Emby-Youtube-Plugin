@@ -75,7 +75,7 @@ namespace Emby.YouTubePlugin
                     var mediaInfoServiceType = FindLoadedType("Emby.Server.MediaEncoding.Api.MediaInfoService");
                     if (mediaInfoServiceType == null)
                     {
-                        YouTubeChannel.LogPublic("[YT] Playback intent interceptor disabled; MediaInfoService not found.");
+                        PluginLog.Write("[YT] Playback intent interceptor disabled; MediaInfoService not found.");
                         return;
                     }
 
@@ -86,7 +86,7 @@ namespace Emby.YouTubePlugin
                     var harmonyMethodType = harmonyAssembly?.GetType("HarmonyLib.HarmonyMethod", throwOnError: false);
                     if (harmonyType == null || harmonyMethodType == null)
                     {
-                        YouTubeChannel.LogPublic("[YT] Playback intent interceptor disabled; Harmony types not available.");
+                        PluginLog.Write("[YT] Playback intent interceptor disabled; Harmony types not available.");
                         return;
                     }
 
@@ -96,7 +96,7 @@ namespace Emby.YouTubePlugin
                         .GetMethod(nameof(SanitizePlaybackInfoPrefix), BindingFlags.NonPublic | BindingFlags.Static);
                     if (postfixMethod == null || prefixMethod == null)
                     {
-                        YouTubeChannel.LogPublic("[YT] Playback intent interceptor disabled; patch method missing.");
+                        PluginLog.Write("[YT] Playback intent interceptor disabled; patch method missing.");
                         return;
                     }
 
@@ -105,7 +105,7 @@ namespace Emby.YouTubePlugin
                     var harmony = Activator.CreateInstance(harmonyType, HarmonyId);
                     if (harmony == null || prefix == null || postfix == null)
                     {
-                        YouTubeChannel.LogPublic("[YT] Playback intent interceptor disabled; Harmony instance could not be created.");
+                        PluginLog.Write("[YT] Playback intent interceptor disabled; Harmony instance could not be created.");
                         return;
                     }
 
@@ -127,18 +127,18 @@ namespace Emby.YouTubePlugin
 
                     if (patched == 0)
                     {
-                        YouTubeChannel.LogPublic("[YT] Playback intent interceptor disabled; no PlaybackInfo methods matched.");
+                        PluginLog.Write("[YT] Playback intent interceptor disabled; no PlaybackInfo methods matched.");
                         return;
                     }
 
                     _harmony = harmony;
                     _harmonyType = harmonyType;
-                    YouTubeChannel.LogPublic($"[YT] Playback intent interceptor installed ({patched} patches).");
+                    PluginLog.Write($"[YT] Playback intent interceptor installed ({patched} patches).");
                     InstallAndroidTvItems(harmony, harmonyMethodType);
                 }
                 catch (Exception ex)
                 {
-                    YouTubeChannel.LogPublic($"[YT] Playback intent interceptor install failed: {ex.Message}");
+                    PluginLog.Write($"[YT] Playback intent interceptor install failed: {ex.Message}");
                 }
             }
         }
@@ -162,7 +162,7 @@ namespace Emby.YouTubePlugin
                 }
                 catch (Exception ex)
                 {
-                    YouTubeChannel.LogPublic($"[YT] Playback intent interceptor uninstall failed: {ex.Message}");
+                    PluginLog.Write($"[YT] Playback intent interceptor uninstall failed: {ex.Message}");
                 }
             }
         }
@@ -190,7 +190,7 @@ namespace Emby.YouTubePlugin
             if (requestType == null)
             {
                 // Expected on unsupported older/newer Emby builds.
-                YouTubeChannel.LogPublic($"[YT] Playback intent patch target missing: {requestTypeName}");
+                PluginLog.Write($"[YT] Playback intent patch target missing: {requestTypeName}");
                 return false;
             }
 
@@ -203,7 +203,7 @@ namespace Emby.YouTubePlugin
 
             if (method == null)
             {
-                YouTubeChannel.LogPublic($"[YT] Playback intent patch method missing: {serviceType.FullName}.{methodName}({requestType.Name})");
+                PluginLog.Write($"[YT] Playback intent patch method missing: {serviceType.FullName}.{methodName}({requestType.Name})");
                 return false;
             }
 
@@ -373,7 +373,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] PlaybackInfo request sanitize failed: {ex.Message}");
+                PluginLog.Write($"[YT] PlaybackInfo request sanitize failed: {ex.Message}");
             }
         }
 
@@ -469,7 +469,7 @@ namespace Emby.YouTubePlugin
                 ? previousAudioDtoValue.Value.ToString(CultureInfo.InvariantCulture)
                 : "null";
             var clientKind = isNativeAndroidTablet ? "native Android tablet" : "YouTube client";
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] PlaybackInfo sanitized stream selection for {clientKind}. Video={videoId}, Item={itemId}, PreviousAudioDto={previousAudioDtoText}, PreviousAudioQuery={previousAudioQueryValue ?? "null"}, AudioDtoChanged={audioDtoChanged}, AudioQueryChanged={audioQueryChanged}, PreviousSubtitleDto={previousDtoText}, PreviousSubtitleQuery={previousQueryValue ?? "null"}, SubtitleDtoChanged={dtoChanged}, SubtitleQueryChanged={queryChanged}, Client={client}, Device={deviceName}, UA={Shorten(userAgent, 160)}.");
         }
 
@@ -520,7 +520,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Playback intent capture failed: {ex.Message}");
+                PluginLog.Write($"[YT] Playback intent capture failed: {ex.Message}");
             }
         }
 
@@ -598,7 +598,7 @@ namespace Emby.YouTubePlugin
                 : isLikelyNativeAndroid
                     ? "native Android client"
                     : "iOS-like client";
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] PlaybackInfo captured for {clientKind}. Item={itemId}, StartTimeTicks={startTimeTicks}, MaxStreamingBitrate={maxBitrate}, Client={client ?? "unknown"}, Device={deviceName ?? "unknown"}.");
         }
 
@@ -657,7 +657,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] PlaybackInfo YouTube patch failed: {ex.Message}");
+                PluginLog.Write($"[YT] PlaybackInfo YouTube patch failed: {ex.Message}");
             }
 
             return response;
@@ -679,7 +679,7 @@ namespace Emby.YouTubePlugin
             var nativePart = result.NativeDirectPlayDisabled > 0
                 ? $", NativeDirectPlayDisabled={result.NativeDirectPlayDisabled}"
                 : string.Empty;
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] PlaybackInfo normalized {result.Changed} YouTube media source(s) for {clientKind}{nativePart}. Item={context.ItemId}, IsPlayback={context.IsPlayback}, StartTimeTicks={context.StartTimeTicks}, MaxStreamingBitrate={context.MaxStreamingBitrate}, Client={context.Client}, Device={context.DeviceName}, Ip={context.IpAddress}, UA={Shorten(context.UserAgent, 160)}.");
         }
 
@@ -704,7 +704,7 @@ namespace Emby.YouTubePlugin
 
             _startStampSuppressLogsRemaining--;
             var seconds = Math.Max(0, context.StartTimeTicks / TimeSpan.TicksPerSecond);
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] PlaybackInfo YouTube start={seconds}s suppressed for Android TV. Item={context.ItemId}, Client={context.Client}.");
         }
 
@@ -732,7 +732,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] PlaybackInfo YouTube item lookup failed: {ex.Message}");
+                PluginLog.Write($"[YT] PlaybackInfo YouTube item lookup failed: {ex.Message}");
                 return null;
             }
         }
@@ -783,7 +783,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] PlaybackInfo live-item lookup failed: {ex.Message}");
+                PluginLog.Write($"[YT] PlaybackInfo live-item lookup failed: {ex.Message}");
                 return false;
             }
         }

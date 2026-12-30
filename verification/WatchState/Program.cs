@@ -31,10 +31,10 @@ if (args.Contains("--sdk"))
 if (args is ["--details", var web, var output])
 {
     var original = File.ReadAllText(Path.Combine(web, "item", "item.js"));
-    var patched = DashboardYouTubePlayerInterceptor.PatchItemDetails(original);
+    var patched = DashboardModulePatcher.PatchItemDetails(original);
     if (patched == original || !patched.Contains("function ytFetchDetails(")
-        || DashboardYouTubePlayerInterceptor.PatchItemDetails(patched) != patched
-        || DashboardYouTubePlayerInterceptor.PatchItemDetails(original.Replace("getSpecialFeatures", "unsupported"))
+        || DashboardModulePatcher.PatchItemDetails(patched) != patched
+        || DashboardModulePatcher.PatchItemDetails(original.Replace("getSpecialFeatures", "unsupported"))
             != original.Replace("getSpecialFeatures", "unsupported"))
         throw new Exception("Missing or partial item page patch");
     File.WriteAllText(output, patched);

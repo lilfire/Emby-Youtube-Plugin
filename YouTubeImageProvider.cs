@@ -283,7 +283,7 @@ namespace Emby.YouTubePlugin
 
                 if (options.ReplaceAllImages || options.ReplaceThumbnailImages)
                 {
-                    YouTubeChannel.LogPublic($"[YTIMG] Forcing image refresh for item {item!.InternalId} after replace-images request.");
+                    PluginLog.Write($"[YTIMG] Forcing image refresh for item {item!.InternalId} after replace-images request.");
                     return true;
                 }
 
@@ -319,7 +319,7 @@ namespace Emby.YouTubePlugin
                 Height = 180
             }, 0, true);
 
-            YouTubeChannel.LogPublic($"[YTIMG] Restored primary image for YouTube item {item.InternalId} after {reason}: {url}");
+            PluginLog.Write($"[YTIMG] Restored primary image for YouTube item {item.InternalId} after {reason}: {url}");
             return true;
         }
 

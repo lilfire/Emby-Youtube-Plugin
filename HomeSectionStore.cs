@@ -100,7 +100,7 @@ internal static class HomeSectionStore
         catch (Exception ex)
         {
             state = new LatestMediaBlockFilterState();
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] Automatic latest-media filter state for user {user.Name} "
                 + $"could not be read; no block will be changed ({ex.Message}).");
             return false;
@@ -134,7 +134,7 @@ internal static class HomeSectionStore
         }
         catch (Exception ex)
         {
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] Automatic latest-media filter state for user {user.Name} "
                 + $"could not be saved; the operation was stopped ({ex.Message}).");
             return false;
@@ -188,7 +188,7 @@ internal static class HomeSectionStore
         {
             backup = null;
             section = null;
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] Aggregate backup for user {user.Name} could not be read; "
                 + $"no row will be suppressed or restored ({ex.Message}).");
             return false;
@@ -225,7 +225,7 @@ internal static class HomeSectionStore
         }
         catch (Exception ex)
         {
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] Legacy aggregate row was not suppressed: backup failed ({ex.Message}).");
             return false;
         }
@@ -244,7 +244,7 @@ internal static class HomeSectionStore
         try { File.Delete(path); }
         catch (Exception ex)
         {
-            YouTubeChannel.LogPublic(
+            PluginLog.Write(
                 $"[YT] Restored aggregate backup marker could not be removed for user "
                 + $"{user.Name} ({ex.Message}).");
         }

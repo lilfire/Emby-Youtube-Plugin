@@ -159,7 +159,7 @@ namespace Emby.YouTubePlugin
             // Update the shared config hash so the polling loop doesn't
             // re-detect this same change and fire a duplicate refresh.
             try { PluginEntryPoint.MarkConfigSaved(Configuration); }
-            catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] MarkConfigSaved failed: {ex.Message}"); }
+            catch (Exception ex) { PluginLog.Write($"[YT] MarkConfigSaved failed: {ex.Message}"); }
 
             // A layout-only change must not invalidate the YouTube API cache.
             if (contentChanged || _lastLatestOnHome != Configuration.ShowLatestYouTubeOnHome)
@@ -171,7 +171,7 @@ namespace Emby.YouTubePlugin
                 return;
 
             try { YouTubeApi.InvalidateAllCache(); }
-            catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] Cache invalidation after settings save failed: {ex.Message}"); }
+            catch (Exception ex) { PluginLog.Write($"[YT] Cache invalidation after settings save failed: {ex.Message}"); }
 
             // Kick off a channel refresh right away so users see their changes
             // immediately. Serialized via ChannelRefreshInvoker so a flurry of
@@ -179,7 +179,7 @@ namespace Emby.YouTubePlugin
             _ = System.Threading.Tasks.Task.Run(async () =>
             {
                 try { await ChannelRefreshInvoker.TriggerRefreshAsync(ChannelRefreshInvoker.ContentRefreshDepth).ConfigureAwait(false); }
-                catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] Immediate refresh after save failed: {ex.Message}"); }
+                catch (Exception ex) { PluginLog.Write($"[YT] Immediate refresh after save failed: {ex.Message}"); }
             });
         }
 
@@ -228,7 +228,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Failed to initialize plugin paths: {ex.Message}");
+                PluginLog.Write($"[YT] Failed to initialize plugin paths: {ex.Message}");
             }
         }
 

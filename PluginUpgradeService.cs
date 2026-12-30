@@ -45,13 +45,13 @@ namespace Emby.YouTubePlugin
                 if (string.Equals(previous, current, StringComparison.Ordinal))
                     return false;
 
-                YouTubeChannel.LogPublic($"[YT] Plugin version changed ({previous ?? "<none>"} -> {current}); wiping caches.");
+                PluginLog.Write($"[YT] Plugin version changed ({previous ?? "<none>"} -> {current}); wiping caches.");
 
                 var cacheDir = Plugin.CachePath;
                 if (!string.IsNullOrEmpty(cacheDir) && Directory.Exists(cacheDir))
                 {
                     try { Directory.Delete(cacheDir, recursive: true); }
-                    catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] Failed to delete cache dir: {ex.Message}"); }
+                    catch (Exception ex) { PluginLog.Write($"[YT] Failed to delete cache dir: {ex.Message}"); }
                     try { Directory.CreateDirectory(cacheDir); } catch { }
                 }
 
@@ -63,7 +63,7 @@ namespace Emby.YouTubePlugin
                 }
 
                 try { File.WriteAllText(stampPath, current); }
-                catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] Failed to write plugin version stamp: {ex.Message}"); }
+                catch (Exception ex) { PluginLog.Write($"[YT] Failed to write plugin version stamp: {ex.Message}"); }
 
                 // Trigger a shallow channel refresh in the background so the
                 // channel root updates after an upgrade. Wait long enough that
@@ -75,13 +75,13 @@ namespace Emby.YouTubePlugin
                         await Task.Delay(TimeSpan.FromMinutes(2)).ConfigureAwait(false);
                         if (string.IsNullOrWhiteSpace(Plugin.Instance?.Options.ApiKey))
                         {
-                            YouTubeChannel.LogPublic("[YT] Skipping post-upgrade channel refresh; API key is not configured.");
+                            PluginLog.Write("[YT] Skipping post-upgrade channel refresh; API key is not configured.");
                             return;
                         }
 
                         const int refreshDepth = ChannelRefreshInvoker.RootRefreshDepth;
 
-                        YouTubeChannel.LogPublic(
+                        PluginLog.Write(
                             $"[YT] Triggering post-upgrade channel refresh (depth {refreshDepth})");
                         // Yield to any channel scan Emby is already running near
                         // startup; an active scan already runs the new filtering code.
@@ -90,14 +90,14 @@ namespace Emby.YouTubePlugin
                     }
                     catch (Exception ex)
                     {
-                        YouTubeChannel.LogPublic($"[YT] Post-upgrade refresh failed: {ex.Message}");
+                        PluginLog.Write($"[YT] Post-upgrade refresh failed: {ex.Message}");
                     }
                 });
                 return true;
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] WipeCachesIfPluginUpgraded failed: {ex.Message}");
+                PluginLog.Write($"[YT] WipeCachesIfPluginUpgraded failed: {ex.Message}");
                 return false;
             }
         }
@@ -118,7 +118,7 @@ namespace Emby.YouTubePlugin
                 if (upgradeRefreshAlreadyQueued)
                 {
                     TryWriteChannelSurfaceStamp(stampPath);
-                    YouTubeChannel.LogPublic("[YT] Channel surface migration covered by post-upgrade refresh.");
+                    PluginLog.Write("[YT] Channel surface migration covered by post-upgrade refresh.");
                     return;
                 }
 
@@ -129,30 +129,30 @@ namespace Emby.YouTubePlugin
                         await Task.Delay(TimeSpan.FromSeconds(75)).ConfigureAwait(false);
                         if (string.IsNullOrWhiteSpace(Plugin.Instance?.Options.ApiKey))
                         {
-                            YouTubeChannel.LogPublic("[YT] Skipping channel surface refresh; API key is not configured.");
+                            PluginLog.Write("[YT] Skipping channel surface refresh; API key is not configured.");
                             return;
                         }
 
-                        YouTubeChannel.LogPublic("[YT] Triggering channel surface refresh");
+                        PluginLog.Write("[YT] Triggering channel surface refresh");
                         await ChannelRefreshInvoker.TriggerRefreshAsync(skipIfScanActive: true).ConfigureAwait(false);
                         TryWriteChannelSurfaceStamp(stampPath);
                     }
                     catch (Exception ex)
                     {
-                        YouTubeChannel.LogPublic($"[YT] Channel surface refresh failed: {ex.Message}");
+                        PluginLog.Write($"[YT] Channel surface refresh failed: {ex.Message}");
                     }
                 });
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] EnsureChannelSurfaceMigration failed: {ex.Message}");
+                PluginLog.Write($"[YT] EnsureChannelSurfaceMigration failed: {ex.Message}");
             }
         }
 
         private static void TryWriteChannelSurfaceStamp(string stampPath)
         {
             try { File.WriteAllText(stampPath, ChannelSurfaceStamp); }
-            catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] Failed to write channel surface stamp: {ex.Message}"); }
+            catch (Exception ex) { PluginLog.Write($"[YT] Failed to write channel surface stamp: {ex.Message}"); }
         }
     }
 }

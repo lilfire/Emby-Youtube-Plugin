@@ -95,7 +95,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Failed to read config hash: {ex.Message}");
+                PluginLog.Write($"[YT] Failed to read config hash: {ex.Message}");
             }
 
             _currentPollMinutes = Math.Clamp(
@@ -153,7 +153,7 @@ namespace Emby.YouTubePlugin
                 }
                 catch (Exception ex)
                 {
-                    YouTubeChannel.LogPublic(
+                    PluginLog.Write(
                         $"[YT] Home row sync ({reason}) failed: {ex.Message}");
                 }
             });
@@ -218,7 +218,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Poll tick failed: {ex.Message}");
+                PluginLog.Write($"[YT] Poll tick failed: {ex.Message}");
             }
             finally
             {
@@ -239,11 +239,11 @@ namespace Emby.YouTubePlugin
             {
                 _pollTimer?.Change(TimeSpan.FromMinutes(configured), TimeSpan.FromMinutes(configured));
                 _currentPollMinutes = configured;
-                YouTubeChannel.LogPublic($"[YT] Auto-refreshed playlist interval updated to {configured} min");
+                PluginLog.Write($"[YT] Auto-refreshed playlist interval updated to {configured} min");
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Failed to adjust poll interval: {ex.Message}");
+                PluginLog.Write($"[YT] Failed to adjust poll interval: {ex.Message}");
             }
         }
 
@@ -267,7 +267,7 @@ namespace Emby.YouTubePlugin
 
             ct.ThrowIfCancellationRequested();
             try { YouTubeApi.InvalidateAllCache(); }
-            catch (Exception ex) { YouTubeChannel.LogPublic($"[YT] Cache invalidation failed: {ex.Message}"); }
+            catch (Exception ex) { PluginLog.Write($"[YT] Cache invalidation failed: {ex.Message}"); }
 
             ct.ThrowIfCancellationRequested();
             await ChannelRefreshInvoker.TriggerRefreshAsync(ChannelRefreshInvoker.ContentRefreshDepth).ConfigureAwait(false);
@@ -285,7 +285,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Failed to save config hash: {ex.Message}");
+                PluginLog.Write($"[YT] Failed to save config hash: {ex.Message}");
             }
         }
 
@@ -333,7 +333,7 @@ namespace Emby.YouTubePlugin
             _pollTimer?.Dispose();
             var pollStopped = _pollIdle.Wait(TimeSpan.FromSeconds(15));
             if (!pollStopped)
-                YouTubeChannel.LogPublic("[YT] Playlist poll did not stop within 15 seconds during plugin unload.");
+                PluginLog.Write("[YT] Playlist poll did not stop within 15 seconds during plugin unload.");
             _playlists.Save();
             if (pollStopped)
                 _lifetimeCts.Dispose();

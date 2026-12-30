@@ -118,7 +118,7 @@ internal sealed partial class PersonalYouTubeStore
         }
         catch (Exception error) when (CacheFailure(error))
         {
-            YouTubeChannel.LogPublic("[YT] Personal listing cache write failed. Keeping the in-memory list.");
+            PluginLog.Write("[YT] Personal listing cache write failed. Keeping the in-memory list.");
         }
     }
 
@@ -179,7 +179,7 @@ internal sealed partial class PersonalYouTubeStore
         }
         catch (Exception error) when (CacheFailure(error))
         {
-            YouTubeChannel.LogPublic("[YT] Personal listing cleanup incomplete. Will retry on recovery.");
+            PluginLog.Write("[YT] Personal listing cleanup incomplete. Will retry on recovery.");
         }
     }
 }

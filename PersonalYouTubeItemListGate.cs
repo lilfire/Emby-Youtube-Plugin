@@ -701,7 +701,7 @@ internal static partial class PersonalYouTubeItemListGate
             var last = DiagnosticTimes.GetOrAdd(key, 0);
             if (last != 0 && now - last < Stopwatch.Frequency * 60) return;
             DiagnosticTimes[key] = now;
-            YouTubeChannel.LogPublic(FormattableString.Invariant(
+            PluginLog.Write(FormattableString.Invariant(
                 $"[YT] Item-list gate {outcome}: dto={dto} phase={phase} auth={auth} error={error?.GetType().Name ?? "-"} elapsedMs={elapsedMs:0} scanned={scanned} denied={denied}{timing}"));
         }
         catch (Exception) { }

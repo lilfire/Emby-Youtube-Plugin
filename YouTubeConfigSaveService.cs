@@ -235,7 +235,7 @@ namespace Emby.YouTubePlugin
                 plugin.SaveConfiguration();
             }
 
-            YouTubeChannel.LogPublic("[YT] Configuration saved via plugin endpoint (Emby 4.10 PluginService 500 bypass).");
+            PluginLog.Write("[YT] Configuration saved via plugin endpoint (Emby 4.10 PluginService 500 bypass).");
             return new SaveYouTubeConfigurationResult { Saved = true };
         }
 

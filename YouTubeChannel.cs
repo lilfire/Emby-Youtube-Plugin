@@ -5,7 +5,6 @@ using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Drawing;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.MediaInfo;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -19,21 +18,9 @@ namespace Emby.YouTubePlugin
 {
     public partial class YouTubeChannel : IChannel, IHasChannelFeatures
     {
-        private static void Log(string msg) => LogPublic(msg);
-        public static void LogPublic(string msg)
-        {
-            var logger = Plugin.PluginLogger;
-            if (logger != null)
-                logger.Log(LogLevel.Information, 0, msg, null, (s, _) => s);
-            else
-                System.Diagnostics.Debug.WriteLine(msg);
-
-            // Always tee to a plugin-owned file. Emby's ILoggerFactory does
-            // not always surface plugin categories in embyserver.txt, and
-            // without local logs we cannot diagnose client-specific issues
-            // such as resume seeks misbehaving on the LG TV app.
-            PluginFileLog.Write(msg);
-        }
+        private static void Log(string msg) => PluginLog.Write(msg);
+        // Kept for callers compiled against earlier plugin builds.
+        public static void LogPublic(string msg) => PluginLog.Write(msg);
 
         public string Name => "YouTube";
         public string Description => "YouTube integration via official YouTube Data API v3.";

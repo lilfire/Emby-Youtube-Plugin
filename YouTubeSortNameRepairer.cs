@@ -89,7 +89,7 @@ namespace Emby.YouTubePlugin
                 }
                 catch (Exception ex)
                 {
-                    YouTubeChannel.LogPublic($"[YT] SortName repair loop failed: {ex.Message}");
+                    PluginLog.Write($"[YT] SortName repair loop failed: {ex.Message}");
                 }
             }
         }
@@ -116,19 +116,19 @@ namespace Emby.YouTubePlugin
                         return false;
 
                     item.UpdateToRepository(ItemUpdateType.MetadataEdit);
-                    YouTubeChannel.LogPublic($"[YT] SortName repair updated item {item.InternalId} to '{desiredSortName}'.");
+                    PluginLog.Write($"[YT] SortName repair updated item {item.InternalId} to '{desiredSortName}'.");
                     return true;
                 }
                 catch (Exception ex)
                 {
                     if (attempt >= MaxAttempts || !LooksLikeTransientDatabaseLock(ex))
                     {
-                        YouTubeChannel.LogPublic($"[YT] SortName repair failed for item {item.InternalId}: {ex.Message}");
+                        PluginLog.Write($"[YT] SortName repair failed for item {item.InternalId}: {ex.Message}");
                         return false;
                     }
 
                     var delay = TimeSpan.FromTicks(RetryBaseDelay.Ticks * attempt);
-                    YouTubeChannel.LogPublic($"[YT] SortName repair retry {attempt} for item {item.InternalId} after database lock.");
+                    PluginLog.Write($"[YT] SortName repair retry {attempt} for item {item.InternalId} after database lock.");
                     await Task.Delay(delay, ct).ConfigureAwait(false);
                 }
             }

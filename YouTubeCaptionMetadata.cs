@@ -146,7 +146,7 @@ namespace Emby.YouTubePlugin
                 now = DateTime.UtcNow;
                 Cache[videoId] = new CacheEntry(tracks, now, now.Add(SuccessTtl));
                 TrimCache(now);
-                YouTubeChannel.LogPublic(
+                PluginLog.Write(
                     $"[YT] YouTube caption metadata discovered for {videoId}: {tracks.Count} track(s), no caption payload downloaded.");
                 return tracks;
             }
@@ -155,7 +155,7 @@ namespace Emby.YouTubePlugin
                 now = DateTime.UtcNow;
                 var tracks = PreserveStaleTracks(videoId, now);
                 TrimCache(now);
-                YouTubeChannel.LogPublic($"[YT] YouTube caption metadata lookup timed out for {videoId}.");
+                PluginLog.Write($"[YT] YouTube caption metadata lookup timed out for {videoId}.");
                 return tracks;
             }
             catch (Exception ex)
@@ -163,7 +163,7 @@ namespace Emby.YouTubePlugin
                 now = DateTime.UtcNow;
                 var tracks = PreserveStaleTracks(videoId, now);
                 TrimCache(now);
-                YouTubeChannel.LogPublic($"[YT] YouTube caption metadata lookup failed for {videoId}: {ex.Message}");
+                PluginLog.Write($"[YT] YouTube caption metadata lookup failed for {videoId}: {ex.Message}");
                 return tracks;
             }
             finally

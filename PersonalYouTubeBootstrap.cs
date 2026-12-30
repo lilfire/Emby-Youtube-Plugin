@@ -26,7 +26,7 @@ namespace Emby.YouTubePlugin
         {
             if (library == null) return null;
             var creationGuard = PersonalYouTubeNativeCreationHook.Install(library);
-            YouTubeChannel.LogPublic(creationGuard.Installed
+            PluginLog.Write(creationGuard.Installed
                 ? "[YT] Verified personal native creation guard installed."
                 : "[YT] Personal native creation unavailable: " + creationGuard.Error);
             if (Plugin.DataPath == null) return null;
@@ -40,7 +40,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or System.Security.Cryptography.CryptographicException)
             {
-                YouTubeChannel.LogPublic("[YT] Personal recovery history unavailable. Private access is blocked.");
+                PluginLog.Write("[YT] Personal recovery history unavailable. Private access is blocked.");
             }
             if (creationGuard.Installed)
                 PersonalYouTubeNativeCreationHook.TrackMembers(library, personalDirectory);
@@ -48,21 +48,21 @@ namespace Emby.YouTubePlugin
             // readiness to clients reconnecting during server startup.
             var listGate = PersonalYouTubeItemListGate.Install(_httpServer, library, _authorization,
                 personalDirectory, _personalResults, _authentications);
-            YouTubeChannel.LogPublic(listGate.Installed
+            PluginLog.Write(listGate.Installed
                 ? "[YT] Audited personal item-list gate installed."
                 : "[YT] Personal item-list gate unavailable: " + listGate.Error);
             var serviceGate = PersonalYouTubeServiceReferenceGate.Install(_httpServer, library, _authorization,
                 personalDirectory, _personalResults);
-            YouTubeChannel.LogPublic(serviceGate.Installed
+            PluginLog.Write(serviceGate.Installed
                 ? "[YT] Audited personal item service gate installed."
                 : "[YT] Personal item service gate unavailable: " + serviceGate.Error);
             var dispatchReady = PersonalYouTubeDispatchGuard.CompleteInstallation();
-            if (!dispatchReady) YouTubeChannel.LogPublic("[YT] Personal dispatcher unavailable. Check server build and conflicting plugins.");
+            if (!dispatchReady) PluginLog.Write("[YT] Personal dispatcher unavailable. Check server build and conflicting plugins.");
             if (dispatchReady && historyReady && Plugin.Instance?.Options.PersonalYouTubeAlphaEnabled == true
                 && creationGuard.Installed && serviceGate.Installed && listGate.Installed)
             {
                 try { return PersonalYouTubeJobRuntime.Start(personalDirectory, library, Plugin.Instance.Options, _userManager); }
-                catch (Exception) { YouTubeChannel.LogPublic("[YT] Personal job recovery failed. Inspect alpha status."); }
+                catch (Exception) { PluginLog.Write("[YT] Personal job recovery failed. Inspect alpha status."); }
             }
 
             // Old publications still need account cleanup when the catalog is disabled.
@@ -70,7 +70,7 @@ namespace Emby.YouTubePlugin
             try { return PersonalYouTubeJobRuntime.StartCleanup(personalDirectory, library, _userManager); }
             catch (Exception)
             {
-                YouTubeChannel.LogPublic("[YT] Personal account cleanup unavailable.");
+                PluginLog.Write("[YT] Personal account cleanup unavailable.");
                 return null;
             }
         }

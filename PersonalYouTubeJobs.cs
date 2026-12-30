@@ -131,7 +131,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
     // the monitor held; the owner's loop waits for it before the next job.
     private static void Retire(Slot running) => running.Cancelling ??= Task.Run(() => {
         try { running.Cancellation.Cancel(); }
-        catch (AggregateException) { YouTubeChannel.LogPublic("[YT] Refresh cancellation callback failed."); }
+        catch (AggregateException) { PluginLog.Write("[YT] Refresh cancellation callback failed."); }
     });
     internal void Notify(Guid owner) => Enqueue(owner, null);
     internal void NotifySaved(Guid owner, long revision, bool forceRefresh = false)
@@ -202,7 +202,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            YouTubeChannel.LogPublic("[YT] Account cleanup pending recovery.");
+            PluginLog.Write("[YT] Account cleanup pending recovery.");
         }
     }
     private void PolicyChanged(object? sender, GenericEventArgs<User> args)
@@ -225,7 +225,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             // Reporting can fail when the status monitor stays busy. That must
             // not end the loop, or this owner's later saves would never run.
             try { await slot.Run(slot).ConfigureAwait(false); }
-            catch(Exception error) { YouTubeChannel.LogPublic("[YT] Refresh status was not recorded (" + error.GetType().Name + ")."); }
+            catch(Exception error) { PluginLog.Write("[YT] Refresh status was not recorded (" + error.GetType().Name + ")."); }
             while(true)
             {
                 Task? cancelling;
@@ -275,7 +275,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         {
             var frames = new System.Diagnostics.StackTrace(error).GetFrames()?.Take(4)
                 .Select(frame => frame.GetMethod()?.DeclaringType?.Name + "." + frame.GetMethod()?.Name) ?? Array.Empty<string>();
-            YouTubeChannel.LogPublic("[YT] Personal refresh failed at " + slot.View.State + " (" + error.GetType().Name + "): " + string.Join(" <- ", frames));
+            PluginLog.Write("[YT] Personal refresh failed at " + slot.View.State + " (" + error.GetType().Name + "): " + string.Join(" <- ", frames));
             Update(owner, slot, "Failed", 0, 0, error: PersonalYouTubeJobFailure.StorageCode(error) ?? "RefreshFailed");
         }
     }
@@ -317,10 +317,10 @@ internal sealed class PersonalYouTubeJobs : IDisposable
                                 && (profile.HasApiKey || HasServerApiKey)) Notify(owner);
                         }
                     }
-                    catch (Exception) { YouTubeChannel.LogPublic("[YT] Personal metadata scan skipped an unavailable profile."); }
+                    catch (Exception) { PluginLog.Write("[YT] Personal metadata scan skipped an unavailable profile."); }
                 }
             }
-            catch (Exception) { YouTubeChannel.LogPublic("[YT] Personal metadata scan unavailable."); }
+            catch (Exception) { PluginLog.Write("[YT] Personal metadata scan unavailable."); }
         });
     }
     internal void Recover()
@@ -341,7 +341,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             }
             catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
             {
-                YouTubeChannel.LogPublic("[YT] Personal job recovery skipped an unreadable profile.");
+                PluginLog.Write("[YT] Personal job recovery skipped an unreadable profile.");
                 continue;
             }
             try
@@ -359,7 +359,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             }
             catch (Exception error) when (error is System.Security.Cryptography.CryptographicException or InvalidDataException)
             {
-                YouTubeChannel.LogPublic("[YT] Personal job recovery skipped an unreadable owner state.");
+                PluginLog.Write("[YT] Personal job recovery skipped an unreadable owner state.");
             }
         }
     }

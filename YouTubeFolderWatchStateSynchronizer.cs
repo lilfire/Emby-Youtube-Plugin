@@ -106,7 +106,7 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
                 throw;
             }
         }
-        if (migrated > 0) YouTubeChannel.LogPublic($"[YT] Migrated {migrated} legacy channel folders for watched-state synchronization.");
+        if (migrated > 0) PluginLog.Write($"[YT] Migrated {migrated} legacy channel folders for watched-state synchronization.");
         return true;
     }
 
@@ -353,7 +353,7 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
                     {
                         Interlocked.Exchange(ref _all, 1);
                         if (discoveryAttempt == 4)
-                            YouTubeChannel.LogPublic($"[YT] Folder watch-state discovery failed ({ex.GetType().Name}); waiting for next change.");
+                            PluginLog.Write($"[YT] Folder watch-state discovery failed ({ex.GetType().Name}); waiting for next change.");
                         else await Task.Delay(TimeSpan.FromSeconds(discoveryAttempt + 1), ct).ConfigureAwait(false);
                     }
                 }
@@ -375,7 +375,7 @@ internal sealed class YouTubeFolderWatchStateSynchronizer : IDisposable
                         catch (Exception ex)
                         {
                             if (attempt == 4)
-                                YouTubeChannel.LogPublic($"[YT] Folder watch-state save failed ({ex.GetType().Name}); waiting for next change.");
+                                PluginLog.Write($"[YT] Folder watch-state save failed ({ex.GetType().Name}); waiting for next change.");
                             else await Task.Delay(TimeSpan.FromSeconds(attempt + 1), ct).ConfigureAwait(false);
                         }
                     }
@@ -453,7 +453,7 @@ internal static class YouTubeWatchStateScan
             catch (Exception ex)
             {
                 _stateUnreadable = true;
-                YouTubeChannel.LogPublic($"[YT] Folder load-state read failed ({ex.GetType().Name}); waiting for successful folder loads.");
+                PluginLog.Write($"[YT] Folder load-state read failed ({ex.GetType().Name}); waiting for successful folder loads.");
             }
         }
     }
@@ -483,7 +483,7 @@ internal static class YouTubeWatchStateScan
             catch (Exception ex)
             {
                 _stateUnreadable = true;
-                YouTubeChannel.LogPublic($"[YT] Folder load-state write failed ({ex.GetType().Name}).");
+                PluginLog.Write($"[YT] Folder load-state write failed ({ex.GetType().Name}).");
             }
         }
     }

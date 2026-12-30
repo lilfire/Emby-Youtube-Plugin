@@ -84,7 +84,7 @@ namespace Emby.YouTubePlugin
                 }
                 catch (Exception ex)
                 {
-                    YouTubeChannel.LogPublic($"[YT] Auto-refreshed playlist poll failed for {playlist}: {ex.Message}");
+                    PluginLog.Write($"[YT] Auto-refreshed playlist poll failed for {playlist}: {ex.Message}");
                 }
             }
 
@@ -138,7 +138,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Failed to load playlist fingerprints: {ex.Message}");
+                PluginLog.Write($"[YT] Failed to load playlist fingerprints: {ex.Message}");
             }
         }
 
@@ -170,7 +170,7 @@ namespace Emby.YouTubePlugin
                     {
                         try { if (File.Exists(tempPath)) File.Delete(tempPath); }
                         catch { }
-                        YouTubeChannel.LogPublic($"[YT] Failed to save playlist fingerprints: {ex.Message}");
+                        PluginLog.Write($"[YT] Failed to save playlist fingerprints: {ex.Message}");
                     }
                 }
             }

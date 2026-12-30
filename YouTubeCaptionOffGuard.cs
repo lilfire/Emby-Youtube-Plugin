@@ -91,7 +91,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Caption-off start hook failed: {ex.Message}");
+                PluginLog.Write($"[YT] Caption-off start hook failed: {ex.Message}");
             }
         }
 
@@ -118,7 +118,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] Caption-off progress hook failed: {ex.Message}");
+                PluginLog.Write($"[YT] Caption-off progress hook failed: {ex.Message}");
             }
         }
 
@@ -181,7 +181,7 @@ namespace Emby.YouTubePlugin
                 if (IsDisposingOrDisposed())
                     return;
 
-                YouTubeChannel.LogPublic("[YT] Caption-off command dispatched to an active native YouTube control channel; caption visibility is not confirmed.");
+                PluginLog.Write("[YT] Caption-off command dispatched to an active native YouTube control channel; caption visibility is not confirmed.");
             }
             catch (OperationCanceledException) when (IsDisposingOrDisposed())
             {
@@ -191,7 +191,7 @@ namespace Emby.YouTubePlugin
             {
                 // The attempt remains counted so a client/server failure cannot
                 // turn recurring progress callbacks into a command storm.
-                YouTubeChannel.LogPublic($"[YT] Caption-off command failed: {ex.Message}");
+                PluginLog.Write($"[YT] Caption-off command failed: {ex.Message}");
             }
         }
 
@@ -211,7 +211,7 @@ namespace Emby.YouTubePlugin
                 }
                 catch (Exception ex)
                 {
-                    YouTubeChannel.LogPublic($"[YT] Caption-off retry task failed: {ex.Message}");
+                    PluginLog.Write($"[YT] Caption-off retry task failed: {ex.Message}");
                 }
             });
         }

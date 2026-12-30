@@ -113,7 +113,7 @@ namespace Emby.YouTubePlugin
                 // A refresh is already in flight. Queue one follow-up pass so
                 // settings saved mid-refresh are still picked up afterwards.
                 Interlocked.Exchange(ref _refreshAgainRequested, 1);
-                YouTubeChannel.LogPublic($"[YT] TriggerRefresh: queued follow-up depth {NormalizeRefreshDepth(requestedDepth)} (refresh already in progress)");
+                PluginLog.Write($"[YT] TriggerRefresh: queued follow-up depth {NormalizeRefreshDepth(requestedDepth)} (refresh already in progress)");
                 return;
             }
 
@@ -130,7 +130,7 @@ namespace Emby.YouTubePlugin
                     if (Interlocked.Exchange(ref _refreshAgainRequested, 0) != 1)
                         break;
 
-                    YouTubeChannel.LogPublic("[YT] TriggerRefresh: running queued follow-up");
+                    PluginLog.Write("[YT] TriggerRefresh: running queued follow-up");
                 }
             }
             finally
@@ -151,7 +151,7 @@ namespace Emby.YouTubePlugin
             {
                 if (!EnsureChannelManager())
                 {
-                    YouTubeChannel.LogPublic("[YT] TriggerRefresh: ChannelManager not ready (will retry on next poll)");
+                    PluginLog.Write("[YT] TriggerRefresh: ChannelManager not ready (will retry on next poll)");
                     return;
                 }
 
@@ -170,7 +170,7 @@ namespace Emby.YouTubePlugin
                         // Pure repopulation (post-upgrade): Emby's scan already
                         // does exactly this, so there is nothing to add — yield
                         // entirely rather than duplicate the scan.
-                        YouTubeChannel.LogPublic("[YT] TriggerRefresh: skipped; a channel scan is already in progress (it will populate the channel)");
+                        PluginLog.Write("[YT] TriggerRefresh: skipped; a channel scan is already in progress (it will populate the channel)");
                         return;
                     }
 
@@ -179,7 +179,7 @@ namespace Emby.YouTubePlugin
                     // in-progress scan to go quiet, then refresh alone — never
                     // concurrently — so the change still lands without the
                     // collision/timeout.
-                    YouTubeChannel.LogPublic("[YT] TriggerRefresh: a channel scan is in progress; waiting for it to finish before refreshing");
+                    PluginLog.Write("[YT] TriggerRefresh: a channel scan is in progress; waiting for it to finish before refreshing");
                     var waited = TimeSpan.Zero;
                     while (IsRefreshInProgress && waited < MaxScanWait)
                     {
@@ -188,12 +188,12 @@ namespace Emby.YouTubePlugin
                     }
 
                     if (IsRefreshInProgress)
-                        YouTubeChannel.LogPublic($"[YT] TriggerRefresh: scan still active after {MaxScanWait.TotalSeconds:0}s; refreshing anyway");
+                        PluginLog.Write($"[YT] TriggerRefresh: scan still active after {MaxScanWait.TotalSeconds:0}s; refreshing anyway");
                     else
-                        YouTubeChannel.LogPublic($"[YT] TriggerRefresh: scan finished after ~{waited.TotalSeconds:0}s; refreshing now");
+                        PluginLog.Write($"[YT] TriggerRefresh: scan finished after ~{waited.TotalSeconds:0}s; refreshing now");
                 }
 
-                YouTubeChannel.LogPublic($"[YT] TriggerRefresh: invoking RefreshChannelContent on registered YouTube channel (depth {refreshDepth})");
+                PluginLog.Write($"[YT] TriggerRefresh: invoking RefreshChannelContent on registered YouTube channel (depth {refreshDepth})");
 
                 // Hold the gate up for the whole refresh so the repair queues
                 // never write to library.db while Emby is persisting channel
@@ -216,7 +216,7 @@ namespace Emby.YouTubePlugin
 
                     if (task == null)
                     {
-                        YouTubeChannel.LogPublic("[YT] TriggerRefresh: completed (no refresh task)");
+                        PluginLog.Write("[YT] TriggerRefresh: completed (no refresh task)");
                         PluginEntryPoint.RequestHomeSectionSync("channel refresh completed");
                         return;
                     }
@@ -246,12 +246,12 @@ namespace Emby.YouTubePlugin
                         // Stop blocking the plugin's refresh loop, but leave the
                         // gate up; the continuation drops it once Emby finishes,
                         // keeping the repair queue paused until then.
-                        YouTubeChannel.LogPublic("[YT] TriggerRefresh still running after 120s; gate held until Emby finishes");
+                        PluginLog.Write("[YT] TriggerRefresh still running after 120s; gate held until Emby finishes");
                         return;
                     }
 
                     await task.ConfigureAwait(false);
-                    YouTubeChannel.LogPublic("[YT] TriggerRefresh: completed");
+                    PluginLog.Write("[YT] TriggerRefresh: completed");
                 }
                 finally
                 {
@@ -264,7 +264,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] TriggerRefresh failed: {ex.Message}");
+                PluginLog.Write($"[YT] TriggerRefresh failed: {ex.Message}");
             }
         }
 
@@ -319,7 +319,7 @@ namespace Emby.YouTubePlugin
             }
             catch (Exception ex)
             {
-                YouTubeChannel.LogPublic($"[YT] TriggerRefresh: GetChannel<YouTubeChannel> failed: {ex.Message}");
+                PluginLog.Write($"[YT] TriggerRefresh: GetChannel<YouTubeChannel> failed: {ex.Message}");
                 return null;
             }
         }
