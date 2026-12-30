@@ -1,0 +1,267 @@
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfigurationjs"
+    class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false" data-forcescrollbar="true"
+    data-centerfocus="true" data-bindheader="true" data-title="YouTube">
+    <style>
+        #youtubeConfigurationRoot { max-width: 800px; margin-inline: auto; padding: 0 0 6em; overflow-wrap: anywhere; }
+        #youtubeConfigurationRoot [hidden] { display: none !important; }
+        #youtubeConfigurationRoot :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+        #youtubeConfigurationRoot :is(section, .youtubeConfigurationForm > details) { border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding: .9em 0; }
+        #youtubeConfigurationRoot :is(h2,p) { margin: 0 0 .6em; }
+        #youtubeConfigurationRoot .youtubeConfigurationForm { max-width: none; width: 100%; }
+        #youtubeConfigurationRoot #guideToggle { display: block; margin-inline-start: auto; }
+        #youtubeConfigurationRoot #keyEditor .ytActions { margin: .65em 0; }
+        #youtubeConfigurationRoot .ytToggle:focus-within { outline: 2px solid currentColor !important; }
+        #youtubeConfigurationRoot h2 { font-size: 1.18em; }
+        #youtubeConfigurationRoot :is(.ytLine, .ytToggle, .ytNumber) { display: flex; align-items: center; gap: .75em; justify-content: space-between; }
+        #youtubeConfigurationRoot :is(.ytToggle, .ytNumber) { min-height: 2.65em; cursor: pointer; }
+        #youtubeConfigurationRoot .ytToggle > :last-child { margin: 0 .4em; }
+        #youtubeConfigurationRoot .ytLine > :first-child { min-width: 0; }
+        #youtubeConfigurationRoot .ytNumber input { width: 5em; }
+        #youtubeConfigurationRoot .ytShares { display: grid; grid-template-columns: minmax(6em,1.3fr) minmax(6em,1fr) minmax(5em,1fr) 5em; gap: .5em; align-items: center; font-variant-numeric: tabular-nums; padding: .55em 0; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+        #youtubeConfigurationRoot .ytShares input { box-sizing: border-box; width: 100%; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: .3em; padding: .45em; font: inherit; }
+        #youtubeConfigurationRoot #quotaPolicy p { margin: .65em 0; }
+        #youtubeConfigurationRoot .ytQuotaSelect { align-items: center; row-gap: .25em; margin-bottom: .5em; }
+        @media (max-width: 500px) {
+            #youtubeConfigurationRoot .ytShares { grid-template-columns: minmax(3em,1fr) 5em 4em 4em; gap: .3em; font-size: .87em; }
+        }
+        #youtubeConfigurationRoot .ytGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 2em; }
+        #youtubeConfigurationRoot :is(.buttonStack, .ytActions) { display: flex; gap: .5em; flex-wrap: wrap; align-items: center; }
+        #youtubeConfigurationRoot :is(button,.raised) { margin: 0; min-height: 2.6em; white-space: normal; }
+        #youtubeConfigurationRoot .ytAction { color: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; font: inherit; }
+        #youtubeConfigurationRoot summary { cursor: pointer; font-weight: 600; line-height: 1.6; padding: .22em 0; }
+        #youtubeConfigurationRoot details[open] > summary { margin-bottom: .8em; }
+        #youtubeConfigurationRoot summary small { margin-inline-start: 1em; font-weight: normal; }
+        #youtubeConfigurationRoot .ytDetails { padding: .7em 0 0; }
+        #youtubeConfigurationRoot .ytRow { padding: .32em 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+        #youtubeConfigurationRoot .ytRow:last-child { border: none; }
+        #youtubeConfigurationRoot .ytRow small { text-align: end; }
+        #youtubeConfigurationRoot .ytRow strong { flex: 1; }
+        #youtubeConfigurationRoot .ytRow button { background: transparent; font: inherit; border: 0; color: inherit; cursor: pointer; min-width: 2.6em; }
+        #youtubeConfigurationRoot .ytRow button:hover { text-decoration: underline; }
+        #youtubeConfigurationRoot textarea { box-sizing: border-box; width: 100%; resize: vertical; min-height: 2.8em; padding: .65em; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .3em; }
+        #youtubeConfigurationRoot :is(.ytLine input,.ytLine textarea) { flex: 1; min-width: 0; }
+        #youtubeConfigurationRoot select { width: 100%; max-width: 100%; }
+        #youtubeConfigurationRoot #keyStatus { padding: .5em .8em; background: color-mix(in srgb, currentColor 7%, transparent); border-radius: .5em; }
+        #youtubeConfigurationRoot #quotaPolicy[open] #quotaSummary { display: none; }
+        #youtubeConfigurationRoot #usageMeters { margin-bottom: 1em; }
+        #youtubeConfigurationRoot .quotaBar { height: .45em; background: color-mix(in srgb, currentColor 15%, transparent); border-radius: 1em; overflow: hidden; margin: .5em 0; }
+        #youtubeConfigurationRoot .quotaBar div { height: 100%; background: #52a83b; }
+        #youtubeConfigurationRoot .warn div { background: #d89112; }
+        #youtubeConfigurationRoot .danger div { background: #de4234; }
+        #youtubeConfigurationRoot .ytWarning { padding-left: .65em; border-left: .22em solid #d89112; }
+        #youtubeConfigurationRoot #youtubeConfigurationStatus { display: inline-flex; align-items: center; gap: .35em; font-size: .93em; }
+        #setupGuidePage ol { padding-inline-start: 1.5em; line-height: 1.5; }
+        #setupGuidePage li { margin-bottom: 1em; padding-inline-start: .4em; }
+        #setupGuidePage a { color: inherit; text-underline-offset: .18em; }
+        @media (max-width: 650px) {
+            #youtubeConfigurationRoot .ytGrid { grid-template-columns: minmax(0,1fr); }
+            #youtubeConfigurationRoot #txtSavedItemEntry::placeholder { font-size: .87em; }
+            #youtubeConfigurationRoot .ytRow input { width: 100%; min-width: 0; }
+            #youtubeConfigurationRoot .ytGrid > div { margin-bottom: .6em; }
+            #youtubeConfigurationRoot .ytLine { gap: .4em; }
+            #youtubeConfigurationRoot .ytRow small { max-width: 38%; }
+            #youtubeConfigurationRoot summary small { display: block; }
+        }
+    </style>
+
+    <div class="scrollSlider flex-direction-column padded-left padded-left-page padded-right padded-top-page padded-bottom-page">
+        <div class="readOnlyContent auto-center" id="youtubeConfigurationRoot">
+            <button type="button" id="guideToggle" class="ytAction">Setup Guide</button>
+            <div id="loadError" role="alert" hidden>Could not load settings. <button type="button" class="ytAction" id="reloadSettings">Retry</button></div>
+            <div id="settingsPage">
+              <form class="youtubeConfigurationForm" novalidate>
+                <div id="keyStatus" class="ytLine" hidden>
+                    <strong>API key saved</strong>
+                    <button type="button" id="changeKey" class="ytAction">Change API key</button>
+                </div>
+                <div id="keyEditor" hidden>
+                    <label for="txtApiKey">YouTube Data API key</label>
+                    <input is="emby-input" id="txtApiKey" type="password" autocomplete="off" maxlength="256" />
+                    <div class="ytActions">
+                        <button is="emby-button" type="button" class="raised button-submit" id="saveKey">Save key</button>
+                        <button type="button" class="ytAction" id="cancelKey">Cancel</button>
+                        <span role="status" id="keyMessage"></span>
+                    </div>
+                </div>
+                <section id="contentSettings">
+                    <h2>Shared Content</h2>
+                    <div class="ytLine">
+                        <textarea id="txtSavedItemEntry" rows="1" aria-label="Shared content" placeholder="@handle, ID, link or search"></textarea>
+                        <button is="emby-button" type="button" class="raised button-submit" id="btnAddSavedItem">Add</button>
+                    </div>
+                    <small>Separate channels, playlists and searches with commas, semicolons or new lines.</small>
+                    <div id="entryOptions" hidden>
+                        <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="autoPlaylist" /><span>Automatically check for new videos</span></label>
+                    </div>
+                    <div id="entryError" role="alert" class="ytWarning" hidden></div>
+                    <div id="savedItemsList"></div>
+                </section>
+                <section id="appearance">
+                    <h2>Appearance</h2>
+                    <label class="ytToggle" id="latestYouTubeOption"><input is="emby-checkbox" type="checkbox" id="chkShowLatestYouTubeOnHome" data-setting="ShowLatestYouTubeOnHome" aria-describedby="homeRowsDescription" /><span>Show Latest YouTube on Home</span></label>
+                    <small id="homeRowsDescription">Each viewer sees one row with the newest videos from shared channels and their own personal channels. For just this row, leave the next option off.</small>
+                    <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowRootFoldersAtTopLevel" data-setting="ShowRootFoldersAtTopLevel" /><span id="channelRowsLabel">Show a separate folder and Home row for each shared channel</span></label>
+                    <div class="ytGrid">
+                        <div>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowTrending" data-setting="ShowTrending" /><span>Show Trending</span></label>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowCategories" data-setting="ShowCategories" /><span>Show Categories</span></label>
+                        </div>
+                        <div>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowLikeCount" data-setting="ShowLikeCount" /><span>Show like count</span></label>
+                            <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowCommentCount" data-setting="ShowCommentCount" /><span>Show comment count</span></label>
+                        </div>
+                    </div>
+                    <div class="ytGrid">
+                        <div id="regionRow" class="ytDetails">
+                            <label for="selectTrendingRegion">Region</label>
+                            <select is="emby-select" id="selectTrendingRegion" data-setting="TrendingRegion"></select>
+                        </div>
+                        <div id="categoryRow" class="ytDetails">
+                            <label for="selectTrendingCategory">Trending category</label>
+                            <select is="emby-select" id="selectTrendingCategory" data-setting="TrendingCategory">
+                                <option value="">All</option>
+                                <option value="1">Film &amp; Animation</option>
+                                <option value="10">Music</option>
+                                <option value="17">Sports</option>
+                                <option value="20">Gaming</option>
+                                <option value="22">People &amp; Blogs</option>
+                                <option value="23">Comedy</option>
+                                <option value="24">Entertainment</option>
+                                <option value="25">News &amp; Politics</option>
+                                <option value="26">Howto &amp; Style</option>
+                                <option value="27">Education</option>
+                                <option value="28">Science &amp; Technology</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="ytGrid ytDetails">
+                        <label for="selectChannelSortBy">Sort channel videos by</label>
+                        <select is="emby-select" id="selectChannelSortBy" data-setting="ChannelSortBy">
+                            <option value="date">Newest first</option>
+                            <option value="viewCount">View count</option>
+                            <option value="rating">Rating</option>
+                            <option value="relevance">Relevance</option>
+                        </select>
+                    </div>
+                    <small id="sortHelp" hidden>This order uses the daily search quota.</small>
+                </section>
+                <details id="personal">
+                    <summary>Personal YouTube <small id="personalSummary" role="status"></small></summary>
+                    <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkPersonalYouTubeEnabled" data-setting="PersonalYouTubeEnabled" /><span>Enable Personal YouTube</span></label>
+                    <p>Users manage their own channels and optional API key in their YouTube settings. Videos play directly from YouTube.</p>
+                    <p class="ytPersonalServerStatus" role="status"></p>
+                    <button type="button" class="ytPersonalServerReload ytAction">Check running server</button>
+                    <details>
+                        <summary>Diagnostics</summary>
+                        <p id="diagnostics"></p>
+                    </details>
+                </details>
+                <details id="quotaPolicy">
+                    <summary>Server quota distribution
+                        <span id="quotaSummary" hidden><small id="summaryUnits"></small><small id="summarySearch"></small></span>
+                    </summary>
+                    <div id="usageMeters" hidden>
+                        <div class="ytGrid">
+                            <div>
+                                <strong>Other API units today</strong>
+                                <p><span id="quotaOtherNumber"></span> / <span id="quotaOtherTotal"></span> · <span id="quotaOtherPercent"></span></p>
+                                <div class="quotaBar" id="quotaOtherBar"><div id="quotaOtherBarFill"></div></div>
+                                <small id="quotaOtherLifetime"></small>
+                            </div>
+                            <div>
+                                <strong>Searches today</strong>
+                                <p><span id="quotaSearchNumber"></span> / <span id="quotaSearchTotal"></span> · <span id="quotaSearchPercent"></span></p>
+                                <div class="quotaBar" id="quotaSearchBar"><div id="quotaSearchBarFill"></div></div>
+                                <small id="quotaSearchLifetime"></small>
+                            </div>
+                        </div>
+                        <p id="quotaReset"></p>
+                        <small>Local estimates. Google Cloud Console shows total usage across your project. YouTube may still reject a saved key.</small>
+                    </div>
+                    <div id="quotaControls" hidden>
+                        <div class="ytGrid ytQuotaSelect">
+                            <label for="quotaMode">Distribution</label>
+                            <select id="quotaMode" is="emby-select">
+                                <option value="equal">Equal</option>
+                                <option value="weighted">Weighted</option>
+                            </select>
+                        </div>
+                        <div class="ytGrid ytQuotaSelect">
+                            <label for="quotaReserve">Server reserve</label>
+                            <select id="quotaReserve" is="emby-select">
+                                <option value="auto">Automatic</option>
+                                <option value="manual">Manual</option>
+                            </select>
+                        </div>
+                        <div id="manualQuota" class="ytGrid">
+                            <label class="ytNumber">API units<input id="reserveUnits" is="emby-input" type="number" min="0" max="10000" required /></label>
+                            <label class="ytNumber">Searches<input id="reserveSearches" is="emby-input" type="number" min="0" max="100" required /></label>
+                        </div>
+                        <p id="autoQuota"></p>
+                        <p id="weightHelp">Weight 2 receives twice the share of weight 1. Set 0 to block personal use of the server key.</p>
+                        <div class="ytShares"><strong>Today</strong><strong>API units</strong><strong>Searches</strong><strong id="weightHeader">Weight</strong></div>
+                        <div id="quotaRows"></div>
+                        <p><small>Used / daily limit. Only active profiles and today's callers share the remaining quota. Personal keys have no fallback. Changes keep all usage already recorded today.</small></p>
+                    </div>
+                    <span id="quotaMessage" role="status"></span>
+                    <button id="reloadQuota" type="button" class="ytAction">Refresh usage</button>
+                </details>
+                <details id="advanced">
+                    <summary>Advanced Settings</summary>
+                    <label class="ytNumber">Videos per channel or playlist (1–150)<input is="emby-input" id="numMaxChannelVideos" data-setting="MaxChannelVideos" type="number" required min="1" max="150" step="1" /></label>
+                    <small>Also applies to personal channels. Default 50.</small>
+                    <label class="ytNumber">Videos per search (1–150)<input is="emby-input" id="numMaxSearchVideos" data-setting="MaxSearchVideos" type="number" required min="1" max="150" step="1" /></label>
+                    <small>Default 50.</small>
+                    <div id="pollRow">
+                        <label class="ytNumber">Playlist poll interval in minutes (1–60)<input is="emby-input" id="numWatchLaterPollMinutes" data-setting="WatchLaterPollMinutes" type="number" required min="1" max="60" step="1" /></label>
+                        <small>Default 3 minutes.</small>
+                    </div>
+                </details>
+                <div id="youtubeConfigurationStatus" role="status" hidden>
+                    <span id="saveStatus"></span><button type="button" class="ytAction" id="retrySave" hidden>Retry</button>
+                </div>
+              </form>
+            </div>
+            <div id="setupGuidePage" hidden>
+                <h2>Setup Guide</h2>
+                <p>Use one Google Cloud project for these steps. You only need an API key to browse public YouTube content.</p>
+                <ol>
+                    <li>
+                        <strong>Enable the API.</strong> Open
+                        <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
+                            target="_blank" rel="noopener noreferrer">YouTube Data API v3</a>,
+                        select or create a project and choose <strong>Enable</strong>.
+                        If you see <strong>Manage</strong>, the API is already enabled.
+                    </li>
+                    <li>
+                        <strong>Create a key.</strong> Open
+                        <a href="https://console.cloud.google.com/apis/credentials"
+                            target="_blank" rel="noopener noreferrer">Credentials</a>
+                        in the same project. Choose <strong>Create credentials &rarr; API key</strong>
+                        and give it a name such as <em>Emby YouTube</em>. Leave service account authentication off.
+                    </li>
+                    <li>
+                        <strong>Restrict the key.</strong> Under <strong>API restrictions</strong>,
+                        choose <strong>Restrict key</strong> and select only <strong>YouTube Data API v3</strong>.
+                        If your server has a fixed public IP address, you can also restrict requests to that address.
+                        Create the key and copy it. Keep it out of screenshots and logs.
+                    </li>
+                    <li>
+                        <strong>Save the key in Emby.</strong> Choose <strong>Back to settings</strong> above.
+                        If a key is already saved, select <strong>Change API key</strong>.
+                        Paste your key into <strong>YouTube Data API key</strong> and select <strong>Save key</strong>.
+                    </li>
+                    <li>
+                        <strong>Try a channel.</strong> Enter a channel handle such as <strong>@NASA</strong>
+                        under <strong>Shared Content</strong> and select <strong>Add</strong>.
+                        Open YouTube in Emby to check that the channel loads.
+                    </li>
+                </ol>
+                <p>For help with an existing key, see
+                    <a href="https://docs.cloud.google.com/docs/authentication/api-keys"
+                        target="_blank" rel="noopener noreferrer">Google's API key guide</a>.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

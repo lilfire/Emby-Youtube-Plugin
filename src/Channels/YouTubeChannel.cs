@@ -1,0 +1,223 @@
+using MediaBrowser.Controller.Channels;
+using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Channels;
+using MediaBrowser.Model.Dto;
+using MediaBrowser.Model.Drawing;
+using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.MediaInfo;
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Emby.YouTubePlugin
+{
+    public partial class YouTubeChannel : IChannel, IHasChannelFeatures
+    {
+        private static void Log(string msg) => PluginLog.Write(msg);
+
+        public string Name => "YouTube";
+        public string Description => "YouTube integration via official YouTube Data API v3.";
+        public string Id => "youtube_channel_10";
+
+        // Emby caches the channel's folders/items keyed by DataVersion and only
+        // re-queries GetChannelItems when it changes. A constant version means a
+        // saved setting (trending/categories/sort/saved-channels/API key…)
+        // is not applied until the cache otherwise expires. Deriving the version
+        // from the same content hash that gates the save-refresh makes any real
+        // settings change invalidate the cache so it takes effect on next browse.
+        public string DataVersion
+        {
+            get
+            {
+                try
+                {
+                    var config = Plugin.Instance?.Options;
+                    return config == null
+                        ? "1.0.0"
+                        : "1.0.0." + PluginEntryPoint.ComputeConfigHash(config);
+                }
+                catch
+                {
+                    return "1.0.0";
+                }
+            }
+        }
+        public ChannelParentalRating ParentalRating => ChannelParentalRating.GeneralAudience;
+        public bool IsEnabledByDefault => true;
+
+        public ChannelFeatures Features => new ChannelFeatures
+        {
+            ShowRootFoldersAtTopLevel = Plugin.Instance?.Options.ShowRootFoldersAtTopLevel == true
+        };
+
+        public ChannelFeatures GetChannelFeatures() => Features;
+
+        public async Task<ChannelItemResult> GetChannelItems(
+            InternalChannelItemQuery query, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var rootKey = string.IsNullOrEmpty(query.FolderId) && Plugin.Instance is { } plugin
+                    ? PluginEntryPoint.ComputeConfigHash(plugin.Options) : null;
+                var result = await YouTubeWatchStateScan.RunAsync(query.FolderId,
+                    () => GetChannelItemsCore(query, cancellationToken)).ConfigureAwait(false);
+                if (rootKey != null && !result.Items.Any(item => item.Id == "msg"))
+                    _publicRoot = new(rootKey, result.Items.ToArray());
+                return result;
+            }
+            catch
+            {
+                // Throw before Emby computes removals. Discard earlier cached
+                // pages too, so the next pass starts at the current first page.
+                InvalidateListing(query.FolderId);
+                throw;
+            }
+        }
+
+        private async Task<ChannelItemResult> GetChannelItemsCore(
+            InternalChannelItemQuery query, CancellationToken cancellationToken)
+        {
+            var items = new List<ChannelItemInfo>();
+            var plugin = Plugin.Instance;
+            if (plugin == null)
+                return Msg(items, "ERROR: Plugin not initialized.");
+
+            var config = plugin.Options;
+            var apiKey = (config.ApiKey ?? "").Trim();
+
+            Log($"[YT] GetChannelItems called. FolderId={query.FolderId ?? "(root)"}, ApiKey={!string.IsNullOrEmpty(apiKey)}, SavedItems={config.SavedItems ?? "(empty)"}");
+
+            // Mark the channel pipeline as active so the sort-name / image repair
+            // queues pause their library.db writes. Covers refreshes started by
+            // Emby's own scheduled task as well as plugin-triggered ones.
+            ChannelRefreshInvoker.NoteChannelScanActivity();
+            if (string.IsNullOrEmpty(query.FolderId))
+            {
+                if (Targeted.Value != null)
+                {
+                    if (string.IsNullOrEmpty(apiKey)) throw new InvalidOperationException("YouTube settings changed.");
+                    return await TargetRootAsync(config, cancellationToken).ConfigureAwait(false);
+                }
+                PersonalYouTubeJobs.Current?.OnChannelScan();
+            }
+
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return Msg(items, "ERROR: Please configure a YouTube API Key in the plugin settings.");
+
+            try
+            {
+                // Root: build the visible folders.
+                if (string.IsNullOrEmpty(query.FolderId))
+                {
+                    return await BuildRootItemsAsync(apiKey, config, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+
+                // Subfolder: load videos or drop one more level.
+                if (query.FolderId.Contains(FolderSeparator))
+                {
+                    var sepIdx = query.FolderId.IndexOf(FolderSeparator, StringComparison.Ordinal);
+                    if (sepIdx < 0) return new ChannelItemResult { Items = items };
+                    string type = query.FolderId.Substring(0, sepIdx);
+                    string term = query.FolderId.Substring(sepIdx + FolderSeparator.Length);
+
+                    // Channel folders open into Videos / Shorts / Live.
+                    if (type == "channel")
+                    {
+                        return await BuildChannelSubfoldersAsync(apiKey, config, term, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+
+                    if (type == "trending")
+                    {
+                        return await LoadTrending(apiKey, cancellationToken,
+                            (config.TrendingRegion ?? "").Trim(),
+                            (config.TrendingCategory ?? "").Trim())
+                            .ConfigureAwait(false);
+                    }
+
+                    // Root of the categories browser.
+                    if (type == "categories" && term == "root")
+                    {
+                        return await LoadCategoryRootAsync(apiKey, config, cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+
+                    // A single category just hits the trending endpoint with a category filter.
+                    if (type == "category")
+                    {
+                        var region = string.IsNullOrWhiteSpace(config.TrendingRegion) ? "US" : config.TrendingRegion.Trim();
+                        return await LoadTrending(apiKey, cancellationToken, region, term).ConfigureAwait(false);
+                    }
+
+                    return await LoadMediaFolderAsync(apiKey, config, type, term, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+
+                return new ChannelItemResult { Items = items };
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Log($"[YT] Folder read failed ({ex.GetType().Name}).");
+                throw;
+            }
+        }
+
+        public IEnumerable<ImageType> GetSupportedChannelImages() =>
+            new List<ImageType> { ImageType.Thumb, ImageType.Primary };
+
+        public Task<DynamicImageResponse> GetChannelImage(
+            ImageType type, CancellationToken cancellationToken)
+        {
+            var response = new DynamicImageResponse();
+            var t = GetType();
+            var stream = t.Assembly.GetManifestResourceStream(t.Namespace + ".thumb.png");
+            if (stream != null)
+            {
+                response.Format = ImageFormat.Png;
+                response.Stream = stream;
+                return Task.FromResult(response);
+            }
+            var assemblyDir = Path.GetDirectoryName(t.Assembly.Location) ?? "";
+            var filePath = Path.Combine(assemblyDir, "thumb.png");
+            if (File.Exists(filePath))
+            {
+                response.Format = ImageFormat.Png;
+                response.Path = filePath;
+            }
+            return Task.FromResult(response);
+        }
+
+        private static ChannelItemResult Msg(List<ChannelItemInfo> items, string msg)
+        {
+            items.Add(new ChannelItemInfo
+            {
+                Name = msg,
+                Id = "msg",
+                Type = ChannelItemType.Folder
+            });
+            return new ChannelItemResult
+            {
+                Items = items,
+                TotalRecordCount = items.Count
+            };
+        }
+
+        private static ChannelItemResult ToResult(List<ChannelItemInfo> items) =>
+            new()
+            {
+                Items = items,
+                TotalRecordCount = items.Count
+            };
+
+    }
+}

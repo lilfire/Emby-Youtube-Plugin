@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>YouTube Player</title>
+    <style>
+        html, body, #player {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+        }
+    </style>
+</head>
+<body>
+    <div id="player"></div>
+    <script>
+        "use strict";
+
+        var parentOrigin = window.location.origin;
+        var videoId = new URLSearchParams(window.location.search).get("videoId");
+        var player = null;
+        var reportTimer = 0;
+        var captionGuardTimer = 0;
+        var captionRetryTimers = [];
+        var captionForceBusy = false;
+        var initialReadySent = false;
+        var autoplayRetryUsed = false;
+        var autoplayRecoveryReported = false;
+        var disposed = false;
+        var playerCreationStarted = false;
+
+        function disposePlayer() {
+            if (disposed) return;
+            disposed = true;
+            var current = player;
+            player = null;
+            if (reportTimer) window.clearInterval(reportTimer);
+            reportTimer = 0;
+            stopCaptionGuard();
+            try { if (current && current.stopVideo) current.stopVideo(); } catch (_) {}
+            try { if (current && current.destroy) current.destroy(); } catch (_) {}
+            // Removing the frame also stops ads when the player API rejects a
+            // stop command. Late API callbacks cannot recreate the player.
+            var frames = document.querySelectorAll("iframe");
+            for (var i = 0; i < frames.length; i++) {
+                try { frames[i].src = "about:blank"; } catch (_) {}
+                if (frames[i].parentNode) frames[i].parentNode.removeChild(frames[i]);
+            }
+        }
+
+        function notify(type, data) {
+            if (disposed) return;
+            window.parent.postMessage({ type: type, data: data }, parentOrigin);
+        }
+
+        function callPlayer(name, fallback) {
+            try {
+                return player && typeof player[name] === "function" ? player[name]() : fallback;
+            } catch (_) {
+                return fallback;
+            }
+        }
+
+        function makePlayerVars() {
+            return {
+                controls: 1,
+                enablejsapi: 1,
+                modestbranding: 1,
+                rel: 0,
+                fs: 0,
+                playsinline: 1,
+                cc_load_policy: 0,
+                iv_load_policy: 3,
+                disablekb: 1,
+                origin: parentOrigin,
+                widget_referrer: window.location.href
+            };
+        }
+
+        function forceCaptionsOff(target) {
+            if (disposed) return;
+            var current = target || player;
+            if (!current || captionForceBusy) return;
+            captionForceBusy = true;
+            try {
+                try {
+                    if (typeof current.setOption === "function") {
+                        current.setOption("captions", "track", {});
+                    }
+                } catch (_) {}
+                try {
+                    if (typeof current.unloadModule === "function") {
+                        current.unloadModule("captions");
+                    }
+                } catch (_) {}
+            } finally {
+                captionForceBusy = false;
+            }
+        }
+
+        function stopCaptionGuard() {
+            captionRetryTimers.forEach(function (timer) {
+                window.clearTimeout(timer);
+            });
+            captionRetryTimers = [];
+            if (captionGuardTimer) {
+                window.clearInterval(captionGuardTimer);
+                captionGuardTimer = 0;
+            }
+        }
+
+        function startCaptionGuard(target) {
+            if (disposed) return;
+            stopCaptionGuard();
+            var guardedPlayer = target || player;
+            if (!guardedPlayer) return;
+            forceCaptionsOff(guardedPlayer);
+            [100, 500, 1500, 4000].forEach(function (delay) {
+                captionRetryTimers.push(window.setTimeout(function () {
+                    if (player === guardedPlayer) forceCaptionsOff(guardedPlayer);
+                }, delay));
+            });
+            captionGuardTimer = window.setInterval(function () {
+                if (player === guardedPlayer) forceCaptionsOff(guardedPlayer);
+            }, 2000);
+        }
+
+        function startStatusTimer() {
+            if (reportTimer) return;
+            reportTimer = window.setInterval(function () {
+                if (!player) return;
+                window.parent.postMessage({
+                    type: "youtubeStatus",
+                    currentTime: callPlayer("getCurrentTime", 0),
+                    volume: callPlayer("getVolume", 100),
+                    isMuted: callPlayer("isMuted", false),
+                    duration: callPlayer("getDuration", 0)
+                }, parentOrigin);
+            }, 500);
+        }
+
+        function onPlayerReady(event) {
+            if (disposed) {
+                try { event.target.destroy(); } catch (_) {}
+                return;
+            }
+            player = event.target;
+            startCaptionGuard(player);
+            if (!initialReadySent) {
+                initialReadySent = true;
+                notify("youtubePlayerReady");
+            }
+            startStatusTimer();
+        }
+
+        function onAutoplayBlocked() {
+            if (disposed) return;
+            notify("youtubeAutoplayBlocked");
+            if (autoplayRetryUsed || !player) return;
+            autoplayRetryUsed = true;
+            try {
+                if (typeof player.mute === "function") {
+                    player.mute();
+                }
+                if (typeof player.playVideo === "function") {
+                    player.playVideo();
+                    notify("youtubeAutoplayRetryMuted");
+                }
+            } catch (_) {
+                notify("youtubeAutoplayRetryFailed");
+            }
+        }
+
+        function createPlayer() {
+            if (disposed || playerCreationStarted) return;
+            playerCreationStarted = true;
+            player = new YT.Player("player", {
+                height: "100%",
+                width: "100%",
+                videoId: videoId,
+                host: "https://www.youtube-nocookie.com",
+                playerVars: makePlayerVars(),
+                events: {
+                    onReady: onPlayerReady,
+                    onAutoplayBlocked: onAutoplayBlocked,
+                    onApiChange: function (event) {
+                        forceCaptionsOff(event.target);
+                    },
+                    onStateChange: function (event) {
+                        if (disposed) return;
+                        if (event.data === YT.PlayerState.ENDED) {
+                            stopCaptionGuard();
+                        } else if (event.data === YT.PlayerState.PLAYING) {
+                            if (autoplayRetryUsed && !autoplayRecoveryReported) {
+                                autoplayRecoveryReported = true;
+                                notify("youtubeAutoplayRecoveredMuted");
+                            }
+                            startCaptionGuard(event.target);
+                        } else {
+                            forceCaptionsOff(event.target);
+                        }
+                        notify("youtubeStateChange", event.data);
+                    },
+                    onPlaybackQualityChange: function (event) {
+                        notify("youtubePlaybackQualityChange", event.data);
+                    },
+                    onPlaybackRateChange: function (event) {
+                        notify("youtubePlaybackRateChange", event.data);
+                    },
+                    onError: function (event) {
+                        stopCaptionGuard();
+                        notify("youtubeError", event.data);
+                    }
+                }
+            });
+        }
+
+        window.onYouTubeIframeAPIReady = function () {
+            if (disposed) return;
+            if (!videoId) {
+                notify("youtubeError", "missing-video-id");
+                return;
+            }
+            createPlayer();
+        };
+
+        window.addEventListener("message", function (event) {
+            if (disposed) return;
+            if (event.origin !== parentOrigin || event.source !== window.parent) return;
+            var message = event.data || {};
+            if (message.type !== "youtubeCommand") return;
+            var args = message.args || [];
+            try {
+                var isCaptionPolicyCommand =
+                    ((message.func === "loadModule" || message.func === "unloadModule") && args[0] === "captions") ||
+                    (message.func === "setOption" && args[0] === "captions") ||
+                    message.func === "setCaptionTrack" ||
+                    message.func === "forceCaptionsOff";
+                if (isCaptionPolicyCommand) {
+                    startCaptionGuard(player);
+                    return;
+                }
+                if (message.func === "stopVideo") {
+                    disposePlayer();
+                    return;
+                } else if (message.func === "playVideo") {
+                    startCaptionGuard(player);
+                }
+                if (player && typeof player[message.func] === "function") {
+                    player[message.func].apply(player, args);
+                }
+            } catch (_) {}
+        });
+
+        window.addEventListener("beforeunload", disposePlayer);
+        window.addEventListener("pagehide", disposePlayer);
+
+        var apiScript = document.createElement("script");
+        apiScript.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(apiScript);
+    </script>
+</body>
+</html>

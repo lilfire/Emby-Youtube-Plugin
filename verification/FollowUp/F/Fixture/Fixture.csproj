@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>FollowUpBFixture</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../Emby.YouTubePlugin.csproj" Private="false" />
+    <Compile Include="../../B/Fixture/*.cs" Link="B/%(Filename)%(Extension)" />
+    <Compile Include="../../D/Closure/Fixture/*.cs" Link="D/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

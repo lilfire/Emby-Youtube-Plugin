@@ -1,0 +1,21 @@
+bin/
+obj/
+.vs/
+scripts/
+tests/
+.github/workflows/
+*.user
+*.suo
+
+
+MD/
+__pycache__/
+*.py[cod]
+
+# Integration runs write local observations alongside their scripts.
+# Reviewed inputs live in verification/Contracts.
+/verification/FollowUp/**/*.json
+/verification/FollowUp/**/*.csv
+/verification/FollowUp/**/*.json.gz
+/verification/FollowUp/**/*-EVIDENCE*.txt
+/verification/PersonalChannels/*.json
