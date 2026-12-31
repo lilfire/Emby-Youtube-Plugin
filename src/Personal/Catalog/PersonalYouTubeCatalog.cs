@@ -16,7 +16,7 @@ internal sealed partial class PersonalYouTubeCatalog
         internal string? Thumbnail { get; init; }
         internal YouTubeBrand? Brand { get; init; }
     }
-    private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
+    private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
         { Timeout = Timeout.InfiniteTimeSpan };
     // Covers headers and the complete body of one attempt.
     internal TimeSpan RequestLimit { get; set; } = TimeSpan.FromSeconds(30);
@@ -27,6 +27,34 @@ internal sealed partial class PersonalYouTubeCatalog
     // Resolve the current administrator setting at request time. Keep the
     // shared key out of profile snapshots, job state and public responses.
     internal Func<string?> ServerApiKey { private get; init; } = static () => null;
+    private YouTubeHistory? _history;
+    internal YouTubeHistory? History { get => Volatile.Read(ref _history); init => _history = value; }
+    internal void ReplaceHistory(YouTubeHistory? next)
+    {
+        var previous = Interlocked.Exchange(ref _history, next);
+        QuotaTracker.RefreshMembers();
+        previous?.Dispose();
+    }
+
+    // The link is kept for reactivation. Only a disabled shared client changes the
+    // catalog credential. Failed OAuth requests must never spend server quota.
+    internal bool UsesOAuth(Guid link, bool personal) =>
+        link != Guid.Empty && (personal || History?.SharedDisabled != true);
+
+    internal static QuotaSource GetQuotaSource(PersonalYouTubeStore.View profile, PersonalYouTubeCatalog? catalog)
+    {
+        if (profile.HasApiKey) return QuotaSource.PersonalApiKey;
+        if (profile.HistoryLink == Guid.Empty || catalog?.UsesOAuth(profile.HistoryLink, profile.PersonalOAuth) == false)
+            return QuotaSource.ServerApiKey;
+        return profile.PersonalOAuth ? QuotaSource.PersonalOAuth : QuotaSource.ServerOAuth;
+    }
+
+    internal bool UsesOwnQuota(PersonalYouTubeStore.View profile) =>
+        GetQuotaSource(profile, this) != QuotaSource.ServerApiKey;
+
+    internal bool ServerKeyFallback(PersonalYouTubeStore.View profile) =>
+        profile.HistoryLink != Guid.Empty && !UsesOwnQuota(profile) && HasServerApiKey;
+
     internal bool HasServerApiKey => !string.IsNullOrWhiteSpace(ServerApiKey());
     internal PersonalYouTubeCatalog(PersonalYouTubeStore store, HttpClient? client = null,
         Action<string, Guid>? testMeter = null)
@@ -54,7 +82,7 @@ internal sealed partial class PersonalYouTubeCatalog
             || !current.Channels.SequenceEqual(snapshot.Channels, StringComparer.Ordinal)
             || !current.Channels.Contains(channelId, StringComparer.Ordinal))
             throw new InvalidOperationException("Personal YouTube profile changed or channel unavailable.");
-        if (current.ApiKey == null && !HasServerApiKey)
+        if (current.ApiKey == null && !UsesOAuth(current.HistoryLink, current.PersonalOAuth) && !HasServerApiKey)
             throw new InvalidOperationException("YouTube API key required.");
         return current;
     }
@@ -141,15 +169,31 @@ internal sealed partial class PersonalYouTubeCatalog
         if (ReferenceEquals(_client, Client)) _store.RecordPersonalCall(owner, revision, endpoint);
     }
 
+    private async Task<JsonDocument> ReadLinked(string query, PersonalYouTubeStore.Prepared snapshot,
+        CancellationToken cancellationToken, Action? sent = null)
+    {
+        var history = History ?? throw new PersonalYouTubeJobFailure("HistoryAuthFailed");
+        var access = await history.AccessAsync(snapshot, cancellationToken).ConfigureAwait(false);
+        return await YouTubeRequestPolicy.ReadAsync(_client, "https://www.googleapis.com/youtube/v3/" + query,
+            history.QuotaIdentity(snapshot), RequestLimit, RetryDelays, () =>
+            {
+                if (!history.CanUse(snapshot) || !_store.IsCurrent(snapshot)) throw new InvalidOperationException();
+                _store.RecordPersonalCall(snapshot.OwnerUserId, snapshot.Revision, "/" + query.Split('?')[0] + "?");
+                sent?.Invoke();
+            }, cancellationToken, serverKey: false, bearer: access).ConfigureAwait(false);
+    }
+
     private Task<JsonDocument> ReadAsync(string query, PersonalYouTubeStore.Prepared snapshot,
         CancellationToken cancellationToken)
     {
+        if (UsesOAuth(snapshot.HistoryLink, snapshot.PersonalOAuth)) return ReadLinked(query, snapshot, cancellationToken);
         var key = snapshot.ApiKey ?? ServerApiKey()?.Trim();
         if (string.IsNullOrEmpty(key)) throw new InvalidOperationException("YouTube API key required.");
         var url = "https://www.googleapis.com/youtube/v3/" + query + "&key=" + Uri.EscapeDataString(key);
         return YouTubeRequestPolicy.ReadAsync(_client, url, key, RequestLimit, RetryDelays, () =>
         {
-            if (!_store.IsCurrent(snapshot) || (snapshot.ApiKey == null && key != ServerApiKey()?.Trim()))
+            if (!_store.IsCurrent(snapshot) || UsesOAuth(snapshot.HistoryLink, snapshot.PersonalOAuth)
+                || (snapshot.ApiKey == null && key != ServerApiKey()?.Trim()))
                 throw new InvalidOperationException("Personal YouTube profile changed.");
             RecordAttempt(snapshot.OwnerUserId, snapshot.Revision, key, snapshot.ApiKey != null, query);
         }, cancellationToken, serverKey: snapshot.ApiKey == null);

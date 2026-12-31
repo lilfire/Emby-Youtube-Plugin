@@ -55,7 +55,7 @@ internal sealed class PersonalYouTubeInitialRefresh
             var store = new PersonalYouTubeStore(_directory);
             var snapshot = expected ?? store.Prepare(owner);
             if(!store.IsCurrent(snapshot)) throw new OperationCanceledException("Personal refresh profile changed.");
-            if (snapshot.Channels.Length == 0 || (snapshot.ApiKey == null && !_catalog.HasServerApiKey))
+            if (snapshot.Channels.Length == 0 || (snapshot.ApiKey == null && snapshot.HistoryLink == Guid.Empty && !_catalog.HasServerApiKey))
                 throw new InvalidOperationException("Channels and a YouTube API key are required.");
             if(snapshot.Channels.Length > maxVideos) throw new InvalidOperationException("Video budget must allow at least one video per channel.");
             Progress?.Invoke("Fetching", 0, 0);

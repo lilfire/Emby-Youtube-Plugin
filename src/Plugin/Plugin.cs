@@ -91,11 +91,13 @@ namespace Emby.YouTubePlugin
             const string personal = "YouTubePersonalSettings";
             const string resources = "Emby.YouTubePlugin.Configuration.";
 
-            foreach (var page in new[] { admin, personal })
+            // Emby can reuse a cache validator across configuration resources.
+            // Give each HTML/JS pair its own URL. MappingChecks verifies the content hashes.
+            foreach (var (page, suffix) in new[] { (admin, "_1763052b1b"), (personal, "_5fba6ca19c") })
             {
                 yield return new PluginPageInfo
                 {
-                    Name = page,
+                    Name = page + suffix,
                     EmbeddedResourcePath = resources + page + ".html",
                     DisplayName = "YouTube",
                     MenuIcon = "ondemand_video",
@@ -104,9 +106,27 @@ namespace Emby.YouTubePlugin
                 };
                 yield return new PluginPageInfo
                 {
-                    Name = page + "js",
+                    Name = page + suffix + "js",
                     EmbeddedResourcePath = resources + page + ".js"
                 };
+            }
+
+            // Keep previously published settings links working as bookmarks.
+            foreach (var (page, suffix) in new[] {
+                (admin, "_3f84a9996c"), (personal, "_2a1a38c343"),
+                (admin, "_fff8370e1b"), (personal, "_125f99d24d"),
+                (admin, "_3363ce93db"), (personal, "_d7de51cb3c"),
+                (personal, "_4ae2fad4d2"),
+                (admin, "_3ade871069"), (personal, "_43d6e034d6"),
+                (admin, "_e7e2e7aaba"), (personal, "_435c1f58c5")
+            })
+                yield return new PluginPageInfo { Name = page + suffix, EmbeddedResourcePath = resources + page + ".html" };
+
+            // Existing bookmarks and already open clients still use the original paths.
+            foreach (var page in new[] { admin, personal })
+            {
+                yield return new PluginPageInfo { Name = page, EmbeddedResourcePath = resources + page + ".html" };
+                yield return new PluginPageInfo { Name = page + "js", EmbeddedResourcePath = resources + page + ".js" };
             }
         }
 

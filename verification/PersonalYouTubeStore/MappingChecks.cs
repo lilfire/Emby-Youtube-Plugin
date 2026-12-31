@@ -18,19 +18,47 @@ internal static class MappingChecks
     {
         var templates = new[] { "YouTubeConfiguration", "YouTubePersonalSettings" };
         var pages = Plugin.ConfigurationPages().ToArray();
-        var expected = templates.SelectMany(name => new[] { name, name + "js" });
-        check("One template and controller per settings page", pages.Select(p => p.Name).SequenceEqual(expected));
+        var assembly = typeof(Plugin).Assembly;
+        var aliases = templates.SelectMany(name => new[] { name, name + "js" });
+        check("Stable bookmark paths and unique versioned settings URLs", pages.Length == 19 &&
+            pages.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == pages.Length &&
+            pages[4].Name == "YouTubeConfiguration_3f84a9996c" && pages[4].EmbeddedResourcePath == pages[0].EmbeddedResourcePath &&
+            pages[5].Name == "YouTubePersonalSettings_2a1a38c343" && pages[5].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
+            pages[6].Name == "YouTubeConfiguration_fff8370e1b" && pages[6].EmbeddedResourcePath == pages[0].EmbeddedResourcePath &&
+            pages[7].Name == "YouTubePersonalSettings_125f99d24d" && pages[7].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
+            pages[8].Name == "YouTubeConfiguration_3363ce93db" && pages[8].EmbeddedResourcePath == pages[0].EmbeddedResourcePath &&
+            pages[9].Name == "YouTubePersonalSettings_d7de51cb3c" && pages[9].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
+            pages[10].Name == "YouTubePersonalSettings_4ae2fad4d2" && pages[10].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
+            pages[11].Name == "YouTubeConfiguration_3ade871069" && pages[11].EmbeddedResourcePath == pages[0].EmbeddedResourcePath &&
+            pages[12].Name == "YouTubePersonalSettings_43d6e034d6" && pages[12].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
+            pages[13].Name == "YouTubeConfiguration_e7e2e7aaba" && pages[13].EmbeddedResourcePath == pages[0].EmbeddedResourcePath &&
+            pages[14].Name == "YouTubePersonalSettings_435c1f58c5" && pages[14].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
+            pages.TakeLast(4).Select(p => p.Name).SequenceEqual(aliases));
+        string ReadAsset(int index)
+        {
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(pages[index].EmbeddedResourcePath)!);
+            return reader.ReadToEnd().ReplaceLineEndings("\n");
+        }
+        for (int i = 0; i < 4; i += 2)
+        {
+            var name = templates[i / 2];
+            var template = ReadAsset(i);
+            var canonical = template.Replace("configurationpage?name=" + pages[i + 1].Name + "\"", "configurationpage?name=" + name + "js\"");
+            var bytes = System.Text.Encoding.UTF8.GetBytes(canonical + "\n" + ReadAsset(i + 1));
+            var suffix = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..10].ToLowerInvariant();
+            check(name + " menu and controller use content suffix _" + suffix, canonical != template &&
+                pages[i].Name == name + "_" + suffix && pages[i + 1].Name == pages[i].Name + "js");
+        }
         check("Only current templates add menu links", pages.Where(p => p.EnableInMainMenu).Single() == pages[0]
             && pages.Where(p => p.EnableInUserMenu).Single() == pages[2]
             && new[] { pages[0], pages[2] }.All(p => p.MenuIcon == "ondemand_video" && p.DisplayName == "YouTube"));
-        check("All settings pages resolve to embedded content", pages.Select((page, index) =>
+        check("All settings pages resolve to embedded content", pages.Take(4).Concat(pages.TakeLast(4)).Select((page, index) =>
         {
-            var name = templates[index / 2];
+            var name = templates[(index % 4) / 2];
             var expectedPath = "Emby.YouTubePlugin.Configuration." + name + (index % 2 == 0 ? ".html" : ".js");
             using var stream = typeof(Plugin).Assembly.GetManifestResourceStream(expectedPath);
             return page.EmbeddedResourcePath == expectedPath && stream is { Length: > 0 };
         }).All(found => found));
-        var assembly = typeof(Plugin).Assembly;
         using var html = new StreamReader(assembly.GetManifestResourceStream(pages[0].EmbeddedResourcePath)!);
         using var js = new StreamReader(assembly.GetManifestResourceStream(pages[1].EmbeddedResourcePath)!);
         var content = html.ReadToEnd();

@@ -25,7 +25,13 @@ public sealed class QuotaWeight
     public int Weight { get; set; } = 1;
 }
 
-internal sealed record QuotaMember(Guid Id, string Name, bool OwnKey, bool Deferred = false);
+internal enum QuotaSource { ServerApiKey, PersonalApiKey, PersonalOAuth, ServerOAuth }
+
+internal sealed record QuotaMember(Guid Id, string Name, QuotaSource Source, bool Deferred = false)
+{
+    internal bool UsesServerKey => Source == QuotaSource.ServerApiKey;
+}
+
 internal readonly record struct QuotaAmount(int Units, int Searches)
 {
     public static QuotaAmount operator +(QuotaAmount a, QuotaAmount b) =>
@@ -47,7 +53,7 @@ internal sealed class QuotaAllocation
         settings.Validate();
         var weights = settings.Weighted ? settings.Weights.ToDictionary(w => w.UserId, w => w.Weight) : new();
         Deferred = members.Where(m => m.Deferred).Select(m => m.Id).ToHashSet();
-        var eligible = members.Where(m => !m.OwnKey && !m.Deferred)
+        var eligible = members.Where(m => m.UsesServerKey && !m.Deferred)
             .ToDictionary(m => m.Id, m => weights.GetValueOrDefault(m.Id, 1));
         var reserve = !config.PersonalYouTubeEnabled || !eligible.Values.Any(w => w > 0) ? Total :
             settings.ManualReserve ? new QuotaAmount(settings.ReserveUnits, settings.ReserveSearches) :

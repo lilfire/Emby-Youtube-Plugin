@@ -1,6 +1,6 @@
 # Installasjon og utgivelse for personlig YouTube
 
-Planen gjelder `1.0.0-preview.1` på x64. Se [testoversikten](../docs/verification.md)
+Planen gjelder `1.0.0-preview.2` på x64. Se [testoversikten](../docs/verification.md)
 for testomfang. [Installasjonsveiledningen](PersonalChannels/package/INSTALL.md)
 og [begrensningene](PersonalChannels/package/KNOWN-LIMITS.md)
 følger med i pakken.

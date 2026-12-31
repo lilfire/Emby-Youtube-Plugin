@@ -91,19 +91,23 @@ internal sealed partial class PersonalYouTubeCatalog
         foreach (var request in requests)
         {
             var search = request.StartsWith("search?", StringComparison.Ordinal);
+            var linked = UsesOAuth(profile.HistoryLink, profile.PersonalOAuth) ? _store.Prepare(owner) : null;
             var key = profile.HasApiKey ? _store.Prepare(owner).ApiKey : ServerApiKey()?.Trim();
             if (SearchProfile(owner).Revision != revision) throw new InvalidOperationException();
-            if (string.IsNullOrEmpty(key)) return new(found.Values.ToArray(), null, "MissingKey");
+            if (linked == null && string.IsNullOrEmpty(key)) return new(found.Values.ToArray(), null, "MissingKey");
 
             // The shared policy may wait for the key or retry. Check identity and
             // charge only actual attempts, including any direct quota probe.
             var sent = false;
             Task<JsonDocument> Read(string path)
             {
+                if (linked != null) return ReadLinked(path, linked, token, () => sent = true);
+                if (string.IsNullOrEmpty(key)) throw new InvalidOperationException();
                 var url = "https://www.googleapis.com/youtube/v3/" + path + "&key=" + Uri.EscapeDataString(key);
                 return YouTubeRequestPolicy.ReadAsync(_client, url, key, RequestLimit, RetryDelays, () =>
                 {
-                    if (SearchProfile(owner).Revision != revision || (!profile.HasApiKey && key != ServerApiKey()?.Trim()))
+                    if (SearchProfile(owner).Revision != revision || UsesOAuth(profile.HistoryLink, profile.PersonalOAuth)
+                        || (!profile.HasApiKey && key != ServerApiKey()?.Trim()))
                         throw new InvalidOperationException();
                     RecordAttempt(owner, revision, key, profile.HasApiKey, path);
                     sent = true;
@@ -132,7 +136,7 @@ internal sealed partial class PersonalYouTubeCatalog
             catch (PersonalYouTubeJobFailure failure)
             {
                 var code = failure.Code;
-                if (code == "YouTubeKeyRejected") code = profile.HasApiKey ? "PersonalKeyRejected" : "ServerKeyRejected";
+                if (code == "YouTubeKeyRejected") code = linked != null ? "HistoryAuthFailed" : profile.HasApiKey ? "PersonalKeyRejected" : "ServerKeyRejected";
                 if (code == "YouTubeQuotaExceeded" && search)
                 {
                     code = "SearchQuotaExceeded";
@@ -262,7 +266,7 @@ public sealed class YouTubeChannelSearchService : IService, IRequiresRequest
                 var profile = jobs.Catalog.SearchProfile(owner);
                 if (profile.Revision != input.Revision) return Error("ProfileConflict");
                 return Reply(new { OwnerUserId = owner, result.Items, result.NextPageToken, result.ErrorCode,
-                    Quota = PersonalYouTubeQuotaView.From(profile) });
+                    Quota = PersonalYouTubeQuotaView.From(profile, jobs.Catalog) });
             }
             finally { Pending.TryRemove(owner, out _); }
         }

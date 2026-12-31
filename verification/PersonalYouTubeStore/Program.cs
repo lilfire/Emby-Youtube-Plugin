@@ -37,6 +37,13 @@ void Denied<T>(string name, Action action) where T : Exception
 { try { action(); } catch (T) { rows.Add(name); return; } throw new Exception(name); }
 try
 {
+    if (args.Contains("--history"))
+    {
+        await HistoryChecks.Run(Path.Combine(root, "history"), Check);
+        Console.WriteLine($"Isolated history checks passed: {rows.Count}");
+        completed = true;
+        return;
+    }
     if (args.Contains("--transfer-leases"))
     {
         var concurrent = new List<string>();
@@ -253,6 +260,7 @@ try
     await CatalogChecks.Run(Path.Combine(root, "catalog"), Check);
     await IncrementalChecks.Run(Path.Combine(root, "incremental"), Check);
     await JobChecks.Run(Path.Combine(root, "jobs"), Check);
+    await HistoryChecks.Run(Path.Combine(root, "history"), Check);
     await MappingChecks.Run(Path.Combine(root, "mapping"), Check);
     if (args.Contains("--buffer-youtube")) await VideoBufferChecks.Run(Path.Combine(root, "video-buffer"), Check);
     completed = true;
