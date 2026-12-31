@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfiguration_1763052b1bjs"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubeConfiguration_d31f71cc9ajs"
     class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false" data-forcescrollbar="true"
     data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -236,6 +236,8 @@
                 </section>
                 <section id="appearance">
                     <h2>Appearance</h2>
+                    <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowYouTubeInContinueWatching" data-setting="ShowYouTubeInContinueWatching" aria-describedby="continueWatchingDescription" /><span>Show YouTube videos in Continue Watching</span></label>
+                    <small id="continueWatchingDescription">Add unfinished videos from shared and personal channels to each viewer’s existing Continue Watching row. Excludes live streams and identified Shorts.</small>
                     <label class="ytToggle" id="latestYouTubeOption"><input is="emby-checkbox" type="checkbox" id="chkShowLatestYouTubeOnHome" data-setting="ShowLatestYouTubeOnHome" aria-describedby="homeRowsDescription" /><span>Show Latest YouTube on Home</span></label>
                     <small id="homeRowsDescription">Each viewer sees one row with the newest videos from shared channels and their own personal channels. For just this row, leave the next option off.</small>
                     <label class="ytToggle"><input is="emby-checkbox" type="checkbox" id="chkShowRootFoldersAtTopLevel" data-setting="ShowRootFoldersAtTopLevel" /><span id="channelRowsLabel">Show a separate folder and Home row for each shared channel</span></label>

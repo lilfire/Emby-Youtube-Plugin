@@ -510,6 +510,15 @@ async function runTests() {
     view.querySelector('#chkPersonalYouTubeEnabled').checked = true;
     controller.loaded = true; controller.auto = []; controller.regionsLoaded = true;
     view.querySelectorAll('input[type=number]').forEach(input => input.value = '3');
+    const resumeToggle = admin('chkShowYouTubeInContinueWatching');
+    assert('continue-watching-opt-in', !resumeToggle.checked && !admin('chkShowLatestYouTubeOnHome').checked);
+    resumeToggle.click();
+    const saveResume = controller.flush();
+    const resumePatch = JSON.parse(pending[0].options.data);
+    assert('continue-watching-saves-independently', resumePatch.ShowYouTubeInContinueWatching === true &&
+        Object.keys(resumePatch).length === 1);
+    pending.shift().resolve({Saved:true});
+    await saveResume;
     view.querySelector('#chkPersonalYouTubeEnabled').dispatchEvent(new Event('change'));
     await flush();
     controller.flush();

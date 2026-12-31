@@ -344,7 +344,7 @@ namespace Emby.YouTubePlugin
         private static readonly MethodInfo CopySource = typeof(object).GetMethod("MemberwiseClone",
             BindingFlags.NonPublic | BindingFlags.Instance)!;
 
-        private static void NormalizeSharedItem(BaseItemDto item, string client)
+        internal static void NormalizeSharedItem(BaseItemDto item, string client)
         {
             const string prefix = "https://www.youtube.com/watch?v=";
             static bool Watch(string? path) => path?.StartsWith(prefix, StringComparison.Ordinal) == true;
