@@ -528,9 +528,11 @@ async function testSubscriptions() {
     assert('subscriptions-hidden-for-api-key', el('Subscriptions').hidden);
     controller.render({...personal, PersonalOAuth:false, SharedOAuthAvailable:true});
     assert('subscriptions-hidden-for-shared-oauth', el('Subscriptions').hidden);
-    controller.render(personal);
+    const items = Array.from({length:127}, (_, i) => ({Id:'UC' + String(i).padStart(22, '0'), Name:'Channel ' + i}));
+    const savedIds = items.slice(0,26).map(item => item.Id);
+    for (const item of items.slice(0,26)) controller.info.set(item.Id, item);
+    controller.render({...personal, Channels:savedIds});
     assert('subscriptions-opt-in-even-with-history-off', !el('Subscriptions').hidden && !requests.length);
-    const items = Array.from({length:103}, (_, i) => ({Id:'UC' + String(i).padStart(22, '0'), Name:'Channel ' + i}));
     const reply = async (Items, NextPageToken) => {
         pending.shift().resolve({OwnerUserId:ownerA, Items, NextPageToken});
         await flush();
@@ -539,50 +541,45 @@ async function testSubscriptions() {
     const first = JSON.parse(pending[0].options.data);
     assert('subscription-page-owner-from-session', pending[0].options.url.endsWith('/ChannelSearch') &&
         first.Subscriptions && first.ExpectedRevision === 1 && Object.keys(first).length === 2);
-    await reply([{Id:personal.Channels[0],Name:'Saved'}, ...items.slice(0,49)], 'page2');
+    await reply(items.slice(0,50), 'page2');
     assert('subscription-continuation', JSON.parse(pending[0].options.data).PageToken === 'page2');
     await reply(items.slice(48,98), 'page3');
     await reply(items.slice(98));
     const list = el('SubscriptionList');
-    const more = el('SubscriptionMore');
-    assert('subscriptions-no-duplicate-or-preselected', list.children.length === 10 &&
-        list.querySelectorAll('input').length === 9 && list.innerText.includes('Allerede lagt til') &&
-        !more.hidden && more.textContent.includes('10 av 104') &&
+    assert('subscriptions-no-duplicate-or-preselected', list.children.length === 127 &&
+        list.querySelectorAll('input').length === 101 && list.querySelectorAll('small').length === 26 &&
+        list.lastElementChild.textContent.includes('Channel 126') && !el('SubscriptionMore') &&
         el('AddSubscriptions').disabled && !controller.dirty());
     assert('subscriptions-use-page-scroll', getComputedStyle(list).overflowY === 'visible' &&
-        list.scrollHeight <= list.clientHeight + 1 && more.getBoundingClientRect().top >= list.getBoundingClientRect().bottom);
-    list.querySelector('input').click();
-    assert('one-subscription-selected', el('AddSubscriptions').textContent.includes('(1)'));
-    more.click();
-    assert('subscription-more-keeps-selection', list.children.length === 20 && list.querySelector('input').checked &&
-        document.activeElement === list.children[10] && more.textContent.includes('20 av 104'));
+        list.scrollHeight <= list.clientHeight + 1 && el('SubscriptionActions').getBoundingClientRect().bottom <= list.getBoundingClientRect().top);
+    list.lastElementChild.click();
+    assert('last-subscription-selectable-immediately', el('AddSubscriptions').textContent.includes('(1)') &&
+        !el('AddSubscriptionsEnd').hidden && el('AddSubscriptionsEnd').textContent === el('AddSubscriptions').textContent);
     el('SelectSubscriptions').click();
-    assert('select-all-includes-unrevealed-subscriptions', el('AddSubscriptions').textContent.includes('(103)'));
-    for (let i = 0; i < 9; i++) more.click();
-    assert('select-all-new', list.querySelectorAll(':checked').length === 103 && more.hidden && !pending.length);
+    assert('select-all-new', list.querySelectorAll(':checked').length === 101 && !pending.length);
     el('SelectSubscriptions').click();
-    assert('clear-all-new', el('AddSubscriptions').disabled);
+    assert('clear-all-new', el('AddSubscriptions').disabled && el('AddSubscriptionsEnd').hidden);
     el('SelectSubscriptions').click();
     list.querySelector('input').click();
-    el('AddSubscriptions').click();
-    assert('subscription-import-requires-save', !pending.length && el('Mine').children.length === 103 &&
-        !list.children.length && !el('PersonalSave').disabled && !controller.selected().includes(items[0].Id));
+    el('AddSubscriptionsEnd').click();
+    assert('subscription-import-requires-save', !pending.length && el('Mine').children.length === 126 &&
+        !list.children.length && !el('PersonalSave').disabled && !controller.selected().includes(items[26].Id));
     el('PersonalSave').click();
     const saved = JSON.parse(pending[0].options.data);
-    assert('save-more-than-100-unique-channels', saved.Channels.length === 103 &&
-        new Set(saved.Channels).size === 103 && saved.Channels[0] === personal.Channels[0]);
+    assert('save-more-than-100-unique-channels', saved.Channels.length === 126 &&
+        new Set(saved.Channels).size === 126 && savedIds.every(id => saved.Channels.includes(id)));
     pending.shift().resolve({...personal, Revision:2, Channels:saved.Channels}); await flush();
     pending.shift().resolve({OwnerUserId:ownerA, ProfileRevision:2, State:'Ready'}); await flush();
-    assert('large-selection-saved', !controller.dirty() && el('Mine').children.length === 103);
-    controller.query.value = 'Channel 0';
+    assert('large-selection-saved', !controller.dirty() && el('Mine').children.length === 126);
+    controller.query.value = 'Channel 26';
     controller.query.oninput();
     el('Search').click();
-    await reply(items.slice(0,1));
+    await reply(items.slice(26,27));
     el('Matches').querySelector('button').click();
-    assert('manual-search-adds-above-100', controller.selected().length === 104 && controller.dirty());
+    assert('manual-search-adds-above-100', controller.selected().length === 127 && controller.dirty());
     el('Mine').querySelector('button').click();
     el('Mine').querySelector('button').click();
-    assert('can-undo-removal-above-100', controller.selected().length === 104);
+    assert('can-undo-removal-above-100', controller.selected().length === 127);
     setup();
     controller.render(personal);
     el('FetchSubscriptions').click();

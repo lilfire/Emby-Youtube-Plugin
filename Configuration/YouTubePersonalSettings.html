@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettings_ee46cb6e95js"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettings_9be0551059js"
      class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false"
      data-forcescrollbar="true" data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -120,7 +120,6 @@
         .ytPersonalForm .ytSubscriptions { padding-bottom: .75em; }
         .ytPersonalForm .ytSubscriptions .ytLine { flex-wrap: wrap; gap: .4em; }
         .ytPersonalForm .ytSubscriptionList label { cursor: pointer; }
-        .ytPersonalForm .ytSubscriptionMore { width: 100%; border-block: 1px solid color-mix(in srgb,currentColor 16%,transparent); margin-bottom: .5em; }
         .ytPersonalForm .ytSubscriptionList input { width: 1.4em; height: 1.4em; flex: none; accent-color: #308640; }
         .ytPersonalForm .ytSubscriptionList small { opacity: .8; }
         .ytPersonalForm .ytOAuthUsage { font-size: .9em; font-variant-numeric: tabular-nums; }
@@ -234,12 +233,12 @@
                 </div>
                 <small>Velg hvilke kanaler du vil legge til i Emby. Abonnementene på YouTube endres ikke.</small>
                 <p class="ytSubscriptionStatus" role="status" aria-live="polite"></p>
-                <div class="ytSubscriptionList"></div>
-                <button type="button" class="ytAction ytSubscriptionMore" hidden>Vis flere</button>
                 <div class="ytActions ytSubscriptionActions" hidden>
                     <button type="button" class="ytAction ytSelectSubscriptions">Velg alle nye</button>
                     <button is="emby-button" type="button" class="raised button-submit ytAddSubscriptions" disabled>Legg til valgte</button>
                 </div>
+                <div class="ytSubscriptionList"></div>
+                <button is="emby-button" type="button" class="raised button-submit ytAddSubscriptionsEnd" hidden disabled>Legg til valgte</button>
             </section>
             <form class="ytSearchForm" role="search">
                 <h2><label for="ytChannelQuery">Finn en kanal</label></h2>
