@@ -34,6 +34,8 @@ namespace Emby.YouTubePlugin
 
         public bool ShowLatestYouTubeOnHome { get; set; }
 
+        public bool ShowYouTubeInContinueWatching { get; set; }
+
         public string TrendingRegion { get; set; } = "";
 
         public string TrendingCategory { get; set; } = "";

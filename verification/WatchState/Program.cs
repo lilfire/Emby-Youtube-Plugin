@@ -212,6 +212,100 @@ Test("Latest YouTube is opt-in and does not invalidate the channel cache", f =>
     config.ShowLatestYouTubeOnHome = true;
     Check(!config.ShowRootFoldersAtTopLevel && PluginEntryPoint.ComputeConfigHash(config) == hash);
 });
+Test("Continue Watching is independent of Latest YouTube and does not refresh the catalog", f =>
+{
+    var config = new PluginConfiguration();
+    var hash = PluginEntryPoint.ComputeConfigHash(config);
+    Check(!config.ShowYouTubeInContinueWatching);
+    config.ShowYouTubeInContinueWatching = true;
+    Check(!config.ShowLatestYouTubeOnHome && !config.ShowRootFoldersAtTopLevel);
+    Check(PluginEntryPoint.ComputeConfigHash(config) == hash);
+});
+Test("Continue Watching respects the authorized channel, section libraries and media filters", f =>
+{
+    var (channels, _) = Proxy.Create<IChannelManager>();
+    var root = new Channel { InternalId = 100 };
+    var other = new Channel { InternalId = 200 };
+    var query = new InternalItemsQuery {
+        Ancestors = new BaseItem[] { other, root }, IsResumable = true, IsHiddenFromResume = false,
+        IncludeItemTypes = new[] { "Movie", "Episode" }, IsNextUpQuery = true
+    };
+    Channel? Source(bool allowed = true) => PersonalYouTubeItemListGate.ResumeRoot(query, channels, _ => allowed);
+    Check(Source() == root && Source(false) == null);
+    query.IsNextUpQuery = false;
+    Check(Source() == root);
+    query.Ancestors = new BaseItem[] { other };
+    Check(Source() == null);
+    query.Ancestors = new BaseItem[] { root };
+    query.SearchTerm = "filtered";
+    Check(Source() == null);
+    query.SearchTerm = "";
+    query.IncludeItemTypes = new[] { "Movie" };
+    Check(Source() == null);
+    query.IncludeItemTypes = new[] { "Episode" };
+    query.IsResumable = null;
+    Check(Source() == null);
+});
+Test("Continue Watching excludes shared live streams, marked Shorts and the Shorts folder", f =>
+{
+    var folders = new BaseItem[] { f.Folder(10, 100, "channel_x_main"), f.Folder(20, 10, "channelshorts_x_main") }
+        .ToDictionary(folder => folder.InternalId);
+    var video = f.Video(11, 10);
+    Check(PersonalYouTubeItemListGate.RegularUpload(video, folders));
+    Check(!PersonalYouTubeItemListGate.RegularUpload(f.Video(12, 20), folders));
+    var id = video.ExternalId;
+    foreach (var prefix in new[] { "LIVE_", "REEL_" })
+    {
+        video.ExternalId = prefix + id;
+        Check(!PersonalYouTubeItemListGate.RegularUpload(video, folders));
+    }
+});
+Test("Continue Watching merges prior to paging, keeps Next Up and projects only visible videos", f =>
+{
+    var now = DateTimeOffset.UtcNow;
+    BaseItemDto Native(string id, int? minutes) => new() { Id = id, UserData = new() {
+        LastPlayedDate = minutes.HasValue ? now.AddMinutes(minutes.Value) : null } };
+    var native = new[] { Native("film", -2), Native("episode", -4), Native("next", null) };
+    var projected = 0;
+    PersonalYouTubeItemListGate.ResumeCard Card(string id, string video, int minutes) =>
+        new(video, now.AddMinutes(minutes), () => { projected++; return new() { Id = id }; });
+    var videos = new[] { Card("shared", "a", -3), Card("duplicate", "a", -6),
+        Card("personal", "b", -1), Card("older", "c", -5) };
+    string Page(int start, int limit) => string.Join(",", PersonalYouTubeItemListGate.ResumeItems(
+        native, videos, start, limit).Select(i => i.Id));
+    Check(Page(0, 6) == "personal,film,shared,episode,older,next");
+    projected = 0;
+    Check(Page(1, 3) == "film,shared,episode" && projected == 1);
+    Check(Page(6, 2) == "" && Page(0, 0) == "" && projected == 1);
+    native = new[] { Native("next", null), Native("film", -2) };
+    Check(Page(0, 5) == "personal,next,film,shared,older");
+    Check(PersonalYouTubeItemListGate.ResumeItems(native, Array.Empty<PersonalYouTubeItemListGate.ResumeCard>(),
+        0, 5).SequenceEqual(native));
+});
+Test("Continue Watching uses only this owner's current visible personal uploads and unfinished positions", f =>
+{
+    var owner = Guid.NewGuid();
+    var profile = new PersonalYouTubeStore.Prepared(owner, Guid.NewGuid(), Guid.NewGuid(), 1, 1,
+        new[] { "c" }, null) { HistoryLink = Guid.NewGuid() };
+    long Seconds(int n) => TimeSpan.FromSeconds(n).Ticks;
+    PersonalYouTubeRemote.Node Video(string key, string prefix = "") => new(key, "folder", key, null,
+        new ChannelItemInfo { Id = prefix + key, RunTimeTicks = Seconds(600),
+            ProviderIds = new ProviderIdDictionary { ["YouTube"] = key } }, "c");
+    var uploads = new[] { Video("ok"), Video("short", "REEL_"), Video("live", "LIVE_"),
+        Video("done"), Video("wrong"), Video("early"), Video("end") };
+    var listing = new PersonalYouTubeRemote.Listing(new("folder", null, "channel", null, null, "c"),
+        uploads, null, default);
+    var tree = new PersonalYouTubeRemote.Tree(profile, new() { ["c"] = listing }, 20);
+    var positions = uploads.Select(n => n.Id).Append("removed").ToDictionary(id => id, id =>
+        new PersonalYouTubeStore.VideoProgress(id == "wrong" ? "other" : "c",
+            Seconds(id switch { "done" => 0, "early" => 2, "end" => 575, _ => 100 }),
+            0, DateTimeOffset.UtcNow, false));
+    var watch = new PersonalYouTubeStore.WatchData(null, positions);
+    Check(!PersonalYouTubeItemListGate.PersonalResume(Guid.NewGuid(), tree, watch).Any());
+    Check(PersonalYouTubeItemListGate.PersonalResume(owner, tree, watch).Single().Node.Id == "ok");
+    Check(!PersonalYouTubeItemListGate.ResumePosition(Seconds(8), null));
+    Check(!PersonalYouTubeItemListGate.ResumePosition(Seconds(55), Seconds(60)));
+});
 Test("Embedded adapter loads once across concurrent hook installations", f =>
 {
     var adapters = Enumerable.Range(0, 8).AsParallel()

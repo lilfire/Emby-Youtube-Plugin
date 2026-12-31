@@ -123,6 +123,7 @@ internal static partial class PersonalYouTubeItemListGate
         internal Func<QueryResult<BaseItemDto>, QueryResult<BaseItemDto>>? FilterSection;
         internal ILookup<long, long>? LatestYouTubeParents;
         internal PersonalLatestPage? PersonalLatest;
+        internal ContinueWatchingPage? ContinueWatching;
         internal MediaBrowser.Controller.Channels.Channel? DefaultLatestRoot;
         internal PersonalRootPage? PersonalRoot;
         internal Func<BaseItem, bool>? HomeItemAllowed;
@@ -546,6 +547,12 @@ internal static partial class PersonalYouTubeItemListGate
             scope.ReferenceAllowed = reference => ReferenceInInventory(reference, byId, deniedIds, scope.OmittedPersons);
             if (dto == "GetSectionItems")
             {
+                if (Plugin.Instance?.Options.ShowYouTubeInContinueWatching == true && user != null
+                    && __1 is MediaBrowser.Controller.Api.BaseItemsRequest row
+                    && (row.UserId == Guid.Empty || row.UserId == user.Id)
+                    && RequestMatchesPrincipal(__2, user.Id, user.InternalId, info.Token)
+                    && __1.GetType().GetProperty("SectionId")?.GetValue(__1) is string sectionId)
+                    scope.ContinueWatching = new ContinueWatchingPage(sectionId, user, byId);
                 if (string.Equals(__1.GetType().GetProperty("SectionId")?.GetValue(__1) as string,
                     HomeSectionLayout.CombinedId, StringComparison.OrdinalIgnoreCase))
                 {
@@ -767,6 +774,8 @@ internal static partial class PersonalYouTubeItemListGate
         if (scope.SimilarSeedAllowed != null && (__0.SimilarTo == null || !scope.SimilarSeedAllowed(__0.SimilarTo)))
             throw new ResourceNotFoundException("Items not found.");
         if (scope.User != null) __0.User = scope.User;
+        if (__originalMethod.Name == "GetItemsResult")
+            scope.ContinueWatching?.BindQuery(__0, scope);
         if (scope.LatestYouTubeParents is { } parents)
             YouTubeChannel.RestrictLatestVideos(__0, parents);
         if (scope.HomeRootIds is { } roots)
@@ -924,6 +933,7 @@ internal static partial class PersonalYouTubeItemListGate
     // A server-key result is re-verified so a revoked key cannot finish.
     private static bool StillAuthorized(Scope scope) => scope.User != null
         ? scope.PersonalRoot?.Allowed() != false && scope.PersonalLatest?.Allowed() != false
+            && scope.ContinueWatching?.Allowed() != false
             && !scope.User.Policy.IsDisabled && UserTokenActive(scope.ServiceToken,scope.User.InternalId)
         : IsVerifiedServerKey(scope.ServiceToken);
     private static async Task<object> Finish(Task<object> result, Scope scope)
@@ -941,6 +951,8 @@ internal static partial class PersonalYouTubeItemListGate
                 phase = "section-page";
                 var visible = scope.FilterSection(page);
                 completed = scope.PersonalLatest?.Merge(visible, scope.Request) ?? visible;
+                if (scope.ContinueWatching is { Bound: true } resume)
+                    completed = resume.Merge(visible, scope);
                 scope.Coverage.RecordWithType(scope.Forbidden, scope.OmittedPersons);
             }
             phase = "coverage";

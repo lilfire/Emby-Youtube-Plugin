@@ -134,6 +134,7 @@ internal static partial class PersonalYouTubeItemListGate
                 filtered.Add(new(HomeSectionLayout.BuildCombinedSection(root.GetClientId()), root));
         }
         scope.PersonalLatest?.Bind(filtered);
+        scope.ContinueWatching?.BindSection(filtered);
         __result=filtered;
         // GetSectionItems may read the saved row before its item query.
         // Every reference above was checked against both exclusion sets.

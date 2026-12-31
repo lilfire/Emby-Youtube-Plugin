@@ -151,6 +151,18 @@ On Emby 4.10+, open **Server settings → YouTube → Appearance**.
   channel its own folder and Home row.
 - Turn both options off to restore the previous **Latest Media** settings.
 
+Enable **Show YouTube videos in Continue Watching** to mix unfinished
+uploads with movies and episodes in the existing Emby Home section. This
+option is off by default and works independently of the Latest rows. Keep
+YouTube and episodes included in that section's filters. You can leave
+**Include next up episodes** on.
+
+Shared uploads use the viewer's Emby resume positions. Personal uploads use
+the connected profile's saved progress and must still be in its visible
+channels. Imported positions use the local update time when YouTube does
+not supply a playback date. Live streams and identified Shorts are skipped.
+This feature applies to clients that load Home sections from Emby Server.
+
 <details>
 <summary>View the settings for a single Latest YouTube row</summary>
 

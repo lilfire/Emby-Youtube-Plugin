@@ -50,6 +50,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Emby.YouTubePlugin;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
@@ -69,7 +70,7 @@ var assemblyHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(plugin.
 Check("Candidate hash", assemblyHash == args[0]);
 Check("Types load with native Emby dependencies", plugin.GetTypes().Contains(typeof(PluginEntryPoint)));
 var pages = ((Plugin)RuntimeHelpers.GetUninitializedObject(typeof(Plugin))).GetPages().ToArray();
-Check("Settings menus and controllers", pages.Length == 22 && pages.Count(p => p.EnableInMainMenu) == 1 && pages.Count(p => p.EnableInUserMenu) == 1
+Check("Settings menus and controllers", pages.Length == 23 && pages.Count(p => p.EnableInMainMenu) == 1 && pages.Count(p => p.EnableInUserMenu) == 1
     && pages.Select(p => p.Name).Distinct().Count() == pages.Length);
 foreach (var page in pages)
 {
@@ -80,6 +81,20 @@ Check("All page resources embedded", pages.Length > 0);
 
 const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Static;
 Type Component(string name) => plugin.GetType("Emby.YouTubePlugin." + name, true)!;
+// Exercise the plugin compiled against the older SDK with the Home query
+// properties and channel types supplied by the installed server assemblies.
+var resumeRoot = Component("PersonalYouTubeItemListGate").GetMethod("ResumeRoot", hidden)!;
+var youtube = new Channel { InternalId = 100 };
+var channels = Stub.For<IChannelManager>((_, _) => throw new NotSupportedException());
+var resumeQuery = new InternalItemsQuery {
+    Ancestors = new BaseItem[] { youtube }, IsResumable = true, IsHiddenFromResume = false,
+    IncludeItemTypes = new[] { "Movie", "Episode" }, IsNextUpQuery = true
+};
+object? Resume(bool allowed) => resumeRoot.Invoke(null,
+    new object[] { resumeQuery, channels, new Func<Folder, bool>(_ => allowed) });
+Check("Continue Watching accepts only an authorized YouTube root", Resume(true) == youtube && Resume(false) == null);
+resumeQuery.Ancestors = Array.Empty<BaseItem>();
+Check("Continue Watching respects excluded libraries", Resume(true) == null);
 var harmony = Component("EmbeddedDependencyLoader").GetMethod("LoadHarmonyAssembly", hidden)!.Invoke(null, null) as Assembly;
 Check("Embedded Harmony resolves", harmony?.GetType("HarmonyLib.Harmony") != null);
 var server = Assembly.Load("Emby.Server.Implementations");
@@ -173,6 +188,7 @@ Console.WriteLine(JsonSerializer.Serialize(new {
 
 public class Stub : DispatchProxy
 {
+    public IChannel? GetChannelProvider(Channel channel) => channel.InternalId == 100 ? new YouTubeChannel() : null;
     private Func<MethodInfo, object?[], object?> handler = null!;
     public static T For<T>(Func<MethodInfo, object?[], object?> callback) where T : class
     {
