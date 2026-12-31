@@ -544,13 +544,22 @@ async function testSubscriptions() {
     await reply(items.slice(48,98), 'page3');
     await reply(items.slice(98));
     const list = el('SubscriptionList');
-    assert('subscriptions-no-duplicate-or-preselected', list.children.length === 104 &&
-        list.querySelectorAll('input').length === 103 && list.innerText.includes('Allerede lagt til') &&
+    const more = el('SubscriptionMore');
+    assert('subscriptions-no-duplicate-or-preselected', list.children.length === 10 &&
+        list.querySelectorAll('input').length === 9 && list.innerText.includes('Allerede lagt til') &&
+        !more.hidden && more.textContent.includes('10 av 104') &&
         el('AddSubscriptions').disabled && !controller.dirty());
+    assert('subscriptions-use-page-scroll', getComputedStyle(list).overflowY === 'visible' &&
+        list.scrollHeight <= list.clientHeight + 1 && more.getBoundingClientRect().top >= list.getBoundingClientRect().bottom);
     list.querySelector('input').click();
     assert('one-subscription-selected', el('AddSubscriptions').textContent.includes('(1)'));
+    more.click();
+    assert('subscription-more-keeps-selection', list.children.length === 20 && list.querySelector('input').checked &&
+        document.activeElement === list.children[10] && more.textContent.includes('20 av 104'));
     el('SelectSubscriptions').click();
-    assert('select-all-new', list.querySelectorAll(':checked').length === 103);
+    assert('select-all-includes-unrevealed-subscriptions', el('AddSubscriptions').textContent.includes('(103)'));
+    for (let i = 0; i < 9; i++) more.click();
+    assert('select-all-new', list.querySelectorAll(':checked').length === 103 && more.hidden && !pending.length);
     el('SelectSubscriptions').click();
     assert('clear-all-new', el('AddSubscriptions').disabled);
     el('SelectSubscriptions').click();

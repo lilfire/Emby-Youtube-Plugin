@@ -20,7 +20,7 @@ internal static class MappingChecks
         var pages = Plugin.ConfigurationPages().ToArray();
         var assembly = typeof(Plugin).Assembly;
         var aliases = templates.SelectMany(name => new[] { name, name + "js" });
-        check("Stable bookmark paths and unique versioned settings URLs", pages.Length == 20 &&
+        check("Stable bookmark paths and unique versioned settings URLs", pages.Length == 21 &&
             pages.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == pages.Length &&
             pages[4].Name == "YouTubeConfiguration_3f84a9996c" && pages[4].EmbeddedResourcePath == pages[0].EmbeddedResourcePath &&
             pages[5].Name == "YouTubePersonalSettings_2a1a38c343" && pages[5].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
@@ -34,6 +34,7 @@ internal static class MappingChecks
             pages[13].Name == "YouTubeConfiguration_e7e2e7aaba" && pages[13].EmbeddedResourcePath == pages[0].EmbeddedResourcePath &&
             pages[14].Name == "YouTubePersonalSettings_435c1f58c5" && pages[14].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
             pages[15].Name == "YouTubePersonalSettings_5fba6ca19c" && pages[15].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
+            pages[16].Name == "YouTubePersonalSettings_8376aebd83" && pages[16].EmbeddedResourcePath == pages[2].EmbeddedResourcePath &&
             pages.TakeLast(4).Select(p => p.Name).SequenceEqual(aliases));
         string ReadAsset(int index)
         {

@@ -93,7 +93,7 @@ namespace Emby.YouTubePlugin
 
             // Emby can reuse a cache validator across configuration resources.
             // Give each HTML/JS pair its own URL. MappingChecks verifies the content hashes.
-            foreach (var (page, suffix) in new[] { (admin, "_1763052b1b"), (personal, "_8376aebd83") })
+            foreach (var (page, suffix) in new[] { (admin, "_1763052b1b"), (personal, "_ee46cb6e95") })
             {
                 yield return new PluginPageInfo
                 {
@@ -119,7 +119,8 @@ namespace Emby.YouTubePlugin
                 (personal, "_4ae2fad4d2"),
                 (admin, "_3ade871069"), (personal, "_43d6e034d6"),
                 (admin, "_e7e2e7aaba"), (personal, "_435c1f58c5"),
-                (personal, "_5fba6ca19c")
+                (personal, "_5fba6ca19c"),
+                (personal, "_8376aebd83")
             })
                 yield return new PluginPageInfo { Name = page + suffix, EmbeddedResourcePath = resources + page + ".html" };
 

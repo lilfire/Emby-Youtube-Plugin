@@ -2,6 +2,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
     'use strict';
 
     const profilePath = 'YouTubePlugin/MyProfile';
+    const subscriptionPageSize = 10;
     const disabled = 'Personlig YouTube er ikke aktivert på serveren. Kontakt administrator.';
     const missingKey = 'Lagre en personlig nøkkel før du søker, eller be administratoren konfigurere serveren.';
     const keyErrors = {
@@ -96,6 +97,19 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.el('More').onclick = () => this.search(this.next);
             this.el('Close').onclick = () => { this.closeResults(); this.query.focus(); };
             this.el('FetchSubscriptions').onclick = () => this.fetchSubscriptions();
+            this.el('SubscriptionMore').onclick = () => {
+                const s = this.subscriptions;
+                if (!this.valid() || !s || s.loading) return;
+                const first = s.visible;
+                s.visible += subscriptionPageSize;
+                this.renderSubscriptions(new Set(this.selected()), first);
+                const row = this.el('SubscriptionList').children[first];
+                if (row) {
+                    row.tabIndex = -1;
+                    row.focus({ preventScroll: true });
+                    row.scrollIntoView({ block: 'nearest' });
+                }
+            };
             this.el('CloseSubscriptions').onclick = () => {
                 this.closeSubscriptions();
                 this.el('FetchSubscriptions').focus();
@@ -627,6 +641,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.el('Subscriptions').hidden = !personal;
             if (!personal && this.subscriptions) this.closeSubscriptions();
             this.el('FetchSubscriptions').disabled = locked || !personal;
+            this.el('SubscriptionMore').disabled = locked;
             this.el('SelectSubscriptions').disabled = locked;
             this.subscriptionActions();
             this.query.disabled = !canSearch;
@@ -763,6 +778,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
         closeSubscriptions() {
             this.subscriptions = null;
             this.el('SubscriptionList').replaceChildren();
+            this.el('SubscriptionMore').hidden = true;
             this.el('SubscriptionStatus').textContent = '';
             this.el('SubscriptionActions').hidden = this.el('CloseSubscriptions').hidden = true;
             this.el('FetchSubscriptions').hidden = false;
@@ -771,7 +787,7 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
         async fetchSubscriptions() {
             const fetch = this.el('FetchSubscriptions');
             if (!this.valid() || fetch.disabled || fetch.hidden) return;
-            const s = this.subscriptions = { items: new Map(), checked: new Set(), available: [], loading: true };
+            const s = this.subscriptions = { items: new Map(), checked: new Set(), available: [], loading: true, visible: subscriptionPageSize };
             const status = this.el('SubscriptionStatus');
             fetch.hidden = true;
             this.el('CloseSubscriptions').hidden = false;
@@ -801,20 +817,24 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
             this.controls();
         }
 
-        renderSubscriptions(selected) {
+        renderSubscriptions(selected, start = 0) {
             const s = this.subscriptions;
             if (!s || s.loading) return;
             const rows = document.createDocumentFragment();
             s.available = [];
+            let index = 0;
             for (const [channel, item] of s.items) {
                 const added = selected.has(channel);
+                if (added) s.checked.delete(channel);
+                else s.available.push(channel);
+                // Select all applies to the complete import, including rows not yet displayed.
+                index++;
+                if (index <= start || index > s.visible) continue;
                 const row = element(added ? 'div' : 'label', '', 'ytChannel');
                 row.append(this.avatar(item, item.Name), element('span', item.Name, 'ytChannelInfo'));
                 if (added) {
-                    s.checked.delete(channel);
                     row.appendChild(element('small', 'Allerede lagt til'));
                 } else {
-                    s.available.push(channel);
                     const input = element('input');
                     input.type = 'checkbox';
                     input.dataset.action = 'change';
@@ -828,8 +848,13 @@ define(['baseView', 'emby-input', 'emby-button', 'emby-checkbox'], function (Bas
                 }
                 rows.appendChild(row);
             }
-            this.el('SubscriptionList').replaceChildren(rows);
+            const list = this.el('SubscriptionList');
+            if (start) list.appendChild(rows);
+            else list.replaceChildren(rows);
             const count = s.items.size;
+            const more = this.el('SubscriptionMore');
+            more.hidden = s.visible >= count;
+            if (!more.hidden) more.textContent = 'Vis flere (' + s.visible + ' av ' + count + ' vist)';
             this.el('SubscriptionStatus').textContent = (s.error ? s.error + ' ' : '') +
                 (count ? count + ' kanaler hentet · ' + s.available.length + ' nye' : s.error ? '' : 'Fant ingen abonnementer.');
         }
