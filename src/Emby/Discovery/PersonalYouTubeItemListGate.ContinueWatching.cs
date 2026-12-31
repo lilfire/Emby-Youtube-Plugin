@@ -51,6 +51,14 @@ internal static partial class PersonalYouTubeItemListGate
             _options = query.DtoOptions;
             _start = Math.Max(0, query.StartIndex ?? 0);
             _limit = Math.Max(0, query.Limit ?? int.MaxValue);
+            // Without Next Up, native results can contain many uploads from
+            // one channel. Keep those from crowding out movies before paging.
+            // An empty ancestor filter would include every library.
+            if (!query.IsNextUpQuery)
+            {
+                var others = query.Ancestors.Where(a => a.InternalId != root.InternalId).ToArray();
+                if (others.Length > 0) query.Ancestors = others;
+            }
             query.StartIndex = 0;
             if (query.Limit.HasValue) query.Limit = (int)Math.Min(_inventory.Count, (long)_start + _limit);
         }
@@ -90,7 +98,7 @@ internal static partial class PersonalYouTubeItemListGate
                 SetResume(data, data.PlaybackPositionTicks, item.RunTimeTicks.GetValueOrDefault());
                 if (PersonalYouTubeTv.SupportsClient(client) || YouTubeChannel.IsAndroidTvClient(client))
                     PlaybackIntentInterceptor.NormalizeSharedItem(dto, client);
-                yield return new(video, data.LastPlayedDate, () => dto);
+                yield return new(video, SharedResumeChannel(item, _inventory), data.LastPlayedDate, () => dto);
             }
         }
 
@@ -121,7 +129,7 @@ internal static partial class PersonalYouTubeItemListGate
             foreach (var (node, progress) in PersonalResume(_user.Id, tree, watch.Data))
             {
                 var video = node.Video!;
-                yield return new(video.Id, progress.Updated, () =>
+                yield return new(video.Id, node.ChannelId, progress.Updated, () =>
                 {
                     _remote = remote;
                     _tree = tree;
@@ -163,6 +171,17 @@ internal static partial class PersonalYouTubeItemListGate
         && inventory.TryGetValue(item.ParentId, out var parent)
         && parent.ExternalId?.StartsWith("channelshorts_x_", StringComparison.Ordinal) != true;
 
+    internal static string? SharedResumeChannel(Video item, IReadOnlyDictionary<long, BaseItem> inventory)
+    {
+        // Playlists and searches can contain many uploaders. Never use the
+        // playlist id, display name or Emby's common provider as a channel id.
+        if (YouTubeChannel.SharedDetails(item.ExternalId)?.Channel is { Length: > 0 } channel)
+            return channel;
+        return inventory.TryGetValue(item.ParentId, out var folder)
+            && YouTubeFolderWatchStateSynchronizer.IsManagedFolder(folder)
+            ? folder.ExternalId.Split("_x_", 2)[1] : null;
+    }
+
     internal static IEnumerable<(Remote.Node Node, PersonalYouTubeStore.VideoProgress Progress)> PersonalResume(
         Guid owner, Remote.Tree tree, PersonalYouTubeStore.WatchData data)
     {
@@ -188,12 +207,13 @@ internal static partial class PersonalYouTubeItemListGate
             && YouTubeFolderWatchStateSynchronizer.OwnsChannel(channels, channel))
         : null;
 
+    // Home visibility is independent of the playback checkpoint threshold.
     internal static bool ResumePosition(long position, long? duration) =>
-        position >= ResumeSeekPolicy.ResumeSeekMinimumTicks && duration is > 0
+        duration is > 0 && (position >= 2 * TimeSpan.TicksPerMinute || position >= duration.Value * .05m)
         && duration.Value - position >= ResumeSeekPolicy.ResumeSeekEndGuardTicks
         && position < duration.Value * .95;
 
-    internal sealed record ResumeCard(string Video, DateTimeOffset? Updated, Func<BaseItemDto> Project);
+    internal sealed record ResumeCard(string Video, string? ChannelId, DateTimeOffset? Updated, Func<BaseItemDto> Project);
 
     internal static BaseItemDto[] ResumeItems(IEnumerable<BaseItemDto> native, IEnumerable<ResumeCard> videos,
         int start, int limit)
@@ -205,8 +225,13 @@ internal static partial class PersonalYouTubeItemListGate
         var dates = new DateTimeOffset[originals.Length + 1];
         for (var i = originals.Length - 1; i >= 0; i--)
             dates[i] = originals[i].UserData?.LastPlayedDate ?? dates[i + 1];
-        var additions = new Queue<ResumeCard>(videos.OrderByDescending(v => v.Updated)
-            .DistinctBy(v => v.Video, StringComparer.Ordinal));
+        // Shared and personal uploads compete for the same slot. A duplicate
+        // from a playlist may lack an uploader id until metadata is refreshed.
+        var newest = videos.OrderByDescending(v => v.Updated).ToArray();
+        var uploaders = newest.Where(v => !string.IsNullOrEmpty(v.ChannelId))
+            .DistinctBy(v => v.Video).ToDictionary(v => v.Video, v => v.ChannelId);
+        var additions = new Queue<ResumeCard>(newest.DistinctBy(v => v.Video)
+            .DistinctBy(v => uploaders.GetValueOrDefault(v.Video) ?? "video:" + v.Video));
         IEnumerable<Func<BaseItemDto>> Merge()
         {
             for (var i = 0; i < originals.Length; i++)

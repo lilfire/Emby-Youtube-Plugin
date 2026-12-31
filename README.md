@@ -157,6 +157,11 @@ option is off by default and works independently of the Latest rows. Keep
 YouTube and episodes included in that section's filters. You can leave
 **Include next up episodes** on.
 
+Each channel gets one spot for its most recently watched unfinished video.
+Videos qualify after two minutes or 5% of the runtime, whichever comes
+first. Finishing a video can bring an earlier unfinished upload back into
+the row. Shorter viewing sessions still keep their saved resume positions.
+
 Shared uploads use the viewer's Emby resume positions. Personal uploads use
 the connected profile's saved progress and must still be in its visible
 channels. Imported positions use the local update time when YouTube does

@@ -268,7 +268,7 @@ Test("Continue Watching merges prior to paging, keeps Next Up and projects only 
     var native = new[] { Native("film", -2), Native("episode", -4), Native("next", null) };
     var projected = 0;
     PersonalYouTubeItemListGate.ResumeCard Card(string id, string video, int minutes) =>
-        new(video, now.AddMinutes(minutes), () => { projected++; return new() { Id = id }; });
+        new(video, null, now.AddMinutes(minutes), () => { projected++; return new() { Id = id }; });
     var videos = new[] { Card("shared", "a", -3), Card("duplicate", "a", -6),
         Card("personal", "b", -1), Card("older", "c", -5) };
     string Page(int start, int limit) => string.Join(",", PersonalYouTubeItemListGate.ResumeItems(
@@ -281,6 +281,36 @@ Test("Continue Watching merges prior to paging, keeps Next Up and projects only 
     Check(Page(0, 5) == "personal,next,film,shared,older");
     Check(PersonalYouTubeItemListGate.ResumeItems(native, Array.Empty<PersonalYouTubeItemListGate.ResumeCard>(),
         0, 5).SequenceEqual(native));
+});
+Test("Continue Watching requires two minutes or five percent, whichever comes first", f =>
+{
+    long Ticks(int seconds) => seconds * TimeSpan.TicksPerSecond;
+    foreach (var seconds in new[] { 5, 15, 22, 119 })
+        Check(!PersonalYouTubeItemListGate.ResumePosition(Ticks(seconds), Ticks(4200)));
+    Check(PersonalYouTubeItemListGate.ResumePosition(Ticks(120), Ticks(4200)));
+    Check(!PersonalYouTubeItemListGate.ResumePosition(Ticks(30) - 1, Ticks(600)));
+    Check(PersonalYouTubeItemListGate.ResumePosition(Ticks(30), Ticks(600)));
+    Check(PersonalYouTubeItemListGate.ResumePosition(Ticks(3), Ticks(60)));
+    Check(!PersonalYouTubeItemListGate.ResumePosition(Ticks(570), Ticks(600)));
+});
+Test("Continue Watching shows the latest qualifying video per uploader across sources before paging", f =>
+{
+    var now = DateTimeOffset.UtcNow;
+    var folders = new BaseItem[] { f.Folder(10, 100, "channel_x_main"),
+        f.Folder(20, 10, "channelvideos_x_main"), f.Folder(30, 100, "playlist_x_mixed") }
+        .ToDictionary(folder => folder.InternalId);
+    string? ChannelOf(long parent) => PersonalYouTubeItemListGate.SharedResumeChannel(f.Video(11, parent), folders);
+    Check(ChannelOf(10) == "main" && ChannelOf(20) == "main" && ChannelOf(30) == null);
+    PersonalYouTubeItemListGate.ResumeCard Card(string video, string? channel, int minutes) =>
+        new(video, channel, now.AddMinutes(minutes), () => new BaseItemDto { Id = video });
+    var videos = new[] { Card("older", ChannelOf(10), -4), Card("other", "second", -3),
+        Card("latest", "main", -1), Card("middle", ChannelOf(20), -2),
+        Card("other", ChannelOf(30), 0), Card("another", "second", -5) };
+    string Page(int start, int limit) => string.Join(",", PersonalYouTubeItemListGate.ResumeItems(
+        Array.Empty<BaseItemDto>(), videos, start, limit).Select(i => i.Id));
+    Check(Page(0, 10) == "other,latest" && Page(1, 1) == "latest" && Page(2, 1) == "");
+    videos = videos.Where(v => v.Video != "latest").ToArray();
+    Check(Page(0, 10) == "other,middle");
 });
 Test("Continue Watching uses only this owner's current visible personal uploads and unfinished positions", f =>
 {
