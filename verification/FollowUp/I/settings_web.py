@@ -495,17 +495,20 @@ def profile_checks(browser):
     assert len(result['Items'])==99 and docker('logs',mock).count('channels personal')==n+2
     p=open_view(browser,'alice')
     el=p.locator
-    expect(el('.ytMax')).to_be_visible()
-    assert el('.ytMine .ytChannel').count()==100
+    expect(el('.ytMine .ytChannel')).to_have_count(100)
     assert inside(el('.ytPersonalSave')) and inside(el('.ytKey summary'))
     el('#ytChannelQuery').fill('@tur2')
     el('#ytChannelQuery').press('Enter')
-    expect(el('.ytMatches button')).to_be_disabled()
-    el('.ytMine .ytChannel').last.get_by_role('button',name='Fjern Kanal 109 @tur109').click()
+    el('.ytMatches button').click()
+    expect(el('.ytMine .ytChannel')).to_have_count(101)
+    el('.ytPersonalSave').click()
+    expect(el('.ytPersonalStatus')).to_have_text('Innstillingene er lagret.')
+    assert len(request(PROFILE,actor='alice')['Channels'])==101
+    el('.ytMine').get_by_role('button',name='Fjern Kanal 109 @tur109').click()
     assert inside(el('.ytPersonalSave'))
     fresh('alice')
     p.close()
-    print('Missing and rejected key, add key, retain last key, confirm delete, unavailable channel, 100 limit',flush=True)
+    print('Missing and rejected key, add key, retain last key, confirm delete, unavailable channel, 101 channels',flush=True)
 
 
 def matrix():

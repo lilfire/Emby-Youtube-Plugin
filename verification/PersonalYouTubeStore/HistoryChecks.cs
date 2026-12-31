@@ -20,6 +20,7 @@ internal static class HistoryChecks
         internal int Tokens, Player, Reads, Catalog, Attempts;
         internal string? FallbackChannel;
         internal readonly List<string> ServerCalls = new();
+        internal readonly List<string> SubscriptionQueries = new();
         internal Queue<string> Answers = new();
         internal bool Unsafe, Deny, WrongVideo, MissingAuth;
         internal bool Percentage;
@@ -96,6 +97,18 @@ internal static class HistoryChecks
                 || uri.Query.Contains("key=") || request.Headers.Contains("Cookie");
             if (uri.Host == "www.googleapis.com")
             {
+                if (uri.AbsolutePath == "/youtube/v3/subscriptions" && request.Method == HttpMethod.Get)
+                {
+                    SubscriptionQueries.Add(uri.Query);
+                    if (uri.Query.Contains("pageToken=")) return Ok(new { items = Array.Empty<object>() });
+                    object Item(string id, string url) => new { id = "subscription-id", snippet = new {
+                        channelId = FallbackChannel, title = "Subscribed", resourceId = new { channelId = id },
+                        thumbnails = new { medium = new { url } }
+                    } };
+                    var first = Item("UC" + new string('1', 22), "https://yt3.ggpht.com/avatar");
+                    return Ok(new { nextPageToken = "a/b+=", items = new[] { first, first,
+                        Item("UC" + new string('2', 22), "https://example.org/avatar"), Item("invalid", "") } });
+                }
                 Catalog++;
                 return Ok(new { items = Array.Empty<object>() });
             }
@@ -516,6 +529,27 @@ internal static class HistoryChecks
         check("Re-enabling restores saved OAuth on same revision", catalog.UsesOwnQuota(view) && !catalog.ServerKeyFallback(view)
             && on.Clients.Single().Id == "shared-id" && provider.Catalog == 2 && !provider.MissingAuth
             && charges.Count == 4 && store.IsCurrent(shared) && enabled.CanUse(shared));
+        var denied = await catalog.SubscriptionsAsync(owner, shared.Revision, null, default);
+        var unlinked = await catalog.SubscriptionsAsync(Guid.NewGuid(), 0, null, default);
+        var stale = false;
+        try { await catalog.SubscriptionsAsync(personal.OwnerUserId, personal.Revision - 1, null, default); }
+        catch (InvalidOperationException) { stale = true; }
+        check("Subscriptions require a current personal OAuth profile before HTTP", stale &&
+            denied.ErrorCode == "PersonalOAuthRequired" && unlinked.ErrorCode == denied.ErrorCode &&
+            provider.SubscriptionQueries.Count == 0 && provider.ServerCalls.Count == 4 && on.Clients.Count == 1);
+        var before = store.Read(personal.OwnerUserId);
+        var subscriptions = await catalog.SubscriptionsAsync(personal.OwnerUserId, personal.Revision, null, default);
+        var last = await catalog.SubscriptionsAsync(personal.OwnerUserId, personal.Revision, subscriptions.NextPageToken, default);
+        var updated = store.Read(personal.OwnerUserId);
+        check("Subscription pages use bearer, mine and escaped continuation without search quota", !provider.MissingAuth &&
+            provider.SubscriptionQueries.Count == 2 && provider.SubscriptionQueries.All(q => q.Contains("mine=true") &&
+                q.Contains("part=snippet") && q.Contains("maxResults=50") && q.Contains("order=alphabetical")) &&
+            provider.SubscriptionQueries.Last().Contains("pageToken=a%2Fb%2B%3D") && on.Clients.Last().Id == "private-client" &&
+            updated.Usage!.OtherUnits == before.Usage!.OtherUnits + 2 && updated.Usage.SearchCalls == before.Usage.SearchCalls &&
+            updated.Channels.SequenceEqual(before.Channels) && store.IsCurrent(personal));
+        check("Only valid subscribed channel IDs and safe thumbnails survive", subscriptions.Items.Length == 2 &&
+            subscriptions.Items[0].Id == "UC" + new string('1', 22) && subscriptions.Items[0].Image == "https://yt3.ggpht.com/avatar"
+            && subscriptions.Items[1].Image == null && last.Items.Length == 0 && last.NextPageToken == null);
         var rejected = new Transport { Answers = new(new[] { "invalid_grant" }) };
         using var invalid = new YouTubeHistory(store, rejected, _ => true, "shared-id", "shared-secret", "", "");
         catalog.ReplaceHistory(invalid);

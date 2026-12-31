@@ -78,7 +78,7 @@ settings page uses Norwegian labels.
 1. Under **Finn en kanal**, search by channel name or `@handle`, or paste a
    channel link. Select **Søk**.
 2. Choose **Legg til** for each channel you want. **Mine kanaler** lists your
-   selections. You can save up to 100 channels.
+   selections. There is no fixed channel count per user.
 3. Optionally select **Skjul Shorts** to hide Shorts in both shared and personal
    channels for your account. You can save this preference without adding a
    channel or a personal API key.
@@ -99,6 +99,18 @@ See [quota sharing](#quota). Personal videos are excluded from global search,
 offline Sync and native Emby watch history.
 
 ### Optional Google sign-in
+
+With **Egen OAuth-klient**, select **Hent abonnementer** under
+**Mine YouTube-abonnementer**. Choose individual channels or **Velg alle nye**,
+then **Legg til valgte** and **Lagre**. Channels already in your selection are
+marked **Allerede lagt til**. This is a one-time import into Emby. Changes to
+your Emby collection leave your YouTube subscriptions untouched.
+
+The plugin reads up to 50 subscriptions per request using
+[subscriptions.list](https://developers.google.com/youtube/v3/docs/subscriptions/list).
+Each page costs one API unit. Loading videos for newly saved channels uses
+additional quota. Large collections can take longer to refresh. The profile
+save request is limited to 1 MiB.
 
 Linking a Google account enables [experimental history sync](YOUTUBE-HISTORY.md)
 for your profile. Playback in personal and shared channels can change YouTube

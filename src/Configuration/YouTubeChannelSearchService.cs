@@ -67,6 +67,47 @@ internal sealed partial class PersonalYouTubeCatalog
 
     internal PersonalYouTubeStore.View SearchProfile(Guid owner) => _store.Read(owner);
 
+    internal async Task<ChannelMatches> SubscriptionsAsync(Guid owner, long revision, string? page, CancellationToken token)
+    {
+        if (page != null && !ValidToken(page)) throw new ArgumentException();
+        var profile = SearchProfile(owner);
+        if (profile.Revision != revision) throw new InvalidOperationException();
+        if (!profile.PersonalOAuth || profile.HistoryLink == Guid.Empty)
+            return new(Array.Empty<ChannelMatch>(), ErrorCode: "PersonalOAuthRequired");
+        var snapshot = _store.Prepare(owner);
+        if (snapshot.Revision != revision || !snapshot.PersonalOAuth || snapshot.HistoryLink != profile.HistoryLink)
+            throw new InvalidOperationException();
+
+        // Never fall back to a shared credential for this private list.
+        var path = "subscriptions?part=snippet&mine=true&order=alphabetical&maxResults=50" +
+            "&fields=nextPageToken,items(snippet(title,resourceId/channelId,thumbnails))" +
+            (page == null ? "" : "&pageToken=" + Uri.EscapeDataString(page));
+        try
+        {
+            using var doc = await ReadLinked(path, snapshot, token).ConfigureAwait(false);
+            var root = doc.RootElement;
+            var next = YouTubeApi.GetString(root, "nextPageToken");
+            if (next != null && (!ValidToken(next) || next == page))
+                throw new PersonalYouTubeJobFailure("YouTubeRequestFailed");
+            var found = new Dictionary<string, ChannelMatch>(StringComparer.Ordinal);
+            foreach (var item in root.GetProperty("items").EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("snippet", out var snippet)
+                    || snippet.ValueKind != JsonValueKind.Object) continue;
+                // snippet.channelId belongs to the subscriber.
+                var id = YouTubeApi.GetNestedString(snippet, "resourceId", "channelId");
+                var name = YouTubeApi.GetString(snippet, "title");
+                if (id == null || !ChannelId.IsMatch(id) || string.IsNullOrWhiteSpace(name)) continue;
+                found.TryAdd(id, new(id, name, null, null, ChannelMatch.Thumbnail(YouTubeApi.GetBestThumbnail(item))));
+            }
+            return new(found.Values.ToArray(), next);
+        }
+        catch (PersonalYouTubeJobFailure failure) when (failure.Code == "YouTubeKeyRejected")
+        {
+            return new(Array.Empty<ChannelMatch>(), ErrorCode: "HistoryAuthFailed");
+        }
+    }
+
     internal async Task<ChannelMatches> LookupAsync(Guid owner, long revision, string? query, string? page,
         PersonalYouTubeRemote remote, CancellationToken token)
     {
@@ -217,7 +258,7 @@ public sealed class YouTubeChannelSearchService : IService, IRequiresRequest
         return result;
     }
 
-    private static async Task<(long Revision, string? Query, string? Page)> Input(Stream stream, CancellationToken token)
+    private static async Task<(long Revision, string? Query, string? Page, bool Subscriptions)> Input(Stream stream, CancellationToken token)
     {
         var buffer = new byte[16385];
         int length = 0, count;
@@ -229,16 +270,22 @@ public sealed class YouTubeChannelSearchService : IService, IRequiresRequest
         if (body.ValueKind != JsonValueKind.Object) throw new JsonException();
         var fields = new HashSet<string>();
         foreach (var property in body.EnumerateObject())
-            if (property.Name is not ("ExpectedRevision" or "Query" or "PageToken" or "ResolveSaved")
+            if (property.Name is not ("ExpectedRevision" or "Query" or "PageToken" or "ResolveSaved" or "Subscriptions")
                 || !fields.Add(property.Name)) throw new JsonException();
         if (!body.TryGetProperty("ExpectedRevision", out var value) || value.ValueKind != JsonValueKind.Number ||
             !value.TryGetInt64(out var revision) || revision < 0) throw new JsonException();
         if (body.TryGetProperty("ResolveSaved", out var resolve) && resolve.ValueKind == JsonValueKind.True && fields.Count == 2)
-            return (revision, null, null);
-        if (fields.Contains("ResolveSaved") || !body.TryGetProperty("Query", out var query) ||
-            query.ValueKind != JsonValueKind.String || body.TryGetProperty("PageToken", out var page) &&
-            page.ValueKind != JsonValueKind.String) throw new JsonException();
-        return (revision, query.GetString(), fields.Contains("PageToken") ? page.GetString() : null);
+            return (revision, null, null, false);
+        if (fields.Contains("ResolveSaved") || (body.TryGetProperty("PageToken", out var page) &&
+            page.ValueKind != JsonValueKind.String)) throw new JsonException();
+        var next = fields.Contains("PageToken") ? page.GetString() : null;
+        if (body.TryGetProperty("Subscriptions", out var subscriptions))
+        {
+            if (subscriptions.ValueKind != JsonValueKind.True || fields.Contains("Query")) throw new JsonException();
+            return (revision, null, next, true);
+        }
+        if (!body.TryGetProperty("Query", out var query) || query.ValueKind != JsonValueKind.String) throw new JsonException();
+        return (revision, query.GetString(), next, false);
     }
 
     public async Task<object> Post(SearchPersonalChannels request)
@@ -258,8 +305,10 @@ public sealed class YouTubeChannelSearchService : IService, IRequiresRequest
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Request.CancellationToken);
                 timeout.CancelAfter(TimeSpan.FromSeconds(15));
-                var result = await jobs.Catalog.LookupAsync(owner, input.Revision, input.Query, input.Page, jobs.Remote,
-                    timeout.Token).ConfigureAwait(false);
+                var result = input.Subscriptions
+                    ? await jobs.Catalog.SubscriptionsAsync(owner, input.Revision, input.Page, timeout.Token).ConfigureAwait(false)
+                    : await jobs.Catalog.LookupAsync(owner, input.Revision, input.Query, input.Page, jobs.Remote,
+                        timeout.Token).ConfigureAwait(false);
                 if (Principal() is not { } current || current.Id != owner)
                     return Reply(new { ErrorCode = "AuthenticationRequired" }, 401);
                 if (jobs != PersonalYouTubeJobs.Current || !Available(current)) return Error("Disabled");

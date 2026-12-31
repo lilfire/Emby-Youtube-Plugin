@@ -29,6 +29,7 @@ function setup() {
     if (controller.saveButton) controller.saveButton.disabled = false;
 }
 async function runTests() {
+    await testSubscriptions();
     setup();
     controller.render({...profile(), HasApiKey:false, HasServerApiKey:true, SharedOAuthAvailable:true,
         PersonalOAuthAvailable:true, HistoryAvailable:true, HistoryTracking:true, Channels:[]});
@@ -517,4 +518,91 @@ async function runTests() {
     pending.shift().resolve({Saved:true}); await flush();
     assert('admin-save-reminds-restart', server.contains(admin('youtubeConfigurationStatus')) &&
         admin('personalSummary').checkVisibility() && admin('personalSummary').textContent.includes('Restart Emby'));
+}
+
+async function testSubscriptions() {
+    setup();
+    const personal = {...profile(), HasApiKey:false, HistoryLinked:true, HistoryAvailable:true,
+        PersonalOAuth:true, PersonalOAuthAvailable:true, HistoryTracking:false};
+    const el = name => controller.el(name);
+    assert('subscriptions-hidden-for-api-key', el('Subscriptions').hidden);
+    controller.render({...personal, PersonalOAuth:false, SharedOAuthAvailable:true});
+    assert('subscriptions-hidden-for-shared-oauth', el('Subscriptions').hidden);
+    const items = Array.from({length:127}, (_, i) => ({Id:'UC' + String(i).padStart(22, '0'), Name:'Channel ' + i}));
+    const savedIds = items.slice(0,26).map(item => item.Id);
+    for (const item of items.slice(0,26)) controller.info.set(item.Id, item);
+    controller.render({...personal, Channels:savedIds});
+    assert('subscriptions-opt-in-even-with-history-off', !el('Subscriptions').hidden && !requests.length);
+    const reply = async (Items, NextPageToken) => {
+        pending.shift().resolve({OwnerUserId:ownerA, Items, NextPageToken});
+        await flush();
+    };
+    el('FetchSubscriptions').click();
+    const first = JSON.parse(pending[0].options.data);
+    assert('subscription-page-owner-from-session', pending[0].options.url.endsWith('/ChannelSearch') &&
+        first.Subscriptions && first.ExpectedRevision === 1 && Object.keys(first).length === 2);
+    await reply(items.slice(0,50), 'page2');
+    assert('subscription-continuation', JSON.parse(pending[0].options.data).PageToken === 'page2');
+    await reply(items.slice(48,98), 'page3');
+    await reply(items.slice(98));
+    const list = el('SubscriptionList');
+    assert('subscriptions-no-duplicate-or-preselected', list.children.length === 127 &&
+        list.querySelectorAll('input').length === 101 && list.querySelectorAll('small').length === 26 &&
+        list.lastElementChild.textContent.includes('Channel 126') && !el('SubscriptionMore') &&
+        el('AddSubscriptions').disabled && !controller.dirty());
+    assert('subscriptions-use-page-scroll', getComputedStyle(list).overflowY === 'visible' &&
+        list.scrollHeight <= list.clientHeight + 1 && el('SubscriptionActions').getBoundingClientRect().bottom <= list.getBoundingClientRect().top);
+    list.lastElementChild.click();
+    assert('last-subscription-selectable-immediately', el('AddSubscriptions').textContent.includes('(1)') &&
+        !el('AddSubscriptionsEnd').hidden && el('AddSubscriptionsEnd').textContent === el('AddSubscriptions').textContent);
+    el('SelectSubscriptions').click();
+    assert('select-all-new', list.querySelectorAll(':checked').length === 101 && !pending.length);
+    el('SelectSubscriptions').click();
+    assert('clear-all-new', el('AddSubscriptions').disabled && el('AddSubscriptionsEnd').hidden);
+    el('SelectSubscriptions').click();
+    list.querySelector('input').click();
+    el('AddSubscriptionsEnd').click();
+    assert('subscription-import-requires-save', !pending.length && el('Mine').children.length === 126 &&
+        !list.children.length && !el('PersonalSave').disabled && !controller.selected().includes(items[26].Id));
+    el('PersonalSave').click();
+    const saved = JSON.parse(pending[0].options.data);
+    assert('save-more-than-100-unique-channels', saved.Channels.length === 126 &&
+        new Set(saved.Channels).size === 126 && savedIds.every(id => saved.Channels.includes(id)));
+    pending.shift().resolve({...personal, Revision:2, Channels:saved.Channels}); await flush();
+    pending.shift().resolve({OwnerUserId:ownerA, ProfileRevision:2, State:'Ready'}); await flush();
+    assert('large-selection-saved', !controller.dirty() && el('Mine').children.length === 126);
+    controller.query.value = 'Channel 26';
+    controller.query.oninput();
+    el('Search').click();
+    await reply(items.slice(26,27));
+    el('Matches').querySelector('button').click();
+    assert('manual-search-adds-above-100', controller.selected().length === 127 && controller.dirty());
+    el('Mine').querySelector('button').click();
+    el('Mine').querySelector('button').click();
+    assert('can-undo-removal-above-100', controller.selected().length === 127);
+    setup();
+    controller.render(personal);
+    el('FetchSubscriptions').click();
+    el('CloseSubscriptions').click();
+    await reply(items, 'cancelled');
+    assert('closed-import-ignores-late-response', !pending.length && !el('SubscriptionList').children.length);
+    el('FetchSubscriptions').click();
+    await reply([]);
+    assert('subscriptions-empty', el('SubscriptionStatus').textContent.includes('ingen abonnementer') && el('SubscriptionActions').hidden);
+    el('CloseSubscriptions').click();
+    el('FetchSubscriptions').click();
+    await reply(items.slice(0,2), 'cycle');
+    await reply(items.slice(1,3), 'cycle');
+    assert('subscription-cycle-stops', !pending.length && el('SubscriptionList').children.length === 3 &&
+        el('SubscriptionStatus').textContent.includes('samme side'));
+    el('CloseSubscriptions').click();
+    el('FetchSubscriptions').click();
+    await reply(items.slice(0,2), 'next');
+    pending.shift().resolve({OwnerUserId:ownerA, ErrorCode:'YouTubeQuotaExceeded'}); await flush();
+    assert('subscription-partial-results-and-quota', el('SubscriptionStatus').textContent.includes('kvoten') &&
+        el('SubscriptionList').children.length === 2 && !controller.dirty());
+    api.owner = ownerB;
+    controller.valid();
+    assert('subscriptions-cleared-on-account-switch', !el('SubscriptionList').children.length &&
+        el('Subscriptions').hidden && !controller.subscriptions && !controller.info.size);
 }
