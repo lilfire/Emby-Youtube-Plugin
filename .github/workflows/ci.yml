@@ -9,7 +9,7 @@ on:
   workflow_call:
     outputs:
       version:
-        description: Preview version read from the verified package
+        description: Version read from the verified package
         value: ${{ jobs.windows.outputs.version }}
       artifact:
         description: Tested release files
@@ -67,7 +67,7 @@ jobs:
         run: python verification/FollowUp/D/Closure/Generate-NativeContractAliases.py --audit verification/Contracts/Emby-4.10.0.40-linux.json --check
       - name: Exercise settings pages in Edge
         run: node verification/FollowUp/I/Run-Browser.mjs
-      - name: Build and verify preview assets
+      - name: Build and verify release assets
         id: package
         shell: powershell
         run: ./verification/Prepare-Release.ps1 -Commit $env:GITHUB_SHA

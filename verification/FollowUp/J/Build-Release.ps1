@@ -1,6 +1,6 @@
 param(
     [string]$Commit='HEAD',
-    [ValidateSet('candidate-not-approved','preview-ready')][string]$Status='candidate-not-approved',
+    [ValidateSet('candidate-not-approved','preview-ready','release-ready')][string]$Status='candidate-not-approved',
     # Reviewed suite reports for this exact DLL. See verification/RELEASE.md.
     [string[]]$ApprovalEvidence=@(),
     [string]$Output=''
@@ -28,8 +28,10 @@ try {
     [xml]$project=Get-Content -LiteralPath (Join-Path $work 'Emby.YouTubePlugin.csproj') -Raw
     $group=@($project.Project.PropertyGroup)[0]
     $version=[string]$group.Version
-    if($version -notmatch '^(\d+)\.(\d+)\.(\d+)-preview\.[1-9]\d*$'){throw 'Commit does not carry a preview version'}
+    if($version -cnotmatch '^([0-9]+)\.([0-9]+)\.([0-9]+)(?:-preview\.[1-9][0-9]*)?$'){throw 'Expected X.Y.Z or X.Y.Z-preview.N'}
     $assemblyExpected="$($Matches[1]).$($Matches[2]).$($Matches[3]).0"
+    $readyStatus=if($version.Contains('-preview.')){'preview-ready'}else{'release-ready'}
+    if($Status -ne 'candidate-not-approved' -and $Status -ne $readyStatus){throw 'Status does not match Version'}
     if([string]$group.AssemblyVersion -ne $assemblyExpected){throw 'AssemblyVersion does not match Version'}
     $sdk=(Native { dotnet --version }).Trim()
     # ContinuousIntegrationBuild maps source paths, so the same commit gives
@@ -47,7 +49,7 @@ try {
         $approvals=@((Native { python (Join-Path $PSScriptRoot 'release_evidence.py') $sha $pluginHash @ApprovalEvidence } | Out-String | ConvertFrom-Json))
     }
     $approved=$approvals.Count -gt 0
-    if($Status -eq 'preview-ready' -and -not $approved){throw 'preview-ready requires the full K review bound to the commit and DLL'}
+    if($Status -eq $readyStatus -and -not $approved){throw "$Status requires the full K review bound to the commit and DLL"}
 
     $candidate=Join-Path $packages "$version-$($sha.Substring(0,12))-$stamp"
     New-Item -ItemType Directory $candidate | Out-Null

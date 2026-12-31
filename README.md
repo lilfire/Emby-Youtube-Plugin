@@ -7,15 +7,14 @@ videos on the Emby Home screen.
 
 The plugin uses the YouTube Data API v3 for listings and plays videos directly
 from YouTube. You do not need a local video library or a downloader. Optional
-[Google sign-in and experimental watch history sync](YOUTUBE-HISTORY.md)
+[Google sign-in and two-way watch history sync](YOUTUBE-HISTORY.md)
 let viewers resume videos across Emby and YouTube. Private Watch Later
 playlists are not imported.
 
 > [!IMPORTANT]
-> **1.0.0-preview.2** includes experimental history sync. Use an isolated Emby
-> server with test accounts. [Offline checks](docs/verification.md) cover
-> Emby Server **4.10.1.0** components on Windows. Verify access from each
-> client before using personal content.
+> Before sharing Personal YouTube with viewers, test access with two accounts
+> on your own Emby build and clients. See the [installation guide](verification/PersonalChannels/package/INSTALL.md)
+> and [known limitations](verification/PersonalChannels/package/KNOWN-LIMITS.md).
 
 [Installation](#installation) · [Personal YouTube](#personal-youtube) ·
 [Home and playback](#home-and-playback) · [Quota](#quota) ·
@@ -25,7 +24,7 @@ playlists are not imported.
 
 ### Install the plugin
 
-1. [Build the plugin](#development) or extract the preview package.
+1. Download and extract the [1.0.0 ZIP](https://github.com/lilfire/Emby-Youtube-Plugin/releases/download/v1.0.0/Emby.YouTubePlugin-1.0.0.zip) or [build the plugin](#development).
 2. Stop Emby Server. Copy `Emby.YouTubePlugin.dll` into the `plugins`
    folder in Emby's program data directory. For Docker, configure a separate
    persistent history volume as described in the [installation guide](verification/PersonalChannels/package/INSTALL.md).
@@ -112,7 +111,7 @@ Each page costs one API unit. Loading videos for newly saved channels uses
 additional quota. Large collections can take longer to refresh. The profile
 save request is limited to 1 MiB.
 
-Linking a Google account enables [experimental history sync](YOUTUBE-HISTORY.md)
+Linking a Google account enables [two-way watch history sync](YOUTUBE-HISTORY.md)
 for your profile. Playback in personal and shared channels can change YouTube
 history and recommendations. On individual personal videos, **Mark played**
 reports the end position and **Mark unplayed** requests removal from YouTube
@@ -287,7 +286,7 @@ at midnight Pacific time.
 Pull requests to `main` and pushes to `main` run Linux and Windows checks.
 The Windows job saves the tested DLL, ZIP and SHA-256 files as a workflow
 artifact. These are test candidates. Maintainers can create an unpublished
-preview from `main` using [Draft preview release](https://github.com/lilfire/Emby-Youtube-Plugin/actions/workflows/release.yml).
+release from `main` using [Draft release](https://github.com/lilfire/Emby-Youtube-Plugin/actions/workflows/release.yml).
 See the [release checklist](verification/RELEASE.md) before publishing.
 
 Build from the repository root with the .NET 8 SDK and the .NET 6 targeting

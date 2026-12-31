@@ -1,6 +1,6 @@
 # Installasjon og utgivelse for personlig YouTube
 
-Planen gjelder `1.0.0-preview.2` på x64. Se [testoversikten](../docs/verification.md)
+Planen gjelder `1.0.0` på x64. Se [testoversikten](../docs/verification.md)
 for testomfang. [Installasjonsveiledningen](PersonalChannels/package/INSTALL.md)
 og [begrensningene](PersonalChannels/package/KNOWN-LIMITS.md)
 følger med i pakken.
@@ -9,7 +9,7 @@ følger med i pakken.
 
 1. Kontroller `Version` og `AssemblyVersion` i [prosjektfilen](../Emby.YouTubePlugin.csproj).
    Oppdater også versjonen i veiledningene som følger pakken.
-2. Åpne [Draft preview release](https://github.com/lilfire/Emby-Youtube-Plugin/actions/workflows/release.yml),
+2. Åpne [Draft release](https://github.com/lilfire/Emby-Youtube-Plugin/actions/workflows/release.yml),
    velg **Run workflow**, velg `main` og start kjøringen.
 3. Vent til begge CI-jobbene og utkastjobben er grønne. Arbeidsflyten
    stopper hvis `main` har flyttet seg eller versjonen allerede har en
@@ -20,7 +20,7 @@ følger med i pakken.
    dem med testresultatet. Ved feil må du kontrollere om et delvis utkast
    ligger igjen før du kjører på nytt.
 
-Utkastet er merket som forhåndsutgave. ZIP-en har status
+Bare versjoner med `-preview.N` merkes som forhåndsutgave. ZIP-en har status
 `candidate-not-approved`. Behold utkastet upublisert mens pakken testes.
 Arbeidsflyten publiserer aldri og installerer ingenting på Emby.
 
@@ -62,7 +62,7 @@ alene bekrefter ikke hvem som ga ut pakken.
    En ukjent eller helt fjernet tjenestemetode kan ikke beskyttes fra samme
    metode. Fjern konflikten, start rent og gjenta alle tilgangsprøvene.
 
-## Godkjenning av forhåndsutgaven
+## Full manuell godkjenning
 
 En ansvarlig gjennomgår originalresultatene og oppretter
 én JSON-fil per rad i [kontrollmatrisen](FollowUp/J/release_evidence.py).
@@ -84,19 +84,27 @@ validerer format og binding til binærfilen. Det autentiserer ikke utsteder.
 
 ```powershell
 $reports = @(Get-ChildItem -LiteralPath $reviewDirectory -Filter '*.json' -File | Select-Object -ExpandProperty FullName)
-& "$j/Build-Release.ps1" -Commit $commit -Status preview-ready -ApprovalEvidence $reports -Output "$j/bin/approved.json"
+& "$j/Build-Release.ps1" -Commit $commit -Status release-ready -ApprovalEvidence $reports -Output "$j/bin/approved.json"
 ```
 
+Bruk `preview-ready` for versjoner med `-preview.N`.
 Kontroller også godkjent ZIP mot egen SHA-256 og gjenta pakkekontrollene.
 Arkivhash kan endre seg selv om DLL-en er identisk.
 
 ## Publisering
 
-Publisering er et eget manuelt steg med eksplisitt godkjenning. Bruk
+Publisering er et eget manuelt steg med eksplisitt godkjenning.
+For **1.0.0** er det gitt et eget unntak for publisering etter bestått
+CI på Linux og Windows. Bruk de uendrede CI-filene, behold status
+`candidate-not-approved` og opplys om manglende manuell gjennomgang og
+kjente begrensninger i utgivelsesnotatene.
+
+Ved full manuell godkjenning brukes
 samme SDK, operativsystem og linjeskift som i Windows-jobben. Kontroller
 at godkjent DLL har samme SHA-256 som DLL-en i utkastet. Erstatt ZIP-en
-og dens kontrollsum med den kontrollerte pakken med status `preview-ready`.
+og dens kontrollsum med den kontrollerte pakken med status `release-ready`
+eller `preview-ready`.
 Oppdater utkastteksten med serverbygg, plattformer, begrensninger og
 gjenopprettingsplan. Knytt taggen `v<Version>` til den godkjente commiten.
 Last ned alle vedlegg igjen og kontroller tagg, commit, manifest, arkiv-
-og DLL-hash før manuell publisering som forhåndsversjon.
+og DLL-hash før manuell publisering.

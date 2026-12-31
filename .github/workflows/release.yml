@@ -1,4 +1,4 @@
-name: Draft preview release
+name: Draft release
 
 on:
   workflow_dispatch:
@@ -50,7 +50,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*$ ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-preview\.[1-9][0-9]*)?$ ]]
+          prerelease=false
+          if [[ "$VERSION" == *-preview.* ]]; then prerelease=true; fi
           tag="v$VERSION"
           dll=Emby.YouTubePlugin.dll
           zip="Emby.YouTubePlugin-$VERSION.zip"
@@ -81,12 +83,12 @@ jobs:
 
           [Source]($GITHUB_SERVER_URL/$GH_REPO/commit/$GITHUB_SHA) · [Checks]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID) · [Release checklist]($GITHUB_SERVER_URL/$GH_REPO/blob/$GITHUB_SHA/verification/RELEASE.md)
           EOF
-          gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease \
+          gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease="$prerelease" \
             --title "Emby YouTube Plugin $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${files[@]}"
 
-          gh api --paginate "$api/releases?per_page=100" | jq -es --arg tag "$tag" --arg sha "$GITHUB_SHA" \
+          gh api --paginate "$api/releases?per_page=100" | jq -es --arg tag "$tag" --arg sha "$GITHUB_SHA" --argjson preview "$prerelease" \
             '[.[][] | select(.tag_name == $tag)] | select(length == 1) | .[0] |
-             select(.draft and .prerelease and .target_commitish == $sha and (.assets | length) == 4)' \
+             select(.draft and .prerelease == $preview and .target_commitish == $sha and (.assets | length) == 4)' \
             > "$RUNNER_TEMP/draft.json"
           for file in "${files[@]}"; do
             id=$(jq -er --arg file "$file" '.assets[] | select(.name == $file) | .id' "$RUNNER_TEMP/draft.json")

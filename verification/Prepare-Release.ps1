@@ -15,8 +15,8 @@ if ($LASTEXITCODE -or $sha -notmatch '^[0-9a-f]{40}$') { throw 'Invalid source c
 & "$tools/Build-Release.ps1" -Commit $sha -Output $report
 $build = Get-Content -LiteralPath $report -Raw -Encoding UTF8 | ConvertFrom-Json
 if (!$build.Completed -or $build.Commit -ne $sha -or $build.Status -ne 'candidate-not-approved' -or
-    $build.Version -notmatch '^\d+\.\d+\.\d+-preview\.[1-9]\d*$') {
-    throw 'Expected a verified preview candidate for this commit'
+    $build.Version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-preview\.[1-9][0-9]*)?$') {
+    throw 'Expected a verified release candidate for this commit'
 }
 
 $archive = Join-Path "$tools/bin/release-packages" $build.Archive
@@ -43,6 +43,6 @@ Write-VerifiedChecksum $dll $build.PluginSHA256
 
 if ($env:GITHUB_OUTPUT) {
     "version=$($build.Version)" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding Ascii
-    "artifact=preview-$sha-$env:GITHUB_RUN_ATTEMPT" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding Ascii
+    "artifact=release-$sha-$env:GITHUB_RUN_ATTEMPT" | Add-Content -LiteralPath $env:GITHUB_OUTPUT -Encoding Ascii
 }
 Write-Host "Verified release files in $dest"

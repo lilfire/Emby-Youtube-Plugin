@@ -44,15 +44,16 @@ with tempfile.TemporaryDirectory(prefix="youtube-j-package-") as work:
         rows.append(dict(Label="Unterminated version rejected", Observed=True))
     else:
         raise AssertionError("Unterminated version accepted")
-    for scenario in ("tamper", "traversal", "duplicate", "missing", "stable-version", "wrong-size", "wrong-archive-hash",
+    preview = "-preview." in baseline["Version"]
+    for scenario in ("tamper", "traversal", "duplicate", "missing", "invalid-version", "wrong-size", "wrong-archive-hash",
                      "no-commit", "foreign-commit", "dll-version-mismatch", "ready-without-approval",
-                     "ready-unbound-approval", "ready-failed-approval"):
+                     "ready-unbound-approval", "ready-failed-approval", "wrong-ready-status"):
         files = dict(originals)
         manifest = json.loads(files["manifest.json"].decode("utf-8-sig"))
         if scenario == "tamper": files["Emby.YouTubePlugin.dll"] += b"tamper"
         if scenario == "traversal": files["../escape.dll"] = b"escape"
         if scenario == "missing": del files["LICENSE"]
-        if scenario == "stable-version": manifest["Version"] = "1.0.0"
+        if scenario == "invalid-version": manifest["Version"] = "1.0.0-preview.0"
         if scenario == "wrong-size": manifest["Files"][0]["Bytes"] += 1
         if scenario == "no-commit": manifest.pop("Commit")
         if scenario == "foreign-commit":
@@ -62,9 +63,13 @@ with tempfile.TemporaryDirectory(prefix="youtube-j-package-") as work:
             # Manifest stays self-consistent; the DLL resource no longer matches it.
             prefix, number = manifest["Version"].rsplit(".", 1)
             manifest["Version"] = f"{prefix}.{int(number) + 1}"
+            if not preview: manifest["AssemblyVersion"] = manifest["Version"] + ".0"
             manifest["InformationalVersion"] = manifest["Version"] + "+" + manifest["Commit"]
+        if scenario == "wrong-ready-status":
+            manifest["Status"] = "release-ready" if preview else "preview-ready"
+            manifest["Approval"] = complete
         if scenario.startswith("ready-"):
-            manifest["Status"] = "preview-ready"
+            manifest["Status"] = "preview-ready" if preview else "release-ready"
             row = dict(Path="evidence.json", SHA256="0" * 64, PluginSHA256Matches=True, Completed=True, Observations=5, Failed=0)
             if scenario == "ready-without-approval": manifest["Approval"] = []
             if scenario == "ready-unbound-approval": manifest["Approval"] = [dict(row, PluginSHA256Matches=False)]

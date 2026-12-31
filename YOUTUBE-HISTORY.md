@@ -1,9 +1,9 @@
-# Experimental YouTube history sync
+# Two-way YouTube watch history sync
 
-This branch adds an opt-in account mode to **Personal YouTube**. The server
+Google sign-in is optional in **Personal YouTube**. The server
 API key remains the default. A personal API key overrides that key for one
 profile. Both key modes keep playback local. A linked account uses OAuth for
-personal catalog requests and for the experimental history integration.
+personal catalog requests and to sync watch history with YouTube.
 
 ## Server setup
 

@@ -1,8 +1,9 @@
-# Emby YouTube Plugin 1.0.0-preview.2
+# Emby YouTube Plugin 1.0.0
 
-Pakken er beregnet på isolert utprøving. Kontroller at SHA-256 for ZIP-filen
-stemmer med verdien fra utgiver og les feltet `Status` i manifestet.
-`candidate-not-approved` er et testbygg. Les også KNOWN-LIMITS.md.
+Kontroller at SHA-256 for ZIP-filen stemmer med verdien fra utgiver.
+For 1.0.0 betyr `candidate-not-approved` i manifestet at pakken mangler
+den fullstendige manuelle gjennomgangen av servere, avspilling og
+gjenoppretting. Les også KNOWN-LIMITS.md.
 
 ## Førstegangsinstallasjon
 

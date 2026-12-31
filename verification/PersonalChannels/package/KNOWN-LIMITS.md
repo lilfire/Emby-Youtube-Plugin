@@ -1,11 +1,11 @@
-# Begrensninger i 1.0.0-preview.2
+# Begrensninger i 1.0.0
 
 - Bruk testkontoer på en isolert server. Kontroller kombinasjonen av
   Emby-bygg, operativsystem, klient og utvidelser før bruk. To serverbygg
   med samme versjonsnummer kan ha ulike interne grensesnitt.
 - Personlige lister lagrer metadata. Videoene spilles av hos YouTube.
   Klientstøtte varierer. Frakoblet avspilling via Sync støttes ikke.
-- Google-innlogging aktiverer eksperimentell historikksynk via udokumenterte
+- Google-innlogging aktiverer toveis historikksynk via udokumenterte
   YouTube-grensesnitt. Avspilling kan påvirke anbefalinger og seerhistorikk.
   «Usett» på én video i en personlig kanal ber YouTube fjerne den fra
   seerhistorikken. Markering av hele kanaler gjelder bare i Emby.
