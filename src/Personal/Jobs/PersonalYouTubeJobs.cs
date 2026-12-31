@@ -74,9 +74,11 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             try
             {
                 var profile = _profiles.Read(id);
-                var deferred = !profile.HasApiKey && profile.ServerQuotaFrom > DateTimeOffset.UtcNow;
-                if (deferred || profile.HasApiKey || profile.Channels.Length > 0 || callers.Contains(id))
-                    members[id] = new(id, name, profile.HasApiKey, deferred);
+                var source = PersonalYouTubeCatalog.GetQuotaSource(profile, Catalog);
+                var own = source != QuotaSource.ServerApiKey;
+                var deferred = !own && profile.ServerQuotaFrom > DateTimeOffset.UtcNow;
+                if (deferred || own || profile.Channels.Length > 0 || callers.Contains(id))
+                    members[id] = new(id, name, source, deferred);
             }
             catch (InvalidDataException) { /* Unavailable profiles cannot send requests. */ }
         }
@@ -133,6 +135,10 @@ internal sealed class PersonalYouTubeJobs : IDisposable
         try { running.Cancellation.Cancel(); }
         catch (AggregateException) { PluginLog.Write("[YT] Refresh cancellation callback failed."); }
     });
+    internal void StartHistory()
+    {
+        if (Remote != null && _users != null && !_disposed) Catalog?.History?.StartSync(Remote, _users, _directory);
+    }
     internal void Notify(Guid owner) => Enqueue(owner, null);
     internal void NotifySaved(Guid owner, long revision, bool forceRefresh = false)
         => Enqueue(owner, null, revision, forceRefresh);
@@ -155,7 +161,8 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             if(_disposed) return;
             var profile = _profiles.Read(owner);
             if(profile.Revision == 0 || savedRevision.HasValue && savedRevision != profile.Revision) return;
-            var needsSettings = profile.Channels.Length == 0 || (!profile.HasApiKey && !HasServerApiKey);
+            if (profile.State == "Deleted") Catalog?.History?.Removed(owner);
+            var needsSettings = profile.Channels.Length == 0 || (!profile.HasApiKey && profile.HistoryLink == Guid.Empty && !HasServerApiKey);
             var terminal = profile.State == "Deleted" ? "Deleted" : needsSettings ? "WaitingForSettings" : null;
             var snapshot = terminal == null ? _profiles.Prepare(owner) : null;
             if (snapshot != null && snapshot.Revision != profile.Revision) return;
@@ -264,6 +271,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
                     slot.Cancellation.Token, onlyChannels).ConfigureAwait(false);
                 if (!_profiles.IsCurrent(snapshot)) throw new OperationCanceledException();
                 Update(owner, slot, "Ready", count, count);
+                Remote.History?.TreeReady(snapshot);
                 return;
             }
             var result = await _execute(snapshot, (state, done, total) => Update(owner, slot, state, done, total), slot.Cancellation.Token).ConfigureAwait(false);
@@ -314,7 +322,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
                             if (_disposed || _owners.ContainsKey(owner)) continue;
                             var profile = _profiles.Read(owner);
                             if (profile.State == "Draft" && profile.Channels.Length > 0
-                                && (profile.HasApiKey || HasServerApiKey)) Notify(owner);
+                                && (HasServerApiKey || Catalog?.UsesOwnQuota(profile) == true)) Notify(owner);
                         }
                     }
                     catch (Exception) { PluginLog.Write("[YT] Personal metadata scan skipped an unavailable profile."); }
@@ -379,6 +387,7 @@ internal sealed class PersonalYouTubeJobs : IDisposable
             if(ReferenceEquals(Current, this)) Current = null;
         }
         _lifetime.Cancel();
+        Catalog?.History?.Dispose();
         Remote?.Tv?.Dispose();
     }
 }

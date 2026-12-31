@@ -21,8 +21,11 @@ project and is embedded alongside Harmony. The server-facing target is .NET 6.
 | [Infrastructure](../src/Infrastructure) | Logging, HTTP client creation and embedded dependency loading |
 
 The top-level [Configuration](../Configuration) directory holds browser assets.
-Emby loads `YouTubeConfiguration` for administrators and `YouTubePersonalSettings`
-for viewers. Each page references its own embedded JavaScript controller.
+Emby menu links use a content suffix on `YouTubeConfiguration` and
+`YouTubePersonalSettings`. The original paths remain available for bookmarks.
+After editing either HTML or JavaScript, use the suffix reported by
+`MappingChecks.CheckPages` in the HTML controller name and in `Plugin.ConfigurationPages`.
+This keeps both URLs fresh when Emby reuses a cache validator across releases.
 The player HTML has an explicit manifest name. Keep the adapter resource name
 consistent with [EmbeddedDependencyLoader](../src/Infrastructure/EmbeddedDependencyLoader.cs).
 

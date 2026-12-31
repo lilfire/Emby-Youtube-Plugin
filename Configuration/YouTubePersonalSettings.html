@@ -1,15 +1,22 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettingsjs"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettings_5fba6ca19cjs"
      class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false"
      data-forcescrollbar="true" data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
         .ytPersonalForm { max-width: 700px; margin-inline: auto; overflow-wrap: anywhere; }
+        .ytPersonalForm[hidden] { display: none !important; }
+        .ytPersonalForm :is(.ytGuideLink, .ytGuideToggle, .ytGuideBack, .ytGuideDone), .ytSetupGuide a { text-decoration: underline; text-underline-offset: .18em; }
+        .ytSetupGuide { line-height: 1.5; }
+        .ytSetupGuide details { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+        .ytSetupGuide summary { line-height: 1.5; padding-block: .75em; min-height: auto; }
+        .ytSetupGuide ol { padding-inline-start: 1.45em; margin-top: .25em; }
+        .ytSetupGuide li { margin-bottom: .85em; padding-inline-start: .3em; }
         .ytPersonalForm [hidden] { display: none !important; }
         .ytPersonalForm :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
         .ytPersonalForm :is(h2,p) { margin: .6em 0; }
         .ytPersonalForm p:empty { display: none; }
         .ytPersonalForm h2 { font-size: 1.2em; }
         .ytPersonalForm :is(.ytLine, .ytChannel, .ytActions) { display: flex; align-items: center; gap: .75em; justify-content: space-between; }
-        .ytPersonalForm .ytKeyPanel { margin-bottom: .75em; padding: 0 1em; border-radius: .6em; background: color-mix(in srgb, currentColor 6%, transparent); }
+        .ytPersonalForm .ytKeyPanel { padding: 1.1em 1.25em .7em; border-radius: 1em; margin-bottom: 1.25em; background: color-mix(in srgb, currentColor 6%, transparent); }
         .ytPersonalForm .ytQuota { padding: 1em 0; }
         .ytPersonalForm .ytQuota .ytLine { flex-wrap: wrap; row-gap: .3em; }
         .ytPersonalForm .ytQuotaMeters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5em; margin-top: .85em; font-variant-numeric: tabular-nums; }
@@ -17,9 +24,6 @@
         .ytPersonalForm .ytQuotaBar div { height: 100%; background: #52a83b; }
         .ytPersonalForm .ytQuotaBar .warn { background: #d89112; }
         .ytPersonalForm .ytQuotaBar .danger { background: #de4234; }
-        .ytPersonalForm .ytKeyAdvice { margin: 0; padding-bottom: .9em; line-height: 1.45; }
-        .ytPersonalForm .ytQuota[hidden] + .ytKeyAdvice { padding-top: .9em; }
-        .ytPersonalForm .ytKey[open] { padding-bottom: .75em; }
         .ytPersonalForm .ytActions { justify-content: flex-start; flex-wrap: wrap; }
         .ytPersonalForm .ytShortsOption { display: flex; align-items: center; gap: .75em; min-height: 2.75em; cursor: pointer; }
         .ytPersonalForm :is(button,summary) { margin: 0; min-height: 2.75em; cursor: pointer; white-space: normal; }
@@ -28,9 +32,8 @@
         .ytPersonalForm .ytAction:hover { text-decoration: underline; }
         .ytPersonalForm button:disabled { opacity: .72; cursor: default; }
         .ytPersonalForm .ytChannel { padding: .65em 0; scroll-margin-block: 10em; }
-        .ytPersonalForm :is(.ytChannel + .ytChannel, .ytOptions, .ytPersonalSaveBar, :not([hidden]) ~ .ytKey) { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+        .ytPersonalForm :is(.ytChannel + .ytChannel, .ytOptions, .ytPersonalSaveBar) { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
         .ytPersonalForm summary { font-weight: 600; line-height: 2.8; }
-        .ytPersonalForm summary small { float: right; font-weight: normal; }
         .ytPersonalForm .ytAvatar { flex: none; border-radius: 50%; width: 2.8em; height: 2.8em; display: grid; place-items: center; position: relative; background: color-mix(in srgb, currentColor 12%, transparent); }
         .ytPersonalForm img { position: absolute; inset: 0; border-radius: 50%; width: 100%; height: 100%; object-fit: cover; }
         .ytPersonalForm :is(.ytChannelInfo, .ytLine input) { min-width: 0; flex: 1; }
@@ -51,9 +54,6 @@
             .ytPersonalForm .ytPersonalSaveBar { flex-wrap: wrap; gap: .5em; }
             .ytPersonalForm .ytChannel button { max-width: 30%; }
         }
-        @media(max-width: 370px) {
-            .ytPersonalForm summary small { float: none; display: block; line-height: 1.4; padding-bottom: .75em; }
-        }
         @media(min-height: 520px) {
             .ytPersonalForm.ytDirty:not(:focus-within) .ytPersonalSaveBar,
             .ytPersonalForm.ytDirty:has(button:focus) .ytPersonalSaveBar {
@@ -64,10 +64,140 @@
         @media(max-width: 540px) and (min-height: 520px) {
             .ytPersonalForm.ytDirty .ytPersonalSaveBar { bottom: calc(4.8em + env(safe-area-inset-bottom)); padding: .5em 0; }
         }
+        .ytPersonalForm .ytConnection { display: flex; align-items: center; gap: .85em; flex-wrap: wrap; padding-bottom: .6em; }
+        .ytPersonalForm .ytServiceIcon { flex: none; width: 2.4em; }
+        .ytPersonalForm .ytMethod { flex: 1 1 12em; }
+        .ytPersonalForm .ytMethod strong { font-size: 1.13em; }
+        .ytPersonalForm .ytMethod small { display: block; margin-top: .23em; }
+        .ytPersonalForm .ytBadge { font-size: .9em; font-weight: 600; padding: .45em .8em; border-radius: 2em; background: color-mix(in srgb,currentColor 8%,transparent); }
+        .ytPersonalForm .ytBadge::before { content: ""; display: inline-block; width: .65em; height: .65em; border-radius: 50%; margin-right: .45em; background: #949494; }
+        .ytPersonalForm .ytBadge[data-state="active"] { background: color-mix(in srgb,#52b54c 16%,transparent); }
+        .ytPersonalForm .ytBadge[data-state="active"]::before { background: #45a342; }
+        .ytPersonalForm .ytBadge[data-state="pending"]::before { background: #dc911a; }
+        .ytPersonalForm .ytBadge[data-state="error"]::before { background: #e55746; }
+        .ytPersonalForm .ytHistoryStatus, .ytPersonalForm .ytKeyHelp, .ytPersonalForm .ytHistory p { line-height: 1.45; }
+        .ytPersonalForm .ytHistoryProgress { padding: .6em 0; }
+        .ytPersonalForm .ytHistoryActivity { width: 100%; height: .42em; accent-color: #52aa45; }
+        .ytPersonalForm .ytHistoryPhase { font-weight: 600; }
+        .ytPersonalForm .ytHistoryCoverage { font-size: .88em; margin-top: .25em; }
+        .ytPersonalForm .ytMetrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: .9em 0 .2em; }
+        .ytPersonalForm .ytMetrics div { padding-left: 1em; border-left: 1px solid color-mix(in srgb,currentColor 18%,transparent); }
+        .ytPersonalForm .ytMetrics div:first-child { border: none; padding-left: 0; }
+        .ytPersonalForm .ytMetrics strong { display: block; font-size: 1.35em; font-variant-numeric: tabular-nums; }
+        .ytPersonalForm .ytHistoryPair { padding: .4em .9em; margin: .6em 0; border-inline-start: .25em solid #52aa45; }
+        .ytPersonalForm .ytHistoryStatus.ytPairWaiting { display: flex; gap: .7em; align-items: center; font-weight: 600; margin-bottom: .25em; }
+        .ytPersonalForm .ytPairWaiting::before { content: ""; width: 1em; height: 1em; flex: none; border: .18em solid color-mix(in srgb, currentColor 18%, transparent); border-top-color: #dc911a; border-radius: 50%; animation: ytPairSpin .9s linear infinite; }
+        @keyframes ytPairSpin { to { transform: rotate(1turn); } }
+        @media (prefers-reduced-motion: reduce) { .ytPersonalForm .ytPairWaiting::before { animation: none; } }
+        .ytPersonalForm .ytPairLastReply { display: block; margin-inline-start: 2.3em; font-variant-numeric: tabular-nums; }
+        .ytPersonalForm .ytPairLastReply:empty { display: none; }
+        .ytPersonalForm .ytHistoryCode { display: block; font-size: 1.45em; letter-spacing: .08em; margin: .3em 0; }
+        .ytPersonalForm .ytMethods a { text-decoration: underline; }
+        .ytPersonalForm .ytAction.ytPrimary { padding: .65em 1.15em; border-radius: 2em; color: white; background: #237b38; }
+        .ytPersonalForm .ytAction.ytPrimary:hover { background: #1b6930; text-decoration: none; }
+        .ytPersonalForm .ytHistoryInfo, .ytPersonalForm .ytQuota { border-top: 1px solid color-mix(in srgb,currentColor 15%,transparent); }
+        .ytPersonalForm .ytMethods { margin: .45em 0; }
+        .ytPersonalForm .ytMethodRow { display: flex; align-items: center; gap: .8em; padding: .85em .8em; border-radius: .65em; line-height: 1.4; }
+        .ytPersonalForm button.ytMethodRow { font: inherit; font-weight: 600; width: 100%; color: inherit; text-align: left; border: 0; background: none; }
+        .ytPersonalForm .ytMethodRow:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+        .ytPersonalForm .ytOAuth > summary { background: color-mix(in srgb,#49ae51 10%,transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb,#49ae51 50%,transparent); }
+        .ytPersonalForm .ytOAuth > summary:hover { background: color-mix(in srgb,#49ae51 18%,transparent); }
+        .ytPersonalForm .ytChoiceText { flex: 1; }
+        .ytPersonalForm .ytChoiceText small { display: block; margin-top: .18em; font-weight: 400; font-size: .88em; opacity: .85; }
+        .ytPersonalForm .ytRecommended { font-size: .8em; padding: .32em .72em; border-radius: 1em; background: #237b38; color: white; }
+        .ytPersonalForm .ytLogin { font-size: .92em; }
+        .ytPersonalForm .ytMethodRow::-webkit-details-marker { display: none; }
+        .ytPersonalForm summary.ytMethodRow::after { content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 0 .12em .12em 0; transform: rotate(45deg); margin: 0 .2em .25em; }
+        .ytPersonalForm details[open] > .ytMethodRow::after { transform: rotate(225deg); margin-top: .5em; }
+        .ytPersonalForm .ytMethods details[open] { padding-bottom: 1em; }
+        .ytPersonalForm .ytMethods p, .ytPersonalForm .ytHistoryInfo p { font-size: .93em; line-height: 1.5; }
+        .ytPersonalForm .ytMethods details[open] > summary { margin-bottom: .6em; }
+        .ytPersonalForm .ytOAuth label { display: block; margin-top: .75em; font-weight: 600; }
+        .ytPersonalForm .ytOAuth input, .ytPersonalForm .ytKey input { display: block; box-sizing: border-box; width: 100%; margin: .4em 0 1em; }
+        .ytPersonalForm .ytHistoryInfo summary { line-height: 1.4; padding: .8em 0; min-height: auto; }
+        .ytPersonalForm .ytHistoryStatus { font-size: .93em; }
+        .ytPersonalForm .ytSearchForm { border-top: 1px solid color-mix(in srgb,currentColor 16%,transparent); padding-top: .5em; }
+        .ytPersonalForm .ytOAuthUsage { font-size: .9em; font-variant-numeric: tabular-nums; }
+        @media(max-width: 540px) {
+            .ytPersonalForm .ytKeyPanel { padding: .9em; }
+            .ytPersonalForm .ytMetrics div { padding-left: .6em; }
+            .ytPersonalForm .ytMetrics small { font-size: .78em; }
+            .ytPersonalForm .ytConnection { gap: .6em; }
+            .ytPersonalForm .ytMethodRow { gap: .4em; padding: .75em .55em; }
+            .ytPersonalForm .ytChoiceText small { font-size: .82em; }
+            .ytPersonalForm .ytRecommended { font-size: .73em; }
+            .ytPersonalForm .ytHistory .ytActions { gap: .35em .85em; }
+        }
     </style>
     <div class="scrollSlider flex-grow" style="padding: 4.5em 1.15em 7em;">
         <div class="readOnlyContent ytPersonalForm">
+            <button type="button" class="ytAction ytGuideToggle">Oppsettsguide</button>
             <div class="ytKeyPanel">
+                <div class="ytConnection" hidden>
+                    <svg class="ytServiceIcon" viewBox="0 0 40 28" aria-hidden="true"><rect width="40" height="28" rx="8" fill="#e82020"/><path fill="white" d="M16 7 L28 14 L16 21 Z"/></svg>
+                    <div class="ytMethod"><strong class="ytMethodName"></strong><small class="ytMethodNote"></small></div>
+                    <span role="status" class="ytBadge"></span>
+                </div>
+                <div class="ytHistory" hidden>
+                    <p class="ytHistoryStatus" role="status"></p>
+                    <small class="ytPairLastReply"></small>
+                    <div class="ytHistoryProgress" aria-live="polite" hidden>
+                        <progress class="ytHistoryActivity" aria-label="Synkronisering av seerhistorikk" hidden></progress>
+                        <div class="ytHistoryPhase"></div>
+                        <div class="ytHistoryCoverage"></div>
+                        <div class="ytMetrics" hidden>
+                            <div><strong class="ytFinished"></strong><small>Sett</small></div>
+                            <div><strong class="ytStarted"></strong><small>Påbegynt</small></div>
+                            <div><strong class="ytRemaining"></strong><small>Uten fremdrift</small></div>
+                        </div>
+                    </div>
+                    <div class="ytHistoryPair" hidden>
+                        <p>Åpne <a class="ytHistoryUrl" target="_blank" rel="noopener noreferrer">Googles påloggingsside</a> og skriv inn koden <strong class="ytHistoryCode"></strong></p>
+                        <p><strong>Har du allerede godkjent?</strong> Det kan ta litt tid før Emby får bekreftelsen. Siden oppdateres automatisk.</p>
+                        <button type="button" class="ytAction ytHistoryCancel">Avbryt innlogging</button>
+                    </div>
+                    <div class="ytActions">
+                        <button type="button" class="ytAction ytPrimary ytHistorySync" hidden>Synkroniser nå</button>
+                        <button type="button" class="ytAction ytHistoryDisconnect" hidden>Koble fra YouTube</button>
+                    </div>
+                    <p class="ytOAuthUsage" hidden></p>
+                </div>
+                <div class="ytMethods" role="group" aria-label="Tilgang til YouTube">
+                    <details class="ytOAuth" hidden>
+                        <summary class="ytMethodRow">
+                            <span class="ytChoiceText">Egen OAuth-klient<small class="ytOwnNote"></small></span>
+                            <span class="ytRecommended">Anbefalt</span>
+                        </summary>
+                        <p class="ytSwitchClient" hidden>Du beholder dagens tilkobling til Google har godkjent den nye. Kanalene dine blir med videre.</p>
+                        <button type="button" class="ytAction ytGuideLink ytOAuthGuideLink">Slik oppretter du en OAuth-klient</button>
+                        <p>Klientopplysningene lagres kryptert på Emby-serveren når du godkjenner tilkoblingen. Søk og oppdateringer bruker kvoten i ditt Google Cloud-prosjekt.</p>
+                        <label for="ytOAuthId">Klient-ID</label>
+                        <input is="emby-input" class="ytOAuthId" id="ytOAuthId" type="text" autocomplete="off" spellcheck="false" maxlength="512" />
+                        <label for="ytOAuthSecret">Klienthemmelighet</label>
+                        <input is="emby-input" class="ytOAuthSecret" id="ytOAuthSecret" type="password" autocomplete="new-password" maxlength="1024" />
+                        <button type="button" class="ytAction ytPrimary ytOwnConnect" disabled>Logg inn med Google</button>
+                    </details>
+                    <details class="ytKey">
+                        <summary class="ytMethodRow">
+                            <span class="ytChoiceText"><span class="ytKeyAction">Egen API-nøkkel</span><small>Egen kvote · Seerstatus bare i Emby</small></span>
+                        </summary>
+                        <p class="ytKeyHelp"></p>
+                        <button type="button" class="ytAction ytGuideLink ytKeyGuideLink">Slik oppretter du en API-nøkkel</button>
+                        <label for="ytPersonalApiKey">Personlig API-nøkkel</label>
+                        <input is="emby-input" id="ytPersonalApiKey" type="password" autocomplete="off" maxlength="256" disabled />
+                        <button type="button" class="ytAction ytPersonalClearKey" hidden>Fjern personlig nøkkel</button>
+                        <button type="button" class="ytAction ytSaveKey" hidden>Lagre nøkkel</button>
+                    </details>
+                    <button type="button" class="ytHistoryConnect ytMethodRow" hidden>
+                        <span class="ytChoiceText">Serverens OAuth-klient<small class="ytSharedNote"></small></span>
+                        <span class="ytLogin">Logg inn <span aria-hidden="true">→</span></span>
+                    </button>
+                </div>
+                <details class="ytHistoryInfo">
+                    <summary>Hva synkroniseres?</summary>
+                    <p>Emby henter seerposisjon og rapporterer avspilling fra egne kanaler og felleskanaler. Dette kan påvirke historikken og anbefalingene på YouTube.</p>
+                    <p>For enkeltvideoer i egne kanaler sender «Sett» sluttposisjonen. «Usett» fjerner videoen fra seerloggen på YouTube. Markeringer av hele kanaler gjelder bare i Emby.</p>
+                </details>
                 <div class="ytQuota" role="group" aria-label="Dagens kvotebruk i Emby" hidden>
                     <div class="ytLine">
                         <strong class="ytQuotaTitle"></strong>
@@ -85,22 +215,11 @@
                     </div>
                     <p class="ytQuotaDeferred"></p>
                 </div>
-                <p class="ytKeyAdvice" hidden>Vil du ha <strong>større dagskvote</strong>? Vi anbefaler en API-nøkkel fra ditt eget Google Cloud-prosjekt.</p>
-                <details class="ytKey">
-                    <summary><span class="ytKeyAction">API-nøkkel</span> <small class="ytPersonalKeyStatus"></small></summary>
-                    <p class="ytKeyHelp"></p>
-                    <p>Aktiver <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">YouTube Data API v3</a> i ditt eget prosjekt og <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">opprett en API-nøkkel</a>.</p>
-                    <label for="ytPersonalApiKey">Personlig API-nøkkel</label>
-                    <input is="emby-input" id="ytPersonalApiKey" type="password" autocomplete="off" maxlength="256" disabled />
-                    <button type="button" class="ytAction ytPersonalClearKey" hidden>Fjern personlig nøkkel</button>
-                    <button type="button" class="ytAction ytSaveKey" hidden>Lagre nøkkel</button>
-                </details>
             </div>
             <label class="ytShortsOption">
                 <input is="emby-checkbox" type="checkbox" class="ytHideShorts" disabled />
-                <span>Skjul Shorts</span>
+                <span><strong>Skjul Shorts</strong></span>
             </label>
-            <small class="ytShortsScope">Skjuler Shorts bare for deg, både i felleskanaler og i dine egne kanaler.</small>
             <form class="ytSearchForm" role="search">
                 <h2><label for="ytChannelQuery">Finn en kanal</label></h2>
                 <div class="ytLine">
@@ -142,6 +261,44 @@
                 </div>
                 <p class="ytConfirm" role="alert"></p>
             </details>
+        </div>
+        <div class="readOnlyContent ytPersonalForm ytSetupGuide" hidden>
+            <button type="button" class="ytAction ytGuideBack">Tilbake til innstillingene</button>
+            <h2>Oppsettsguide</h2>
+            <p>Velg én metode. Med egen OAuth-klient eller API-nøkkel får du egen kvote. Bruk samme Google Cloud-prosjekt i alle stegene.</p>
+            <details class="ytGuideOAuth" open>
+                <summary>Egen OAuth-klient (anbefalt)</summary>
+                <p>Seerhistorikken synkroniseres automatisk med YouTube når du kobler til kontoen. Du trenger ingen egen API-nøkkel.</p>
+                <ol>
+                    <li>Åpne <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">YouTube Data API v3</a>. Velg eller opprett et prosjekt og trykk <strong>Enable</strong>. Ser du <strong>Manage</strong>, er API-et allerede aktivert.</li>
+                    <li>Velg <strong>Configure consent screen</strong> hvis Google ber om det, eller åpne <strong>Google Auth Platform</strong> &rarr; <a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener noreferrer">Branding</a>.
+                        Er samtykkeskjermen allerede konfigurert, går du til neste steg. Ellers velger du <strong>Get started</strong>, skriver inn et appnavn og velger en e-postadresse for brukerstøtte.
+                        Velg <strong>External</strong> for en privat Google-konto. Legg inn kontaktadressen din, les vilkårene og velg <strong>Continue</strong> &rarr; <strong>Create</strong> hvis du godtar dem.</li>
+                    <li>Hvis appen står i <strong>Testing</strong> med <strong>External</strong>, åpner du <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer">Audience</a> &rarr; <strong>Test users</strong> &rarr; <strong>Add users</strong>.
+                        Legg til Google-kontoen du bruker på YouTube og trykk <strong>Save</strong>. I testmodus må du logge inn på nytt etter sju dager.</li>
+                    <li>Åpne <a href="https://console.cloud.google.com/auth/scopes" target="_blank" rel="noopener noreferrer">Data Access</a> &rarr; <strong>Add or remove scopes</strong>. Velg YouTube-tilgangen <code>https://www.googleapis.com/auth/youtube</code>, trykk <strong>Update</strong> og lagre.</li>
+                    <li>Åpne <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Clients</a> &rarr; <strong>Create client</strong>. Velg <strong>TVs and Limited Input devices</strong>, gi klienten et navn og trykk <strong>Create</strong>.
+                        Kopier <strong>Client ID</strong> og <strong>Client secret</strong> før du lukker vinduet. Hold hemmeligheten privat.</li>
+                    <li>Gå tilbake til innstillingene og åpne <strong>Egen OAuth-klient</strong>. Lim inn klient-ID og klienthemmelighet og velg <strong>Logg inn med Google</strong>.
+                        Åpne Google-lenken som vises, skriv inn koden fra Emby og godkjenn med riktig konto. Emby viser når kontoen er tilkoblet.</li>
+                </ol>
+            </details>
+            <details class="ytGuideKey">
+                <summary>Egen API-nøkkel</summary>
+                <p>Seerstatus lagres bare i Emby. Du kan hoppe over samtykkeskjermen og Google-innloggingen i Emby.</p>
+                <ol>
+                    <li>Åpne <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">YouTube Data API v3</a>, velg eller opprett et prosjekt og trykk <strong>Enable</strong> hvis API-et ikke allerede er aktivert.</li>
+                    <li>Åpne <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Credentials</a> &rarr; <strong>Create credentials</strong> &rarr; <strong>API key</strong>. Gi nøkkelen et navn og la tjenestekonto være avslått.</li>
+                    <li>Under <strong>API restrictions</strong> velger du <strong>Restrict key</strong> og bare <strong>YouTube Data API v3</strong>. Opprett nøkkelen og kopier den. Hold nøkkelen privat.</li>
+                    <li>Gå tilbake til innstillingene og åpne <strong>Egen API-nøkkel</strong>. Lim inn nøkkelen og velg <strong>Lagre nøkkel</strong> eller <strong>Lagre</strong> hvis du også har endret kanalene.</li>
+                </ol>
+            </details>
+            <details class="ytGuideServer">
+                <summary>Bruk serverens oppsett</summary>
+                <p>Du trenger ikke et eget Google Cloud-prosjekt. Hvis serverens API-nøkkel er tilgjengelig, brukes den automatisk når du ikke har valgt en annen metode. Seerstatus lagres da bare i Emby.</p>
+                <p>Hvis du ser <strong>Serverens OAuth-klient</strong>, kan du velge <strong>Logg inn</strong>, åpne Google-lenken og godkjenne koden fra Emby. Seerhistorikken synkroniseres automatisk når du er tilkoblet.</p>
+            </details>
+            <button type="button" class="ytAction ytGuideDone">Tilbake til innstillingene</button>
         </div>
     </div>
 </div>

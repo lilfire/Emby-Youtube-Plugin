@@ -1,4 +1,4 @@
-# Emby YouTube Plugin 1.0.0-preview.1
+# Emby YouTube Plugin 1.0.0-preview.2
 
 Pakken er beregnet på isolert utprøving. Kontroller at SHA-256 for ZIP-filen
 stemmer med verdien fra utgiver og les feltet `Status` i manifestet.
@@ -26,6 +26,13 @@ stemmer med verdien fra utgiver og les feltet `Status` i manifestet.
    GlobalOutput og Live. Verifiser også `GlobalOutput.DlnaInstalled`.
    Hold serveren isolert ved avvik. En ukjent serverversjon eller
    konkurrerende Harmony-utvidelse kan gjøre tilgangskontrollen utilgjengelig.
+
+## Valgfri Google-innlogging
+
+Åpne **YouTube → Oppsettsguide** i brukerinnstillingene. Bruk egen OAuth-klient
+eller serverens klient hvis administratoren tilbyr den. Tilkobling starter
+synkronisering av seerhistorikk for denne profilen. Med API-nøkkel alene
+lagres seerstatus bare i Emby.
 
 ## Kontroll med to kontoer
 

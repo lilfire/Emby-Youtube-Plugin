@@ -27,7 +27,10 @@ internal static partial class PersonalYouTubeJobRuntime
     {
         var lifecycle = new PersonalYouTubeLifecycle(directory, library, users);
         var store = new PersonalYouTubeStore(directory);
-        var catalog = new PersonalYouTubeCatalog(store, catalogClient) { ServerApiKey = () => configuration.ApiKey };
+        var catalog = new PersonalYouTubeCatalog(store, catalogClient) {
+            ServerApiKey = () => configuration.ApiKey,
+            History = catalogClient == null ? YouTubeHistory.Create(store, users) : null
+        };
         var remote = new PersonalYouTubeRemote(store, catalog, configuration, users) {
             ImageClient = catalogClient, Tv = PersonalYouTubeTv.Create(directory, configuration, catalogClient)
         };
@@ -39,6 +42,7 @@ internal static partial class PersonalYouTubeJobRuntime
             PersonalYouTubeToolProcess.KillAbandoned(directory);
             jobs.ObserveAccounts(users);
             jobs.Recover();
+            jobs.StartHistory();
             return jobs;
         }
         catch { jobs.Dispose(); throw; }

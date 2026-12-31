@@ -16,12 +16,16 @@ internal sealed partial class PersonalYouTubeStore
         internal DateTimeOffset ServerQuotaFrom { get; init; }
         internal DailyUsage? Usage { get; init; }
         internal bool HideShorts { get; init; }
+        internal Guid HistoryLink { get; init; }
+        internal bool PersonalOAuth { get; init; }
     }
     internal sealed record DailyUsage(DateTime Day, long SearchCalls, long OtherUnits);
     internal sealed record Prepared(Guid OwnerUserId, Guid CollectionId, Guid GenerationId,
         long Revision, long KeyRevision, string[] Channels, string? ApiKey)
     {
         internal bool HideShorts { get; init; }
+        internal Guid HistoryLink { get; init; }
+        internal bool PersonalOAuth { get; init; }
     }
     internal sealed class Generation
     {
@@ -34,6 +38,15 @@ internal sealed partial class PersonalYouTubeStore
         public Dictionary<string, HashSet<string>>? PlayedVideos { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, Dictionary<string, DateTimeOffset>>? LastStarts { get; set; }
+        // One credential slot. HistoryLink selects a separately authenticated OAuth refresh token.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public Guid HistoryLink { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool PersonalOAuth { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Dictionary<string, VideoProgress>? Progress { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public HistoryImport? CompletedImport { get; set; }
         public string? EncryptedApiKey { get; set; }
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public DailyUsage? Usage { get; set; }
@@ -88,6 +101,8 @@ internal sealed partial class PersonalYouTubeStore
             || doc.Retired == null || doc.Current.CollectionId == Guid.Empty || doc.Current.GenerationId == Guid.Empty
             || doc.Current.State is not ("Draft" or "Deleted") || doc.Current.KeyRevision < 0
             || !ValidChannels(doc.Current.Channels)
+            || doc.Current.PersonalOAuth && doc.Current.HistoryLink == Guid.Empty
+            || doc.Current.HistoryLink != Guid.Empty && doc.Current.EncryptedApiKey == null
             || doc.Current.PendingApiKey != null && doc.Current.EncryptedApiKey == null
             || doc.Current.EncryptedApiKey != null && (doc.Current.KeyRevision == 0 || doc.Current.State == "Deleted")
             || doc.Current.State == "Deleted" && doc.Current.Channels.Length != 0
@@ -106,6 +121,9 @@ internal sealed partial class PersonalYouTubeStore
             doc.HideShorts = false;
             doc.Current.PlayedVideos = null;
             doc.Current.LastStarts = null;
+            doc.Current.PersonalOAuth = false; doc.Current.HistoryLink = Guid.Empty;
+            doc.Current.CompletedImport = null;
+            doc.Current.Progress = null;
             doc.Current.EncryptedApiKey = null;
             doc.Current.Usage = null;
             doc.Current.PendingApiKey = null;
@@ -116,8 +134,8 @@ internal sealed partial class PersonalYouTubeStore
     }
     private static View PublicView(Document doc) => new(doc.OwnerUserId, doc.Current.CollectionId,
         doc.Current.GenerationId, doc.Revision, doc.Current.KeyRevision, doc.Current.State,
-        doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null)
-        { Usage = doc.Current.Usage, ServerQuotaFrom = doc.ServerQuotaFrom, HideShorts = doc.HideShorts };
+        doc.Current.Channels.ToArray(), doc.Current.EncryptedApiKey != null && doc.Current.HistoryLink == Guid.Empty)
+        { HistoryLink = doc.Current.HistoryLink, PersonalOAuth = doc.Current.PersonalOAuth, Usage = doc.Current.Usage, ServerQuotaFrom = doc.ServerQuotaFrom, HideShorts = doc.HideShorts };
 
     // Count only actual sends under the same owner lock as key replacement.
     // Usage is metadata, never a settings edit or a new publication revision.
@@ -162,12 +180,12 @@ internal sealed partial class PersonalYouTubeStore
         bool replacePublished, CancellationToken cancellationToken, bool? hideShorts = null)
         => SaveCore(owner, expectedRevision, channels, apiKey, clearApiKey, replacePublished, cancellationToken, hideShorts, skipUnchanged: true);
     private View SaveCore(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey, bool replacePublished,
-        CancellationToken cancellationToken = default, bool? hideShorts = null, bool skipUnchanged = false)
+        CancellationToken cancellationToken = default, bool? hideShorts = null, bool skipUnchanged = false, Guid newLink = default, bool disconnect = false, bool personalOAuth = false)
     {
         if (channels == null || channels.Length > 100 || channels.Any(value => value == null
             || !Regex.IsMatch(value, @"\AUC[A-Za-z0-9_-]{22}\z")))
             throw new ArgumentException("Expected canonical YouTube channel IDs.");
-        if (apiKey != null && (apiKey.Length == 0 || apiKey.Length > 256 || apiKey.Any(value => value < 33 || value > 126))
+        if (apiKey != null && (apiKey.Length == 0 || apiKey.Length > (newLink == Guid.Empty ? 256 : personalOAuth ? 8192 : 4096) || apiKey.Any(value => value < 33 || value > 126))
             || clearApiKey && apiKey != null)
             throw new ArgumentException("Invalid API key update.");
         using var transfer = PersonalYouTubeTransferLease.EnterCancellable(_root, owner, cancellationToken);
@@ -176,9 +194,12 @@ internal sealed partial class PersonalYouTubeStore
             cancellationToken.ThrowIfCancellationRequested();
             var doc = Load(owner);
             if ((doc?.Revision ?? 0) != expectedRevision) throw new InvalidOperationException("Profile revision changed.");
+            if (doc != null && doc.Current.HistoryLink != Guid.Empty && !disconnect && !(personalOAuth && !doc.Current.PersonalOAuth && newLink != Guid.Empty) && (apiKey != null || clearApiKey))
+                throw new InvalidOperationException("Disconnect the account first.");
+            if (disconnect && (doc == null || doc.Current.HistoryLink == Guid.Empty)) throw new InvalidOperationException();
             var retainedKey = doc?.Current.EncryptedApiKey != null ? Decrypt(doc) : null;
             channels = channels.Distinct(StringComparer.Ordinal).ToArray();
-            if (skipUnchanged && doc?.Current.State == "Draft" && channels.SequenceEqual(doc.Current.Channels)
+            if (!disconnect && newLink == Guid.Empty && skipUnchanged && doc?.Current.State == "Draft" && channels.SequenceEqual(doc.Current.Channels)
                 && (!hideShorts.HasValue || hideShorts.Value == doc.HideShorts)
                 && (clearApiKey ? retainedKey == null : apiKey == null || apiKey == retainedKey))
                 return PublicView(doc);
@@ -194,8 +215,11 @@ internal sealed partial class PersonalYouTubeStore
                 var old = doc.Current;
                 doc.Retired = doc.Retired.Append(new Generation { CollectionId = old.CollectionId, GenerationId = old.GenerationId, State = "Deleted", KeyRevision = old.KeyRevision }).ToArray();
                 doc.Current = new Generation { CollectionId = old.CollectionId, GenerationId = Guid.NewGuid(), KeyRevision = old.KeyRevision, Usage = old.Usage };
+                if (key != null) { doc.Current.HistoryLink = old.HistoryLink; doc.Current.PersonalOAuth = old.PersonalOAuth; }
                 if(key != null) doc.Current.EncryptedApiKey = Encrypt(doc, key);
             }
+            if (channels.Except(doc.Current.Channels, StringComparer.Ordinal).Any()
+                || doc.HideShorts && hideShorts == false) doc.Current.CompletedImport = null;
             doc.Current.Channels = channels;
             if (hideShorts.HasValue) doc.HideShorts = hideShorts.Value;
             if (doc.Current.PlayedVideos is { } played)
@@ -204,10 +228,17 @@ internal sealed partial class PersonalYouTubeStore
             if (doc.Current.LastStarts is { } history)
                 foreach (var removed in history.Keys.Except(doc.Current.Channels).ToArray())
                     history.Remove(removed);
+            if (doc.Current.Progress is { } progress)
+                foreach (var entry in progress.Where(p => !channels.Contains(p.Value.Channel)).ToArray())
+                    progress.Remove(entry.Key);
             if (clearApiKey || apiKey != null)
             {
                 if (clearApiKey || apiKey != retainedKey) doc.Current.Usage = null;
                 if (clearApiKey && retainedKey != null) doc.ServerQuotaFrom = QuotaTracker.NextResetUtc();
+                doc.Current.CompletedImport = null;
+                doc.Current.HistoryLink = newLink;
+                doc.Current.PersonalOAuth = personalOAuth;
+                if (disconnect || newLink != Guid.Empty) doc.Current.Progress = null;
                 doc.Current.KeyRevision = checked(doc.Current.KeyRevision + 1);
                 doc.Current.EncryptedApiKey = apiKey == null ? null : Encrypt(doc, apiKey);
                 doc.Current.PendingApiKey = null;
@@ -261,6 +292,9 @@ internal sealed partial class PersonalYouTubeStore
         doc.HideShorts = false;
         doc.Current.PlayedVideos = null;
         doc.Current.LastStarts = null;
+        doc.Current.PersonalOAuth = false; doc.Current.HistoryLink = Guid.Empty;
+        doc.Current.CompletedImport = null;
+        doc.Current.Progress = null;
         doc.Current.Channels = Array.Empty<string>();
         doc.Current.EncryptedApiKey = null;
         doc.Current.Usage = null;
@@ -275,7 +309,8 @@ internal sealed partial class PersonalYouTubeStore
             var doc = Load(owner) ?? throw new InvalidOperationException("Profile unavailable.");
             if (doc.Current.State != "Draft") throw new InvalidOperationException("Profile unavailable.");
             return new(owner, doc.Current.CollectionId, doc.Current.GenerationId, doc.Revision,
-                doc.Current.KeyRevision, doc.Current.Channels.ToArray(), Decrypt(doc)) { HideShorts = doc.HideShorts };
+                doc.Current.KeyRevision, doc.Current.Channels.ToArray(), doc.Current.HistoryLink == Guid.Empty ? Decrypt(doc) : null)
+                { HideShorts = doc.HideShorts, HistoryLink = doc.Current.HistoryLink, PersonalOAuth = doc.Current.PersonalOAuth };
         }
     }
     internal bool IsCurrent(Prepared request)
@@ -291,7 +326,8 @@ internal sealed partial class PersonalYouTubeStore
         var doc = Load(request.OwnerUserId);
         return doc != null && doc.Current.State == "Draft" && doc.Revision == request.Revision
             && doc.Current.CollectionId == request.CollectionId && doc.Current.GenerationId == request.GenerationId
-            && doc.Current.KeyRevision == request.KeyRevision && doc.HideShorts == request.HideShorts ? doc : null;
+            && doc.Current.KeyRevision == request.KeyRevision && doc.Current.HistoryLink == request.HistoryLink
+            && doc.Current.PersonalOAuth == request.PersonalOAuth && doc.HideShorts == request.HideShorts ? doc : null;
     }
 
     internal Dictionary<string, HashSet<string>>? ReadPlayed(Prepared request)
@@ -325,25 +361,40 @@ internal sealed partial class PersonalYouTubeStore
     // Like quota usage, marks are private metadata, not a settings revision.
     // Serialize read/modify/write with refresh publication and profile removal.
     internal Dictionary<string, HashSet<string>>? SetPlayed(Prepared request, string channel, string[] videos, bool played,
-        Func<bool> currentTree, CancellationToken token)
+        Func<bool> currentTree, CancellationToken token, Action<DateTimeOffset>? singleMark = null)
     {
         using var scope = _storage.Enter(token);
         var doc = CurrentDocument(request);
         if (doc == null || !currentTree() || !doc.Current.Channels.Contains(channel) || videos.Length == 0)
             return null;
+        var sync = singleMark != null && videos.Length == 1 && request.HistoryLink != Guid.Empty;
+        var existing = doc.Current.Progress?.GetValueOrDefault(videos[0]);
+        if (sync && existing is { Manual: true } && (existing.Count > 0) == played)
+            return doc.Current.PlayedVideos ?? new();
+        bool changed = false;
+        if (doc.Current.Progress is { } positions)
+            foreach (var video in videos) changed |= positions.Remove(video);
         var channels = doc.Current.PlayedVideos ??= new();
         if (!channels.TryGetValue(channel, out var marks))
         {
-            if (!played) return channels;
+            if (!played && !changed) return channels;
             channels[channel] = marks = new();
         }
         var before = marks.Count;
         if (played) marks.UnionWith(videos);
         else marks.ExceptWith(videos);
-        if (marks.Count == before) return channels;
+        if (marks.Count == before && !changed) return channels;
         if (marks.Count == 0) channels.Remove(channel);
+        var stamp = DateTimeOffset.UtcNow;
+        if (sync)
+        {
+            var progress = doc.Current.Progress ??= new();
+            progress[videos[0]] = new(channel, 0, played ? 1 : 0, stamp, false, Manual: true);
+            if (progress.Count > 2000) progress.Remove(progress.MinBy(p => p.Value.Updated).Key);
+        }
         token.ThrowIfCancellationRequested();
         Replace(ProfilePath(request.OwnerUserId), JsonSerializer.SerializeToUtf8Bytes(doc));
+        if (sync) singleMark!(stamp);
         return channels;
     }
     // A short, synchronous server-owned publication runs in the same critical
@@ -478,7 +529,8 @@ internal sealed partial class PersonalYouTubeStore
         finally { CryptographicOperations.ZeroMemory(current); }
     }
     private static byte[] AssociatedData(Document doc) => Encoding.UTF8.GetBytes(FormattableString.Invariant(
-        $"personal-youtube:v1:{doc.OwnerUserId:N}:{doc.Current.CollectionId:N}:{doc.Current.GenerationId:N}:{doc.Current.KeyRevision}"));
+        $"personal-youtube:v1:{doc.OwnerUserId:N}:{doc.Current.CollectionId:N}:{doc.Current.GenerationId:N}:{doc.Current.KeyRevision}") + (doc.Current.HistoryLink == Guid.Empty ? "" : ":oauth:" + doc.Current.HistoryLink.ToString("N"))
+        + (doc.Current.PersonalOAuth ? ":personal" : ""));
     private string Encrypt(Document doc, string secret)
     {
         var key = Key(true);
@@ -517,7 +569,7 @@ internal sealed partial class PersonalYouTubeStore
         byte[] bytes;
         try { bytes = Convert.FromBase64String(encrypted); }
         catch (FormatException) { throw new InvalidDataException("Invalid encrypted profile key."); }
-        if (bytes.Length < 29 || bytes.Length > 284) throw new InvalidDataException("Invalid encrypted profile key.");
+        if (bytes.Length < 29 || bytes.Length > (doc.Current.HistoryLink == Guid.Empty ? 284 : doc.Current.PersonalOAuth ? 8220 : 4124)) throw new InvalidDataException("Invalid encrypted profile key.");
         var plain = new byte[bytes.Length - 28];
         try
         {

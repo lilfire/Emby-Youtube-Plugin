@@ -81,7 +81,7 @@ internal static partial class PersonalYouTubeItemListGate
         if (!remote.Allowed(tree, user, root)) return null;
         remote.Root = root;
         var imageTag = AuthorizeImages(remote, tree, request, user, info.Token, info.Client);
-        var watch = new WatchState(tree, remote.ReadPlayed(tree));
+        var watch = new WatchState(tree, remote.ReadWatch(tree));
         var folders = tree.Items.Values.Where(n => n.Parent == null && Matches(n, query.SearchTerm))
             .Select(n => (Item: ToItem(n, root, watch, imageTag: imageTag), n.ChannelId))
             .Where(f => MatchesPlayed(f.Item, query)).ToArray();
@@ -126,8 +126,16 @@ internal static partial class PersonalYouTubeItemListGate
         return new() { TotalRecordCount = all.Length, Items = all.Skip(start).Take(limit ?? int.MaxValue).ToArray() };
     }
 
-    private sealed record WatchState(Remote.Tree Tree, Dictionary<string, HashSet<string>>? Marks)
+    // Emby Web uses ticks for Resume and a separate percentage for the bar.
+    internal static void SetResume(UserItemDataDto data, long position, long duration)
     {
+        data.PlaybackPositionTicks = position;
+        data.PlayedPercentage = position > 0 && position < duration ? 100d * position / duration : null;
+    }
+
+    private sealed record WatchState(Remote.Tree Tree, PersonalYouTubeStore.WatchData Data)
+    {
+        private Dictionary<string, HashSet<string>>? Marks => Data.Marks;
         internal bool VideoPlayed(Remote.Node node) =>
             Marks?.GetValueOrDefault(node.ChannelId)?.Contains(node.Id) == true;
 
@@ -144,6 +152,11 @@ internal static partial class PersonalYouTubeItemListGate
                 data.Played = node.Children > 0 && remaining == 0;
             }
             data.PlayCount = data.Played ? 1 : 0;
+            if (node.Video != null && Data.Progress?.GetValueOrDefault(node.Id) is { } progress)
+            {
+                data.PlayCount = Math.Max(data.PlayCount.GetValueOrDefault(), progress.Count);
+                SetResume(data, progress.Position, node.Video.RunTimeTicks.GetValueOrDefault());
+            }
             return data;
         }
     }
@@ -153,6 +166,21 @@ internal static partial class PersonalYouTubeItemListGate
         if (query.IsPlayed.HasValue && query.IsPlayed != item.UserData.Played) return false;
         var excluded = item.UserData.Played ? "IsUnplayed" : "IsPlayed";
         return query.Filters?.Split(',', StringSplitOptions.TrimEntries).Contains(excluded, StringComparer.OrdinalIgnoreCase) != true;
+    }
+
+    internal static IEnumerable<UserItemDataDto> ChangedRows(Remote.Tree tree, PersonalYouTubeStore.WatchData data,
+        IEnumerable<string> changed)
+    {
+        var watch = new WatchState(tree, data);
+        var parents = new HashSet<string>();
+        foreach (var id in changed)
+        {
+            if (!tree.Items.TryGetValue(id, out var node) || node.Video == null) continue;
+            yield return watch.For(node);
+            if (node.Parent != null) parents.Add(node.Parent);
+        }
+        foreach (var id in parents)
+            if (tree.Items.TryGetValue(id, out var folder)) yield return watch.For(folder);
     }
 
     // The tree is shared between the owner's devices. Never rewrite its
@@ -178,7 +206,7 @@ internal static partial class PersonalYouTubeItemListGate
             PremiereDate = video?.PremiereDate, DateCreated = video?.DateCreated, ProductionYear = video?.ProductionYear,
             PrimaryImageAspectRatio = video == null ? 1.0 : 16.0 / 9,
             ImageTags = node.Image == null ? new() : new() { [ImageType.Primary] = imageTag?.Invoke(node.Id) ?? node.Id },
-            SupportsSync = false, CanDelete = false, CanDownload = false, SupportsResume = false,
+            SupportsSync = false, CanDelete = false, CanDownload = false, SupportsResume = video != null && watch.Tree.Identity.HistoryLink != Guid.Empty,
             UserData = watch.For(node)
         };
     }
@@ -256,7 +284,7 @@ internal static partial class PersonalYouTubeItemListGate
         var imageTag = route is "Emby.Api.UserLibrary.GetItems" or "Emby.Api.UserLibrary.GetItem"
             ? AuthorizeImages(remote, tree, request, user, token, info.Client) : null;
         WatchState? watch = null;
-        BaseItemDto Item(Remote.Node item) => ToItem(item, root, watch ??= new(tree, remote.ReadPlayed(tree)), androidTv, tv, imageTag);
+        BaseItemDto Item(Remote.Node item) => ToItem(item, root, watch ??= new(tree, remote.ReadWatch(tree)), androidTv, tv, imageTag);
         var headers = new Dictionary<string, string> { ["Cache-Control"] = "no-store, private" };
         object Json<T>(T value) where T : class => _results!.GetResult(request, value, headers);
         var node = Find(selected.Split(',')[0]);
@@ -265,10 +293,11 @@ internal static partial class PersonalYouTubeItemListGate
         {
             if (selected != node.Id || !Guid.TryParse(subject, out var owner) || owner != user.Id) throw Missing();
             var marks = remote.SetPlayed(tree, node, route == MarkPlayed, request.CancellationToken) ?? throw Missing();
-            writer = Json(new WatchState(tree, marks).For(node));
+            writer = Json(new WatchState(tree, new(marks, null)).For(node));
         }
         else if (route == "Emby.Api.UserLibrary.GetItems" && dto is BaseItemsRequest query)
         {
+            if (node.Video == null && remote.History is { } sync) _ = sync.Channel(user.Id);
             var nodes = string.IsNullOrEmpty(query.ParentId) ? selected.Split(',').Select(Find)
                 : tree.Items.Values.Where(n => n.Parent == node.Id);
             var rows = nodes.Where(n => Matches(n, query.SearchTerm)).Select(Item)
@@ -277,6 +306,10 @@ internal static partial class PersonalYouTubeItemListGate
         }
         else if (route == "Emby.Api.UserLibrary.GetItem")
         {
+            if (node.Video != null && remote.History is { } history)
+            {
+                _ = history.Detail(user.Id, node.Video.ProviderIds["YouTube"], node.Video.RunTimeTicks.GetValueOrDefault());
+            }
             var detail = Item(node);
             if (node.Video != null)
             {
@@ -306,6 +339,8 @@ internal static partial class PersonalYouTubeItemListGate
             var sources = tv?.Supports(node) == true
                 ? new[] { tv.Open(tree, node, playbackId, user, token!) }
                 : PersonalSources(node.Video, androidTv);
+            remote.History?.Issue(tree.Identity, playbackId, node.Video.ProviderIds["YouTube"],
+                node.Video.RunTimeTicks.GetValueOrDefault(), node.ChannelId, node.Id);
             writer = Json(new PlaybackInfoResponse { MediaSources = sources, PlaySessionId = playbackId });
         }
         else if (imageRequest)

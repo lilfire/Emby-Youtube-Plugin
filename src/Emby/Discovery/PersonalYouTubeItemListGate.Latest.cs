@@ -66,7 +66,7 @@ internal static partial class PersonalYouTubeItemListGate
             _remote.Root = _root; // Home can be the first request after startup.
             request.Response.AddHeader("Cache-Control", "private, no-store");
             var tag = AuthorizeImages(_remote, _tree, request, _user, info.Token, info.Client);
-            var watch = new WatchState(_tree, _remote.ReadPlayed(_tree));
+            var watch = new WatchState(_tree, _remote.ReadWatch(_tree));
             var androidTv = YouTubeChannel.IsAndroidTvClient(info.Client);
             var tv = PersonalYouTubeTv.SupportsClient(info.Client) ? _remote.Tv : null;
             var personal = _tree.Items.Values.Where(n => n.Video != null

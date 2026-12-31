@@ -6,12 +6,13 @@ can add their own channels, hide Shorts and see new uploads alongside shared
 videos on the Emby Home screen.
 
 The plugin uses the YouTube Data API v3 for listings and plays videos directly
-from YouTube. You do not need a local video library or a downloader. The plugin
-does not sign in to a Google account, import private Watch Later playlists or
-sync YouTube watch history.
+from YouTube. You do not need a local video library or a downloader. Optional
+[Google sign-in and experimental watch history sync](YOUTUBE-HISTORY.md)
+let viewers resume videos across Emby and YouTube. Private Watch Later
+playlists are not imported.
 
 > [!IMPORTANT]
-> **1.0.0-preview.1** is the first preview. Use a fresh, isolated Emby
+> **1.0.0-preview.2** includes experimental history sync. Use an isolated Emby
 > server with test accounts. [Offline checks](docs/verification.md) cover
 > Emby Server **4.10.1.0** components on Windows. Verify access from each
 > client before using personal content.
@@ -91,9 +92,20 @@ settings page uses Norwegian labels.
 
 </details>
 
-Personal channels use the server key unless you save a personal key. See
-[quota sharing](#quota) for how this affects your allowance. Personal videos
-are excluded from global search, offline Sync and native Emby watch history.
+Personal channels use the server API key by default. Save a personal API key
+for your own quota and local watch status, or open **Oppsettsguide** to sign
+in with your own OAuth client or a shared client offered by the server.
+See [quota sharing](#quota). Personal videos are excluded from global search,
+offline Sync and native Emby watch history.
+
+### Optional Google sign-in
+
+Linking a Google account enables [experimental history sync](YOUTUBE-HISTORY.md)
+for your profile. Playback in personal and shared channels can change YouTube
+history and recommendations. On individual personal videos, **Mark played**
+reports the end position and **Mark unplayed** requests removal from YouTube
+watch history. Whole-channel changes stay in Emby. Sync uses undocumented
+YouTube interfaces and may stop working if they change.
 
 ### Refresh and storage
 
@@ -205,6 +217,12 @@ orders use the search allowance.
 ![Server quota distribution with an automatic reserve and three accounts weighted 2, 1 and 1](docs/screenshots/server-quota.png)
 
 </details>
+
+The quota table labels the active connection for each viewer. Its numbers
+cover the server API key only. OAuth catalog requests use the OAuth client's
+project. Turning off shared sign-in keeps existing links and switches affected
+viewers to the server key if available. Their history sync stops. Personal
+OAuth connections continue to work.
 
 A saved personal key takes priority. If YouTube rejects it, the plugin does
 not retry with the server key. Removing a personal key restores eligibility

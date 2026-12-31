@@ -123,6 +123,7 @@ internal static class PersonalYouTubeSessionGate
         internal readonly HashSet<SessionInfo> VisibleSessions = new();
         internal SessionInfo? Target;
         internal string? PersonalStart;
+        internal (string Item, YouTubeHistory.Sample Sample)? HistorySample;
         internal Context(IRequest request, User? user, string token, bool cleanup, bool metadata)
         { Request = request; UserId = user?.Id; UserInternalId = user?.InternalId ?? 0; Token = token;
           Cleanup = cleanup; Metadata = metadata; Previous = Current.Value; }
@@ -208,6 +209,15 @@ internal static class PersonalYouTubeSessionGate
                 if (dto.GetType().Name is "ReportPlaybackStart" or "OnPlaybackStart"
                     && Get(dto, "ItemId") is string video && PersonalYouTubeRemote.Virtual(video))
                     context.PersonalStart = video;
+                if (report && user != null && context.Target.AdditionalUsers?.Length is not > 0
+                    && Get(dto, "ItemId") is string itemId && PersonalYouTubeRemote.Virtual(itemId)
+                    && Get(dto, "PlaySessionId") is string playId)
+                {
+                    var kind = context.PersonalStart != null ? YouTubeHistory.Event.Start
+                        : cleanup ? YouTubeHistory.Event.Stop : YouTubeHistory.Event.Progress;
+                    context.HistorySample = (itemId, new(playId, kind, Get(dto, "PositionTicks") as long?,
+                        Get(dto, "IsPaused") is true));
+                }
                 if (report && user != null && PersonalYouTubeJobs.Current?.Remote is { Tv: { } tv } remote)
                 {
                     if (cleanup && Get(dto, "PlaySessionId") is string playback)
@@ -246,6 +256,9 @@ internal static class PersonalYouTubeSessionGate
                 try { PersonalYouTubeJobs.Current?.Remote?.RecordStart(user, id); }
                 catch (Exception) { PluginLog.Write("[YT] Could not save the last playback date."); }
             }
+            if (context.HistorySample is { } report && context.UserId is { } owner
+                && context.Target?.AdditionalUsers?.Length is not > 0 && context.Target?.UserInternalId == context.UserInternalId)
+                _ = PersonalYouTubeJobs.Current?.Remote?.History?.Observe(owner, report.Item, report.Sample, DateTimeOffset.UtcNow);
             if (result == null) return null!;
             PersonalYouTubeItemListGate.RegisterWriter(result, context.UserId ?? ServerOwner, context.Allowed);
             return result;

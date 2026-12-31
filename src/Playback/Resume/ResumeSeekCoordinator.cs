@@ -144,6 +144,9 @@ namespace Emby.YouTubePlugin
                 }
 
                 var runtimeTicks = item.RunTimeTicks.GetValueOrDefault();
+                if (session.AdditionalUsers?.Length is not > 0)
+                    PersonalYouTubeJobs.Current?.Remote?.History?.Shared(session.UserId, e.PlaySessionId, videoId,
+                        runtimeTicks, YouTubeHistory.Event.Start, e.PlaybackPositionTicks, IsPlaybackPaused(e, session));
                 long positionTicks;
                 var isFireTvOrAndroidTv = IsLikelyFireTvOrAndroidTvSession(session);
 
@@ -289,6 +292,9 @@ namespace Emby.YouTubePlugin
 
                 if (item != null && !string.IsNullOrEmpty(videoId))
                 {
+                    if (session != null && session.AdditionalUsers?.Length is not > 0 && !IsYouTubeLiveItem(item))
+                        PersonalYouTubeJobs.Current?.Remote?.History?.Shared(session.UserId, e.PlaySessionId, videoId,
+                            item.RunTimeTicks.GetValueOrDefault(), YouTubeHistory.Event.Stop, e.PlaybackPositionTicks);
                     if (IsYouTubeLiveItem(item))
                     {
                         // Never recreate a live-stream checkpoint on Stop after
@@ -578,6 +584,12 @@ namespace Emby.YouTubePlugin
                 var hasPendingSeek = _pendingResumeSeeks.TryGetValue(key, out var pending);
                 var currentTicks = GetPlaybackPositionTicks(e.PlaybackPositionTicks, session);
                 var now = DateTime.UtcNow;
+
+                if (session != null && session.AdditionalUsers?.Length is not > 0 && !string.IsNullOrEmpty(videoId)
+                    && !IsYouTubeLiveItem(item))
+                    PersonalYouTubeJobs.Current?.Remote?.History?.Shared(session.UserId, e.PlaySessionId, videoId,
+                        item.RunTimeTicks.GetValueOrDefault(), YouTubeHistory.Event.Progress, e.PlaybackPositionTicks,
+                        IsPlaybackPaused(e, session));
 
                 if (hasPendingSeek && pending != null && IsPlaybackPaused(e, session))
                 {

@@ -9,7 +9,10 @@ internal static class QuotaChecks
         var b = new Guid(2, 0, 0, new byte[8]);
         var c = new Guid(3, 0, 0, new byte[8]);
         var own = Guid.NewGuid();
-        QuotaMember[] users = { new(a, "A", false), new(b, "B", false), new(c, "C", false), new(own, "D", true) };
+        QuotaMember[] users = {
+            new(a, "A", QuotaSource.ServerApiKey), new(b, "B", QuotaSource.ServerApiKey),
+            new(c, "C", QuotaSource.ServerApiKey), new(own, "D", QuotaSource.PersonalApiKey)
+        };
         var config = new PluginConfiguration { PersonalYouTubeEnabled = true, SavedItems = "news" };
         var state = new QuotaLedger { Date = today };
         QuotaAllocation Plan() => new(config, state, users);
@@ -22,6 +25,12 @@ internal static class QuotaChecks
         check("Cold start and deterministic equal shares", plan.Reserve == new QuotaAmount(2000, 20)
             && plan.Limits[a] == new QuotaAmount(2667, 27) && plan.Limits[c] == new QuotaAmount(2666, 26));
         check("Personal key has no server budget", !plan.Limits.ContainsKey(own) && Attempt(own, new(1, 0)) == "PersonalUnitLimit");
+        foreach (var source in new[] { QuotaSource.PersonalOAuth, QuotaSource.ServerOAuth })
+        {
+            var withOAuth = new QuotaAllocation(config, state, users.Append(new QuotaMember(Guid.NewGuid(), "OAuth", source)));
+            check(source + " leaves server key limits unchanged", withOAuth.Limits.Count == plan.Limits.Count &&
+                plan.Limits.All(limit => withOAuth.Limits[limit.Key] == limit.Value));
+        }
         config.ShowTrending = config.ShowCategories = false;
         config.SavedItems = "";
         check("No shared sources need no reserve", Plan().Reserve == default);

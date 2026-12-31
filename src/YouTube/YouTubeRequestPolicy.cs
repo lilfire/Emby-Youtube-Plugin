@@ -24,7 +24,7 @@ internal static class YouTubeRequestPolicy
     internal static TimeSpan[] DefaultDelays() => new[] { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(4) };
 
     internal static async Task<JsonDocument> ReadAsync(HttpClient client, string url, string key,
-        TimeSpan timeout, TimeSpan[] delays, Action beforeSend, CancellationToken token, bool serverKey = true)
+        TimeSpan timeout, TimeSpan[] delays, Action beforeSend, CancellationToken token, bool serverKey = true, string? bearer = null)
     {
         var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
         var search = url.Contains("/search?", StringComparison.Ordinal);
@@ -65,7 +65,7 @@ internal static class YouTubeRequestPolicy
                 {
                     token.ThrowIfCancellationRequested();
                     beforeSend();
-                    (document, error, retryAt) = await AttemptAsync(client, url, timeout, token).ConfigureAwait(false);
+                    (document, error, retryAt) = await AttemptAsync(client, url, timeout, token, bearer).ConfigureAwait(false);
                 }
                 if (document != null) return document;
                 var failure = error!;
@@ -106,7 +106,7 @@ internal static class YouTubeRequestPolicy
     }
 
     private static async Task<(JsonDocument? Document, Failure? Error, DateTimeOffset? RetryAt)> AttemptAsync(
-        HttpClient client, string url, TimeSpan timeout, CancellationToken token)
+        HttpClient client, string url, TimeSpan timeout, CancellationToken token, string? bearer)
     {
         Failure failure;
         DateTimeOffset? retryAt = null;
@@ -114,7 +114,9 @@ internal static class YouTubeRequestPolicy
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
             limit.CancelAfter(timeout);
-            using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead,
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            if (bearer != null) request.Headers.Authorization = new("Bearer", bearer);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead,
                 limit.Token).ConfigureAwait(false);
             var header = response.Headers.RetryAfter;
             if (header?.Delta is { } delta)

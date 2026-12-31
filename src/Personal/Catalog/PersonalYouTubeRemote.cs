@@ -133,12 +133,26 @@ internal sealed partial class PersonalYouTubeRemote
     internal static bool Virtual(string? id) => id is { Length: 16 } && id[0] == '8'
         && id.All(c => c is >= '0' and <= '9');
     internal Tree? For(Guid owner) => _trees.TryGetValue(owner, out var tree) ? tree : null;
+    internal YouTubeHistory? History => _catalog.History;
+    internal PersonalYouTubeStore.WatchData ReadWatch(Tree tree) => _store.ReadWatch(tree.Identity);
     internal Dictionary<string, HashSet<string>>? ReadPlayed(Tree tree) => _store.ReadPlayed(tree.Identity);
     internal Dictionary<string, HashSet<string>>? SetPlayed(Tree tree, Node node, bool played, CancellationToken token)
     {
         var videos = node.Video == null ? tree.Videos[node.ChannelId].ToArray() : new[] { node.Id };
-        return _store.SetPlayed(tree.Identity, node.ChannelId, videos, played,
-            () => ReferenceEquals(For(tree.Identity.OwnerUserId), tree), token);
+        DateTimeOffset? stamp = null;
+        var result = _store.SetPlayed(tree.Identity, node.ChannelId, videos, played,
+            () => ReferenceEquals(For(tree.Identity.OwnerUserId), tree), token,
+            node.Video != null && History is { CanTrack: true } tracker && tracker.CanUse(tree.Identity) ? at => stamp = at : null);
+        if (result != null && History is { } history)
+        {
+            foreach (var id in videos)
+                if (tree.Items.TryGetValue(id, out var changed) && changed.Video != null)
+                    history.Protect(tree.Identity.OwnerUserId, changed.Video.ProviderIds["YouTube"],
+                        cancelManual: node.Video == null || stamp.HasValue);
+            history.LocalChange(tree.Identity, videos);
+            if (stamp.HasValue) _ = history.ManualMark(tree, node, played, stamp.Value);
+        }
+        return result;
     }
     internal DateTimeOffset? LastStart(Tree tree, Node node) =>
         _store.LastStart(tree.Identity, node.ChannelId, node.Id);

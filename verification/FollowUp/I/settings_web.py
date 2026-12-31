@@ -1,5 +1,6 @@
 """Playwright regression on the private settings_server fixture. No external browsing."""
 from playwright.sync_api import sync_playwright, expect
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -67,7 +68,7 @@ def first(browser, mobile, dark):
     assert inside(el('#txtApiKey')) and inside(el('#guideToggle'))
     el('#guideToggle').click()
     expect(el('#setupGuidePage')).to_be_visible()
-    el('#guideToggle').click()
+    el('#backToSettings').click()
     el('#txtApiKey').fill('unfinished')
     expect(el('#chkShowShorts')).to_have_count(0)
     el('#chkShowLikeCount + span').click()
@@ -92,18 +93,17 @@ def first(browser, mobile, dark):
     el('#txtApiKey').fill('ignore-change')
     el('#cancelKey').click()
     assert config()['ApiKey']=='server-test'
-    el('#personal > summary').press('Enter')
+    expect(el('#serverSettings #chkPersonalYouTubeEnabled + span')).to_be_visible()
     el('#chkPersonalYouTubeEnabled + span').click()
-    el('#personal > summary').click()
     expect(el('#saveStatus')).to_have_text('Saved')
     expect(el('#personalSummary')).to_contain_text('Restart Emby')
-    el('#personal > summary').click()
+    el('#personalDiagnostics > summary').click()
     p.route('**/YouTubePlugin/PersonalServerStatus*',lambda r:r.fulfill(status=503,body='offline'),times=1)
     el('.ytPersonalServerReload').click()
     expect(el('#personalSummary')).to_contain_text('Status unavailable')
-    el('#personal > summary').click()
+    el('#personalDiagnostics > summary').click()
     expect(el('#personalSummary')).to_be_visible()
-    el('#personal > summary').click()
+    el('#personalDiagnostics > summary').click()
     el('.ytPersonalServerReload').click()
     expect(el('.ytPersonalServerStatus')).to_contain_text('Running server: Off')
     expect(el('#guideToggle')).to_have_text('Setup Guide')
@@ -228,7 +228,8 @@ def personal(browser,mobile,dark):
     expect(q).to_be_enabled()
     initial = request(PROFILE,actor='alice')
     assert initial.get('Quota') is None
-    expect(el('.ytKeyAdvice')).to_be_visible()
+    expect(el('.ytOAuth .ytRecommended')).to_be_visible()
+    expect(el('.ytMethods .ytKey')).to_be_visible()
     expect(el('.ytKey')).not_to_have_attribute('open','')
     if request(JOB,actor='alice').get('ServerQuota'):
         expect(el('.ytQuotaTitle')).to_contain_text('serverkvoten')
@@ -414,8 +415,9 @@ def profile_checks(browser):
     p=open_view(browser,'alice')
     el=p.locator
     expect(el('#ytChannelQuery')).to_be_disabled()
+    expect(el('.ytOAuth .ytRecommended')).to_be_visible()
+    el('.ytKey summary').click()
     expect(el('#ytPersonalApiKey')).to_be_visible()
-    expect(el('.ytKeyAdvice')).to_be_hidden()
     assert lookup('any')['ErrorCode']=='MissingKey'
     request(CONFIG,dict(ApiKey='bad-test'))
     assert lookup('abc')['ErrorCode']=='ServerKeyRejected'
@@ -432,7 +434,7 @@ def profile_checks(browser):
     el('#ytPersonalApiKey').fill('personal-test')
     el('.ytSaveKey').click()
     expect(el('.ytPersonalStatus')).to_have_text('Nøkkelen er lagret.')
-    expect(el('.ytKeyAdvice')).to_be_hidden()
+    expect(el('.ytMethodName')).to_have_text('Personlig API-nøkkel')
     expect(el('.ytQuotaSearch')).to_have_text('Søk 0 / 100')
     el('#ytChannelQuery').press('Enter')
     expect(el('.ytMatches .ytChannel')).to_have_count(5)
@@ -444,8 +446,8 @@ def profile_checks(browser):
     # channels.list, playlistItems.list and videos.list are separate requests.
     assert quota['OtherUnitsToday']==3 and request(JOB,actor='alice')['Quota']==quota
     bookmark = open_view(browser,'alice')
-    expect(bookmark.locator('[data-title="YouTube"][data-controller*="YouTubePersonalSettingsjs"]')).to_have_attribute(
-        'data-controller','configurationpage?name=YouTubePersonalSettingsjs')
+    expect(bookmark.locator('[data-title="YouTube"][data-controller*="YouTubePersonalSettings"]')).to_have_attribute(
+        'data-controller', re.compile(r'^configurationpage\?name=YouTubePersonalSettings_[0-9a-f]{10}js$'))
     expect(bookmark.locator('.ytCount')).to_have_text('(1)')
     expect(bookmark.locator('#ytChannelQuery')).to_be_enabled()
     expect(bookmark.locator('.ytQuotaSearch')).to_have_text('Søk 1 / 100')

@@ -59,7 +59,7 @@ internal sealed class PersonalYouTubeLifecycle
                 // Continue with the other owners and leave the file intact.
                 continue;
             }
-            if(view.State != "Draft" || (!view.HasApiKey && !hasServerApiKey) || view.Channels.Length == 0) continue;
+            if(view.State != "Draft" || (!view.HasApiKey && view.HistoryLink == Guid.Empty && !hasServerApiKey) || view.Channels.Length == 0) continue;
             PersonalYouTubePublicationJournal.Entry? entry;
             try { entry = journal.Entries(owner).SingleOrDefault(entry => entry.GenerationId == view.GenerationId); }
             catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)

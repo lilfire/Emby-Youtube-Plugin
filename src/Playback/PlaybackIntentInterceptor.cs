@@ -1,5 +1,6 @@
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Dto;
+using MediaBrowser.Controller.Api;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
 using MediaBrowser.Controller.Session;
@@ -280,28 +281,65 @@ namespace Emby.YouTubePlugin
             return PersonalYouTubeTv.SupportsClient(client) ? client : null;
         }
 
-        private static void AndroidTvList(object __instance, QueryResult<BaseItemDto> __result)
+        private static void AndroidTvList(object __instance, object __0, QueryResult<BaseItemDto> __result)
         {
-            if (__result?.Items == null || TvClient(__instance) is not { } client) return;
-            foreach (var item in __result.Items) NormalizeSharedItem(item, client);
+            if (__result?.Items == null) return;
+            if (TvClient(__instance) is { } client)
+                foreach (var item in __result.Items) NormalizeSharedItem(item, client);
+            if (PersonalYouTubeJobs.Current?.Remote is not { History: { } history } remote
+                || __0 is not BaseItemsRequest query || GetServiceRequest(__instance) is not { } request) return;
+            try
+            {
+                var auth = Plugin.ResolveService<IAuthorizationContext>()?.GetAuthorizationInfo(request);
+                if (auth?.User is not { } user || !history.Tracked(user.Id)
+                    || (query.UserId != Guid.Empty && query.UserId != user.Id)
+                    || !PersonalYouTubeItemListGate.RequestMatchesPrincipal(request, user.Id, user.InternalId, auth.Token)) return;
+                foreach (var item in __result.Items)
+                {
+                    if (item.Type != "Video" || item.UserData == null || item.RunTimeTicks is not > 0
+                        || (string.IsNullOrEmpty(item.ChannelId) && item.ProviderIds?.ContainsKey("YouTube") != true)
+                        || TryResolveYouTubeVideoId(item.Id) is not { Length: 11 } video
+                        || !remote.SharedAllowed(item.Id, video, user)) continue;
+                    history.SharedView(user.Id, video, item, item.RunTimeTicks.Value, false);
+                }
+            }
+            catch (Exception) { /* History must not break native lists. */ }
         }
 
-        private sealed record TvDetail(string? Id, string Client);
+        private sealed record TvDetail(string? Id, string? Client, IRequest? Request);
         private static readonly AsyncLocal<TvDetail?> Detail = new();
 
         private static void BeginDetail(object __instance, object __0, out TvDetail? __state)
         {
             __state = Detail.Value;
-            Detail.Value = TvClient(__instance) is { } client ? new(GetStringProperty(__0, "Id"), client) : null;
+            var client = TvClient(__instance);
+            var request = PersonalYouTubeJobs.Current?.Remote?.History == null ? null : GetServiceRequest(__instance);
+            Detail.Value = client != null || request != null ? new(GetStringProperty(__0, "Id"), client, request) : null;
         }
 
         private static void EndDetail(TvDetail? __state) => Detail.Value = __state;
 
-        private static void AndroidTvDetail(BaseItemDto __result)
+        private static void AndroidTvDetail(BaseItem __0, User? __2, BaseItemDto __result)
         {
-            if (Detail.Value is { Id: not null } detail && __result?.Id == detail.Id)
-                NormalizeSharedItem(__result, detail.Client);
+            if (Detail.Value is not { Id: not null } detail || __result?.Id != detail.Id) return;
+            if (detail.Client != null) NormalizeSharedItem(__result, detail.Client);
+            if (detail.Request is not { } request || __2 == null || __result.UserData == null
+                || PersonalYouTubeJobs.Current?.Remote is not { History: { } history } remote
+                || YouTubeImageProvider.TryGetVideoId(__0) is not { } video) return;
+            try
+            {
+                var auth = Plugin.ResolveService<IAuthorizationContext>()?.GetAuthorizationInfo(request);
+                if (auth?.User?.Id != __2.Id || !PersonalYouTubeItemListGate.RequestMatchesPrincipal(
+                    request, __2.Id, __2.InternalId, auth.Token)) return;
+                bool Allowed() => PersonalYouTubeItemListGate.UserTokenActive(auth.Token, __2.InternalId)
+                    && remote.SharedAllowed(detail.Id, video, __2);
+                var duration = __0.RunTimeTicks.GetValueOrDefault();
+                if (Allowed()) history.SharedView(__2.Id, video, __result, duration, true);
+            }
+            catch (Exception) { /* Leave native resume data intact. */ }
         }
+
+        internal static UserItemDataDto CloneData(UserItemDataDto data) => (UserItemDataDto)CopySource.Invoke(data, null)!;
 
         private static readonly MethodInfo CopySource = typeof(object).GetMethod("MemberwiseClone",
             BindingFlags.NonPublic | BindingFlags.Instance)!;

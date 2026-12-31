@@ -112,7 +112,7 @@ namespace Emby.YouTubePlugin
                     {
                         if (!config.PersonalYouTubeEnabled || _jobs?.QuotaUser(id) is not { } name)
                             throw new PersonalYouTubeJobFailure("QuotaUnavailable");
-                        if (!members.ContainsKey(id)) first = new(id, name, false);
+                        if (!members.ContainsKey(id)) first = new(id, name, QuotaSource.ServerApiKey);
                     }
                     var allocation = new QuotaAllocation(config, state,
                         first == null ? members.Values : members.Values.Append(first));
@@ -149,7 +149,7 @@ namespace Emby.YouTubePlugin
                     PersonalYouTubeJobs.Current?.HasServerApiKey != true) return null;
                 var state = State();
                 var members = Members(state);
-                if (!members.TryGetValue(id, out var member) || member.OwnKey) return null;
+                if (!members.TryGetValue(id, out var member) || !member.UsesServerKey) return null;
                 return View(state, new(config, state, members.Values), id);
             }
         }
@@ -173,7 +173,9 @@ namespace Emby.YouTubePlugin
                     Server = state.Shared, allocation.Reserve,
                     Days = state.History.Count, Settings = config.Quota,
                     Members = members.Values.OrderBy(m => m.Name).Select(m => new {
-                        m.Id, m.Name, m.OwnKey, Usage = View(state, allocation, m.Id)
+                        m.Id, m.Name, Source = m.Source.ToString(),
+                        OwnKey = !m.UsesServerKey, // Compatibility with older admin pages.
+                        Usage = View(state, allocation, m.Id)
                     }).ToArray()
                 };
             }

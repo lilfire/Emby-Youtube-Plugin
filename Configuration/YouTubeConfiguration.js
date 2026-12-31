@@ -249,13 +249,15 @@ define([
 
         bind() {
             const el = this.el;
-            el('guideToggle').onclick = () => {
-                const show = el('setupGuidePage').hidden;
+            const showGuide = show => {
                 el('settingsPage').hidden = show;
                 el('setupGuidePage').hidden = !show;
-                el('guideToggle').textContent = show ? 'Back to settings' : 'Setup Guide';
-                el('guideToggle').scrollIntoView({ block: 'center' });
+                const button = el(show ? 'backToSettings' : 'guideToggle');
+                button.focus();
+                button.scrollIntoView({ block: 'center' });
             };
+            el('guideToggle').onclick = () => showGuide(true);
+            el('backToSettings').onclick = () => showGuide(false);
             this.form.onsubmit = event => event.preventDefault();
             el('reloadSettings').onclick = () => this.load();
             el('changeKey').onclick = () => {
@@ -278,6 +280,24 @@ define([
             };
             el('btnAddSavedItem').onclick = () => this.add();
             this.view.querySelector('.ytPersonalServerReload').onclick = () => this.checkServer();
+            const edited = () => {
+                this.historyEditing = true;
+                el('historySummary').textContent = 'Unsaved changes';
+                el('historyState').textContent = 'Save to apply these settings.';
+            };
+            el('historyShared').onchange = () => {
+                if (!el('historyShared').checked) el('historySecret').value = '';
+                this.historyControls();
+                edited();
+            };
+            el('historyRetry').onclick = () => this.checkServer();
+            el('historySave').onclick = () => this.saveHistory(false);
+            el('historyClear').onclick = () => {
+                if (window.confirm('Delete server OAuth credentials and turn off shared sign-in? Personal OAuth clients will keep syncing.'))
+                    this.saveHistory(true);
+            };
+            for (const key of ['historyId', 'historySecret'])
+                el(key).oninput = edited;
             el('retrySave').onclick = () => this.flush();
             el('quotaPolicy').ontoggle = event => { if (event.target.open) this.loadQuota(); };
             el('reloadQuota').onclick = () => this.loadQuota();
@@ -337,6 +357,10 @@ define([
             this.view.querySelector('.ytPersonalServerStatus').textContent = '';
             this.el('personalSummary').textContent = '';
             this.el('diagnostics').textContent = '';
+            this.historyEditing = false;
+            this.historySaving = false;
+            for (const key of ['historyId', 'historySecret']) this.el(key).value = '';
+            this.historyStatus(null, '');
             this.el('quotaRows').replaceChildren();
             this.el('quotaControls').hidden = true;
             this.quotaSettings = null;
@@ -394,6 +418,7 @@ define([
                 if (api.getSystemInfo) api.getSystemInfo().then(info => homeHelp(info.Version), () => homeHelp(''));
                 else homeHelp('');
                 setConfigurationControlsDisabled(this.view, false);
+                this.historyStatus(null, 'Loading…');
                 // The quota editor loads lazily. Its empty fields must never
                 // prevent unrelated settings from saving before it opens.
                 el('reserveUnits').disabled = el('reserveSearches').disabled = true;
@@ -522,11 +547,16 @@ define([
                     return div;
                 };
                 row('Server', pair(data.Server.Units, data.Reserve.Units), pair(data.Server.Searches, data.Reserve.Searches));
+                const sources = {
+                    ServerApiKey: 'Server API key', PersonalApiKey: 'Personal API key',
+                    ServerOAuth: 'Server OAuth', PersonalOAuth: 'Personal OAuth'
+                };
                 for (const member of data.Members || []) {
                     const q = member.Usage;
-                    const note = member.OwnKey ? ' · Personal key' : q.Deferred ? ' · Next reset' : '';
-                    const div = row(member.Name + note, pair(q.UsedUnits, q.UnitLimit), pair(q.UsedSearches, q.SearchLimit));
-                    if (note) continue;
+                    const source = sources[member.Source] || (member.OwnKey ? 'Separate quota' : 'Server API key');
+                    const label = member.Name + ' · ' + source + (q.Deferred ? ' · Next reset' : '');
+                    const div = row(label, pair(q.UsedUnits, q.UnitLimit), pair(q.UsedSearches, q.SearchLimit));
+                    if (member.OwnKey || q.Deferred) continue;
                     const input = document.createElement('input');
                     const weight = settings.Weights.find(w => w.UserId === guid(member.Id));
                     input.type = 'number';
@@ -546,6 +576,79 @@ define([
             }
         }
 
+        historyControls() {
+            const el = this.el;
+            const shared = el('historyShared').checked;
+            const locked = !this.historyWritable || this.historySaving;
+            el('historySharedFields').hidden = !shared;
+            for (const name of ['historyShared', 'historySave', 'historyClear'])
+                el(name).disabled = !!locked;
+            el('historyId').disabled = el('historySecret').disabled = locked || !shared;
+        }
+
+        historyStatus(settings, fallback = 'Status unavailable') {
+            const el = this.el;
+            this.historyWritable = !!settings && !settings.Managed;
+            el('historyShared').checked = settings?.SharedEnabled ?? !!settings?.Configured;
+            el('historyId').value = settings?.ClientId || '';
+            el('historySecret').placeholder = settings?.HasSecret ? 'Saved securely · leave blank to keep' : '';
+            el('historyClientHelp').textContent = settings?.HasSecret ?
+                'Changing the client ID requires a new secret. Users of this client will need to reconnect.' :
+                'Use a Google OAuth client for TVs and limited-input devices with YouTube Data API v3 enabled.';
+            el('historySecret').value = '';
+            el('historyReset').open = false;
+            el('historyReset').hidden = !settings?.Configured || !!settings.Managed;
+            el('historyRetry').hidden = !!settings || fallback !== 'Status unavailable';
+            this.historyControls();
+            const shared = settings?.Active ? 'On' : el('historyShared').checked ? 'Inactive' : 'Off';
+            const tracking = settings?.Tracking ? 'Automatic' : 'Inactive';
+            el('historySummary').textContent = !settings ? fallback : settings.Unreadable ? 'Check settings' :
+                'Shared sign-in ' + shared + ' · History ' + tracking;
+            el('historyState').textContent = !settings ? fallback :
+                settings.Managed ? 'Managed by the server environment.' :
+                settings.Unreadable ? 'Unable to read saved settings. Enter all credentials again.' :
+                shared === 'Inactive' || tracking === 'Inactive' ? 'Enable Personal YouTube and restart Emby to use these settings.' : '';
+        }
+
+        async saveHistory(clear) {
+            const el = this.el, api = this.api, generation = this.generation;
+            const current = () => this.generation === generation && api && client() === api && this.owner === api.getCurrentUserId();
+            if (!current() || !this.historyWritable || this.historySaving) return;
+            const data = {OwnerUserId: this.owner, Clear: clear, SharedEnabled: el('historyShared').checked};
+            if (!clear) {
+                if (data.SharedEnabled) {
+                    data.ClientId = el('historyId').value.trim();
+                    data.ClientSecret = el('historySecret').value.trim();
+                }
+                if (data.SharedEnabled && !data.ClientId) {
+                    el('historyState').textContent = 'Enter the server OAuth client ID.';
+                    el('historyId').focus();
+                    return;
+                }
+            }
+            this.historySaving = true;
+            this.statusRequest++;
+            this.historyControls();
+            el('historyState').textContent = 'Saving…';
+            try {
+                const result = await api.ajax({type: 'POST', url: api.getUrl('YouTubePlugin/HistorySettings'),
+                    data: JSON.stringify(data), contentType: 'application/json', dataType: 'json'});
+                if (!current()) return;
+                this.historyEditing = false;
+                this.historyStatus(result);
+                if (!el('historyState').textContent)
+                    el('historyState').textContent = clear ? 'Server OAuth credentials removed.' : 'Saved and applied.';
+            } catch (_) {
+                if (current()) el('historyState').textContent = 'Save failed. Check the client ID, secret and administrator access.';
+            } finally {
+                if (generation === this.generation) {
+                    this.historySaving = false;
+                    el('historySecret').value = '';
+                    this.historyControls();
+                }
+            }
+        }
+
         async checkServer() {
             const id = ++this.statusRequest, api = this.api;
             this.serverStatus(null, 'Checking…');
@@ -553,9 +656,13 @@ define([
                 const status = await api.ajax({ type: 'GET', url: api.getUrl('YouTubePlugin/PersonalServerStatus'), dataType: 'json' });
                 if (this.statusRequest !== id || client() !== api || this.owner !== api.getCurrentUserId()) return;
                 this.savedPersonal = !!status.PersonalYouTubeEnabled;
+                if (!this.historyEditing && !this.historySaving) this.historyStatus(status.HistorySettings);
                 this.serverStatus(status);
             } catch (_) {
-                if (this.statusRequest === id) this.serverStatus(null, 'Status unavailable');
+                if (this.statusRequest === id) {
+                    if (!this.historyEditing && !this.historySaving) this.historyStatus(null);
+                    this.serverStatus(null, 'Status unavailable');
+                }
             }
         }
 
@@ -566,6 +673,7 @@ define([
             this.restart = restart;
             const summary = [restart ? 'Restart Emby to apply changes' : '', fallback || (!restart ? saved : '')].filter(Boolean).join(' · ');
             el('personalSummary').textContent = summary;
+            el('personalSummary').dataset.running = String(running === 'On');
             el('personalSummary').classList.toggle('ytWarning', !!restart || fallback === 'Status unavailable');
             this.view.querySelector('.ytPersonalServerStatus').textContent = (restart ? 'Restart Emby to apply changes. ' : '') +
                 'Saved setting: ' + saved + ' · Running server: ' + running;
