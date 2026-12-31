@@ -1,4 +1,4 @@
-<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettings_5fba6ca19cjs"
+<div is="emby-scroller" data-controller="configurationpage?name=YouTubePersonalSettings_8376aebd83js"
      class="view flex flex-direction-column scrollFrameY flex-grow" data-horizontal="false"
      data-forcescrollbar="true" data-centerfocus="true" data-bindheader="true" data-title="YouTube">
     <style>
@@ -116,7 +116,13 @@
         .ytPersonalForm .ytOAuth input, .ytPersonalForm .ytKey input { display: block; box-sizing: border-box; width: 100%; margin: .4em 0 1em; }
         .ytPersonalForm .ytHistoryInfo summary { line-height: 1.4; padding: .8em 0; min-height: auto; }
         .ytPersonalForm .ytHistoryStatus { font-size: .93em; }
-        .ytPersonalForm .ytSearchForm { border-top: 1px solid color-mix(in srgb,currentColor 16%,transparent); padding-top: .5em; }
+        .ytPersonalForm :is(.ytSearchForm, .ytSubscriptions) { border-top: 1px solid color-mix(in srgb,currentColor 16%,transparent); padding-top: .5em; }
+        .ytPersonalForm .ytSubscriptions { padding-bottom: .75em; }
+        .ytPersonalForm .ytSubscriptions .ytLine { flex-wrap: wrap; gap: .4em; }
+        .ytPersonalForm .ytSubscriptionList { max-height: min(42vh, 26em); overflow-y: auto; padding-inline: .25em; }
+        .ytPersonalForm .ytSubscriptionList label { cursor: pointer; }
+        .ytPersonalForm .ytSubscriptionList input { width: 1.4em; height: 1.4em; flex: none; accent-color: #308640; }
+        .ytPersonalForm .ytSubscriptionList small { opacity: .8; }
         .ytPersonalForm .ytOAuthUsage { font-size: .9em; font-variant-numeric: tabular-nums; }
         @media(max-width: 540px) {
             .ytPersonalForm .ytKeyPanel { padding: .9em; }
@@ -220,6 +226,20 @@
                 <input is="emby-checkbox" type="checkbox" class="ytHideShorts" disabled />
                 <span><strong>Skjul Shorts</strong></span>
             </label>
+            <section class="ytSubscriptions" hidden>
+                <div class="ytLine">
+                    <h2>Mine YouTube-abonnementer</h2>
+                    <button is="emby-button" type="button" class="raised button-submit ytFetchSubscriptions">Hent abonnementer</button>
+                    <button type="button" class="ytAction ytCloseSubscriptions" hidden>Lukk</button>
+                </div>
+                <small>Velg hvilke kanaler du vil legge til i Emby. Abonnementene på YouTube endres ikke.</small>
+                <p class="ytSubscriptionStatus" role="status" aria-live="polite"></p>
+                <div class="ytSubscriptionList"></div>
+                <div class="ytActions ytSubscriptionActions" hidden>
+                    <button type="button" class="ytAction ytSelectSubscriptions">Velg alle nye</button>
+                    <button is="emby-button" type="button" class="raised button-submit ytAddSubscriptions" disabled>Legg til valgte</button>
+                </div>
+            </section>
             <form class="ytSearchForm" role="search">
                 <h2><label for="ytChannelQuery">Finn en kanal</label></h2>
                 <div class="ytLine">
@@ -247,7 +267,6 @@
             <h2>Mine kanaler <span class="ytCount"></span></h2>
             <p class="ytEmpty" hidden>Søk etter en kanal og velg Legg til.</p>
             <div class="ytMine"></div>
-            <p class="ytMax" hidden>Du har nådd grensen på 100 kanaler. Fjern en kanal før du legger til en ny.</p>
             <details class="ytOptions">
                 <summary>Flere valg</summary>
                 <p class="ytPersonalLimits"></p>

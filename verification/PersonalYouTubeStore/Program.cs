@@ -256,6 +256,13 @@ try
     var concurrentCoverage = new PersonalYouTubeQueryCoverage(Array.Empty<long>());
     await Task.WhenAll(Enumerable.Range(0, 12).Select(index => Task.Run(() => concurrentCoverage.Record(new long[] { 1, index + 2 }))));
     Check("Concurrent coverage preserves intersection instead of union", concurrentCoverage.Covers(new long[] { 1 }) && !concurrentCoverage.Covers(new long[] { 2 }));
+    var wideRoot = Path.Combine(root, "many-channels");
+    var wideOwner = Guid.NewGuid();
+    var wide = Enumerable.Range(1, 2000).Select(i => $"UC{i:D22}").ToArray();
+    new PersonalYouTubeStore(wideRoot).Save(wideOwner, 0, wide.Append(wide[0]).ToArray(), null, false);
+    var reopened = new PersonalYouTubeStore(wideRoot);
+    Check("2,000 channels survive reload and deduplication", reopened.Read(wideOwner).Channels.SequenceEqual(wide)
+        && reopened.Prepare(wideOwner).Channels.SequenceEqual(wide));
     QuotaChecks.Run(Path.Combine(root, "quota"), Check);
     await CatalogChecks.Run(Path.Combine(root, "catalog"), Check);
     await IncrementalChecks.Run(Path.Combine(root, "incremental"), Check);

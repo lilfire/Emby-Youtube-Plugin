@@ -328,13 +328,15 @@ public sealed partial class PersonalYouTubeService : IService, IRequiresRequest
     private static async Task<Input> ReadInput(Stream stream, bool deletion, CancellationToken cancellationToken)
     {
         if (stream == null) throw Error(HttpStatusCode.BadRequest, "InvalidProfile", "Profile body required.");
+        // Bound the HTTP body independently of the number of saved channels.
+        var maxBytes = deletion ? 32768 : 1024 * 1024;
         using var buffer = new MemoryStream();
         var bytes = new byte[4096];
         while (true)
         {
             var count = await stream.ReadAsync(bytes.AsMemory(), cancellationToken).ConfigureAwait(false);
             if (count == 0) break;
-            if (buffer.Length + count > 32768)
+            if (buffer.Length + count > maxBytes)
                 throw Error(HttpStatusCode.RequestEntityTooLarge, "ProfileTooLarge", "Profile body too large.");
             buffer.Write(bytes, 0, count);
         }

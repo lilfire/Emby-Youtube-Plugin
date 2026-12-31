@@ -69,7 +69,7 @@ var assemblyHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(plugin.
 Check("Candidate hash", assemblyHash == args[0]);
 Check("Types load with native Emby dependencies", plugin.GetTypes().Contains(typeof(PluginEntryPoint)));
 var pages = ((Plugin)RuntimeHelpers.GetUninitializedObject(typeof(Plugin))).GetPages().ToArray();
-Check("Settings menus and controllers", pages.Length == 19 && pages.Count(p => p.EnableInMainMenu) == 1 && pages.Count(p => p.EnableInUserMenu) == 1
+Check("Settings menus and controllers", pages.Length == 20 && pages.Count(p => p.EnableInMainMenu) == 1 && pages.Count(p => p.EnableInUserMenu) == 1
     && pages.Select(p => p.Name).Distinct().Count() == pages.Length);
 foreach (var page in pages)
 {

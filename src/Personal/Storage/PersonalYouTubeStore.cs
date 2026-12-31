@@ -86,7 +86,7 @@ internal sealed partial class PersonalYouTubeStore
         if (owner == Guid.Empty) throw new ArgumentException("An authenticated owner is required.");
         return Path.Combine(_root, owner.ToString("N") + ".json");
     }
-    private static bool ValidChannels(string[]? channels) => channels != null && channels.Length <= 100
+    private static bool ValidChannels(string[]? channels) => channels != null
         && channels.All(value => value != null && Regex.IsMatch(value, @"\AUC[A-Za-z0-9_-]{22}\z"))
         && channels.Distinct(StringComparer.Ordinal).Count() == channels.Length;
     private Document? Load(Guid owner, bool scrub = false)
@@ -182,7 +182,7 @@ internal sealed partial class PersonalYouTubeStore
     private View SaveCore(Guid owner, long expectedRevision, string[] channels, string? apiKey, bool clearApiKey, bool replacePublished,
         CancellationToken cancellationToken = default, bool? hideShorts = null, bool skipUnchanged = false, Guid newLink = default, bool disconnect = false, bool personalOAuth = false)
     {
-        if (channels == null || channels.Length > 100 || channels.Any(value => value == null
+        if (channels == null || channels.Any(value => value == null
             || !Regex.IsMatch(value, @"\AUC[A-Za-z0-9_-]{22}\z")))
             throw new ArgumentException("Expected canonical YouTube channel IDs.");
         if (apiKey != null && (apiKey.Length == 0 || apiKey.Length > (newLink == Guid.Empty ? 256 : personalOAuth ? 8192 : 4096) || apiKey.Any(value => value < 33 || value > 126))
