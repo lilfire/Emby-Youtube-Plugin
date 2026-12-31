@@ -72,8 +72,8 @@ def exercise(fixture, users, call, request, read, restart, backup):
                 valid &= bool(ids)
         return route, status, ms, valid
 
-    def wave(label, routes):
-        call(lists.probe, body={})
+    def wave(label, routes, hold_writer=False):
+        call(lists.probe, body=dict(HoldWriter=hold_writer))
         started = time.monotonic()
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(routes)) as pool:
             results = list(pool.map(fetch, routes))
@@ -85,6 +85,13 @@ def exercise(fixture, users, call, request, read, restart, backup):
               max([t['PlaylistMs'] for t in timing] or [0]), flush=True)
         server.ROWS.append(dict(Check=label, Passed=passed, Milliseconds=ms, Results=results, Timing=timing))
         check(label + ' public and foreign controls', passed)
+        if hold_writer:
+            homes = [t for t in timing if t['Route'] in ('GetUserViews', 'GetHomeSections')]
+            print('Home playlist checks (total, detailed, unstable, wait ms)',
+                  [(t['Total'], t['Detailed'], t['Unstable'], t.get('PlaylistWaitMs')) for t in homes], flush=True)
+            check('Both home requests wait for the writer without per-list fallback',
+                  len(homes) == 2 and all(t['Total'] >= n and t['Unstable'] == 0 and
+                                          t['Detailed'] <= 1 and t.get('PlaylistWaitMs', 0) > 250 for t in homes))
 
     rows = ['playlists', 'boxsets', 'items', 'items', 'row', 'row', 'row', 'row']
     n = 0
@@ -141,6 +148,9 @@ def exercise(fixture, users, call, request, read, restart, backup):
             restart()
         wave('Home and views ' + str(index+1), ['home','views'])
         wave('Eight tiles ' + str(index+1), rows)
+    if options.updates and not options.privacy and n >= 128:
+        wave('Home during a long write', ['home', 'views'], hold_writer=True)
+
     def during_updates(kind, images=False):
         start = call(lists.load)['Writes']
         call(lists.load, body=dict(SourceId=source, WriteIntervalMs=100, WriteImages=images))

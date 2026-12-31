@@ -104,6 +104,24 @@ projects and scripts. The standard runner uses [Suites](Suites) directly.
 | H and I | Client behavior and settings |
 | J | Platform tests and [release packaging](RELEASE.md) |
 
+### Home requests during library updates
+
+With the isolated Windows fixture baseline in the primary checkout and the
+pinned LinuxServer 4.10.3.0 image available locally, run the following from
+the checkout under test.
+
+~~~sh
+dotnet build verification/FollowUp/D/Closure/Fixture -c Release
+dotnet build verification/FollowUp/A/Fixture -c Release
+python verification/FollowUp/A/Test-PlaylistLoad.py --linuxserver-4103 --videos 500 --people 1000 --count 1057 --updates --repeat 1 --verify-after
+~~~
+
+The fixture holds the source writer for 1.5 seconds while Emby serves
+`HomeSections` and `Views`. Both requests must wait beyond the first 250 ms
+and finish without expanding a busy batch into individual playlist checks.
+A separate wave exercises eight tile requests during real metadata writes.
+See the [timing fields](../docs/architecture.md#list-performance-and-paging).
+
 The [Linux contract input](Contracts/Emby-4.10.0.40-linux.json) is used by
 the generator and runtime contract checks. The generated code records the
 file digest. Verify it from the repository root with the following command.

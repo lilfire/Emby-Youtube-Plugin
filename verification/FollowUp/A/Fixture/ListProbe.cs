@@ -12,6 +12,7 @@ namespace FollowUpBFixture;
 [Authenticated(Roles = "Admin")]
 public sealed class ListProbe : IReturn<object>
 {
+    public bool HoldWriter { get; set; }
     public string Section { get; set; } = "";
     public string PrivateId { get; set; } = "";
     public string PublicId { get; set; } = "";
@@ -45,6 +46,13 @@ public sealed partial class FixtureService
             var listener = (DiagnosticListener)Production("PersonalYouTubeItemListGate")
                 .GetField("Timings", Any)!.GetValue(null)!;
             Subscription ??= listener.Subscribe(Observer);
+            if (request.HoldWriter)
+            {
+                // Model a native write longer than a single 250 ms reader wait.
+                var writer = (IDisposable)Production("PersonalYouTubeNativeSourceBarrier")
+                    .GetMethod("Begin", Any)!.Invoke(null, new object[] { true })!;
+                _ = Task.Delay(1500).ContinueWith(_ => writer.Dispose(), TaskScheduler.Default);
+            }
             if (!string.IsNullOrEmpty(request.Section))
             {
                 if (Sections.IsEmpty) InstallPages();

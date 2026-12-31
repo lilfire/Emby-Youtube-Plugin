@@ -90,7 +90,7 @@ internal static partial class PersonalYouTubeItemListGate
                 Timings.Write("List", new {
                     Route, PrepareMs = Ms(Prepared - Started), ScanMs = Math.Round(ScanMs, 2),
                     Inventory.OwnerLeaseMs, Inventory.SourceLeaseMs, Inventory.CaptureWaitMs, Inventory.BuildMs,
-                    PlaylistMs = Math.Round(PlaylistMs, 2), Playlists.Total, Playlists.Detailed, Playlists.Unstable,
+                    PlaylistMs = Math.Round(PlaylistMs, 2), PlaylistWaitMs = Playlists.WaitMs, Playlists.Total, Playlists.Detailed, Playlists.Unstable,
                     MetadataMs = Math.Round(MetadataMs, 2), Excluded, QueryGateMs = Ms(QueryGateTicks),
                     NativeMs = Ms(Returned - Prepared), FinalMs = Ms(Writing - Returned),
                     DeliveryMs = Ms(Stopwatch.GetTimestamp() - Writing)
@@ -666,7 +666,7 @@ internal static partial class PersonalYouTubeItemListGate
             else if(scope.Libraries) subject?.SetValue(__1, "");
             var elapsed = ElapsedMs(started);
             if(elapsed > 1000) Diagnose(dto, "slow-prefix", auth, null, elapsed, scanned, deniedCount,
-                FormattableString.Invariant($" scanMs={scanMs:0} ownerLeaseMs={inventoryTiming.OwnerLeaseMs:0} sourceLeaseMs={inventoryTiming.SourceLeaseMs:0} captureWaitMs={inventoryTiming.CaptureWaitMs:0} inventoryBuildMs={inventoryTiming.BuildMs:0} playlistMs={playlistMs:0} playlists={playlists.Total} detailed={playlists.Detailed} unstable={playlists.Unstable} ordinaryMs={ordinaryMs:0} metadataMs={metadataMs:0} metadataItems={metadata.Count} metadataQueryMs={context.MetadataQueryMs:0} metadataLinkMs={context.MetadataLinkMs:0} metadataSources={context.MetadataSources} metadataLinkReads={context.MetadataLinkReads}"));
+                FormattableString.Invariant($" scanMs={scanMs:0} ownerLeaseMs={inventoryTiming.OwnerLeaseMs:0} sourceLeaseMs={inventoryTiming.SourceLeaseMs:0} captureWaitMs={inventoryTiming.CaptureWaitMs:0} inventoryBuildMs={inventoryTiming.BuildMs:0} playlistMs={playlistMs:0} playlistWaitMs={playlists.WaitMs} playlists={playlists.Total} detailed={playlists.Detailed} unstable={playlists.Unstable} ordinaryMs={ordinaryMs:0} metadataMs={metadataMs:0} metadataItems={metadata.Count} metadataQueryMs={context.MetadataQueryMs:0} metadataLinkMs={context.MetadataLinkMs:0} metadataSources={context.MetadataSources} metadataLinkReads={context.MetadataLinkReads}"));
             if (Timings.IsEnabled())
                 scope.Timing = new ListTiming { Inventory = inventoryTiming, Route = dto, Started = started, ScanMs = scanMs, PlaylistMs = playlistMs, Playlists = playlists,
                     MetadataMs = metadataMs, Prepared = Stopwatch.GetTimestamp() };

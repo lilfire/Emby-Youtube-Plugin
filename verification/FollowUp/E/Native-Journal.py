@@ -104,7 +104,10 @@ def prepare(work, fixture, configure=None):
         config.parent.mkdir(exist_ok=True)
         shutil.copyfile(baseline / 'data/plugins/configurations/Emby.YouTubePlugin.xml', config)
     settings = ET.parse(config)
-    settings.getroot().find('PersonalYouTubeEnabled').text = 'false' if JOBS else 'true'
+    enabled = settings.getroot().find('PersonalYouTubeEnabled')
+    if enabled is None:
+        enabled = ET.SubElement(settings.getroot(), 'PersonalYouTubeEnabled')
+    enabled.text = 'false' if JOBS else 'true'
     if configure:
         configure(settings.getroot())
     settings.write(config, encoding='utf-8', xml_declaration=True)

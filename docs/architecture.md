@@ -69,6 +69,15 @@ leases. `CaptureWaitMs` measures explicit waiting for the background capture.
 revision. It can recur on warm requests and overlap the wait. A zero value can
 also mean that a path did not use that worker. Do not sum these with `ScanMs`.
 
+`PlaylistMs` includes `PlaylistWaitMs`, the time spent waiting to read playlist
+batches while Emby writes to the library. This happens before the inventory
+lease. Batches share five seconds for retries, with at least one 250 ms
+turn per batch. A busy writer can otherwise turn a single batch of 128
+playlists into 128 individual checks. `Unstable` counts playlists that
+needed individual checks because the batch could not be verified. `Detailed`
+also includes mixed batches and single playlists. Each request reads current
+membership because membership edits can leave the inventory revision unchanged.
+
 For extension-provided pages the plugin counts only cards checked for the
 current user. Returning the provider's unfiltered total could expose hidden
 items. The remaining client paging limitation and the large-library test plan

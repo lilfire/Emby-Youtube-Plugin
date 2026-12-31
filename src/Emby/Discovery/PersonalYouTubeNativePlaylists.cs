@@ -52,7 +52,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
         }
         return found.Values.Select(item=>new NativeItem(item.InternalId,item.Id)).ToArray();
     }
-    internal readonly record struct PlaylistScan(int Total, int Detailed, int Unstable);
+    internal readonly record struct PlaylistScan(int Total, int Detailed, int Unstable, long WaitMs);
     private enum BatchStatus { Ordinary, Mixed, Unstable }
 
     internal PlaylistScan ClassifyNativePlaylists(User? user, CancellationToken token)
@@ -62,16 +62,17 @@ internal sealed partial class PersonalYouTubeNativeAccess
     {
         var detailed = 0;
         var unstable = 0;
+        long waitMs = 0;
         var playlists=PersonalYouTubeItemListGate.NativeScan(_library,new InternalItemsQuery {
             Recursive=true, IncludeItemTypes=new[]{"Playlist"}, EnableTotalRecordCount=false });
         foreach (var batch in playlists.Chunk(128))
             ClassifyBatch(batch);
-        return new(playlists.Length, detailed, unstable);
+        return new(playlists.Length, detailed, unstable, waitMs);
 
         void ClassifyBatch(BaseItem[] batch)
         {
             token.ThrowIfCancellationRequested();
-            var status = batch.Length == 1 ? BatchStatus.Mixed : CheckPlaylistBatch(batch, token);
+            var status = batch.Length == 1 ? BatchStatus.Mixed : CheckPlaylistBatch(batch, token, ref waitMs);
             if (status == BatchStatus.Ordinary) return;
             // Only split a mixed group. A moving inventory would otherwise
             // keep invalidating the same work at every level of the split.
@@ -95,7 +96,7 @@ internal sealed partial class PersonalYouTubeNativeAccess
     // A union of members can prove absence of private sources. It cannot
     // attribute them or grant access. Nested lists, known aliases and any
     // ambiguous result still need the original per-list classification.
-    private BatchStatus CheckPlaylistBatch(BaseItem[] batch, CancellationToken token)
+    private BatchStatus CheckPlaylistBatch(BaseItem[] batch, CancellationToken token, ref long waitMs)
     {
         var stamp = PersonalYouTubeSourceAuthorityStamp.Read(_directory, null);
         var snapshot = _journal.ReadSnapshot();
@@ -105,12 +106,21 @@ internal sealed partial class PersonalYouTubeNativeAccess
         // Queued writers have priority between batches.
         IDisposable? reader;
         long revision;
+        // A channel refresh can outlast a 250 ms reader turn. Retry admission
+        // instead of expanding one busy batch into 128 individual scans. Share
+        // a five-second wait budget across the request. Even after it runs
+        // out, give each later batch its original single reader turn.
+        var started = Environment.TickCount64;
+        var deadline = started + Math.Max(250, 5000 - waitMs);
         try
         {
-            reader = PersonalYouTubeNativeSourceBarrier.TryEnterNextRead(
-                Environment.TickCount64 + 250, token, out revision);
+            do
+            {
+                reader = PersonalYouTubeNativeSourceBarrier.TryEnterNextRead(deadline, token, out revision);
+            } while (reader == null && Environment.TickCount64 < deadline);
         }
         catch (IOException) { return BatchStatus.Unstable; }
+        finally { waitMs += Environment.TickCount64 - started; }
         if (reader == null) return BatchStatus.Unstable;
         using var lease = reader;
         bool Classified(BaseItem item) => item.InternalId <= 0 || item.Id == Guid.Empty
@@ -138,10 +148,15 @@ internal sealed partial class PersonalYouTubeNativeAccess
         });
         if (members.Length == 0) return BatchStatus.Mixed;
         var folders = FolderLocations(_library.GetVirtualFolders());
+        // Sibling videos frequently share their entire ancestry. Reuse only
+        // parent lookups within this reader lease, never playlist membership.
+        var ancestors = new Dictionary<long, BaseItem?>();
+        BaseItem? Parent(long id) => ancestors.TryGetValue(id, out var item)
+            ? item : ancestors[id] = _library.GetItemById(id);
         foreach (var source in members)
         {
             token.ThrowIfCancellationRequested();
-            if (source is Playlist || DecideOrdinaryItem(source, null, _library.GetItemById, folders, snapshot)
+            if (source is Playlist || DecideOrdinaryItem(source, null, Parent, folders, snapshot)
                 != Access.Unknown) return BatchStatus.Mixed;
         }
         return stamp == PersonalYouTubeSourceAuthorityStamp.Read(_directory, null)
